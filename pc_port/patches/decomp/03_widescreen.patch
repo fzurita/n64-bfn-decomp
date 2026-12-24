@@ -16,10 +16,20 @@
  
      h = 0.7f;
 -    corner_a.v.x = -1.0f;
-+    corner_a.v.x = -1.0f * pc_widescreen_aspect_scale();
++    corner_a.v.x = -1.0f * pc_widescreen_aspect_scale() * 1.25f;
      corner_a.v.y = -h;
      s = sinf(tmp);
      tmp = s / __cosf(tmp);
+--- a/overlay/hud/hud_craft_overlay.c
++++ b/overlay/hud/hud_craft_overlay.c
+@@ -1893,6 +1893,7 @@
+             f32 hw;
+             f32 x;
+             hud->sprites[0].color = (*(Rgba *)g_hud_craft_fade_color);
++            hud->sprites[0].flags |= 0x80000000U;
+             hud->sprites[0].color.a = 0xFF;
+             v = F5_PTR_GET(draw_ctx->view, RenderView);
+             w = *(u16 *)&v->w;
 --- a/main/math/math_lib.c
 +++ b/main/math/math_lib.c
 @@ -263,7 +263,7 @@
