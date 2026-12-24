@@ -1256,6 +1256,12 @@ void cutscene_begin_playback(void) {
 
     for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->craft_obj_count; i++) {
         PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->craft_obj_ids, u16)[i]);
+#ifdef PC_PORT
+        /* PC_PORT: Skip NULL/0 slots in craft_obj_ids[] (N64 ignores VA 0). */
+        if (obj == NULL) {
+            continue;
+        }
+#endif
         if (obj->obj_type == LEVEL_OBJ_AI_CRAFT) {
             if (g_current_level_id == LEVEL_NABOO_BAYOU && F5_PTR_GET(((PlaybackPlayerMgr *)((DespawnPlayerMgr *)g_player_craft_mgr))->player, PlaybackCraft)->craft_type == CRAFT_SWAMP_SPEEDER) {
                 obj->craft_variant = 5;
@@ -1288,11 +1294,22 @@ void cutscene_begin_playback(void) {
     if (has_active == 0) {
         for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->actor_count; i++) {
             PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->actor_ids, u16)[i]);
+#ifdef PC_PORT
+            /* PC_PORT: Cutscene actor_ids[]/prop_ids[] can hold 0 slots (guarded in other loops). */
+            if (obj != NULL) {
+                spawn_obj(obj);
+            }
+#else
             spawn_obj(obj);
+#endif
         }
         for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->prop_count; i++) {
             PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->prop_ids, u16)[i]);
+#ifdef PC_PORT
+            if (obj != NULL && !(obj->flags & LEVEL_OBJ_FLAG_DISABLED)) {
+#else
             if (!(obj->flags & LEVEL_OBJ_FLAG_DISABLED)) {
+#endif
                 spawn_obj(obj);
             }
         }
@@ -1999,8 +2016,16 @@ void level_obj_set_spline_time(u16 obj_idx, f32 norm_t) {
         if (!(level_obj->flags & LEVEL_OBJ_FLAG_STATIC_PROP)) {
             actor_id = level_obj->actor_id;
             if (actor_id != INVALID_IDX_U16) {
+#ifdef PC_PORT
+                /* PC_PORT: Stale actor_id after despawn/death returns NULL from actor_get_entry
+                 * (sibling of level_obj_set_visible); guard both actor_entry and path_data. */
+                PathActor *pa = (PathActor *)actor_get_entry(actor_id);
+                actor_entry = (pa != NULL) ? F5_PTR_GET(pa->path_data, PathFollower) : NULL;
+                if (actor_entry != NULL && actor_entry->path_mode == 1) {
+#else
                 actor_entry = F5_PTR_GET(((PathActor *)actor_get_entry(actor_id))->path_data, PathFollower);
                 if (actor_entry->path_mode == 1) {
+#endif
                     spline = &actor_entry->spline;
                     spline_t = F5_PTR_GET(spline->knots, f32)[spline->count - 3] * norm_t;
                     actor_entry->spline_t = spline_t;

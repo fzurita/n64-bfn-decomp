@@ -819,7 +819,14 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
             vec3_add_inplace(&xf->mtx, sky_pos.x, sky_pos.y, sky_pos.z);
 
             octs = state->octants;
+#ifdef PC_PORT
+            /* PC_PORT: N64 4:3 only renders 5 of 8 sky octants at low pitch (90 deg tight-side
+             * coverage). Widescreen FOV + camera bank/pitch exceeds 90 deg and exposes a missing
+             * sky wedge in the corners; render all 8 octants whenever widescreen is active. */
+            if (fabsf(F5_PTR_GET(event_data->cam, SkyCam)->dir.y) > 0.7f || pc_widescreen_aspect_scale() > 1.01f) {
+#else
             if (fabsf(F5_PTR_GET(event_data->cam, SkyCam)->dir.y) > 0.7f) {
+#endif
                 start = 0;
                 end = 7;
             } else {

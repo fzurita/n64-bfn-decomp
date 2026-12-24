@@ -673,6 +673,12 @@ s32 actor_spawner_trigger(ActorSpawnerDef *spawner_def, s32 entry_index) {
         return 0;
     }
     spawn_def = candidates[idx];
+#ifdef PC_PORT
+    /* PC_PORT: If count == 0 or candidate slot was OOB, spawn_def is uninitialized/NULL. */
+    if (count == 0 || spawn_def == NULL) {
+        return 0;
+    }
+#endif
     spawn_cond = level_obj_get_spawn_cond(spawn_def);
     if (spawn_cond != NULL && spawn_cond->despawn_enabled != 0 && level_obj_in_despawn_range(&spawn_def->pos) == 0) {
         return 0;
@@ -800,7 +806,14 @@ void actor_spawner_init(ActorSpawnerInitDef *spawner_init) {
         if (ok) {
             SpawnerTemplateItem *item = level_obj_get_by_index((u16)entry_cursor[13]);
             mask |= (bit << i);
+#ifdef PC_PORT
+            /* PC_PORT: Guard NULL if spawner template index is OOB. */
+            if (item != NULL) {
+                item->flags |= SPAWN_DEF_FLAG_SPAWNER_INIT;
+            }
+#else
             item->flags |= SPAWN_DEF_FLAG_SPAWNER_INIT;
+#endif
         }
         entry_cursor++;
     }

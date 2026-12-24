@@ -443,10 +443,23 @@ s32 actor_debris_smoke_handler(DebrisSmokeActor *actor_obj, u16 msg_id, void *ev
         if (smoke->attach_id != INVALID_IDX_U16) {
             Mat4x4 actor_mtx;
             Mat4x4 inv_mtx;
+#ifdef PC_PORT
+            /* PC_PORT: Guard NULL attach pose on spawn (ACTOR_MSG_UPDATE already guards this). */
+            void *attach_pose = actor_get_pose(smoke->attach_id);
+            if (attach_pose != NULL) {
+                pose_to_mtx34_scaled(&actor_mtx, attach_pose, 1.0f);
+                mtx_inverse_3x3(&inv_mtx, &actor_mtx);
+                math_scalar_util_4(&inv_mtx, &smoke->pos, &smoke->local_pos);
+                vec3_zero(&smoke->offset);
+            } else {
+                smoke->attach_id = INVALID_IDX_U16;
+            }
+#else
             pose_to_mtx34_scaled(&actor_mtx, actor_get_pose(smoke->attach_id), 1.0f);
             mtx_inverse_3x3(&inv_mtx, &actor_mtx);
             math_scalar_util_4(&inv_mtx, &smoke->pos, &smoke->local_pos);
             vec3_zero(&smoke->offset);
+#endif
         }
         actor_list_add(g_entity_list_targetable, actor_obj);
         return 1;

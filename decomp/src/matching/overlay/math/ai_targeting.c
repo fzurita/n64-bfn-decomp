@@ -621,6 +621,12 @@ static __inline__ s32 check_cone(ActorTarget *self, s32 cand, f32 *maxDistPtr, f
     f32 minCos;
     f32 dist;
 
+#ifdef PC_PORT
+    /* PC_PORT: Entity-list actors can lack a pose; N64 reads VA 0 silently while x86-64 SIGSEGVs. */
+    if (selfTr == NULL || candTr == NULL) {
+        return 0;
+    }
+#endif
     diff.v.x = candTr->pos.x - selfTr->pos.x;
     diff.v.y = candTr->pos.y - selfTr->pos.y;
     diff.v.z = candTr->pos.z - selfTr->pos.z;
@@ -899,9 +905,20 @@ s32 ai_is_target_in_alt_cone(AiAltLockActor *actor, AiAltConePose *pose) {
     }
     if (lock->handle < 0) {
         Vec3f *pos = static_obj_get_entry_by_id(lock->handle);
+#ifdef PC_PORT
+        /* PC_PORT: Guard NULL pose from static_obj_get_entry_by_id/actor_get_pose. */
+        if (pos == NULL) {
+            return 0;
+        }
+#endif
         return in_cone(pose, lock->alt_max_dist, lock->alt_min_cos, pos);
     } else {
         Vec3f *pos = actor_get_pose(lock->handle);
+#ifdef PC_PORT
+        if (pos == NULL) {
+            return 0;
+        }
+#endif
         return in_cone(pose, lock->alt_max_dist, lock->alt_min_cos, pos);
     }
 }
@@ -979,9 +996,20 @@ s32 ai_is_target_in_cone(AiConeLockActor *actor, AiConePose *pose) {
     }
     if (lock->handle < 0) {
         Vec3f *pos = static_obj_get_entry_by_id(lock->handle);
+#ifdef PC_PORT
+        /* PC_PORT: Guard NULL pose from static_obj_get_entry_by_id/actor_get_pose. */
+        if (pos == NULL) {
+            return 0;
+        }
+#endif
         return in_cone_u2(pose, lock->max_dist, lock->min_cos, pos);
     } else {
         Vec3f *pos = actor_get_pose(lock->handle);
+#ifdef PC_PORT
+        if (pos == NULL) {
+            return 0;
+        }
+#endif
         return in_cone_u2(pose, lock->max_dist, lock->min_cos, pos);
     }
 }
@@ -2087,7 +2115,16 @@ s16 actor_get_faction(s32 actor_id) {
     AiActorEntryView *actor_entry;
     AiTargetingActorView *ai_ctx;
 
+#ifdef PC_PORT
+    /* PC_PORT: Original MIPS omitted actor_id because $a0 still held it across the tail/call
+     * boundary; x86-64 ABI requires explicitly passing actor_id (and guarding NULL on stale ID). */
+    actor_entry = actor_get_entry(actor_id);
+    if (actor_entry == NULL) {
+        return 0;
+    }
+#else
     actor_entry = actor_get_entry();
+#endif
     ai_ctx = F5_PTR_GET(actor_entry->ai_ctx, AiTargetingActorView);
     if (ai_ctx != NULL) {
         return ai_ctx->faction;

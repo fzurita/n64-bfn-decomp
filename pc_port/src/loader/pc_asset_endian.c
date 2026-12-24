@@ -105,6 +105,11 @@ static inline uint32_t rd32be(const uint8_t *p)
            ((uint32_t)p[2] << 8)  | (uint32_t)p[3];
 }
 
+static inline void wr32le(uint8_t *p, uint32_t v)
+{
+    memcpy(p, &v, 4);
+}
+
 static inline void swap16_at(uint8_t *base, size_t sz, size_t off)
 {
     if (off + 2 > sz) return;
@@ -939,7 +944,8 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
                     swap_script_rules_at(buf, raw, sz, script_vis, off + soff);
             }
             if (obj_type == LEVEL_OBJ_DESTRUCTIBLE && off + 0x8c <= sz) {
-                /* DestructMapObjDef: destruct_type @+0x84, keep_coll @+0x88 */
+                /* DestructMapObjDef: vis_rule @+0x80, destruct_type @+0x84, keep_coll @+0x88 */
+                swap32_at(buf, sz, off + 0x80);
                 swap32_at(buf, sz, off + 0x84);
                 swap32_at(buf, sz, off + 0x88);
             }
@@ -968,9 +974,18 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
             }
             break;
         case LEVEL_OBJ_WINDMILL:
-            /* WindmillEventArg: s32 rot_var_tag @+0x68 */
-            if (off + 0x6c <= sz)
+            /* WindmillEventArg: max_health @+0x64, rot_var_tag @+0x68 */
+            if (off + 0x6c <= sz) {
+                swap32_at(buf, sz, off + 0x64);
                 swap32_at(buf, sz, off + 0x68);
+            }
+            break;
+        case LEVEL_OBJ_STATIC_CONTROL_CORE:
+            /* CoreStaticDef: max_health @+0x64, keep_coll @+0x68 */
+            if (off + 0x6c <= sz) {
+                swap32_at(buf, sz, off + 0x64);
+                swap32_at(buf, sz, off + 0x68);
+            }
             break;
         case LEVEL_OBJ_BANNER:
             /* BannerClothDef: f32 wind_scale @+0x68 */
@@ -978,16 +993,16 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
                 swap32_at(buf, sz, off + 0x68);
             break;
         case LEVEL_OBJ_COMM_TOWER:
-            /* TowerSpawn: 9 f32/s32 fields (rot0_base..light_id) @+0x64..+0x87 */
-            if (off + 0x88 <= sz) {
-                for (uint32_t p = 0x64; p < 0x88; p += 4)
+            /* TowerSpawn: max_health @+0x64 + 9 f32/s32 fields (rot0_base..light_id) @+0x68..+0x8B */
+            if (off + 0x8c <= sz) {
+                for (uint32_t p = 0x64; p < 0x8c; p += 4)
                     swap32_at(buf, sz, off + p);
             }
             break;
         case LEVEL_OBJ_EXPLO_TRIGGER:
-            /* ExploTriggerArg / DestructExploCfg: delay @+0x68 + 20 s32/f32 fields @+0x6C..+0xBB */
+            /* ExploTriggerArg / DestructExploCfg: max_health @+0x64, delay @+0x68 + 20 s32/f32 @+0x6C..+0xBB */
             if (off + 0xbc <= sz) {
-                for (uint32_t p = 0x68; p < 0xbc; p += 4)
+                for (uint32_t p = 0x64; p < 0xbc; p += 4)
                     swap32_at(buf, sz, off + p);
             }
             break;
@@ -999,11 +1014,37 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
                     swap32_at(buf, sz, off + p);
             }
             break;
+        case 0x04: /* WarpSpawnCfg: s32 craft_type @+0x64 */
+        case 0x07: /* Static prop: s32 coll_enabled @+0x64 */
+            if (off + 0x68 <= sz)
+                swap32_at(buf, sz, off + 0x64);
+            break;
         default: break;
         }
-        if (obj_type == LEVEL_OBJ_CROWD_PERSON) {
-            /* LEVEL_OBJ_CROWD_PERSON: model_idx (0=bd_cp, 1=th_cp, 2=gg_cp) at +0x80 */
+        if (obj_type == LEVEL_OBJ_CROWD_PERSON && off + 0x88 <= sz) {
+            /* LEVEL_OBJ_CROWD_PERSON: model_idx @+0x80, has_weapon @+0x84 */
             swap32_at(buf, sz, off + 0x80);
+            swap32_at(buf, sz, off + 0x84);
+        }
+        if (obj_type == LEVEL_OBJ_POWERUP && off + 0x94 <= sz) {
+            /* PowerupSpawnDef: powerup_type, drop_height, drop_speed, bob_amp, bob_speed @+0x80..+0x93 */
+            for (uint32_t p = 0x80; p < 0x94; p += 4)
+                swap32_at(buf, sz, off + p);
+        }
+        if (obj_type == LEVEL_OBJ_MINE && off + 0xa8 <= sz) {
+            /* MineDef: has_weapon..light_scale (10 x u32/s32/f32) @+0x80..+0xA7 */
+            for (uint32_t p = 0x80; p < 0xa8; p += 4)
+                swap32_at(buf, sz, off + p);
+        }
+        if (obj_type == LEVEL_OBJ_BDROID && off + 0xbc <= sz) {
+            /* Bdroid: init_mode, aggro_dist, is_red, is_standing, is_kneeling @+0xA8..+0xBB */
+            for (uint32_t p = 0xa8; p < 0xbc; p += 4)
+                swap32_at(buf, sz, off + p);
+        }
+        if (obj_type == LEVEL_OBJ_DROIDEKA && off + 0xb0 <= sz) {
+            /* Droideka: init_mode @+0xA8, shield_hp @+0xAC */
+            swap32_at(buf, sz, off + 0xa8);
+            swap32_at(buf, sz, off + 0xac);
         }
         if (obj_type == LEVEL_OBJ_MISSION_OBJ && off + 0x8c <= sz) {
             /* MissionEventArg (static): scale_extra @+0x80, sound_idx @+0x84 */
@@ -1025,13 +1066,62 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
         }
         if (obj_type == LEVEL_OBJ_AI_CRAFT && off + 0xac <= sz) {
             /* AiCraftEventArg fields embedded in the map-object extension.
-             * Do not swap the overlapping type/dt or cam_pos words here:
-             * the map-object type is consumed before actor creation. */
-            swap16_at(buf, sz, off + 0x08); /* sub_type */
-            /* +0x28 (scale_x) already swapped in 0x1c..0x30 loop above */
+             * +0x28 (scale_x) already swapped in 0x1c..0x30 loop above;
+             * +0xa8 (path_speed) swapped below as part of ai_off=0x88..0xab. */
             swap32_at(buf, sz, off + 0x80); /* craft_kind */
             swap32_at(buf, sz, off + 0x84); /* scale_extra */
-            /* +0xa8 (path_speed) is swapped below as part of ai_off=0x88..0xab */
+        }
+        /* level_obj_get_path_data(): EvadeScriptCfg (4 x f32 = 0x10 B) */
+        {
+            uint32_t evade_off = 0;
+            switch (obj_type) {
+            case LEVEL_OBJ_DROID_FIGHTER:
+            case LEVEL_OBJ_DROID_BOMBER:
+            case LEVEL_OBJ_STAP:
+            case LEVEL_OBJ_SMUGGLER_FIGHTER:
+                evade_off = 0xa8;
+                break;
+            case LEVEL_OBJ_MISSION_OBJ:     evade_off = 0xb4;
+            break;
+            case LEVEL_OBJ_MISSION_OBJ_ALT: evade_off = 0xc0;
+            break;
+            case LEVEL_OBJ_AI_CRAFT:        evade_off = 0xb0;
+            break;
+            default: break;
+            }
+            if (evade_off != 0 && evade_off + 0x10 <= sz - off) {
+                for (uint32_t p = 0; p < 0x10; p += 4)
+                    swap32_at(buf, sz, off + evade_off + p);
+            }
+        }
+        /* Homing/turn/yaw/pitch tail floats after AiScriptWeapon */
+        switch (obj_type) {
+        case LEVEL_OBJ_DROID_FIGHTER:
+        case LEVEL_OBJ_DROID_BOMBER:
+        case LEVEL_OBJ_SMUGGLER_FIGHTER:
+            if (off + 0xe8 <= sz) {
+                swap32_at(buf, sz, off + 0xe0); /* homing_str */
+                swap32_at(buf, sz, off + 0xe4); /* turn_rate */
+            }
+            break;
+        case LEVEL_OBJ_MISSION_OBJ:
+            if (off + 0xf4 <= sz) {
+                swap32_at(buf, sz, off + 0xec); /* homing_str */
+                swap32_at(buf, sz, off + 0xf0); /* turn_rate */
+            }
+            break;
+        case LEVEL_OBJ_TURRET_QUAD_LASER:
+            /* Only variant 4 (LEVEL_OBJ_TURRET_QUAD_LASER, min_size 0xB8) has
+             * TurretFireCfg/TurretDef tail floats (homing_str, turn_rate, maxYaw,
+             * maxPitch) at +0xA8..+0xB7.  The other 5 turret types (0x1E..0x22)
+             * end at +0xA8 (after AiScriptWeapon), so swapping +0xA8..+0xB7 on
+             * them corrupts the next DAT object header. */
+            if (off + 0xb8 <= sz) {
+                for (uint32_t p = 0xa8; p < 0xb8; p += 4)
+                    swap32_at(buf, sz, off + p);
+            }
+            break;
+        default: break;
         }
         /* level_obj_get_ai_data(): ScriptPathCfg (9 x u32/f32 = 0x24 B) */
         {
@@ -1127,6 +1217,28 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
             uint32_t soff = rd32be(raw + off + 0x54);
             if (soff != 0 && soff <= sz - off)
                 swap_script_rules_at(buf, raw, sz, script_vis, off + soff);
+        }
+        if (off + 0xac <= sz) {
+            /* PathBranchDef / CutsceneSplineNode: no_branch_flag @+0x58 +
+             * 4 x 0x14 B branch rules @+0x5C..+0xAB (flagRef, varRef, cmpOp, cmpVal, target).
+             * ai_flight_path reads target.id.entry_id (u16 @+0x12) while cutscene.c reads
+             * (u16)next_obj_ref (low u16 @+0x10 on LE); mirror non-sentinel IDs into both
+             * halves so both readers see the exact object index. */
+            swap32_at(buf, sz, off + 0x58);
+            for (uint32_t r = 0; r < 4; r++) {
+                uint32_t ro = off + 0x5c + r * 0x14;
+                swap32_at(buf, sz, ro + 0x00);
+                swap32_at(buf, sz, ro + 0x04);
+                swap32_at(buf, sz, ro + 0x08);
+                swap32_at(buf, sz, ro + 0x0c);
+                uint32_t tgt = rd32be(raw + ro + 0x10);
+                uint32_t out_tgt = tgt;
+                if (tgt != 0 && tgt != 0xFFFFFFFFu) {
+                    uint32_t lo = tgt & 0xFFFFu;
+                    out_tgt = (lo << 16) | lo;
+                }
+                wr32le(buf + ro + 0x10, out_tgt);
+            }
         }
         break;
     case PC_DAT_LIST_TRIGGER_A:
@@ -1246,6 +1358,7 @@ static void swap_script_cmd(uint8_t *buf, size_t sz, size_t cmd,
     case SCRIPT_ACT_SET_HOVER_HEIGHT:
     case SCRIPT_ACT_SET_PATH_SPEED:
     case SCRIPT_ACT_PLAY_SFX:
+    case SCRIPT_ACT_PLAY_SPEECH:
     case SCRIPT_ACT_SPEECH_POOL_ADD:
     case SCRIPT_ACT_MARK_OBJ_TARGET:
     case SCRIPT_ACT_HUD_CRAFT_TRIGGER:
@@ -1299,6 +1412,7 @@ static void swap_script_cmd(uint8_t *buf, size_t sz, size_t cmd,
         break;
     case SCRIPT_ACT_SET_PATH:            /* actor path target ID */
     case SCRIPT_ACT_SET_FORCED_TARGET:   /* actor target ID */
+    case SCRIPT_ACT_ACTOR_SHOT_LIMIT:    /* actor shot limit (u16) */
     case SCRIPT_ACT_MODIFY_HP:           /* HP value (u16, not the surrounding bytes) */
         script_swap16(buf, sz, cmd, step, 0x04);
         break;
@@ -2643,6 +2757,9 @@ static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
     } else if (strcmp(name, "level/tpld") == 0) {
         swap16_span(buf, sz, 0, sz / 2);
     } else if (strcmp(name, "dust_PAL") == 0 ||
+               strcmp(name, "firework_PAL") == 0 ||
+               strcmp(name, "lght_PAL") == 0 ||
+               strcmp(name, "lights_PAL") == 0 ||
                strcmp(name, "genrc/part_pal") == 0 ||
                strcmp(name, "genrc/qupa_pal") == 0) {
         /* These assets are byte-wide RGBA ramps and alpha tables.  Their
@@ -2652,6 +2769,17 @@ static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
         /* Eight WeaponInfoEntry records, eight bytes each.  The damage and
          * reserved fields are big-endian u16 values. */
         swap16_span(buf, sz, 0, sz / 2);
+    } else if (strcmp(name, "medal_info") == 0) {
+        /* MedalLoadReq[76]: 16 B each: f32 time_sec, u16 enemies, u16 accuracy,
+         * u16 friendlies, u16 bonuses, u32 lives. */
+        for (size_t off = 0; off + 0x10 <= sz; off += 0x10) {
+            swap32_at(buf, sz, off + 0x00);
+            swap16_at(buf, sz, off + 0x04);
+            swap16_at(buf, sz, off + 0x06);
+            swap16_at(buf, sz, off + 0x08);
+            swap16_at(buf, sz, off + 0x0a);
+            swap32_at(buf, sz, off + 0x0c);
+        }
     } else if (strrchr(name, '/') != NULL &&
                strcmp(strrchr(name, '/') + 1, "dat") == 0) {
         swap_level_dat(buf, sz);
@@ -2938,10 +3066,11 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
                 if (trace_enabled())
                     fprintf(stderr, "[pc_asset] string offsets converted '%s' off=%d count=%zu\n",
                             path, offset, count);
-            } else if (offset == 0 && strncmp(path, "level/", 6) == 0 &&
-                       strrchr(path, '/') != NULL && strcmp(strrchr(path, '/') + 1, "dat") == 0) {
+            } else if (offset == 0 && strrchr(path, '/') != NULL &&
+                       strcmp(strrchr(path, '/') + 1, "dat") == 0) {
                 /* Use the marked named-entry point so the subsequent
-                 * asset_load_file wrapper cannot convert this buffer again. */
+                 * asset_load_file wrapper cannot convert this buffer again.
+                 * Covers both level/lXX/dat and frontend/starwars/dat. */
                 pc_asset_swap_by_name(path, (uint8_t *)buf, (size_t)size);
                 if (trace_enabled())
                     fprintf(stderr, "[pc_asset] level dat converted '%s' sz=%d\n", path, size);
@@ -2956,8 +3085,9 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
                 if (trace_enabled())
                     fprintf(stderr, "[pc_asset] level texture atlas converted '%s' sz=%d\n",
                             path, size);
-            } else if (offset == 0 && strncmp(path, "level/", 6) == 0 &&
-                       strrchr(path, '/') != NULL && strcmp(strrchr(path, '/') + 1, "spl") == 0) {
+            } else if (offset == 0 && strrchr(path, '/') != NULL &&
+                       strcmp(strrchr(path, '/') + 1, "spl") == 0) {
+                /* Covers both level/lXX/spl and frontend/starwars/spl. */
                 pc_asset_swap_by_name(path, (uint8_t *)buf, (size_t)size);
                 if (trace_enabled())
                     fprintf(stderr, "[pc_asset] level spline converted '%s' sz=%d\n", path, size);

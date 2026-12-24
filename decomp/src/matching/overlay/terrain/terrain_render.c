@@ -755,6 +755,13 @@ void terrain_frame_setup(DrawCtx *draw_node, Vec3 *frustum_pts, s32 *hull_indice
         g_terrain_x_bounds[0].max = max_s32(g_terrain_x_bounds[0].max, floor_s32(hull_grid_pts[i].x));
     }
     g_terrain_x_bounds[0].max = min_s32(g_terrain_x_bounds[0].max, F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->width - 1);
+#ifdef PC_PORT
+    /* PC_PORT: Terrain strip DL commands pack camera-relative grid offsets into signed 8-bit
+     * fields ([-128, +127]). In 21:9/32:9 ultrawide, far frustum corners can exceed ±127 grid
+     * cells and wrap by 256 cells. Clamp X bounds to ±110 cells (still beyond draw/fog range). */
+    g_terrain_x_bounds[0].min = max_s32(g_terrain_x_bounds[0].min, g_terrain_cam_grid_x - 110);
+    g_terrain_x_bounds[0].max = min_s32(g_terrain_x_bounds[0].max, g_terrain_cam_grid_x + 110);
+#endif
 
     terrain_tex_reset_counter();
 
@@ -2150,9 +2157,24 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
     }
 
     g_terrain_row_start.lod0 = 3;
-    (*(s32 *)g_terrain_cam_row) = (y0 - g_terrain_cam_grid_z) + 3;
     y1 = (s32)fy1 - d1;
+#ifdef PC_PORT
+    /* PC_PORT: Clamp Z grid rows to ±118 cells around the camera so 8-bit strip Z offsets
+     * never wrap in ultrawide and count stays strictly inside the 512-entry span arrays. */
+    if (y0 > g_terrain_cam_grid_z + 118) {
+        y0 = g_terrain_cam_grid_z + 118;
+    }
+    if (y1 < g_terrain_cam_grid_z - 118) {
+        y1 = g_terrain_cam_grid_z - 118;
+    }
+#endif
+    (*(s32 *)g_terrain_cam_row) = (y0 - g_terrain_cam_grid_z) + 3;
     count = (y0 - y1) + 1;
+#ifdef PC_PORT
+    if (count > 504) {
+        count = 504;
+    }
+#endif
     terrain_lod_circle_init((TerrainCircleSpan *)detail_circle, 0, cfg->lod_near + sqrtf(2.0f) * 0.5f);
 
     for (row = 3; row < count + 3; row++) {

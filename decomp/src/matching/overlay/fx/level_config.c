@@ -266,6 +266,14 @@ void level_config_apply_display(s32 level_id) {
         g_display_cfg.clear_b = 4;
         g_display_cfg.max_inst = 0x400;
     }
+#ifdef PC_PORT
+    /* PC_PORT: Widescreen frustums expose up to 1.33x-3x more visible models/bones per frame
+     * than N64 4:3 (which capped normal levels at max_inst=768 with no bounds check on
+     * xform_rec_array_base_pp / ring_write_cursor). Raise max_inst to 2048 in 8 MB PC mode. */
+    if (g_is_low_ram_4mb == 0 && g_display_cfg.max_inst < 0x800) {
+        g_display_cfg.max_inst = 0x800;
+    }
+#endif
 
     level_load_core_dispatch(&g_display_cfg);
     ((ScreenResPair *)g_screen_dim)->width = g_display_cfg.screen_w;

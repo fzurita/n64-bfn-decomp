@@ -607,7 +607,13 @@ s32 hud_target_raycast(TargetAimRay *aim_ray, s32 prev_target_id, TargetVec3f *h
             TargetActorEntry *ent = actor_get_entry(ent_id);
             if (!(ent->flags & TARGET_ENTITY_FLAG_IGNORED)) {
                 TargetHobInst *sub = F5_PTR_GET(ent->sub, TargetHobInst);
+#ifdef PC_PORT
+                /* PC_PORT: Check sub != NULL before dereferencing sub->flags on indoor levels
+                 * (N64 silently reads low RAM at VA 0; x86-64 SIGSEGVs). */
+                if (g_is_indoor_sector_level == 0 || sub == NULL || sub->flags == INVALID_IDX_U16 || has_vis(vis, sub)) {
+#else
                 if (g_is_indoor_sector_level == 0 || sub->flags == INVALID_IDX_U16 || has_vis(vis, sub)) {
+#endif
                     f32 dist;
                     if (sub != NULL) {
                         cand_pos.v = *hob_inst_get_bounds(sub);
@@ -1438,7 +1444,13 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                             pts[0].z = view_pos.v.z;
                             pts[0].x = px;
                             pts[0].y = py;
+#ifdef PC_PORT
+                            /* PC_PORT: Scale horizontal lock-retention bound by widescreen aspect so
+                             * targets visible in the left/right widescreen wings do not drop lock. */
+                            if (fabsf(px) > 1.1f * pc_widescreen_aspect_scale() || fabsf(py) > 1.1f) {
+#else
                             if (fabsf(px) > 1.1f || fabsf(py) > 1.1f) {
+#endif
                                 entry->flags_a = 0;
                                 entry->actor_id = INVALID_IDX_U16;
                             } else {

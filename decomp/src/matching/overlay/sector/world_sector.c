@@ -870,6 +870,14 @@ void world_sector_load(s32 level_id) {
         g_world_max_draw_nodes = 0x100;
         g_world_max_vis_sectors = 0x12C;
     }
+#ifdef PC_PORT
+    /* PC_PORT: Widescreen frustums expose more simultaneous sectors than N64 4:3
+     * (Theed caps at 150/192 with no bounds check on g_world_vis_rects or
+     * g_world_vis_sector_ids). Raise capacity to 512 on PC to prevent heap overflow. */
+    if (g_world_max_vis_sectors < 0x200) {
+        g_world_max_vis_sectors = 0x200;
+    }
+#endif
 
     F5_PTR_SET(g_world_sector, void, (void *)(lvl));
     lvl->free_draw_nodes = g_world_max_draw_nodes;
@@ -941,8 +949,14 @@ void world_sector_load(s32 level_id) {
     F5_PTR_SET(g_world_vis_rects, void, (void *)(heap_alloc(g_world_max_vis_sectors * 0x10, 0)));
     mem_zero_dcache(((void *)F5_PTR_GET(g_world_vis_rects, void)), g_world_max_vis_sectors * 0x10);
 
+#ifdef PC_PORT
+    /* PC_PORT: Allocate +1 slot for the trailing INVALID_IDX_U16 sentinel at [visCount]. */
+    F5_PTR_SET(g_world_vis_sector_ids, u16, (u16 *)heap_alloc((g_world_max_vis_sectors + 1) * 2, 0));
+    mem_fill_byte_fast(F5_PTR_GET(g_world_vis_sector_ids, u16), 0xFF, (g_world_max_vis_sectors + 1) * 2);
+#else
     F5_PTR_SET(g_world_vis_sector_ids, u16, (u16 *)heap_alloc(g_world_max_vis_sectors * 2, 0));
     mem_fill_byte_fast(F5_PTR_GET(g_world_vis_sector_ids, u16), 0xFF, g_world_max_vis_sectors * 2);
+#endif
 
     mem_fill_byte_fast(lvl->sector_node_idx, 0xFF, 0x1200);
 
@@ -1327,6 +1341,11 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
                     rc->maxY = curMaxY;
                 }
             } else {
+#ifdef PC_PORT
+                /* PC_PORT: Guard against overflowing g_world_vis_rects / g_world_vis_sector_ids
+                 * if an extreme ultrawide frustum ever exceeds g_world_max_vis_sectors. */
+                if (visCount < g_world_max_vis_sectors) {
+#endif
                 g_world_vis_sector_bits[(u32)curSect >> 5] |= 1 << (curSect & WORLD_BITWORD_MASK);
                 rc = &((Rect4f *)F5_PTR_GET(g_world_vis_rects, void))[visCount];
                 F5_PTR_GET(g_world_vis_sector_ids, u16)[visCount] = (u16)curSect;
@@ -1335,6 +1354,9 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
                 rc->minY = curMinY;
                 rc->maxX = curMaxX;
                 rc->maxY = curMaxY;
+#ifdef PC_PORT
+                }
+#endif
 
                 if (sect->flags & WORLD_SECT_FLAG_SKY_VISIBLE) {
                     if (curMinX < pSky->minX) {
@@ -1479,6 +1501,14 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
                                             }
                                         } else {
                                             slot = sector_queue_slot_alloc();
+#ifdef PC_PORT
+                                            /* PC_PORT: Widescreen frustums can push >64 sectors into the
+                                             * portal BFS frontier simultaneously; guard slot/queueCount < 64
+                                             * so [64] never overwrites g_world_portal_slot_mask in BSS. */
+                                            if (slot >= 64 || queueCount >= 64) {
+                                                continue;
+                                            }
+#endif
                                             g_world_portal_queue_keys[queueCount] = (nextSect << 16) | slot;
                                             *qSlotPtr = (u8)(slot + 1);
                                             sect = &F5_PTR_GET(((WorldTraverseState *)F5_PTR_GET(g_world_sector, void))->sect, WorldTraverseSector)[nextSect];

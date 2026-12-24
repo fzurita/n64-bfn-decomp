@@ -324,10 +324,17 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
                 data->pos = init->pos;
                 if (has_valid_link(init)) {
                     SpawnNode *node = level_obj_get_by_index(((InitMsg27Lo *)init)->link_idx);
+#ifdef PC_PORT
+                    /* PC_PORT: Guard NULL return if link_idx is 0 or OOB (UPDATE already guards). */
+                    if (node != NULL) {
+#endif
                     data->offset.x = node->pos.x - init->pos.x;
                     data->offset.y = node->pos.y - init->pos.y;
                     data->offset.z = node->pos.z - init->pos.z;
                     data->flags |= DSPHERE_FLAG_LINKED_OWNER;
+#ifdef PC_PORT
+                    }
+#endif
                 }
                 data->flags |= DSPHERE_FLAG_LEVEL_PLACED;
             } else {

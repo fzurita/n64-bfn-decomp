@@ -74,6 +74,7 @@ typedef struct {
     u32 y_scale;
     u32 f28;
     u32 f2c;
+    u32 pad2c;
 } __OSViContext;
 typedef struct {
     s32 active;
@@ -188,10 +189,53 @@ typedef struct {
     u16 h0c[12];
     u8 rgba24[4];
 } BfnShadowPoly;
+typedef struct {
+    u16 sfx_id;
+    u8 vol;
+    u8 pri;
+    u32 min_dist;
+    u32 max_dist;
+} BfnWeaponSfxEntry;
+typedef struct {
+    u16 song_id;
+    u8 vol;
+    u8 pri;
+    u32 max_dist;
+    u32 min_dist;
+    u32 min_speed;
+    u32 speed_range;
+    u16 max_pitch;
+    u16 fx_ex_id;
+} BfnActorSfxEntry;
+typedef struct {
+    u8 count;
+    u8 pad[3];
+    u32 defs_ptr;
+} BfnEmitterCfg;
+typedef struct {
+    u32 tag_id;
+    u8 flags;
+    u8 pad[3];
+    u32 f[5];
+} BfnEmitterDef;
+typedef struct {
+    u32 next;
+    u8 enabled;
+    u8 pad[15];
+    u32 rest[15];
+} BfnRspLightSource;
+typedef struct {
+    u32 time;
+    s32 sfx_idx;
+    u32 duration;
+    u8 params[8];
+} BfnFireworkShowEvent;
 OSViMode _u0; __OSViContext _u1; OSDevMgr _u2;
 BfnUiScreenCfg _u3; BfnFontBankInit _u4; BfnUiIconEntry _u5; BfnLevelConfig _u6;
 BfnExhaustFlutter _u7; BfnFlareType _u8; BfnColorRect _u9;
 BfnUiAnimTrack _u10; BfnUiTextStyle _u11; BfnShadowPoly _u12;
+BfnWeaponSfxEntry _u13; BfnActorSfxEntry _u14; BfnEmitterCfg _u15;
+BfnEmitterDef _u16; BfnRspLightSource _u17; BfnFireworkShowEvent _u18;
 """
     units = []
     for h in headers:
@@ -320,10 +364,19 @@ BfnUiAnimTrack _u10; BfnUiTextStyle _u11; BfnShadowPoly _u12;
                     return (sz, [4] * sz if sz % 4 == 0 else [1] * sz)
                 return (0, [])
 
+            PRIM_NAMES = {
+                "u8", "s8", "char", "unsigned char", "signed char", "byte",
+                "u16", "s16", "short", "unsigned short", "signed short", "ushort",
+                "u32", "s32", "int", "uint", "uInt", "unsigned int", "f32", "float",
+                "F5Ptr32", "OSIntMask", "vu8", "vs8", "vu16", "vs16", "vu32", "vs32",
+                "u64", "s64", "f64", "double", "long long", "unsigned long long", "OSTime",
+                "int8_t", "uint8_t", "int16_t", "uint16_t", "int32_t", "uint32_t",
+                "int64_t", "uint64_t", "uintptr_t", "intptr_t", "size_t", "ptrdiff_t",
+            }
             for off, d in dies.items():
                 if d["tag"] in ("DW_TAG_typedef", "DW_TAG_structure_type"):
                     nm = name_of(d)
-                    if nm and nm not in layouts:
+                    if nm and nm not in layouts and nm not in PRIM_NAMES:
                         sz, w = layout_of(off)
                         if sz > 0:
                             layouts[nm] = (sz, w)
@@ -447,7 +500,8 @@ def main():
         "drive_mount_load|drive_ring_post_open|engine_task_alloc_thunk|"
         "inflateInit_|inflateInit2_|strcmp|strncmp|strchr|str_char_search|"
         "strlen|get_string_length|strcpy|strncpy|strcat|string_compare_strlen_bound|"
-        "drive_entry_stored_size|hob_model_load|hob_inst_create|model_asset_load_by_name|"
+        "drive_entry_stored_size|hob_model_load|hob_model_find_simple|hob_model_find|"
+        "hob_inst_create|model_asset_load_by_name|asset_load_file|tex_load_single|"
         "backdrop_load_tiled|opkg_cache_load_entry|ui_icon_texture_load_file"
     )
     str_call_re = re.compile(r"\b(?:" + str_funcs + r")\s*\(([^;\n]{1,220})\)")
@@ -502,13 +556,14 @@ def main():
         if has_struct:
             continue
         # Never let an unsized opaque `extern u8 sym[];` override 4B words when
-        # `sym` is also declared with a 4B type or is a known pointer/float table.
-        has_4b = any(
-            PRIM_W.get(re.sub(r"^(?:const|volatile)\s+", "", ty).strip()) == 4
+        # `sym` is also declared with a non-1B type (4B/2B/8B/struct/pointer).
+        has_non1b = any(
+            PRIM_W.get(re.sub(r"^(?:const|volatile)\s+", "", ty).strip(), 4) != 1
             for ty, _ in decls
         )
         best_w = None
         best_cnt = None
+        is_char_unsized = False
         for ty, arr in decls:
             tclean = re.sub(r"^(?:const|volatile)\s+", "", ty).strip()
             if tclean in PRIM_W and PRIM_W[tclean] != 4:
@@ -522,16 +577,33 @@ def main():
                             cnt *= int(d.strip(), 0)
                     else:
                         cnt = -1
-                if w == 1 and cnt == -1 and has_4b:
+                if w == 1 and cnt == -1 and has_non1b:
                     continue
                 if best_w is None or (w in (2, 8) and best_w == 1):
                     best_w = w
                     best_cnt = cnt
+                    is_char_unsized = (tclean == "char" and cnt == -1)
         if best_w is not None:
             if best_cnt is None:
                 length = best_w
             elif best_cnt > 0:
                 length = best_cnt * best_w
+            elif is_char_unsized:
+                # For unsized `extern const char sym[];`, stamp only through its
+                # NUL terminator + 4B pad so it never clobbers adjacent .rodata floats.
+                sec, base, sz = sec_of(va)
+                raw = secs[sec][2]
+                off = va - base
+                j = 0
+                while off + j < sz and 0x20 <= raw[off + j] < 0x7f and j < 512:
+                    j += 1
+                if j >= 1 and off + j < sz and raw[off + j] == 0:
+                    j += 1
+                    while off + j < sz and raw[off + j] == 0 and ((off + j) % 4) != 0:
+                        j += 1
+                    length = j
+                else:
+                    continue
             else:
                 length = (span_until_next_sym(va) // best_w) * best_w
                 if length == 0:
@@ -634,31 +706,39 @@ def main():
                     end += 1
                 stamp_const(target, end, 1)
 
+    # Restrict blind heuristic ASCII scan to 4-byte-aligned .rodata (< 0x4005c8a8)
+    # so IEEE-754 floats in static .data (e.g. 0.35f+15.0f "33Ap\0", 0.95f "?s33",
+    # 0.9f "?fff", -2.8f+3.0f "333@@\0") are never misclassified as strings.
     for _, cva, csz, _, obj in chunks:
         if "/matching/" in obj:
             continue
         sec, base, sz = sec_of(cva)
         raw = secs[sec][2]
         wm = wmap[sec]
-        off0 = cva - base
-        off1 = off0 + csz
+        off0 = (cva - base + 3) & ~3
+        off1 = min(cva - base + csz, 0x4005c8a8 - base if sec == ".main.data" else sz)
         k = off0
         while k < off1:
             if wm[k] != 4:
-                k += 1
+                k += 4
                 continue
             j = 0
             while k + j < off1 and 0x20 <= raw[k + j] < 0x7f:
                 j += 1
             if j >= 4 and k + j < off1 and raw[k + j] == 0:
-                end = j + 1
-                while k + end < off1 and raw[k + end] == 0 and ((k + end) % 4) != 0:
-                    end += 1
-                if all(wm[k + t] == 4 for t in range(end)):
-                    stamp_const(base + k, end, 1)
-                k += end
-            else:
-                k += 1
+                # Reject IEEE-754 float bit patterns like 0x3f666666 ("?fff"), 0x3f733333 ("?s33")
+                b0 = raw[k]
+                looks_float = (b0 in (0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44) and
+                               j <= 8 and raw[k + 2] == raw[k + 3] and raw[k + 2] in (0x33, 0x66, 0x00))
+                if not looks_float:
+                    end = j + 1
+                    while k + end < off1 and raw[k + end] == 0 and ((k + end) % 4) != 0:
+                        end += 1
+                    if all(wm[k + t] == 4 for t in range(end)):
+                        stamp_const(base + k, end, 1)
+                    k = (k + end + 3) & ~3
+                    continue
+            k += 4
 
     # 8. Authoritative BFN static data struct & float tables (stamped AFTER Step 7
     #    heuristic ASCII scan so floats like 0x3e244444 ">$DD" are never misclassified as strings!)
@@ -706,6 +786,21 @@ def main():
         (0x40069f08, "BfnColorRect", 1),        # g_level_color_cfg
         (0x4006abc0, "BfnShadowPoly", 2),       # k_shadow_quad_template (2x 0x28 B)
         (0x4006ac4c, "BfnShadowPoly", 4),       # k_shadow_grid_polys (4x 0x28 B)
+        # Weapon/actor/script SFX tables (0x4005d5f4..0x4005e2d8)
+        (0x4005d5f4, "BfnWeaponSfxEntry", 144), # k_weapon_sfx_table
+        (0x4005dcb4, "BfnActorSfxEntry", 60),   # k_actor_sfx_table
+        (0x4005e254, "BfnWeaponSfxEntry", 11),  # k_script_sfx_table
+        # Craft contrail emitter configs & defs (0x4005a724..0x4005aa3c)
+        (0x4005a724, "BfnEmitterCfg", 13),      # k_craft_contrail_cfgs[12] + cheat car
+        (0x4005a7b4, "BfnEmitterDef", 10),      # contrail defs group A
+        (0x4005a8dc, "BfnEmitterDef", 4),       # contrail defs group B
+        (0x4005a95c, "BfnEmitterDef", 8),       # contrail defs group C
+        # Firework show events (0x4005b3ec..0x4005b70c)
+        (0x4005b3ec, "BfnFireworkShowEvent", 40),
+        # Static 3D RspLightSource chains (enabled byte @+0x04 must stay 1B)
+        (0x4006989c, "BfnRspLightSource", 2),   # g_controller_light_cfg
+        (0x4006a570, "BfnRspLightSource", 2),   # g_passcode_font_cfg
+        (0x4006aa64, "BfnRspLightSource", 3),   # g_hud_craft_light
     ]
     for va, tname, cnt in BFN_STRUCT_OVERRIDES:
         ssz, sw = layouts[tname]
@@ -714,10 +809,13 @@ def main():
 
     # Explicit 4B pointer/float/word tables (UiRect f32[4] arrays + opaque float/word tables)
     for va, length in (
+        (0x4004c2f0, 0x24),   # 9x .main.text pointers after libultra sinf/cosf f64 table
+        (0x4005ccb0, 0x944),  # g_env_lighting_state (floats/words; unsized u8[] extern)
         (0x4005e4a0, 0x24),   # g_font_banks[9] (u32 pointers to FontBankInit[0..8])
         (0x4005e4d0, 0x14),   # k_hob_default_lod_dist_sq (f32[5])
         (0x40064d80, 0x50),   # k_level_aux_reverb_cfg[20] (STUDIO_IN_N64 * pointers)
         (0x400651e4, 0x70),   # k_wingman_voice_line_counts (u32[28])
+        (0x4006726c, 0x60),   # 24x f32 immediately following k_craft_secondary_ammo[12]
         (0x40067c48, 0x90),   # ui_screen_main UiRect[9]
         (0x40067f30, 0x10),   # ui_screen_medals UiRect[1]
         (0x40068360, 0xE0),   # ui_screen_options UiRect[14]
@@ -735,7 +833,8 @@ def main():
     # Explicit 2B UI CoordPair ({s16 x, s16 y}) layer-offset tables & u16-pair tables
     for va, length in (
         (0x40064bd4, 0x11C),  # sound_bank: k_song_group_map (71x {u16 id, u16 group})
-        (0x40067e78, 0x78),   # ui_screen_main: g_ui_main_layer_cfg_a/b + g_ui_main_layer_state
+        (0x40064fd0, 0x70),   # actor_droideka: k_droideka_anim_clips (7x u16[8])
+        (0x40067e78, 0x74),   # ui_screen_main: g_ui_main_layer_cfg_a/b + g_ui_main_layer_state (stops before g_ui_main_screen_index u32 @ 0x40067eec)
         (0x4006881c, 0x20),   # ui_screen_options: g_options_layer_cfg_a/b
         (0x40068cb0, 0x10),   # ui_screen_briefing: g_briefing_layer_cfg
         (0x4006915c, 0x14),   # ui_screen_stats: g_stats_layer_cfg
@@ -747,19 +846,30 @@ def main():
     ):
         stamp_const(va, length, 2)
 
-    # Explicit 1B raw byte tables (RGBA color tables + crawl font widths + ASCII char map)
+    # Explicit 1B raw byte tables (RGBA color tables + crawl font widths + ASCII char map + strings)
     for va, length in (
+        (0x4004ba58, 0x0C),   # default_ch.198 ("mat_default\0")
+        (0x4004fdd0, 0x04),   # k_str_opk ("OPK\0")
+        (0x40052638, 0x04),   # k_str_crowd_gn1 ("gn1\0")
         (0x400527e0, 0x04),   # actor_control_core: k_actor_ctrl_green_rgba (00 ff 00 ff)
+        (0x40056bc0, 0x1110), # ui_credits: k_str_credits_text (declared u32[], actually ASCII)
+        (0x40059ba8, 0x88),   # cutscene: k_level_cutscene_ids (s8[][7])
+        (0x4005a78c, 0x18),   # contrail RGBA colors (speed, level3, 4x boost)
         (0x4005ae38, 0x04),   # water_spray_fx: k_water_spray_cyan_rgba (e7 fa ff ff)
         (0x40065300, 0x50),   # terrain_lighting: k_water_tint_by_level[20] (Color32 RGBA)
-        (0x40067ae0, 0x0C),   # ui_screen_options: g_options_color_b + neighbors (3x RGBA)
+        (0x40065458, 0x08),   # sky_weather: g_confetti_size_table (WeatherConfettiSize)
+        (0x40067ae0, 0x28),   # ui_screen_options/controller: 10x RGBA Color32 block
+        (0x400681f4, 0x28),   # ui_screen_medals: g_medals_level_pairs (MedalLevelPair {u8 a, u8 b})
         (0x4006a468, 0xD0),   # g_hangar_char_widths (0x68) + g_hangar_char_map (0x68)
         (0x4006a830, 0x18),   # hud_craft_overlay: k_hud_craft_sprite_offsets (PairS8)
         (0x4006a86c, 0xB4),   # hud_craft_overlay: weapon_offsets + weapon_colors + color_entries + color_lerp + objective_names
+        (0x4006ab78, 0x30),   # hud_craft_overlay: k_hud_craft_radar_model (16x RGB u8[3])
+        (0x4006c3c0, 0x0C),   # hud_target: k_hud_target_sprite_offsets (Off2u8[])
     ):
         stamp_const(va, length, 1)
 
-    # Explicit BFN libultra scalars: osClockRate (u64 @ 0x4004ec40)
+    # Explicit BFN 8B tables: libultra sinf/cosf f64[8] Taylor coeffs + osClockRate (u64)
+    stamp_const(0x4004c280, 0x40, 8)
     stamp_const(0x4004ec40, 8, 8)
     # BFN g_display_cfg (0x4004c580) & g_default_display_cfg (0x4004cba0): ModeCfg
     if "ModeCfg" in layouts:

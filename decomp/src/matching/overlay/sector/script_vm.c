@@ -902,7 +902,14 @@ s32 script_eval_rules(ScriptRule *rules, s32 keep_active, s32 ctx_arg, ScriptIte
                                 break;
                             }
                         }
+#ifdef PC_PORT
+                        /* PC_PORT: Guard NULL if spawner ID is OOB (N64 ignores VA 0). */
+                        if (it != NULL) {
+                            actor_spawner_trigger(it, cmd->u4.b.b4 - 1);
+                        }
+#else
                         actor_spawner_trigger(it, cmd->u4.b.b4 - 1);
+#endif
                         cond = 0;
                         break;
                     }
@@ -1321,7 +1328,15 @@ s32 script_eval_rules(ScriptRule *rules, s32 keep_active, s32 ctx_arg, ScriptIte
                             break;
                         }
                         if (!(g_mission_flags & MISSION_FLAG_SUCCEEDED)) {
+#ifdef PC_PORT
+                            /* PC_PORT: Guard NULL if warp spawn ID is 0/0xFFFF/OOB. */
+                            void *warp_cfg = level_obj_get_by_index(cmd->u2.h2);
+                            if (warp_cfg != NULL) {
+                                player_craft_warp_to_spawn_cfg(&g_player_craft_mgr, 0, warp_cfg);
+                            }
+#else
                             player_craft_warp_to_spawn_cfg(&g_player_craft_mgr, 0, level_obj_get_by_index(cmd->u2.h2));
+#endif
                             cond = 0;
                             break;
                         }

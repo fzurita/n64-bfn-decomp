@@ -1558,7 +1558,21 @@ CamViewportCfg *camera_setup_viewport(s32 cam_idx, s32 viewport_idx, s32 rect_x,
                 target_mtx.m.t.y = 0.0f;
                 target_mtx.m.t.z = 0.0f;
             } else {
+#ifdef PC_PORT
+                /* PC_PORT: Cutscene target_id can become stale if the actor was destroyed or
+                 * failed to spawn; fall back to default viewport setup instead of NULL-deref. */
+                EntObj *t_ent = actor_get_entry(cam->target_id);
+                Mtx34 *t_mtx = (t_ent != NULL) ? F5_PTR_GET(t_ent->mtx, Mtx34) : NULL;
+                if (t_mtx == NULL) {
+                    pose_to_mtx34_scaled(&cam_mtx.m, cam, g_target_fps);
+                    vc->near_z = 0.04f;
+                    vc->far_z = 93.75f;
+                    goto cutscene_vp_done;
+                }
+                target_mtx.m = *t_mtx;
+#else
                 target_mtx.m = *F5_PTR_GET(actor_get_entry(cam->target_id)->mtx, Mtx34);
+#endif
             }
             v3_add(&target_mtx.m.r0, &cam->look_offset);
             dist = v3_dist(&cam->pos, &target_mtx.m.r0);
@@ -1589,6 +1603,9 @@ CamViewportCfg *camera_setup_viewport(s32 cam_idx, s32 viewport_idx, s32 rect_x,
             vc->near_z = 0.04f;
             vc->far_z = 93.75f;
         }
+#ifdef PC_PORT
+cutscene_vp_done:
+#endif
     } else if (g_is_indoor_sector_level == 0) {
         Vec3f *tp;
         if (cam->target_id != INVALID_IDX_U16 && (tp = actor_get_pose(cam->target_id)) != NULL) {

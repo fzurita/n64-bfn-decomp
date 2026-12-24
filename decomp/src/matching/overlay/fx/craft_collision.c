@@ -967,7 +967,12 @@ s32 craft_coll_slide_move(CraftCollMgr *craft, u32 idx_2, f32 dt) {
             vec3_scale(&ev.vel, 20.0f);
             ev.sfx_id = -2;
 
+#ifdef PC_PORT
+            /* PC_PORT: Guard ent/ship NULL before reading colliding actor's velocity. */
+            if (ent == NULL || F5_PTR_GET(ent->ship, CraftCollState) == NULL || vec3_is_zero(&F5_PTR_GET(ent->ship, CraftCollState)->vel)) {
+#else
             if (vec3_is_zero(&F5_PTR_GET(ent->ship, CraftCollState)->vel)) {
+#endif
                 ev.dmg = 0;
             } else if (ent->ai_data != 0) {
                 f32 pushDot;
@@ -1007,7 +1012,13 @@ s32 craft_coll_slide_move(CraftCollMgr *craft, u32 idx_2, f32 dt) {
                 sound_play_3d_weapon_sfx(&hit.h.pos, ev.sfx_id);
             }
 
+#ifdef PC_PORT
+            /* PC_PORT: Re-check ent after ACTOR_MSG_DAMAGE in case the actor destroyed itself. */
+            ent = actor_get_entry(hit.h.objId);
+            if (ent != NULL && ent->ai_data != 0 && ai_get_hp(ent->ai_data) <= 0) {
+#else
             if (ent->ai_data != 0 && ai_get_hp(ent->ai_data) <= 0) {
+#endif
                 goto next_bump;
             }
         }
