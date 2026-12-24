@@ -65,9 +65,9 @@ void audio_stream_decode_pump(AudStreamU *pAudStream) {
         if (osRecvMesg(pAudStream->a.mesg_queue_id_u8, 0, 0) >= 0) {
             if (pAudStream->a.recv_pos_u32 == 0) {
                 pAudStream->a.bits_total_u32 = 0x60;
-                pAudStream->a.stream_frames_hi_u16 = pAudStream->a.stream_pos_packed_u32 >> 16;
-                pAudStream->a.stream_bytes_lo_u16 = pAudStream->a.stream_pos_packed_u32;
-                pAudStream->a.bytes_left_u32 = pAudStream->a.stream_len_packed_u32 & 0x00FFFFFFU;
+                pAudStream->a.stream_frames_hi_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32) >> 16;
+                pAudStream->a.stream_bytes_lo_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32);
+                pAudStream->a.bytes_left_u32 = F5_BE32(pAudStream->a.stream_len_packed_u32) & 0x00FFFFFFU;
             }
             pAudStream->a.recv_pos_u32 += 0x400;
             if (pAudStream->a.bytes_left_u32 > 0x100U) {
@@ -282,6 +282,8 @@ static __inline__ void decode_subframes(AudStreamU *pStream, s16 *hdrArr, s16 *a
     gsm_param_block_rescale_stage((GsmSynthCtx *)pStream, (const GsmLarParamSrc *)hdrArr, (s32)pStream, (s32)pcmOutBuf);
 }
 
+#define GSM_RING_WORD(w) F5_BE32(w)
+
 #define READ_BITS(dst, n) \
     if (rem > (n)) { \
         (dst) = cur & ((1 << (n)) - 1); \
@@ -291,7 +293,7 @@ static __inline__ void decode_subframes(AudStreamU *pStream, s16 *hdrArr, s16 *a
         s32 _r = rem; \
         bit_pos += 0x20; \
         (dst) = cur & ((1 << _r) - 1); \
-        cur = ring[(bit_pos >> 5) & mask]; \
+        cur = GSM_RING_WORD(ring[(bit_pos >> 5) & mask]); \
         if (_r != (n)) { \
             (dst) |= (cur & ((1 << ((n) - _r)) - 1)) << _r; \
         } \
@@ -314,7 +316,7 @@ s32 gsm_frame_bits_decode(AudStreamU *pStream, u8 *pcmOutBuf) {
 
     bit_pos = pStream->g.bit_pos_s32;
     ring = pStream->g.bit_ring_ptr_u32;
-    cur = ring[(bit_pos >> 5) & 0x3FF] >> (bit_pos & 0x1F);
+    cur = GSM_RING_WORD(ring[(bit_pos >> 5) & 0x3FF]) >> (bit_pos & 0x1F);
     rem = 0x20 - (bit_pos & 0x1F);
 
     if (pStream->g.frame_bits_a_s16 == 0 && pStream->g.frame_bits_b_s16 == 0) {
@@ -326,7 +328,7 @@ s32 gsm_frame_bits_decode(AudStreamU *pStream, u8 *pcmOutBuf) {
         } else {
             flag = cur & ((1 << rem) - 1);
             bit_pos += 0x20;
-            cur = ring[(bit_pos >> 5) & 0x3FF];
+            cur = GSM_RING_WORD(ring[(bit_pos >> 5) & 0x3FF]);
             if (rem != 1) {
                 flag |= (cur & ((1 << (1 - rem)) - 1)) << rem;
             }

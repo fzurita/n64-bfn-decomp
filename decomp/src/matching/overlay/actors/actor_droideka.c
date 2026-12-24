@@ -316,7 +316,7 @@ extern void actor_destroy(s32);
 extern void anim_player_update(void *, f32);
 extern void ai_movement_update(ObjPhys *, f32);
 extern void *hob_inst_find_node_by_name(ModelInst *, const char *, s32 *);
-extern void hob_node_compute_world_pos(Pose *, void *, s32);
+extern void hob_node_compute_world_pos(Pose *, void *, u32);
 extern void dsphere_set_pos(s32, Pose *);
 extern s32 hob_inst_submit_visible(void *, ModelInst *, s32, f32, s32);
 extern void anim_player_apply(void *, ModelInst *);
@@ -464,7 +464,15 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                             }
                             state->shield_cooldown = 5.0f;
                         } else {
+#ifdef PC_PORT
+                            /* PC_PORT: N64 MIPS GCC 2.95.1 evaluates hob_inst_find_node_by_name(..., &node_idx) before reading node_idx as arg 3; x86-64 GCC evaluates arg 3 first (passing uninitialized 0/NULL as HobPivotSpec *, crashing at NULL+0x44). Sequence the call and guard NULL on host. */
+                            void *spine_node = hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model_inst, ModelInst), "spineRfl", (s32 *)&node_idx);
+                            if (spine_node != NULL && node_idx != 0) {
+                                hob_node_compute_world_pos(&shield_pos, spine_node, node_idx);
+                            }
+#else
                             hob_node_compute_world_pos(&shield_pos, hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model_inst, ModelInst), "spineRfl", &node_idx), node_idx);
+#endif
                             dsphere_set_pos(state->shield_actor_id, &shield_pos);
                             return 1;
                         }

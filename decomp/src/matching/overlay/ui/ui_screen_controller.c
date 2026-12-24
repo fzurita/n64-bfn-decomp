@@ -194,7 +194,7 @@ extern s32 g_controller_preset;
 extern s32 g_controller_return_code;
 extern f32 g_controller_fade_t;
 extern f32 g_controller_transition_t;
-extern s32 g_controller_model_a;
+extern u32 g_controller_model_a;
 extern F5_PTR_CELL(ControllerElem) g_controller_items;
 extern s32 g_controller_layer_cfg;
 extern const char k_str_layer_d[];
@@ -219,7 +219,7 @@ extern void present_barrier_and_frame_record_drain(void);
 extern void dc0_retry_wait(void);
 extern void dl_ushort_table_ptr_set(void *);
 extern s32 ui_layer_list_build_active_chain(void *, s32);
-extern void hob_inst_destroy(s32);
+extern void hob_inst_destroy(void *);
 extern f32 frame_timer_step_dt(void);
 extern void pad_button_states_update(void);
 extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
@@ -245,7 +245,7 @@ extern void c_memcpy(void *, void *, s32);
 extern void math_scalar_util_4(void *, ControllerVec3f *, ControllerVec3f *);
 extern f32 __sinf(f32);
 extern void sprintf(char *, const char *, ...);
-extern ControllerNode *hob_inst_find_node_by_name(s32, char *, s32);
+extern ControllerNode *hob_inst_find_node_by_name(void *, char *, void *);
 extern f32 math_ease_in_out_quad(f32);
 extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
@@ -405,7 +405,7 @@ s32 ui_screen_controller_run(void) {
     }
     heap_free(F5_PTR_GET(g_controller_items, ControllerElem));
     hob_inst_destroy(F5_PTR(void, g_controller_model_b));
-    hob_inst_destroy(g_controller_model_a);
+    hob_inst_destroy(F5_PTR(void, g_controller_model_a));
     save_options_commit();
     return g_controller_return_code;
 }
@@ -463,7 +463,7 @@ void ui_screen_controller_model_update(f32 fade_t, f32 transition_t) {
             ControllerNode *layer_node;
 
             sprintf(node_name, k_str_layer_d, 4 - i);
-            layer_node = hob_inst_find_node_by_name(g_controller_model_a, node_name, 0);
+            layer_node = hob_inst_find_node_by_name(F5_PTR(void, g_controller_model_a), node_name, 0);
             c_memcpy(F5_PTR_GET(layer_node->mtx_node, ControllerMtxNode)->mtx, model_mtx, 0x30);
             F5_PTR_SET(layer_node->next, struct ControllerNode, F5_PTR_GET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, ControllerNode));
             F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, layer_node);
