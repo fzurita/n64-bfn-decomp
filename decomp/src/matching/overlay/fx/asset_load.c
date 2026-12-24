@@ -16,7 +16,7 @@ typedef double f64;
 extern u32 heap_alloc();
 extern s32 drive_ring_post_open();
 extern s32 drive_ring_post_close();
-extern s32 drive_ring_post_read();
+extern s32 drive_ring_post_read(void *, s32, s32, s32, void *);
 extern s32 drive_entry_stored_size();
 extern s32 g_data_drive;
 u32 asset_load_file(u32 file_path, u16 alloc_flags) {

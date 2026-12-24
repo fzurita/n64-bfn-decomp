@@ -183,7 +183,7 @@ extern void model_flares_detach(TowerInst *);
 extern void dust_cloud_emitter_spawn(TowerVec3 *, s32, f32, f32, f32, f32);
 extern f32 fx_rand_float(void);
 extern s32 fx_rand_int(void);
-extern void spark_burst_spawn(void *, f32, f32, f32, f32, s32, s32, f32);
+extern void spark_burst_spawn(void *, f32, f32, f32, f32, void *, s32, f32);
 extern void explosion_cluster_spawn(TowerVec3 *, f32, s32, s32, f32, f32);
 extern void debris_chunks_spawn_random(TowerVec3 *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern void dyn_light_spawn_attached(void *, f32, void *, s32, s32, f32);

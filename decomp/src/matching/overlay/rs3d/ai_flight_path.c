@@ -882,7 +882,7 @@ extern void math_scalar_util_5(f32 (*)[4], ImpulseVec3 *, ImpulseVecBuf *);
 extern void mtx_inverse_3x3(f32 (*)[4], f32 (*)[4]);
 extern f32 __sinf(f32);
 extern void pose_to_mtx34_scaled(f32 (*)[4], void *, f32);
-extern void sector_coll_slide_move(u16, f32 *, f32 *, u16 *, f32, s32, s32);
+extern void sector_coll_slide_move(u16, f32 *, f32 *, u16 *, f32, void *, s32);
 extern void quat_to_matrix_convert(void *, void *);
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
 void ai_path_trigger_event(EventPathActor *ai_state, s32 event_id);

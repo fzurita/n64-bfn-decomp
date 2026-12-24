@@ -390,7 +390,7 @@ extern s32 camera_indoor_ray_clear(CamObj *, Vec3f *);
 extern void sound_listener_snap_to_camera(void);
 extern s32 sector_coll_sphere_sweep(u16, Vec3f *, Vec3f *, f32, HitInfo *, s32);
 extern void math_scalar_util_4(Mtx34 *, Vec3f *, Vec3f *);
-extern void hob_inst_get_hardpoint_indexed(s32, s32, s32, s32 *, Mtx34 *, s32, s32);
+extern void hob_inst_get_hardpoint_indexed(s32, s32, s32, s32 *, Mtx34 *, void *, s32);
 extern s32 world_coll_sphere_sweep(u16, s32, void *, void *, f32, void *, s32);
 extern s32 fx_rand_int(void);
 extern f32 vec3_normalize(Vec3f *);

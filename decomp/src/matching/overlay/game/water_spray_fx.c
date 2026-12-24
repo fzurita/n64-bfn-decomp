@@ -1574,7 +1574,7 @@ extern void *heap_alloc(s32, s32);
 extern void c_memcpy(void *, void *, s32);
 extern void math_scalar_util_4(Mat40 *, void *, Vec3f *);
 extern void math_scalar_util_5(Mat40 *, void *, Vec3f *);
-extern s32 smoke_column_spawn(Transform30 *, f32, Vec3f *, Vec3f *, f32, s32, s32);
+extern s32 smoke_column_spawn(Transform30 *, f32, Vec3f *, Vec3f *, f32, void *, s32);
 extern s32 string_compare_strlen_bound(const char *, const char *);
 extern s32 actor_list_iter_begin(s32, s32 *);
 extern s32 actor_list_iter_next(s32 *);

@@ -169,7 +169,7 @@ extern void mem_zero_dcache(void *, s32);
 extern s32 level_config_get_tpool_pages(void);
 extern s32 tex_desc_relay(TexDescHdr *, TexDescBody *);
 extern void sprintf(char *, const char *, ...);
-extern s32 drive_ring_post_read(s32, s32, s32, s32, s32);
+extern s32 drive_ring_post_read(void *, s32, s32, s32, void *);
 extern u32 dl_timg_texture_load_commands_emit(u32, InstRec *, s32, u32, u8, u16 *, s32 *, s32, u32 *);
 extern u8 fx_rand_int(void);
 extern s32 osRecvMesg(s32, s32, s32);
@@ -316,7 +316,7 @@ u16 tpool_register_texture(TpoolTexRegArg *tex) {
 s32 tpool_load_texture_pages(PageReq *req, TexAssetDesc *tex) {
 
     u16 tmem;
-    s32 tex_off;
+    u32 tex_off;
     u32 dl_end;
     u16 page;
     InstRec *rec;

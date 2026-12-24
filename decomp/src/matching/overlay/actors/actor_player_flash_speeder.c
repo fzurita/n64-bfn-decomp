@@ -39,7 +39,7 @@ extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
 extern s32 g_player_craft_mgr;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, FlashDustSample *, s32, s32);
+extern s32 hob_inst_get_hardpoint(s32, char *, s32, FlashDustSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern s32 craft_dust_trail_spawn(s32, FlashDustSample *, f32, f32, f32, f32, f32, s32, f32, f32);
 extern f32 ground_follow_height(FlashDustActor *, FlashDustSample *, s32);

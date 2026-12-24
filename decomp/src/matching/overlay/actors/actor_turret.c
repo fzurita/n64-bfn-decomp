@@ -379,7 +379,7 @@ extern f32 math_acos_via_asin_complement(f32);
 extern f32 vec3_normalize(void *);
 extern f32 three_component_dot_product(void *, void *);
 extern void c_memcpy(void *, void *, s32);
-extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, void *, void *, s32, s32);
+extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, void *, void *, void *, s32);
 extern s32 ai_is_target_in_cone(void *, void *);
 extern void *ai_get_target_pose(void *, void *);
 extern void ai_predict_target_pos(void *, void *, f32, Vec3 *);

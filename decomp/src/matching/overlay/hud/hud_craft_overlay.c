@@ -948,7 +948,7 @@ extern s32 screen_get_width(void);
 extern void *ui_text_slots_build_list(void);
 extern f32 vec3_normalize(Vec3f *);
 extern void matrix_scale_init(void *, f32, f32, f32);
-extern s32 hob_inst_get_hardpoint(void *, const char *, s32, void *, s32, s32);
+extern s32 hob_inst_get_hardpoint(void *, const char *, s32, void *, void *, s32);
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void drive_trig_pair_step(void *, Vec3f *, f32);

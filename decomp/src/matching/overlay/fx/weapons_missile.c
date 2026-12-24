@@ -220,7 +220,7 @@ extern Vec3f g_listener_pos;
 extern MissilePlayerMgr g_player_craft_mgr;
 extern s32 k_weapon_model_names[];
 extern s32 k_missile_lod_dists;
-extern s32 g_particle_palettes;
+extern u32 g_particle_palettes;
 extern SoundEmitter g_missile_snd_emitters[];
 extern u8 g_missile_snd_free_count;
 extern u8 g_missile_snd_free_slots[];
@@ -260,7 +260,7 @@ extern void explosion_spawn(Vec3f *, f32, s32, f32, s32);
 extern void debris_chunk_spawn(Vec3f *, Vec3f *, f32, f32, f32, u16);
 extern void random_rotated_scaled_vec(Vec3f *, Vec3f *, s32, f32, f32);
 extern void shockwave_spawn(s32, Vec3f *, Vec3f *, void *, f32, f32, f32, f32);
-extern s32 ribbon_trail_spawn(s32, f32, s32, Vec3f *, s32, u8, u8);
+extern s32 ribbon_trail_spawn(s32, f32, s32, Vec3f *, void *, u8, u8);
 extern f32 fx_rand_float(void);
 
 extern s32 actor_send_msg(u32, s32, s32);
@@ -564,7 +564,7 @@ s32 missile_actor_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
         MissileMotion *src;
         ModelInst *model;
         f32 dist;
-        s32 trail_tex;
+        u32 trail_tex;
 
         init_state = (Missile *)heap_alloc(sizeof(Missile), 0);
         F5_PTR_SET(actor_obj->data, void, init_state);

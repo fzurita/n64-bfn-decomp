@@ -482,7 +482,7 @@ extern f32 sinf(f32);
 extern f32 __cosf(f32);
 extern void rom_block_read_wait(s32, s32, s32, void *);
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
-extern void drive_ring_post_read(s32, s32, s32, s32, s32);
+extern void drive_ring_post_read(void *, s32, s32, s32, void *);
 extern s32 drive_entry_stored_size(s32, char *);
 extern void mem_fill_byte_fast(void *, s32, s32);
 extern void drive_ring_post_close(s32);
@@ -858,7 +858,7 @@ void *spline_fetch_segment(SplineFileDesc *path, SplineCacheCursor *cursor, s32 
 void spline_file_open(s32 level_name) {
 
     char buf[0x80];
-    s32 tmp;
+    u32 tmp;
 
     mem_fill_byte_fast(g_spline_cache_handles.bytes, 0x1F, 0x100);
     mem_fill_byte_fast(g_spline_cache_slots, 0x1F, 0x1C00);

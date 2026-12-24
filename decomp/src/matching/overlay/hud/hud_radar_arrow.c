@@ -645,7 +645,7 @@ typedef struct {
 } RadarModelInst;
 typedef struct {
     u8 pad0[0x260];
-    s32 right;
+    f32 right;
 } RadarRenderCtx;
 typedef struct {
     s32 data[12];
@@ -743,7 +743,7 @@ extern void pose_set_euler(RadarMat30 *, f32, f32, f32);
 extern s16 tex_load_single(const char *, const char *, s32);
 extern s32 boot_display_dim_get_s16(s32);
 extern s32 hob_inst_get_hardpoint_count(RadarMapModel *, const char *, s32 *);
-extern void hob_inst_get_hardpoint_indexed(RadarMapModel *, s32, s32, s32 *, void *, s32, s32);
+extern void hob_inst_get_hardpoint_indexed(RadarMapModel *, s32, s32, s32 *, void *, void *, s32);
 extern void pad_controllers_reset_all(void);
 extern void sndVolume(s32, s32, s32);
 extern void sndPauseVolume(s32, s32, s32);
@@ -789,7 +789,7 @@ extern void *craft_thruster_fx_create(RadarModelRef *, s32);
 extern void engine_exhaust_create(RadarModelRef *, RadarXform *, s32);
 extern void engine_exhaust_camera_update(Vec3f *, f32);
 extern void engine_exhaust_shutdown(void);
-extern void craft_thruster_fx_update(void *, Vec3f *, s32);
+extern void craft_thruster_fx_update(void *, Vec3f *, f32);
 extern void engine_exhaust_submit(RadarRenderCtx *, RadarCraftTransformEntry *);
 extern void mem_zero_dcache(void *, s32);
 void hud_radar_flames_destroy(void);

@@ -244,7 +244,7 @@ extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern void explosion_spawn_bright(Vec3f *, f32, s32, f32, s32);
 extern void ion_flash_spawn(Vec3f *, f32, f32, s32);
 extern void shockwave_spawn(s32, Vec3f *, s32, s32, f32, f32, f32, f32);
-extern void smoke_column_spawn_burst(Pose64 *, f32, Vec3f *, f32, s32, s32);
+extern void smoke_column_spawn_burst(Pose64 *, f32, Vec3f *, f32, void *, s32);
 extern f32 fx_rand_float(void);
 extern s32 fx_rand_int(void);
 extern void fx_rand_unit_vec(Vec3f *);
