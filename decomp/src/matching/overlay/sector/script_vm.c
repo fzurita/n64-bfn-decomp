@@ -1355,7 +1355,25 @@ s32 script_eval_rules(ScriptRule *rules, s32 keep_active, s32 ctx_arg, ScriptIte
                 }
             }
         }
+#ifdef PC_PORT
+        /* PC_PORT: Factor 5's level compiler stores ScriptRule.word_len in a u8, which
+         * wraps mod 256 on large cutscene rules (256..448 words in l08/l09/l16/l19/l21).
+         * On big-endian N64, (rule + wrapped_word_len + 1) accidentally landed on action
+         * bytes whose third byte (num_acts) was 0 and hopped to a zero terminator; on
+         * little-endian PC, swapped u16 object IDs place the non-zero ID byte into num_acts
+         * and 0 into word_len. Walk the exact command count to reach the true next rule. */
+        {
+            ScriptCmd *end_cmd = (ScriptCmd *)(rule + 1);
+            s32 total = (s32)rule->num_conds + (s32)rule->num_acts;
+            while (total > 0 && end_cmd->word_len != 0) {
+                end_cmd = (ScriptCmd *)((u32 *)end_cmd + end_cmd->word_len);
+                total--;
+            }
+            rule = (ScriptRule *)end_cmd;
+        }
+#else
         rule = (rule + rule->word_len) + 1;
+#endif
     }
     return 1;
 }
