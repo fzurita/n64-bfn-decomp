@@ -260,7 +260,7 @@ void sector_portal_chain_build(void *portalCtxPtr, uint16_t portalIdx,
                 cached = (int16_t)lrintf((x + y + z) * 0.03125f);
                 depth[normIdx] = cached;
             }
-            isFront = (uint32_t)(portal[2] < cached);
+            isFront = (uint32_t)((int16_t)portal[2] < cached);
             if (link & SECTOR_PORTAL_FLAG_INVERT)
                 isFront ^= 1u;
             if (isFront && !(link & SECTOR_PORTAL_FLAG_NO_OUT))
