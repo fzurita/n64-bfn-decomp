@@ -21,6 +21,9 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef __linux__
+#include <sys/personality.h>
+#endif
 #endif
 
 #define PC_VA_BASE                 0x40000000u
@@ -38,6 +41,8 @@
 #define PC_KSEG1_BASE_VA           0xA0000000u
 #define PC_KSEG_SIZE               0x20000000u
 #define PC_U32_LOW_MASK            0xFFFFFFFFu
+#define PC_BRK_MAX_SAFE_VA         0x18000000u /* leave headroom below 0x20000000 stack pool */
+#define PC_PERS_QUERY              0xFFFFFFFFUL
 
 #ifdef _WIN32
 #define PC_WIN_KUSEG_COMMIT_SIZE   0x08000000u
@@ -45,6 +50,34 @@
 #define PC_WIN_KUSEG_RESERVE_SIZE  0x37FE0000u
 #define PC_WIN_LOW_WINDOW_SIZE     0x0FFF0000u
 #endif
+
+void pc_guestmem_ensure_low_brk(char **argv)
+{
+#ifdef __linux__
+    /* On Linux 6.10+, arch_randomize_brk() can place [heap] up to +1 GiB past
+     * end_data (~0x01a5c000 -> up to ~0x41a5c000), colliding with our fixed
+     * [0x20000000,0x30000000) fiber stack pool or [0x40000000,0xC0000000)
+     * guest VA mirror. If the kernel placed brk at or above PC_BRK_MAX_SAFE_VA,
+     * disable ASLR via personality(ADDR_NO_RANDOMIZE) and re-exec /proc/self/exe
+     * once so brk starts deterministically right after end_data. */
+    uintptr_t cur_brk = (uintptr_t)sbrk(0);
+    if (cur_brk >= PC_BRK_MAX_SAFE_VA) {
+        if (!getenv("BFN_NO_ASLR_REEXEC") && argv && argv[0]) {
+            int pers = personality(PC_PERS_QUERY);
+            if (pers != -1 && !(pers & ADDR_NO_RANDOMIZE)) {
+                if (personality((unsigned long)pers | ADDR_NO_RANDOMIZE) != -1) {
+                    setenv("BFN_NO_ASLR_REEXEC", "1", 1);
+                    execv("/proc/self/exe", argv);
+                }
+            }
+        }
+    } else if (getenv("BFN_NO_ASLR_REEXEC")) {
+        unsetenv("BFN_NO_ASLR_REEXEC");
+    }
+#else
+    (void)argv;
+#endif
+}
 
 #ifndef _WIN32
 static int g_memfd = -1;
@@ -113,13 +146,19 @@ int pc_guestmem_init(void)
         return -1;
     }
 
-    /* Reserve the whole guest window first so nothing else can land in it. */
+    /* Reserve the whole guest window first so nothing else can land in it.
+     * Use MAP_FIXED_NOREPLACE so a collision fails loudly with EEXIST instead
+     * of silently mapping elsewhere and leaking a 2 GiB region with stale errno. */
     size_t reserve_len = (size_t)(PC_VA_END - PC_VA_BASE);
     void *r = mmap((void *)(uintptr_t)PC_VA_BASE, reserve_len, PROT_NONE,
-                   MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+                   MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
     if (r == MAP_FAILED || r != (void *)(uintptr_t)PC_VA_BASE) {
-        fprintf(stderr, "[pc_guestmem] reserve [0x%08x,+0x%zx): %s\n",
-                PC_VA_BASE, reserve_len, strerror(errno));
+        int saved_errno = (r == MAP_FAILED) ? errno : EEXIST;
+        if (r != MAP_FAILED) {
+            munmap(r, reserve_len);
+        }
+        fprintf(stderr, "[pc_guestmem] reserve [0x%08x,+0x%zx) (brk=%p): %s\n",
+                PC_VA_BASE, reserve_len, sbrk(0), strerror(saved_errno));
         return -1;
     }
 
