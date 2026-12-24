@@ -407,7 +407,7 @@ void actor_ai_craft_update_wake(AiCraftWakeActor *actor_obj, AiCraftWakeState *s
         scale = (tmp < 1.0f) ? tmp : 1.0f;
         if (scale > 0.0f) {
 #ifdef PC_PORT
-            /* PC_PORT: loop below mutates s_wk[2] in-place; Linux/Windows put const arrays in read-only .rodata (SIGSEGV). */
+            /* PC_PORT: loop below mutates s_wk[2] in-place; N64 RDRAM has no write-protection on .rodata so const worked on hardware, whereas Linux/Windows map .rodata read-only (SIGSEGV). */
             static char s_wk[] = "wkX";
 #else
             static const char s_wk[] = "wkX";

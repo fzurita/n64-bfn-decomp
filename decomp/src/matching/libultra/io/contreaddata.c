@@ -672,7 +672,7 @@ void osContGetReadData(OSContPad* data) {
             continue;
         }
 #ifdef PC_PORT
-        /* PC_PORT: PIF RAM stores the 16-bit controller button mask in big-endian; swap to little-endian host order. */
+        /* PC_PORT: PIF RAM stores the 16-bit button mask in big-endian; N64 R4300 is big-endian so no swap was needed, whereas little-endian x86-64 hosts must byte-swap it. */
         data->button = (u16)((readformat.button << 8) | (readformat.button >> 8));
 #else
         data->button = readformat.button;
