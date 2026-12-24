@@ -1660,8 +1660,17 @@ void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
         } else {
             u32 *base;
             s32 h, cy1;
+#ifdef PC_PORT
+            /* PC_PORT: In 8 MB mode there is no ring-buffer wrap; N64 used 100 as a
+             * "never hits 0" sentinel because 4:3 frustums span < 100 heightmap rows.
+             * Widescreen/ultrawide frustums on PC can exceed 100 rows, so use a large
+             * sentinel that never triggers a spurious ring-wrap pointer rewind. */
+            wrap1 = 0x10000;
+            wrap0 = 0x10000;
+#else
             wrap1 = 100;
             wrap0 = 100;
+#endif
             base = F5_PTR_GET((&g_hmap_vtx_buf)[lod], u32) + x_base;
             h = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainLodDimHdr)->height >> lod;
             cy1 = cy + 1;
@@ -2184,7 +2193,13 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
     {
         s32 y0_plus1 = y0 + 1;
         top = max_s32_u15(3, (y0_plus1 - F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainRastDimHdr)->height) + 3);
+#ifdef PC_PORT
+        /* PC_PORT: Match the expanded 512-entry LOD0/detail span arrays in terrain_init()
+         * (N64 4:3 allocates 0x64 = 100 entries because 4:3 frustums never exceed 94 rows). */
+        top = min_tern(top, 0x1FC);
+#else
         top = min_tern(top, 0x64);
+#endif
     }
 
     bot = max_tern(min_s32_u15(row - 1, y0 + 3), 0);
@@ -2281,10 +2296,22 @@ void terrain_init(void) {
     ((TerrainInitState *)g_terrain_state)->rsp_flags = g_terrain_rsp_flags;
     node_pending_pair_clear(&((TerrainInitState *)g_terrain_state)->node_hdr);
     if (g_has_heightmap_terrain != 0) {
+#ifdef PC_PORT
+        /* PC_PORT: N64 4:3 allocates 0x4E0 B = 100 LOD0 + 100 detail + 56 LOD1[0] + 56 LOD1[1]
+         * 4-byte spans because a 4:3 frustum never projects onto > 94 heightmap Z rows.
+         * Widescreen/ultrawide frustums on PC widen the projected hull beyond 100 rows (e.g.
+         * level/l02), overflowing g_terrain_lod1_spans[1] by 0x00001000 into the adjacent heap
+         * block header. Expand to 512 LOD0 + 512 detail + 272 LOD1[0] + 272 LOD1[1] (0x1880 B). */
+        span_slab = F5_PTR_SET(g_terrain_lod0_spans, void, (void *)((u8 *)heap_alloc(0x1880, 0)));
+        F5_PTR_SET(g_terrain_detail_spans, void, (void *)(span_slab + 0x800));
+        F5_PTR_SET(g_terrain_lod1_spans[0], void, span_slab + 0x1000);
+        F5_PTR_SET(g_terrain_lod1_spans[1], void, span_slab + 0x1440);
+#else
         span_slab = F5_PTR_SET(g_terrain_lod0_spans, void, (void *)((u8 *)heap_alloc(0x4E0, 0)));
         F5_PTR_SET(g_terrain_detail_spans, void, (void *)(span_slab + 0x190));
         F5_PTR_SET(g_terrain_lod1_spans[0], void, span_slab + 0x320);
         F5_PTR_SET(g_terrain_lod1_spans[1], void, span_slab + 0x400);
+#endif
         terrain_build_tri_lut();
         heightmap_load_level();
         water_init();

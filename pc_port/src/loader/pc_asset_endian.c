@@ -967,6 +967,38 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
                     swap32_at(buf, sz, off + p);
             }
             break;
+        case LEVEL_OBJ_WINDMILL:
+            /* WindmillEventArg: s32 rot_var_tag @+0x68 */
+            if (off + 0x6c <= sz)
+                swap32_at(buf, sz, off + 0x68);
+            break;
+        case LEVEL_OBJ_BANNER:
+            /* BannerClothDef: f32 wind_scale @+0x68 */
+            if (off + 0x6c <= sz)
+                swap32_at(buf, sz, off + 0x68);
+            break;
+        case LEVEL_OBJ_COMM_TOWER:
+            /* TowerSpawn: 9 f32/s32 fields (rot0_base..light_id) @+0x64..+0x87 */
+            if (off + 0x88 <= sz) {
+                for (uint32_t p = 0x64; p < 0x88; p += 4)
+                    swap32_at(buf, sz, off + p);
+            }
+            break;
+        case LEVEL_OBJ_EXPLO_TRIGGER:
+            /* ExploTriggerArg / DestructExploCfg: delay @+0x68 + 20 s32/f32 fields @+0x6C..+0xBB */
+            if (off + 0xbc <= sz) {
+                for (uint32_t p = 0x68; p < 0xbc; p += 4)
+                    swap32_at(buf, sz, off + p);
+            }
+            break;
+        case LEVEL_OBJ_DEBRIS_TRIGGER:
+            /* DebrisTriggerSpawn / DestructDebrisCfg: delay @+0x68, link_idx @+0x6C,
+             * spark/chunk/burn/dust/smoke/splash s32/f32 fields @+0x74..+0xDB */
+            if (off + 0xdc <= sz) {
+                for (uint32_t p = 0x68; p < 0xdc; p += 4)
+                    swap32_at(buf, sz, off + p);
+            }
+            break;
         default: break;
         }
         if (obj_type == LEVEL_OBJ_CROWD_PERSON) {
@@ -1292,32 +1324,31 @@ static void swap_script_rules(uint8_t *buf, const uint8_t *raw, size_t sz)
     while (off + 4 <= sz) {
         uint8_t nconds = raw[off + 1];
         uint8_t nacts = raw[off + 2];
-        uint8_t words = raw[off + 3];
-        size_t payload, cmd, end;
+        size_t cmd;
         unsigned i, total;
 
         if (nconds == 0 && nacts == 0)
             break;
-        payload = (size_t)words * 4u;
-        if (payload > sz - off - 4)
-            return;
         cmd = off + 4;
-        end = cmd + payload;
         total = (unsigned)nconds + (unsigned)nacts;
         for (i = 0; i < total; i++) {
             uint8_t op, cw;
             size_t step;
-            if (cmd + 2 > end)
+            if (cmd + 2 > sz)
                 return;
             op = raw[cmd];
             cw = raw[cmd + 1];
             step = (size_t)cw * 4u;
-            if (step < 4 || step > end - cmd)
+            if (step < 4 || step > sz - cmd)
                 return;
             swap_script_cmd(buf, sz, cmd, op, cw, i >= nconds);
             cmd += step;
         }
-        off = end;
+        /* Advance to the actual end of the rule's commands rather than
+         * off + 4 + raw[off + 3] * 4: Factor 5's level compiler stores
+         * word_len in a u8, which wraps mod 256 on large cutscene rules
+         * (256..448 words in l08, l09, l16, l19, l21). */
+        off = cmd;
     }
 }
 
@@ -2572,6 +2603,20 @@ static void pc_asset_conversion_mark(const char *name, uint8_t *buf, size_t sz)
     s_converted[i].name_hash = pc_asset_hash_name(name);
 }
 
+static int is_hmt_path(const char *s)
+{
+    size_t n = s ? strlen(s) : 0;
+    return (n >= 4 && strcmp(s + n - 4, "_HMT") == 0) ||
+           (n >= 3 && strcmp(s + n - 3, "_HM") == 0);
+}
+
+static int is_hob_path(const char *s)
+{
+    size_t n = s ? strlen(s) : 0;
+    return (n >= 4 && strcmp(s + n - 4, "_HOB") == 0) ||
+           (n >= 3 && strcmp(s + n - 3, "_HO") == 0);
+}
+
 static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
 {
     if (!name || !buf || sz == 0) return;
@@ -2626,9 +2671,9 @@ static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
         swap_icon_file(buf, sz);
     } else if (pc_asset_looks_tex_pack(buf, sz)) {
         swap_tex_pack(buf, sz);
-    } else if (nlen >= 4 && strcmp(name + nlen - 4, "_HMT") == 0) {
+    } else if (is_hmt_path(name)) {
         swap_hmt(buf, sz);
-    } else if (nlen >= 4 && strcmp(name + nlen - 4, "_HOB") == 0) {
+    } else if (is_hob_path(name)) {
         swap_hob_bfn(buf, sz);
         pc_hob_patch_known_seams(name, buf, sz);
     } else {
@@ -2916,7 +2961,7 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
                 pc_asset_swap_by_name(path, (uint8_t *)buf, (size_t)size);
                 if (trace_enabled())
                     fprintf(stderr, "[pc_asset] level spline converted '%s' sz=%d\n", path, size);
-            } else if (offset > 0 && n >= 4 && strcmp(path + n - 4, "_HOB") == 0) {
+            } else if (offset > 0 && is_hob_path(path)) {
                 swap_opkg_hob_chunk(path, (uint8_t *)buf, (size_t)size, offset);
             } else if (n >= 5 && strcmp(path + n - 5, "/pnts") == 0) {
                 swap16_span((uint8_t *)buf, (size_t)size, 0, (size_t)size / 2);
@@ -2940,8 +2985,7 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
                 if (trace_enabled())
                     fprintf(stderr, "[pc_asset] texture pack converted '%s' sz=%d\n",
                             path, size);
-            } else if ((n >= 4 && strcmp(path + n - 4, "_HMT") == 0) ||
-                       (n >= 4 && strcmp(path + n - 4, "_HOB") == 0)) {
+            } else if (is_hmt_path(path) || is_hob_path(path)) {
                 /* Model headers and their nested node/mesh records are read
                  * directly by hob_model_load, bypassing res_load_by_name. */
                 pc_asset_swap_by_name(path, (uint8_t *)buf, (size_t)size);

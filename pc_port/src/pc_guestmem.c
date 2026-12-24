@@ -36,7 +36,7 @@
 #define PC_FIBER_POOL_BASE_VA      0x20000000u
 #define PC_FIBER_POOL_END_VA       0x30000000u
 #define PC_KUSEG_BASE_VA           0x40000000u
-#define PC_KUSEG_SIZE              0x40000000u
+#define PC_KUSEG_MAP_SIZE          0x08000000u /* 128 MiB: main + ovl + RCP shadow (matches Win) */
 #define PC_KSEG0_BASE_VA           0x80000000u
 #define PC_KSEG1_BASE_VA           0xA0000000u
 #define PC_KSEG_SIZE               0x20000000u
@@ -169,8 +169,10 @@ int pc_guestmem_init(void)
     /* Keep [0x20000000,0x30000000) free for the fiber stack pool. */
     map_low_window(PC_LOW_WINDOW_MIN_VA, PC_FIBER_POOL_BASE_VA - PC_LOW_WINDOW_MIN_VA);
     map_low_window(PC_FIBER_POOL_END_VA, PC_KUSEG_BASE_VA - PC_FIBER_POOL_END_VA);
-    /* KUSEG [0x40000000,0x80000000): physical identity (text/data segments). */
-    if (map_window(PC_KUSEG_BASE_VA, PC_KUSEG_BASE_VA, PC_KUSEG_SIZE, "KUSEG") != 0)
+    /* KUSEG [0x40000000,0x48000000): physical identity (text/data/RCP shadow).
+     * Leave [0x48000000,0x80000000) PROT_NONE (matching Windows' MEM_RESERVE
+     * guard) so wild-pointer dereferences fault identically on Linux & Win. */
+    if (map_window(PC_KUSEG_BASE_VA, PC_KUSEG_BASE_VA, PC_KUSEG_MAP_SIZE, "KUSEG") != 0)
         return -1;
     /* KSEG0 [0x80000000,0xA0000000): phys 0 (cached RAM view). */
     if (map_window(PC_KSEG0_BASE_VA, PC_PHYS_ZERO, PC_KSEG_SIZE, "KSEG0") != 0)

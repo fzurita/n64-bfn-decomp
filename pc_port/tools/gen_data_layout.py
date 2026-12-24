@@ -181,10 +181,17 @@ typedef struct {
     u8 b04[4];
     u32 f08[16];
 } BfnModeCfgDummy;
+typedef struct {
+    u32 w00, w04;
+    u16 h08;
+    u8 b0a[2];
+    u16 h0c[12];
+    u8 rgba24[4];
+} BfnShadowPoly;
 OSViMode _u0; __OSViContext _u1; OSDevMgr _u2;
 BfnUiScreenCfg _u3; BfnFontBankInit _u4; BfnUiIconEntry _u5; BfnLevelConfig _u6;
 BfnExhaustFlutter _u7; BfnFlareType _u8; BfnColorRect _u9;
-BfnUiAnimTrack _u10; BfnUiTextStyle _u11;
+BfnUiAnimTrack _u10; BfnUiTextStyle _u11; BfnShadowPoly _u12;
 """
     units = []
     for h in headers:
@@ -421,7 +428,7 @@ def main():
     # 1. Parse C extern declarations across matching/**/*.c and include/*.h
     c_decls = {}
     decl_re = re.compile(
-        r"^\s*extern\s+(?:const\s+)?(?:volatile\s+)?([^;()]+?)\s+([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*;",
+        r"^\s*extern\s+(?:const\s+)?(?:volatile\s+)?([^;()]+?)\s+([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*;",
         re.M,
     )
     all_c = sorted(glob.glob(os.path.join(rb, "src/matching/**/*.c"), recursive=True))
@@ -508,8 +515,13 @@ def main():
                 w = PRIM_W[tclean]
                 cnt = None
                 if arr:
-                    m = re.match(r"\[(\d+|0x[0-9a-fA-F]+)\]", arr)
-                    cnt = int(m.group(1), 0) if m else -1
+                    dims = re.findall(r"\[([^\]]*)\]", arr)
+                    if dims and all(re.match(r"^\s*(?:\d+|0x[0-9a-fA-F]+)\s*$", d) for d in dims):
+                        cnt = 1
+                        for d in dims:
+                            cnt *= int(d.strip(), 0)
+                    else:
+                        cnt = -1
                 if w == 1 and cnt == -1 and has_4b:
                     continue
                 if best_w is None or (w in (2, 8) and best_w == 1):
@@ -534,8 +546,13 @@ def main():
             if tclean in layouts:
                 cnt = None
                 if arr:
-                    m = re.match(r"\[(\d+|0x[0-9a-fA-F]+)\]", arr)
-                    cnt = int(m.group(1), 0) if m else -1
+                    dims = re.findall(r"\[([^\]]*)\]", arr)
+                    if dims and all(re.match(r"^\s*(?:\d+|0x[0-9a-fA-F]+)\s*$", d) for d in dims):
+                        cnt = 1
+                        for d in dims:
+                            cnt *= int(d.strip(), 0)
+                    else:
+                        cnt = -1
                 if chosen is None or layouts[tclean][0] > layouts[chosen[0]][0]:
                     chosen = (tclean, cnt)
         if not chosen:
@@ -681,10 +698,14 @@ def main():
         (0x4006ccbc, "BfnUiTextStyle", 5),      # hud_radar_arrow: g_hud_radar_text_slots (Hangar craft select!)
         (0x4006ad60, "BfnExhaustFlutter", 12),  # k_craft_exhaust_flutter_tbl
         (0x4006af60, "BfnFlareType", 45),       # k_flare_types
-        (0x40064d80, "STUDIO_IN_N64", 2),       # k_level_aux_reverb_cfg[2]
+        (0x40064d30, "STUDIO_IN_N64", 2),       # k_level_aux_reverb_cfg targets (2x STUDIO_IN_N64)
+        (0x4006a330, "STUDIO_IN_N64", 1),       # k_ui_studio_input
         (0x4006a538, "STUDIO_IN_N64", 1),       # g_hangar_studio_input
+        (0x4006a738, "STUDIO_IN_N64", 1),       # g_jukebox_seq_id (STUDIO_IN_N64)
         (0x40069940, "BfnColorRect", 1),        # g_controller_color_table
         (0x40069f08, "BfnColorRect", 1),        # g_level_color_cfg
+        (0x4006abc0, "BfnShadowPoly", 2),       # k_shadow_quad_template (2x 0x28 B)
+        (0x4006ac4c, "BfnShadowPoly", 4),       # k_shadow_grid_polys (4x 0x28 B)
     ]
     for va, tname, cnt in BFN_STRUCT_OVERRIDES:
         ssz, sw = layouts[tname]
@@ -695,6 +716,7 @@ def main():
     for va, length in (
         (0x4005e4a0, 0x24),   # g_font_banks[9] (u32 pointers to FontBankInit[0..8])
         (0x4005e4d0, 0x14),   # k_hob_default_lod_dist_sq (f32[5])
+        (0x40064d80, 0x50),   # k_level_aux_reverb_cfg[20] (STUDIO_IN_N64 * pointers)
         (0x400651e4, 0x70),   # k_wingman_voice_line_counts (u32[28])
         (0x40067c48, 0x90),   # ui_screen_main UiRect[9]
         (0x40067f30, 0x10),   # ui_screen_medals UiRect[1]
@@ -721,6 +743,7 @@ def main():
         (0x40069ef4, 0x14),   # ui_screen_level_select: g_level_layer_cfg_a/b
         (0x4006a12c, 0x08),   # ui_screen_mission_select: g_mission_layer_cfg
         (0x4006a920, 0x144),  # hud_craft_overlay: k_hud_craft_menu_page_0..3 (MenuItem: u16, s16, s16)
+        (0x4006ac10, 0x030),  # k_shadow_quad_verts (6 x s16[4])
     ):
         stamp_const(va, length, 2)
 

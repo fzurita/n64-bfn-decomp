@@ -1006,10 +1006,27 @@ void level_obj_set_visible(u16 obj_idx, u8 visible) {
             } else {
                 VisActor *tgt = actor_get_entry(prev_actor_id);
                 if (visible == 0) {
+#ifdef PC_PORT
+                    /* PC_PORT: If the actor was already destroyed while obj->actor_id still holds
+                     * its stale handle, actor_get_entry() returns NULL. N64 hardware silently
+                     * ignores/writes low RAM at VA 0x00000000 without an MMU fault, whereas x86-64
+                     * SIGSEGVs on NULL dereference. Guard tgt != NULL before mutating actor_flags. */
+                    if (tgt != NULL) {
+                        tgt->actor_flags |= ACTOR_FLAG_HIDDEN;
+                    }
+#else
                     tgt->actor_flags |= ACTOR_FLAG_HIDDEN;
+#endif
                     obj->flags |= LEVEL_OBJ_FLAG_HIDDEN;
                 } else {
+#ifdef PC_PORT
+                    /* PC_PORT: Same stale-handle NULL guard as above when unhiding a destroyed actor. */
+                    if (tgt != NULL) {
+                        tgt->actor_flags &= ACTOR_FLAG_CLEAR_HIDDEN;
+                    }
+#else
                     tgt->actor_flags &= ACTOR_FLAG_CLEAR_HIDDEN;
+#endif
                     obj->flags &= ~LEVEL_OBJ_FLAG_HIDDEN;
                 }
             }
