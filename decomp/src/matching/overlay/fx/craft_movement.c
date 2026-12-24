@@ -368,7 +368,7 @@ extern f32 math_acos_via_asin_complement(f32);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern void matrix_to_quat(OrientMtx34Pad *, Quat *);
 extern void quat_from_cardinal_axis_angle(Quat *, s32, f32);
-extern s32 sector_coll_slide_move(u16, OrientVec3 *, OrientVec3 *, u16 *, f32, s32, s32);
+extern s32 sector_coll_slide_move(u16, OrientVec3 *, OrientVec3 *, u16 *, f32, void *, s32);
 extern void craft_pad_rumble_start(OrientCraftMgr *, s32, s32);
 extern void drive_trig_pair_step(ImpulseQuat *, ImpulseVec3 *, f32);
 s32 craft_apply_push_impulses(ImpulseCraftState *craft, f32 dt);

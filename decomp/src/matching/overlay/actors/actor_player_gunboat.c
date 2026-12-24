@@ -58,7 +58,7 @@ typedef struct {
 
 extern s32 g_player_craft_mgr;
 
-extern void hob_inst_get_hardpoint(s32, char *, s32, GunboatPose *, s32, s32);
+extern void hob_inst_get_hardpoint(s32, char *, s32, GunboatPose *, void *, s32);
 extern f32 fx_rand_float(void);
 extern void craft_wake_spawn(s32, GunboatPose *, f32, f32, f32, f32, f32, s32, f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);

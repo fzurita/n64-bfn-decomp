@@ -38,7 +38,7 @@ typedef struct {
 
 extern s32 g_player_craft_mgr;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, SwampWakeSample *, s32, s32);
+extern s32 hob_inst_get_hardpoint(s32, char *, s32, SwampWakeSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern void craft_wake_spawn(s32, SwampWakeSample *, f32, f32, f32, f32, f32, s32, f32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);

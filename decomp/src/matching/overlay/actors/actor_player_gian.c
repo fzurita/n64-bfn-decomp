@@ -50,7 +50,7 @@ extern F5_PTR_CELL(GianPlayerObj) g_player_ship;
 extern GianGameCtx g_game_ctx;
 extern s32 g_player_craft_mgr;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, GianDustSample *, s32, s32);
+extern s32 hob_inst_get_hardpoint(s32, char *, s32, GianDustSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern s32 craft_dust_trail_spawn(s32, GianDustSample *, f32, f32, f32, f32, f32, s32, f32, f32);
 extern f32 ground_follow_height(GianDustActor *, GianDustSample *, s32);

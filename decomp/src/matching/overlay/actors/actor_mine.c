@@ -323,7 +323,7 @@ extern void model_update_dynamic_lighting(void *, s32);
 extern void model_apply_lighting(void *, void *, s32, s32);
 extern void sndRemoveEmitter(void *);
 extern void c_memcpy();
-extern void hob_inst_get_hardpoint_indexed();
+extern void hob_inst_get_hardpoint_indexed(void *, void *, s32, void *, void *, void *, s32);
 extern void ai_turn_toward_lead_target(void *, void *, f32, f32);
 extern s32 ai_check_line_of_fire();
 extern void ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);

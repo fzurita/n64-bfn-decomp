@@ -175,7 +175,7 @@ extern void *actor_get_entry(s32);
 extern s32 ai_acquire_target(void *, u32, u32, f32);
 extern s32 ai_is_target_in_alt_cone();
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern s32 hob_inst_get_hardpoint_indexed();
+extern s32 hob_inst_get_hardpoint_indexed(void *, void *, s32, void *, void *, void *, s32);
 extern s32 ai_turn_toward_lead_target(void *, void *, f32, f32);
 extern s32 ai_check_line_of_fire();
 extern s32 ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);

@@ -99,7 +99,7 @@ extern f32 g_stap_lean_anim_frame[];
 extern StapPadSlot g_pad_slots[];
 extern u8 g_game_paused;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, StapDustSample *, s32, s32);
+extern s32 hob_inst_get_hardpoint(s32, char *, s32, StapDustSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern s32 craft_dust_trail_spawn(s32, StapDustSample *, f32, f32, f32, f32, f32, s32, f32, f32);
 extern f32 ground_follow_height(StapDustActor *, StapDustSample *, s32);

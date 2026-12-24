@@ -140,7 +140,7 @@ extern s32 level_obj_in_despawn_range(Vec3f *);
 extern void actor_destroy(s32);
 extern s32 hob_inst_submit_visible(WindmillEventArg *, WindmillModelInst *, s32, f32, s32);
 extern void rot_matrix_angle_fill_b(void *, f32);
-extern void spark_burst_spawn(void *, f32, f32, f32, f32, s32, s32, f32);
+extern void spark_burst_spawn(void *, f32, f32, f32, f32, void *, s32, f32);
 extern s32 fx_rand_int(void);
 extern WindmillBounds *hob_inst_get_bounds(WindmillModelInst *);
 extern void explosion_cluster_spawn(void *, f32, s32, s32, f32, f32);

@@ -216,7 +216,7 @@ extern void craft_movement_noop(PlayerCraftWorld *, u32);
 extern void craft_coll_noop_frame(PlayerCraftWorld *, u32);
 extern void craft_coll_slide_move(PlayerCraftWorld *, u32, f32);
 extern void coll_clip_velocity(PlayerCraftWorld *, CraftVec3 *, CraftVec3 *, f32);
-extern s32 sector_coll_slide_move(u16, PlayerCraftState *, CraftVec3 *, u16 *, f32, s32, s32);
+extern s32 sector_coll_slide_move(u16, PlayerCraftState *, CraftVec3 *, u16 *, f32, void *, s32);
 extern s32 player_craft_destroy();
 extern void sincos_rotate_buffer_apply(Mtx33 *, f32);
 extern void rot_matrix_angle_fill_b(Mtx33 *, f32);

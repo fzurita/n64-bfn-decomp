@@ -303,7 +303,7 @@ extern AiCraftSfxEntry k_sfx_ai_craft_engine;
 extern F5_PTR_CELL(s32) k_wingman_voice_line_tables[];
 extern AiCraftEntityLists g_entity_type_lists;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, AiCraftWakeSample *, s32, s32);
+extern s32 hob_inst_get_hardpoint(s32, char *, s32, AiCraftWakeSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern void craft_wake_spawn(s32, AiCraftWakeSample *, f32, f32, f32, f32, f32, s32, f32);
 extern void quat_rotate_vector(void *, void *, void *);
@@ -338,7 +338,7 @@ extern s32 ai_apply_damage(AiCraftAiCtx *, void *);
 extern void ai_movement_stop(AiCraftAiCtx *);
 extern f32 ai_get_hp_percent(AiCraftAiCtx *);
 extern void c_memcpy(void *, void *, u32);
-extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, void *, s32, s32);
+extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, void *, void *, s32);
 extern void ai_turn_toward_lead_target(void *, void *, f32, f32);
 extern s32 ai_check_line_of_fire(void *, void *, s32, f32 *);
 extern void ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);

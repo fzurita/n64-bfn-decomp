@@ -288,7 +288,7 @@ extern void debris_trail_emitter_create(s32, FighterDeathPose *, f32, f32, f32);
 extern void smoke_trail_emitter_spawn(FighterDeathPose *, s32, f32, f32, f32, f32);
 extern void fx_random_dir_toward_camera(s32, Vec3f *, f32, s32, s32, s32);
 extern void shockwave_spawn(s32, FighterDeathPose *, Vec3f *, Color4 *, f32, f32, f32, f32);
-extern void spark_burst_spawn_mtx(FighterDeathPose *, f32, f32, f32, f32, s32, u32, f32);
+extern void spark_burst_spawn_mtx(FighterDeathPose *, f32, f32, f32, f32, void *, u32, f32);
 extern void explosion_cluster_spawn(FighterDeathPose *, f32, s32, s32, f32, f32);
 extern void vec3_scale_random_range(FighterDeathPose *, f32, f32);
 extern void actor_destroy(s32);
@@ -357,7 +357,7 @@ void flyby_sfx_pool_release(FlybyPool *pool, s32 slot_idx);
 void flyby_sfx_pool_update(FlybyPool *pool, u8 slot_idx, FighterSfxBody *pos);
 
 extern void explosion_spawn(void *, f32, s32, f32, s32);
-extern s32 spark_burst_spawn(void *, f32, f32, f32, f32, s32, u16, f32);
+extern s32 spark_burst_spawn(void *, f32, f32, f32, f32, void *, u16, f32);
 extern s32 pose_rotate_axis_angle(void *, void *, f32, s32);
 extern u8 g_entity_type_lists[];
 extern FlybyPool g_flyby_sfx_pool;
