@@ -707,7 +707,7 @@ extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern void mtx43_decompose_pos_euler(void *, void *, void *);
 extern void mtx33_from_euler_deg(void *, f32, f32, f32);
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
-extern void basis_orthonormalize(s32);
+extern void basis_orthonormalize(void *);
 extern s32 hud_target_weapon_select(s32);
 extern u32 g_player_craft_mgr[];
 extern void weapon_aim_towards_point(void *, void *, f32);

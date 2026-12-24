@@ -2075,6 +2075,24 @@ static void bfn_hob_anim(bfn_hob_ctx_t *c, uint32_t off)
     }
 }
 
+static void bfn_hob_hardpoints(bfn_hob_ctx_t *c, uint32_t off)
+{
+    while (off && bfn_hob_range(c, off, 8) && !c->vis[off]) {
+        if (c->raw[off] == 0)
+            break;
+        c->vis[off] = 1;
+        /* HardpointEntry: u8 name[6], u8 boneIdx, u8 count, then count * HardpointData (9 f32 = 36 B). */
+        uint8_t count = c->raw[off + 7];
+        size_t data_off = (size_t)off + 8;
+        size_t data_bytes = (size_t)count * 36u;
+        if (data_off + data_bytes > c->sz)
+            break;
+        for (size_t p = 0; p < data_bytes; p += 4)
+            swap32_at(c->buf, c->sz, data_off + p);
+        off = (uint32_t)(data_off + data_bytes);
+    }
+}
+
 static void bfn_hob_tags(bfn_hob_ctx_t *c, uint32_t off)
 {
     while (off && bfn_hob_range(c, off, 0x0c) && !c->vis[off]) {
@@ -2167,6 +2185,7 @@ static void swap_hob_bfn(uint8_t *buf, size_t sz)
         uint32_t anim = rd32be(raw + base + 0x14);
         uint32_t anim_extra = rd32be(raw + base + 0x40);
         uint32_t tags = rd32be(raw + base + 0x30);
+        uint32_t hardpoints = rd32be(raw + base + 0x34);
         uint32_t lods[5];
         static const uint8_t ptr_offs[] = {
             0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28,
@@ -2194,6 +2213,7 @@ static void swap_hob_bfn(uint8_t *buf, size_t sz)
         for (uint32_t k = 0; k < 5; k++)
             if (lods[k]) bfn_hob_lod(&c, lods[k], k);
         if (tags) bfn_hob_tags(&c, tags);
+        if (hardpoints) bfn_hob_hardpoints(&c, hardpoints);
     }
     free(raw);
     free(vis);
