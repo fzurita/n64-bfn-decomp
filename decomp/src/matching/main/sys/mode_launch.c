@@ -228,7 +228,8 @@ void level_load_core_dispatch(ModeCfg *pModeCfg) {
     cfg_at_24 = (u8 *)pModeCfg + 0x24;
     cfg_at_10 = (u8 *)pModeCfg + 0x10;
     while (task != 0) {
-        while (queue_sync_acquire_gate(task) != 0) {}
+        while (queue_sync_acquire_gate(task) != 0) {
+        }
         task = F5_PTR(EngineTaskRec, task)->next;
     }
     present_barrier_and_frame_record_drain();
@@ -385,8 +386,10 @@ void boot_devinit_latches_and_vi_period_seed(void) {
     g_boot_os_finalrom_flag = 1;
     __osSetSR(__osGetSR() | 0x20000000);
     __osSetFpcCsr(0x01000800);
-    while (__osSiRawReadIo(PIF_RAM_CTRL_REG, &siIoWord) != 0) {}
-    while (__osSiRawWriteIo(PIF_RAM_CTRL_REG, siIoWord | 8) != 0) {}
+    while (__osSiRawReadIo(PIF_RAM_CTRL_REG, &siIoWord) != 0) {
+    }
+    while (__osSiRawWriteIo(PIF_RAM_CTRL_REG, siIoWord | 8) != 0) {
+    }
     exc_vec_080 = (s32 *)(K0BASE | 128);
     exc_vec_080[0] = __osExceptionPreamble[0];
     exc_vec_080[1] = __osExceptionPreamble[1];
@@ -452,7 +455,10 @@ void mode_starter_task_entry_sndinit_dispatch(s32 starterArg) {
                 (s32)sndCfg->flags);
         g_boot_snd_initialized = 1;
     }
-    { typedef void (*_f5_fn_t)(s32); F5_FPTR_LOAD(mode_starter_fptr_pp, _f5_fn_t)(starterArg); }
+    {
+        typedef void (*_f5_fn_t)(s32);
+        F5_FPTR_LOAD(mode_starter_fptr_pp, _f5_fn_t)(starterArg);
+    }
 }
 
 void level_load_buffers_zero_init(ModeCfg *modeCfgPtr) {
@@ -524,5 +530,6 @@ void vi_retrace_boot_gate_release_thread_entry(void) {
     }
     osViBlack(1);
     osSpTaskYield();
-    for (;;) {}
+    for (;;) {
+    }
 }

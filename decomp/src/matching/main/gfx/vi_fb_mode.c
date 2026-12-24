@@ -842,8 +842,10 @@ void msg_delivery_launch_poll_cycle(void) {
     extern void osSpTaskStartGo();
 
     osSpTaskLoad((TaskDesc *)g_rsp_active_gfx_task_ptr);
-    while (__osSpDeviceBusy() != 0) {}
-    while (__osSpRawStartDma(1, SP_DMEM_START, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_dram_addr_u32, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_xfer_len_u32) == -1) {}
+    while (__osSpDeviceBusy() != 0) {
+    }
+    while (__osSpRawStartDma(1, SP_DMEM_START, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_dram_addr_u32, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_xfer_len_u32) == -1) {
+    }
     osSpTaskStartGo((TaskDesc *)g_rsp_active_gfx_task_ptr);
 }
 

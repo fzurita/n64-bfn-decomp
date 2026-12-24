@@ -65,7 +65,9 @@ extern u8 g_game_ctx[];
 extern f32 g_frame_dt;
 extern F5_PTR_CELL(TextGroup) g_font_banks[4];
 extern u8 g_options_color_a[];
-typedef struct { u8 r, g, b, a; } ColorRGBA;
+typedef struct {
+    u8 r, g, b, a;
+} ColorRGBA;
 extern ColorRGBA g_controller_color;
 extern F5_PTR_CELL(const char) k_legal_screen_strings[12];
 extern F5_PTR_CELL(void) g_ui_canvas_ctx[4];

@@ -1597,18 +1597,46 @@ s32 actor_smoke_column_handler(SmokeTask *actor_obj, u16 msg_id, SmokeArg2 *even
             verts_ptr = ((SmokeTexBuf *)F5_PTR_GET(g_smoke_tex_buf, void))->verts_small;
             if (mode != 1)
             {
-                do { do { do { do {
+                do {
+                    do {
+                        do {
+                            do {
                     verts_ptr = ((SmokeTexBuf *)F5_PTR_GET(g_smoke_tex_buf, void))->verts_large;
-                } while (0); } while (0); } while (0); } while (0);
+                            } while (0);
+                        } while (0);
+                    } while (0);
+                } while (0);
             }
             {
                 do
                 {
                     alpha_init = 0x80;
                     smoke->alpha = alpha_init;
-                    do { do { do { do { do { do { do { do { do { do { do { do {
+                    do {
+                        do {
+                            do {
+                                do {
+                                    do {
+                                        do {
+                                            do {
+                                                do {
+                                                    do {
+                                                        do {
+                                                            do {
+                                                                do {
                         base = ((SmokeTexBuf *)F5_PTR_GET(g_smoke_tex_buf, void));
-                    } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+                                                                } while (0);
+                                                            } while (0);
+                                                        } while (0);
+                                                    } while (0);
+                                                } while (0);
+                                            } while (0);
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
+                            } while (0);
+                        } while (0);
+                    } while (0);
                 }
                 while (0);
                 tbl_ptr = &((void * *)g_particle_tex_table)[0];
@@ -1738,9 +1766,15 @@ s32 actor_smoke_column_handler(SmokeTask *actor_obj, u16 msg_id, SmokeArg2 *even
                 verts_ptr = &smoke->xform.vel;
             }
             while (0);
-            do { do { do { do {
+            do {
+                do {
+                    do {
+                        do {
                 flags_tmp = smoke->flags;
-            } while (0); } while (0); } while (0); } while (0);
+                        } while (0);
+                    } while (0);
+                } while (0);
+            } while (0);
             if (!(flags_tmp & SMOKE_FLAG_NO_GRAVITY))
             {
                 smoke->xform.vel.y += event_data->upd.dt * 25.0f;
@@ -2449,20 +2483,44 @@ static __inline__ s32 shockwave_spawn_inline(Vec3f *origin, Vec3f *up_normal, vo
     ShockwaveBasis basis;
     ShockwaveSpawnArg init_data;
     basis.pos = *origin;
-    if (up_normal != NULL) { basis.up = *up_normal; } else { basis.up.x = 0.0f; basis.up.z = 0.0f; basis.up.y = 1.0f; }
-    basis.right.x = basis.up.y; basis.right.y = basis.up.z; basis.right.z = basis.up.x;
-    if (basis.up.y != 0.0f) { basis.right.x = -basis.up.y; }
-    else if (basis.up.z != 0.0f) { basis.right.y = -basis.up.z; }
-    else if (basis.up.x != 0.0f) { basis.right.z = -basis.up.x; }
-    else { basis.right.x = 1.0f; }
-    basis.scale.z = 1.0f; basis.scale.y = 1.0f; basis.scale.x = 1.0f;
+    if (up_normal != NULL) {
+        basis.up = *up_normal;
+    } else {
+        basis.up.x = 0.0f;
+        basis.up.z = 0.0f;
+        basis.up.y = 1.0f;
+    }
+    basis.right.x = basis.up.y;
+    basis.right.y = basis.up.z;
+    basis.right.z = basis.up.x;
+    if (basis.up.y != 0.0f) {
+        basis.right.x = -basis.up.y;
+    }
+    else if (basis.up.z != 0.0f) {
+        basis.right.y = -basis.up.z;
+    }
+    else if (basis.up.x != 0.0f) {
+        basis.right.z = -basis.up.x;
+    }
+    else {
+        basis.right.x = 1.0f;
+    }
+    basis.scale.z = 1.0f;
+    basis.scale.y = 1.0f;
+    basis.scale.x = 1.0f;
     mtx3_orthonormalize_up(&basis);
-    F5_PTR_SET(init_data.basis, ShockwaveBasis, &basis); F5_PTR_SET(init_data.color, void, color); init_data.type_flags = 0;
-    init_data.start_size = start_size; init_data.end_size = end_size; init_data.duration = duration;
+    F5_PTR_SET(init_data.basis, ShockwaveBasis, &basis);
+    F5_PTR_SET(init_data.color, void, color);
+    init_data.type_flags = 0;
+    init_data.start_size = start_size;
+    init_data.end_size = end_size;
+    init_data.duration = duration;
     return actor_create(&actor_shockwave_handler, &init_data, 2, 0xF);
 }
 
-s32 shockwave_spawn_flat(Vec3f *origin, Vec3f *up_normal, void *color, f32 end_size, f32 duration) { return shockwave_spawn_inline(origin, up_normal, color, 0.0001f, end_size, duration); }
+s32 shockwave_spawn_flat(Vec3f *origin, Vec3f *up_normal, void *color, f32 end_size, f32 duration) {
+    return shockwave_spawn_inline(origin, up_normal, color, 0.0001f, end_size, duration);
+}
 
 s32 ribbon_trail_spawn(s32 actor_id, f32 width, s32 seg_count, void *offset, void *color, u8 fade_flag, u8 use_grad) {
 
@@ -2538,7 +2596,12 @@ void smoke_column_spawn_pair(void *xform, f32 life, Vec3f *scale, void *color, u
     F5_PTR_SET(init_data.accel, void, NULL);
     init_data.mode = 2;
     actor_create(&actor_smoke_column_handler, &init_data, 4, 0xA);
-    { f32 s = 0.5f; init_data.scale.x *= s; init_data.scale.y *= s; init_data.scale.z *= s; }
+    {
+        f32 s = 0.5f;
+        init_data.scale.x *= s;
+        init_data.scale.y *= s;
+        init_data.scale.z *= s;
+    }
     init_data.mode = 1;
     init_data.radius = 3.0f;
     init_data.particle_size = 0.0005f;
@@ -2587,7 +2650,12 @@ void smoke_column_spawn_burst(void *xform, f32 life, Vec3f *scale, f32 size_mult
     F5_PTR_SET(init_data.accel, void, NULL);
     init_data.mode = 1;
     init_data.particle_size = size_mult * 0.0005f;
-    { f32 s = 0.5f; init_data.scale.x *= s; init_data.scale.y *= s; init_data.scale.z *= s; }
+    {
+        f32 s = 0.5f;
+        init_data.scale.x *= s;
+        init_data.scale.y *= s;
+        init_data.scale.z *= s;
+    }
     init_data.radius = 3.0f;
     actor_create(&actor_smoke_column_handler, &init_data, 4, 0xA);
 }

@@ -455,7 +455,8 @@ void hwFreeStreamCache(void) {
 
 
 void hwFreeVoiceTable(void) {
-  while (msx_hw_rsp_busy) {}
+  while (msx_hw_rsp_busy) {
+  }
   SAL_FREE(msx_hw_hooks, (void *)voice_rt_tbl_pp);
 }
 

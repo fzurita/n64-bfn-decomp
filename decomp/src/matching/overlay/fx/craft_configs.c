@@ -968,9 +968,13 @@ void craft_cfg_init_bomber(CraftCfgBomber *craft) {
         craft->hover_radii[i] = 2.0f;
     }
     craft->num_hover_pts = 1;
-    pt.x = 3.0f; pt.y = 0.0f; pt.z = 0.0f;
+    pt.x = 3.0f;
+    pt.y = 0.0f;
+    pt.z = 0.0f;
     add_point(craft, &pt, 1.0f);
-    pt.x = -3.0f; pt.y = 0.0f; pt.z = 0.0f;
+    pt.x = -3.0f;
+    pt.y = 0.0f;
+    pt.z = 0.0f;
     add_point(craft, &pt, 1.0f);
     craft->thrust_accel = 2.5f;
     craft->boost_accel = 2.5f;

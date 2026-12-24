@@ -71,11 +71,19 @@ uint32_t pc_hle_count(void)
     return (uint32_t)((us * 46875ull) / 1000ull);
 }
 
-uint32_t pc_hle_status_get(void) { return g_status; }
-void pc_hle_status_set(uint32_t value) { g_status = value; }
+uint32_t pc_hle_status_get(void) {
+    return g_status;
+}
+void pc_hle_status_set(uint32_t value) {
+    g_status = value;
+}
 
-void pc_hle_set_compare(uint32_t value) { g_compare = value; }
-uint32_t pc_hle_get_compare(void) { return g_compare; }
+void pc_hle_set_compare(uint32_t value) {
+    g_compare = value;
+}
+uint32_t pc_hle_get_compare(void) {
+    return g_compare;
+}
 
 /* --- ASM rewrites (symbol names match the ROM linkage) ------------------- */
 
@@ -117,16 +125,26 @@ uint32_t pc_hle_fcr31_exchange(uint32_t new_value)
     g_fcr31 = new_value;
     /* FCSR bits 1:0 = rounding mode: 0=RN 1=RZ 2=RP 3=RM (matches FE_*). */
     switch (new_value & MIPS_FCR31_RM_MASK) {
-    case MIPS_FCR31_RM_RN: fesetround(FE_TONEAREST); break;
-    case MIPS_FCR31_RM_RZ: fesetround(FE_TOWARDZERO); break;
-    case MIPS_FCR31_RM_RP: fesetround(FE_UPWARD); break;
+    case MIPS_FCR31_RM_RN: fesetround(FE_TONEAREST);
+    break;
+    case MIPS_FCR31_RM_RZ: fesetround(FE_TOWARDZERO);
+    break;
+    case MIPS_FCR31_RM_RP: fesetround(FE_UPWARD);
+    break;
     case MIPS_FCR31_RM_RM:
-    default:               fesetround(FE_DOWNWARD); break;
+    default:               fesetround(FE_DOWNWARD);
+    break;
     }
     return old;
 }
 
-uint32_t pc_hle_fcr31_peek(void) { return g_fcr31; }
+uint32_t pc_hle_fcr31_peek(void) {
+    return g_fcr31;
+}
 
-void pc_hle_set_gp(uint32_t value) { g_gp = value; }
-uint32_t pc_hle_get_gp(void) { return g_gp; }
+void pc_hle_set_gp(uint32_t value) {
+    g_gp = value;
+}
+uint32_t pc_hle_get_gp(void) {
+    return g_gp;
+}

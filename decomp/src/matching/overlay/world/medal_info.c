@@ -40,7 +40,10 @@ typedef struct {
     /* 0x0C */ u32 lives;
 } MedalLoadReq;
 typedef struct {
-    /* 0x00 */ union { u32 u; u16 h[2]; } time_frames;
+    /* 0x00 */ union {
+        u32 u;
+        u16 h[2];
+    } time_frames;
     /* 0x04 */ u16 enemies;
     /* 0x06 */ u8 accuracy;
     /* 0x07 */ u8 friendlies;
@@ -137,7 +140,11 @@ void medal_load_tier_threshold(u8 level, u8 medal) {
     u16 enemies;
     ((MedalLoadThresh *)g_medal_cur_thresh)->time_frames.u = (u32)(req->time_sec * 60.0f);
     enemies = req->enemies;
-    do { do { dst = ((MedalLoadThresh *)g_medal_cur_thresh); } while (0); } while (0);
+    do {
+        do {
+            dst = ((MedalLoadThresh *)g_medal_cur_thresh);
+        } while (0);
+    } while (0);
     dst->enemies = enemies;
     dst->accuracy = req->accuracy;
     dst->friendlies = req->friendlies;

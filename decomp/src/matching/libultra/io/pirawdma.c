@@ -536,7 +536,11 @@ typedef void (*OSErrorHandler)(s16, s16, ...);
 OSErrorHandler osSetErrorHandler(OSErrorHandler);
 s32 __osPiRawStartDma(s32 direction, u32 devAddr, void* dramAddr, u32 size) {
     register u32 stat;
-    { stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); } (void)0;
+    {
+        stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+        while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+    }
+    (void)0;
     (*(vu32*)((u32)(PI_DRAM_ADDR_REG)|KSEG1)=(u32)(osVirtualToPhysical(dramAddr)));
     (*(vu32*)((u32)(PI_CART_ADDR_REG)|KSEG1)=(u32)(((u32)((u32)osRomBase | devAddr)&PHYS_ADDR_MASK)));
     switch (direction) {

@@ -706,7 +706,7 @@ void __osPackRamWriteData(int channel, u16 address, u8 *buffer) {
         ramreadformat.data[i] = *buffer++;
     }
     if (channel != 0) {
-        for (i = 0; i < channel; i++) { *ptr++ = 0; }
+        for (i = 0; i < channel; i++) *ptr++ = 0;
     }
     *(__OSContRamReadFormat *)ptr = ramreadformat;
     ptr += sizeof(__OSContRamReadFormat);

@@ -472,7 +472,10 @@ typedef struct
     u8 pad0[8];
     u32 flags;
     u8 padC[0x14];
-    union { F5Ptr32 v; F5Ptr32 m; } model_u;
+    union {
+        F5Ptr32 v;
+        F5Ptr32 m;
+    } model_u;
     u32 moveword_arg;
     u8 pad28[8];
     s32 last_frame;
@@ -540,8 +543,14 @@ typedef struct Vtx8 {
     s16 pos_z;
     s16 pad;
 } Vtx8;
-typedef union DlChunkPtrU_anb { F5Ptr32 p; u32 u; } DlChunkPtrU_anb;
-typedef union GfxPtrU_anb { F5Ptr32 p; u32 u; } GfxPtrU_anb;
+typedef union DlChunkPtrU_anb {
+    F5Ptr32 p;
+    u32 u;
+} DlChunkPtrU_anb;
+typedef union GfxPtrU_anb {
+    F5Ptr32 p;
+    u32 u;
+} GfxPtrU_anb;
 typedef struct TexMatEntryActorNodeBuilder {
     u16 flags;
     u16 inst_idx;
@@ -559,7 +568,10 @@ typedef struct DlArenaChunk {
     u32 prev;
     DlArenaGfx cmds[32];
 } DlArenaChunk;
-typedef struct FreeNode { F5Ptr32 next; F5Ptr32 prev; } FreeNode;
+typedef struct FreeNode {
+    F5Ptr32 next;
+    F5Ptr32 prev;
+} FreeNode;
 typedef struct Raw8 {
     u8 b[8];
 } Raw8;
@@ -1043,7 +1055,11 @@ void dl_stream_chunk_copy(void *pChunkData, u32 chunkLenWord, s32 flushModeWord)
         if (flushModeWord == 1 || dl_chunk_cursor_p.mode == 1 || (dl_chunk_cursor_p.mode == 3 && flushModeWord == 2)) {
             flag = 1;
         }
-        { s32 m = (dl_chunk_cursor_p.mode == 1) & (flushModeWord == 1); s32 inv = (m == 0); if (flag & -inv) goto do_flush; }
+        {
+            s32 m = (dl_chunk_cursor_p.mode == 1) & (flushModeWord == 1);
+            s32 inv = (m == 0);
+            if (flag & -inv) goto do_flush;
+        }
         if (dl_chunk_cursor_p.stage_buf == 0) {
             dl_chunk_cursor_p.stage_buf = (u32)heap_alloc(F5_DL_STAGE_BUF_SIZE, 0);
         }
@@ -1147,7 +1163,11 @@ do_flush:
         F5_PTR_STORE(_slot, DisplayListChunk, _chunk); \
     }
 Gfx *dl_group_open_vertex_hash_reserve(Gfx *pGfxCur, HobNode *pDispObj, F5_PTR_CELL(Gfx) *ppGfxWatermark) {
-    if (pDispObj->flags & F5_OBJ_FLAG_COMPACT_VTX) { dl_cmd_cursor_b_pp.stride_half = 1; } else { dl_cmd_cursor_b_pp.stride_half = 0; }
+    if (pDispObj->flags & F5_OBJ_FLAG_COMPACT_VTX) {
+        dl_cmd_cursor_b_pp.stride_half = 1;
+    } else {
+        dl_cmd_cursor_b_pp.stride_half = 0;
+    }
     DL_CHECK_WM(pGfxCur, ppGfxWatermark);
     F5_PTR_STORE(&dl_cmd_cursor_b_pp.group_gfx, Gfx, pGfxCur);
     pGfxCur++;
@@ -1270,7 +1290,8 @@ Gfx *dl_group_open_both_ctx(Gfx *pGfxCur) {
     DisplayListChunk *chunk;
     F5_PTR_CELL(DisplayListChunk) *slot;
 
-    { F5_PTR_CELL(Gfx) *wm = &dl_capacity_watermark;
+    {
+        F5_PTR_CELL(Gfx) *wm = &dl_capacity_watermark;
     DL_CHECK_WM(pGfxCur, wm);
     }
     F5_PTR_STORE(&dl_cmd_cursor_b_pp.group_gfx, Gfx, pGfxCur);
@@ -1290,7 +1311,10 @@ Gfx *dl_group_open_both_ctx(Gfx *pGfxCur) {
     }
     slot = (F5_PTR_CELL(DisplayListChunk) *)g_dl_pool_a_lane_tail_ptr_slots[lane];
     chunk->next = (F5Ptr32)0;
-    { Gfx *p = chunk->cmds; dl_cmd_cursor_b_pp.vtx_base =(u32)( p); }
+    {
+        Gfx *p = chunk->cmds;
+        dl_cmd_cursor_b_pp.vtx_base =(u32)( p);
+    }
     F5_PTR_STORE(slot, DisplayListChunk, chunk);
     return pGfxCur;
 }
@@ -1608,14 +1632,22 @@ void dl_frame_consume(void) {
 
             rec_idx = dl_seg_record_table[seg_idx].rec_start;
             DL_CHECK_N(0);
-            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DL; p->words.dl_arg_word = g_dl_seg_records[rec_idx].dl_start_addr - 8; }
+            {
+                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                p->words.dl_cmd_word = F5_G_DL;
+                p->words.dl_arg_word = g_dl_seg_records[rec_idx].dl_start_addr - 8;
+            }
 
             inner_idx = dl_seg_record_table[seg_idx].a_start;
             rec_idx++;
             if (inner_idx < dl_seg_record_table[seg_idx].a_end) {
                 do {
                     DL_CHECK_N(0);
-                    { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DL; p->words.dl_arg_word = dl_renderer_table[inner_idx] - 8; }
+                    {
+                        Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                        p->words.dl_cmd_word = F5_G_DL;
+                        p->words.dl_arg_word = dl_renderer_table[inner_idx] - 8;
+                    }
                     inner_idx++;
                 } while ((s32)inner_idx < (s32)dl_seg_record_table[seg_idx].a_end);
             }
@@ -1642,19 +1674,37 @@ void dl_frame_consume(void) {
                     SegDesc *desc;
                     if (node->mtx_a != 0 && node->mtx_a != mtx_slot_cache_a_w) {
                         DL_CHECK_N(0);
-                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DMA_MTX_MAIN; mtx_slot_cache_a_w = node->mtx_a; p->words.dl_arg_word = mtx_slot_cache_a_w & F5_SEG_ADDR_MASK; }
+                        {
+                            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                            p->words.dl_cmd_word = F5_G_DMA_MTX_MAIN;
+                            mtx_slot_cache_a_w = node->mtx_a;
+                            p->words.dl_arg_word = mtx_slot_cache_a_w & F5_SEG_ADDR_MASK;
+                        }
                     }
                     if (node->mtx_b != 0 && node->mtx_b != mtx_slot_cache_b_w) {
                         DL_CHECK_N(0);
-                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DMA_MTX_PROJ; mtx_slot_cache_b_w = node->mtx_b; p->words.dl_arg_word = mtx_slot_cache_b_w & F5_SEG_ADDR_MASK; }
+                        {
+                            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                            p->words.dl_cmd_word = F5_G_DMA_MTX_PROJ;
+                            mtx_slot_cache_b_w = node->mtx_b;
+                            p->words.dl_arg_word = mtx_slot_cache_b_w & F5_SEG_ADDR_MASK;
+                        }
                     }
                     desc = F5_PTR(SegDesc, node->desc);
                     if (desc->render_flags & F5_RFLAG_XFORM_LIGHT_EN) {
                         if (state_a == 0) {
                             DL_CHECK_N(0);
-                            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_A; p->words.dl_arg_word = (rsp_current_matrix_coeff_words[0] << 16) | (u16)rsp_current_matrix_coeff_words[1]; }
+                            {
+                                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                                p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_A;
+                                p->words.dl_arg_word = (rsp_current_matrix_coeff_words[0] << 16) | (u16)rsp_current_matrix_coeff_words[1];
+                            }
                             DL_CHECK_N(0);
-                            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_B; p->words.dl_arg_word = rsp_current_matrix_coeff_words[2] << 16; }
+                            {
+                                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                                p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_B;
+                                p->words.dl_arg_word = rsp_current_matrix_coeff_words[2] << 16;
+                            }
                             state_a = 1;
                         }
                         if (!(desc->render_flags & F5_RFLAG_XFORM_LIGHT_EN)) {
@@ -1664,9 +1714,17 @@ void dl_frame_consume(void) {
 clear_a:
                         if (state_a != 0) {
                             DL_CHECK_N(0);
-                            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_A; p->words.dl_arg_word = 0; }
+                            {
+                                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                                p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_A;
+                                p->words.dl_arg_word = 0;
+                            }
                             DL_CHECK_N(0);
-                            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_B; p->words.dl_arg_word = 0; }
+                            {
+                                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                                p->words.dl_cmd_word = F5_G_MW_SEG_CLIP_B;
+                                p->words.dl_arg_word = 0;
+                            }
                             state_a = 0;
                         }
                     }
@@ -1680,13 +1738,21 @@ clear_a:
                         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
                         if (bypass) {
                             DL_CHECK_N(0);
-                            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS; p->words.dl_arg_word = 1; }
+                            {
+                                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                                p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS;
+                                p->words.dl_arg_word = 1;
+                            }
                         }
                         state_b = 1;
                     } else if (state_b != 0) {
                         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
                         DL_CHECK_N(0);
-                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS; p->words.dl_arg_word = 0; }
+                        {
+                            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                            p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS;
+                            p->words.dl_arg_word = 0;
+                        }
                         state_b = 0;
                     }
 
@@ -1708,11 +1774,23 @@ clear_a:
                     DL_CHECK_N(0);
 
                     if ((desc->render_flags & F5_RFLAG_ENV_COLOR_ALT) && coldtbl_ptr.alt_othermode_en != 0) {
-                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = G_SETENVCOLOR; p->words.dl_arg_word = desc->color_a | F5_RGBA_RGB_MASK; }
+                        {
+                            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                            p->words.dl_cmd_word = G_SETENVCOLOR;
+                            p->words.dl_arg_word = desc->color_a | F5_RGBA_RGB_MASK;
+                        }
                     } else if (desc->render_flags & F5_RFLAG_ENV_ALPHA_ONLY) {
-                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = G_SETENVCOLOR; p->words.dl_arg_word = (desc->alpha_byte << 24) | (desc->alpha_byte << 16) | (desc->alpha_byte << 8) | F5_RGBA_ALPHA_OPAQUE; }
+                        {
+                            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                            p->words.dl_cmd_word = G_SETENVCOLOR;
+                            p->words.dl_arg_word = (desc->alpha_byte << 24) | (desc->alpha_byte << 16) | (desc->alpha_byte << 8) | F5_RGBA_ALPHA_OPAQUE;
+                        }
                     } else {
-                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = G_SETENVCOLOR; p->words.dl_arg_word = F5_RGBA_WHITE; }
+                        {
+                            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                            p->words.dl_cmd_word = G_SETENVCOLOR;
+                            p->words.dl_arg_word = F5_RGBA_WHITE;
+                        }
                     }
 
                     if (!(desc->flags & F5_OBJ_FLAG_STATIC_DL)) {
@@ -1720,12 +1798,20 @@ clear_a:
                             F5_PTR_SET(dl_write_cursor_ptr, Gfx, seal_tail_consumer(F5_PTR_GET(dl_write_cursor_ptr, Gfx), desc));
                         } else {
                             DL_CHECK_N(0);
-                            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DMA_LIGHT_HDR; p->words.dl_arg_word = F5_G_LIGHT_HDR_DISABLE; }
+                            {
+                                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                                p->words.dl_cmd_word = F5_G_DMA_LIGHT_HDR;
+                                p->words.dl_arg_word = F5_G_LIGHT_HDR_DISABLE;
+                            }
                         }
                     }
 
                     DL_CHECK_N(0);
-                    { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DL; p->words.dl_arg_word = node->dl_start_addr - 8; }
+                    {
+                        Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                        p->words.dl_cmd_word = F5_G_DL;
+                        p->words.dl_arg_word = node->dl_start_addr - 8;
+                    }
 
                     node = F5_PTR(StampNode, node->next);
                     } while (node != 0);
@@ -1747,18 +1833,30 @@ clear_a:
             if (state_b != 0) {
                 F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
                 DL_CHECK_N(0);
-                { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS; p->words.dl_arg_word = 0; }
+                {
+                    Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                    p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS;
+                    p->words.dl_arg_word = 0;
+                }
             }
             if (state_c != 0) {
                 DL_CHECK_N(0);
-                { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SEG_STATE; p->words.dl_arg_word = 0; }
+                {
+                    Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                    p->words.dl_cmd_word = F5_G_MW_SEG_STATE;
+                    p->words.dl_arg_word = 0;
+                }
             }
 
             inner_idx = dl_seg_record_table[seg_idx].b_start;
             if (inner_idx < dl_seg_record_table[seg_idx].b_end) {
                 do {
                     DL_CHECK_N(0);
-                    { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DL; p->words.dl_arg_word = dl_renderer_table[inner_idx] - 8; }
+                    {
+                        Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                        p->words.dl_cmd_word = F5_G_DL;
+                        p->words.dl_arg_word = dl_renderer_table[inner_idx] - 8;
+                    }
                     inner_idx++;
                 } while ((s32)inner_idx < (s32)dl_seg_record_table[seg_idx].b_end);
             }
@@ -1771,7 +1869,11 @@ clear_a:
                 if (node != 0) {
                     do {
                         DL_CHECK_N(0);
-                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_DL; p->words.dl_arg_word = node->dl_start_addr - 8; }
+                        {
+                            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                            p->words.dl_cmd_word = F5_G_DL;
+                            p->words.dl_arg_word = node->dl_start_addr - 8;
+                        }
                         node = F5_PTR(StampNode, node->next);
                     } while (node != 0);
                 }
@@ -1848,13 +1950,21 @@ void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
         if (bypass) {
             DL_CHECK_N(0);
-            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS; p->words.dl_arg_word = 1; }
+            {
+                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS;
+                p->words.dl_arg_word = 1;
+            }
         }
         *state_b = 1;
     } else if (*state_b != 0) {
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
         DL_CHECK_N(0);
-        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS; p->words.dl_arg_word = 0; }
+        {
+            Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+            p->words.dl_cmd_word = F5_G_MW_SCISSOR_BYPASS;
+            p->words.dl_arg_word = 0;
+        }
         *state_b = 0;
     }
 
@@ -2287,7 +2397,11 @@ Gfx *dl_scissor_state_cmd_emit(Gfx *cur, f32 *rect) {
     if (coldtbl_ptr.dup_fb_flag != 0) {
         dl_segment_addr_stack[g_dl_segment_stack_count++] = (u32)cur;
     }
-    { Gfx *_p = cur++; _p->words.dl_cmd_word = G_SETSCISSOR | (((s32)((f32)x0 * 4.0f) & F5_G_COORD_12BIT_MASK) << 12) | ((s32)((f32)y0 * 4.0f) & F5_G_COORD_12BIT_MASK); _p->words.dl_arg_word = (((s32)((f32)x1 * 4.0f) & F5_G_COORD_12BIT_MASK) << 12) | ((s32)((f32)y1 * 4.0f) & F5_G_COORD_12BIT_MASK); }
+    {
+        Gfx *_p = cur++;
+        _p->words.dl_cmd_word = G_SETSCISSOR | (((s32)((f32)x0 * 4.0f) & F5_G_COORD_12BIT_MASK) << 12) | ((s32)((f32)y0 * 4.0f) & F5_G_COORD_12BIT_MASK);
+        _p->words.dl_arg_word = (((s32)((f32)x1 * 4.0f) & F5_G_COORD_12BIT_MASK) << 12) | ((s32)((f32)y1 * 4.0f) & F5_G_COORD_12BIT_MASK);
+    }
     return cur;
 }
 
@@ -3497,38 +3611,74 @@ Gfx *rsp_render_state_block_build(Gfx *cur, u32 flags, u8 *out_ff, u8 *out_7f) {
     }
 
     if (flags & F5_RM_FLAG_PERSP) {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_PERSP; _p->words.dl_arg_word = 0; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_PERSP;
+            _p->words.dl_arg_word = 0;
+        }
         set_bits = F5_G_GEOM_PERSP_BIT;
     } else {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_PERSP; _p->words.dl_arg_word = F5_G_PERSP_ENABLE; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_PERSP;
+            _p->words.dl_arg_word = F5_G_PERSP_ENABLE;
+        }
         clr_bits = F5_G_GEOM_PERSP_BIT;
     }
 
     if (!(flags & F5_RM_FLAG_NO_TLUT)) {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_TLUT; _p->words.dl_arg_word = F5_G_TLUT_EN_RGBA16; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_TLUT;
+            _p->words.dl_arg_word = F5_G_TLUT_EN_RGBA16;
+        }
     } else {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_TLUT; _p->words.dl_arg_word = 0; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_TLUT;
+            _p->words.dl_arg_word = 0;
+        }
     }
 
     if (flags & F5_RM_FLAG_ZBUF_UPD) {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_ZMODE; _p->words.dl_arg_word = 4; }
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = G_SETPRIMDEPTH; _p->words.dl_arg_word = (u32)F5_BE_SUBWORD_U16(g_dl_prim_depth_word, g_dl_prim_depth_z) << 16; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_ZMODE;
+            _p->words.dl_arg_word = 4;
+        }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = G_SETPRIMDEPTH;
+            _p->words.dl_arg_word = (u32)F5_BE_SUBWORD_U16(g_dl_prim_depth_word, g_dl_prim_depth_z) << 16;
+        }
         clr_bits |= 1;
     } else {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_ZMODE; _p->words.dl_arg_word = 0; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_ZMODE;
+            _p->words.dl_arg_word = 0;
+        }
         set_bits |= 1;
     }
 
     {
         u32 idx_a = flags & F5_RM_FLAG_BLEND_A_MASK;
         u32 operandA = (idx_a != 0) ? render_state_operand_sel_tbl_a[(idx_a >> 22) - 1] : coldtbl_ptr.othermode_def_a;
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_BLEND_A; _p->words.dl_arg_word = operandA; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_BLEND_A;
+            _p->words.dl_arg_word = operandA;
+        }
     }
 
     {
         u32 idx_b = flags & F5_RM_FLAG_BLEND_B_MASK;
         u32 operandB = (idx_b != 0) ? render_state_operand_sel_tbl_b[(idx_b >> 25) - 1] : coldtbl_ptr.othermode_def_b;
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_BLEND_B; _p->words.dl_arg_word = operandB; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_OTHERMODE_BLEND_B;
+            _p->words.dl_arg_word = operandB;
+        }
     }
 
     if (!(flags & F5_OBJ_FLAG_NO_FOG) && coldtbl_ptr.alt_othermode_en != 0) {
@@ -3540,10 +3690,18 @@ Gfx *rsp_render_state_block_build(Gfx *cur, u32 flags, u8 *out_ff, u8 *out_7f) {
     }
 
     if (set_bits != 0) {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = G_SETGEOMETRYMODE; _p->words.dl_arg_word = set_bits; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = G_SETGEOMETRYMODE;
+            _p->words.dl_arg_word = set_bits;
+        }
     }
     if (clr_bits != 0) {
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = G_CLEARGEOMETRYMODE; _p->words.dl_arg_word = ~clr_bits; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = G_CLEARGEOMETRYMODE;
+            _p->words.dl_arg_word = ~clr_bits;
+        }
     }
 
     switch (flags & F5_RM_FLAG_CULL_MODE_MASK) {
@@ -3598,8 +3756,16 @@ Gfx *rsp_render_state_block_build(Gfx *cur, u32 flags, u8 *out_ff, u8 *out_7f) {
     }
 Gfx *bucket_dl_emit(Gfx *cur, u16 mat_idx, u32 mode_flags, u32 emit_opts, u8 *memo_a, u8 *memo_b, u32 passthru_b, F5_PTR_CELL(Gfx) *wm, s32 pass_hi) {
     DL_CHECK_CUR_N_WM(cur, 1, wm);
-    { Gfx *_p = cur++; _p->words.dl_cmd_word = 0; _p->words.dl_arg_word = 0; }
-    { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_PIPE_MAT_TAG; _p->words.dl_arg_word = mat_idx | (pass_hi << 16); }
+    {
+        Gfx *_p = cur++;
+        _p->words.dl_cmd_word = 0;
+        _p->words.dl_arg_word = 0;
+    }
+    {
+        Gfx *_p = cur++;
+        _p->words.dl_cmd_word = F5_G_PIPE_MAT_TAG;
+        _p->words.dl_arg_word = mat_idx | (pass_hi << 16);
+    }
     if ((((TexMatEntryBucketDlEmit *)texmat_table)[mat_idx].flags & 1) && !(emit_opts & 4)) {
         cur = dl_instance_material_state_emit(cur, ((TexMatEntryBucketDlEmit *)texmat_table)[mat_idx].mat_id, emit_opts, passthru_b, wm, 0);
         if (*memo_a != tex_state_id_edc || *memo_b != dl_tex_blend_mode) {
@@ -3611,23 +3777,43 @@ Gfx *bucket_dl_emit(Gfx *cur, u16 mat_idx, u32 mode_flags, u32 emit_opts, u8 *me
         dl_tex_blend_mode = 0;
         if (*memo_a != tex_state_id_edc || *memo_b != 0) {
             DL_CHECK_CUR_N_WM(cur, 0, wm);
-            { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_OTHERMODE_ALPHA; _p->words.dl_arg_word = 0; }
+            {
+                Gfx *_p = cur++;
+                _p->words.dl_cmd_word = F5_G_OTHERMODE_ALPHA;
+                _p->words.dl_arg_word = 0;
+            }
             cur = rsp_othermode_cond_write(cur, mode_flags, emit_opts, wm);
             *memo_a = tex_state_id_edc;
             *memo_b = 0;
         }
         DL_CHECK_CUR_N_WM(cur, 0, wm);
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_SETCOMBINE_SHADE_HI; _p->words.dl_arg_word = F5_G_SETCOMBINE_SHADE_LO; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_SETCOMBINE_SHADE_HI;
+            _p->words.dl_arg_word = F5_G_SETCOMBINE_SHADE_LO;
+        }
         DL_CHECK_CUR_N_WM(cur, 0, wm);
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = G_TEXTURE; _p->words.dl_arg_word = 0; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = G_TEXTURE;
+            _p->words.dl_arg_word = 0;
+        }
         g_dl_tex_cur_fmt = -1;
         if (g_dl_modrgba_reset_latch != 0) {
             DL_CHECK_CUR_N_WM(cur, 0, wm);
-            { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_MW_MODRGBA; _p->words.dl_arg_word = F5_RGBA_WHITE; }
+            {
+                Gfx *_p = cur++;
+                _p->words.dl_cmd_word = F5_G_MW_MODRGBA;
+                _p->words.dl_arg_word = F5_RGBA_WHITE;
+            }
             g_dl_modrgba_reset_latch = 0;
         }
         DL_CHECK_CUR_N_WM(cur, 0, wm);
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = F5_G_MW_TEXSUBDL; _p->words.dl_arg_word = 0; }
+        {
+            Gfx *_p = cur++;
+            _p->words.dl_cmd_word = F5_G_MW_TEXSUBDL;
+            _p->words.dl_arg_word = 0;
+        }
     }
     return cur;
 }
@@ -4894,7 +5080,11 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
                 SegBuckets *segBuckets = g_dl_seg_buckets;
                 s32 idx_off = idx * (s32)sizeof(u32);
                 s32 flags = ((s32)pChildObj->render_flags);
-                union { F5Ptr32 ptr; u16 alias_u16; } *head = (void *)((unsigned long)segBuckets + (idx_off + dl_segment_count * (s32)sizeof(SegBuckets)));
+                union {
+                    F5Ptr32 ptr;
+                    u16 alias_u16;
+                }
+                *head = (void *)((unsigned long)segBuckets + (idx_off + dl_segment_count * (s32)sizeof(SegBuckets)));
                 LinkNode *prev = F5_PTR(LinkNode, head->ptr);
                 LinkNode *node = &base[child_link_frame_count];
                 entry = (DlSegRec *)&child_link_walk_entries[child_link_frame_count].entry;
@@ -6574,7 +6764,10 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
     texmat_table = (u32)(heap_alloc(coldtbl_ptr.texmat_count * 0x14, 0));
     mem_zero_dcache( (void *)texmat_table, coldtbl_ptr.texmat_count * 0x14);
     relay.flags &= ~1;
-    { static const TexChan default_ch = { { 0x6d61745fU, 0x64656661U, 0x756c7400U } }; relay.ch = default_ch; }
+    {
+        static const TexChan default_ch = { { 0x6d61745fU, 0x64656661U, 0x756c7400U } };
+        relay.ch = default_ch;
+    }
     tex_desc_relay(&relay, 0);
     coldtbl_ptr.stamp_count = coldtbl_ptr.texmat_count + 1;
     coldtbl_ptr.stamp_sweep_count = (coldtbl_ptr.stamp_count / 0xFFU) + 2;
@@ -6817,8 +7010,14 @@ void record_emit_driver(s32 emitRecordPtrWord) {
 
 void dl_color_store_and_coldtbl_gradient_set(s32 redByte, s32 greenByte, s32 blueByte, f32 gradStart, f32 gradSpanDivisor) {
     dl_color_bytes_store(redByte & F5_U8_MASK, greenByte & F5_U8_MASK, blueByte & F5_U8_MASK);
-    { ColdTblState *pState = &coldtbl_ptr; pState->grad_start = gradStart; }
-    { ColdTblState *pState = &coldtbl_ptr; pState->grad_end = (f32) (((32.0f) / gradSpanDivisor) + gradStart); }
+    {
+        ColdTblState *pState = &coldtbl_ptr;
+        pState->grad_start = gradStart;
+    }
+    {
+        ColdTblState *pState = &coldtbl_ptr;
+        pState->grad_end = (f32) (((32.0f) / gradSpanDivisor) + gradStart);
+    }
 }
 
 void coldtbl_gradient_range_set(f32 gradientStartF, f32 gradientEndF) {

@@ -452,15 +452,31 @@ s32 projectile_raycast_world_and_actors(u16 sector_id, RayMotionState *motion, f
                     if (coll_sphere_sweep_meshes(&start, &vel, 0.1f, &tmp_hit, scale) != 0) {
                         f32 t;
                         f32 vx, vy, vz, z;
-                        do { do { do { do { do { do { do { do {
+                        do {
+                            do {
+                                do {
+                                    do {
+                                        do {
+                                            do {
+                                                do {
+                                                    do {
                             t = tmp_hit.t;
-                        } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+                                                    } while (0);
+                                                } while (0);
+                                            } while (0);
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
+                            } while (0);
+                        } while (0);
                         vx = vel.x * t;
                         vy = vel.y * t;
                         vz = vel.z * t;
-                        do { do {
+                        do {
+                            do {
                             z = 0.0f;
-                        } while (0); } while (0);
+                            } while (0);
+                        } while (0);
                         world_hit = 1;
                         scale = t;
                         vel.x = vx;
@@ -525,19 +541,28 @@ s32 projectile_raycast_world_and_actors(u16 sector_id, RayMotionState *motion, f
             end.z += vel.z;
 
             if (start.x < end.x) {
-                do { min_x = start.x; max_x = end.x; } while (0);
+                do {
+                    min_x = start.x;
+                    max_x = end.x;
+                } while (0);
             } else {
                 min_x = end.x;
                 max_x = start.x;
             }
             if (start.y < end.y) {
-                do { min_y = start.y; max_y = end.y; } while (0);
+                do {
+                    min_y = start.y;
+                    max_y = end.y;
+                } while (0);
             } else {
                 min_y = end.y;
                 max_y = start.y;
             }
             if (start.z < end.z) {
-                do { min_z = start.z; max_z = end.z; } while (0);
+                do {
+                    min_z = start.z;
+                    max_z = end.z;
+                } while (0);
             } else {
                 min_z = end.z;
                 max_z = start.z;

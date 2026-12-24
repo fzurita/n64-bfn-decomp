@@ -252,15 +252,24 @@ s32 actor_powerup_handler(PowerupActor *actor_obj, u16 msg_id, void *event_data)
                 music_play_stinger(POWERUP_STINGER_SONG_ID, 1, POWERUP_STINGER_VOLUME);
                 g_mission_outcome.powerup_award = POWERUP_AWARD_NONE;
                 switch (F5_PTR_GET(state->spawn, PowerupSpawn)->powerup_type) {
-                case POWERUP_SPAWN_ADV_BLASTER:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_BLASTER; break;
-                case POWERUP_SPAWN_ADV_TORPEDO:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_TORPEDO; break;
-                case POWERUP_SPAWN_ADV_MISSILE:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_MISSILE; break;
-                case POWERUP_SPAWN_HOMING_MISSILE:  g_mission_outcome.powerup_award = POWERUP_AWARD_HOMING_MISSILE; break;
-                case POWERUP_SPAWN_ADV_SHIELDS:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_SHIELDS; break;
-                case POWERUP_SPAWN_HOMING_TORPEDO:  g_mission_outcome.powerup_award = POWERUP_AWARD_HOMING_TORPEDO; break;
-                case POWERUP_SPAWN_CLUSTER_MISSILE: g_mission_outcome.powerup_award = POWERUP_AWARD_CLUSTER_MISSILE; break;
-                case POWERUP_SPAWN_ADV_BOMBS:       g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_BOMBS; break;
-                case POWERUP_SPAWN_RAPID_FIRE:      g_mission_outcome.powerup_award = POWERUP_AWARD_RAPID_FIRE; break;
+                case POWERUP_SPAWN_ADV_BLASTER:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_BLASTER;
+                break;
+                case POWERUP_SPAWN_ADV_TORPEDO:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_TORPEDO;
+                break;
+                case POWERUP_SPAWN_ADV_MISSILE:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_MISSILE;
+                break;
+                case POWERUP_SPAWN_HOMING_MISSILE:  g_mission_outcome.powerup_award = POWERUP_AWARD_HOMING_MISSILE;
+                break;
+                case POWERUP_SPAWN_ADV_SHIELDS:     g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_SHIELDS;
+                break;
+                case POWERUP_SPAWN_HOMING_TORPEDO:  g_mission_outcome.powerup_award = POWERUP_AWARD_HOMING_TORPEDO;
+                break;
+                case POWERUP_SPAWN_CLUSTER_MISSILE: g_mission_outcome.powerup_award = POWERUP_AWARD_CLUSTER_MISSILE;
+                break;
+                case POWERUP_SPAWN_ADV_BOMBS:       g_mission_outcome.powerup_award = POWERUP_AWARD_ADV_BOMBS;
+                break;
+                case POWERUP_SPAWN_RAPID_FIRE:      g_mission_outcome.powerup_award = POWERUP_AWARD_RAPID_FIRE;
+                break;
                 }
                 state->collected = 1;
                 state->shrink_rate = state->cur_scale * 0.5f;

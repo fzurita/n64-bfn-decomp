@@ -249,7 +249,9 @@ restart:
     return g_stats_return_code;
 }
 
-extern struct { u16 string_index; } g_stats_wheel_cfg;
+extern struct {
+    u16 string_index;
+} g_stats_wheel_cfg;
 
 static __inline__ f32 stats_minf(f32 a, f32 b) {
     return (a < b) ? a : b;

@@ -95,7 +95,10 @@ typedef struct {
     u8 pad0[4];
     F5_PTR_CELL(Vec3f) cam_pos;
     u8 pad8[0xC8 - 8];
-    union { F5_PTR_CELL(DebrisSmokeData) head; s16 alias_s16; } uC8;
+    union {
+        F5_PTR_CELL(DebrisSmokeData) head;
+        s16 alias_s16;
+    } uC8;
 } DebrisSmokeRenderCtx;
 typedef struct {
     RgbaBytes color;

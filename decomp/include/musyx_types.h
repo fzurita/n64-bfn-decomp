@@ -365,7 +365,22 @@ typedef enum MAC_CMD {
 
 
 typedef struct ADSR_INFO {
-  union ai_data { struct { s32 atime; s32 dtime; u16 slevel; u16 rtime; s32 ascale; s32 dscale; } dls; struct { u16 atime; u16 dtime; u16 slevel; u16 rtime; } linear; } data;
+  union ai_data {
+      struct {
+          s32 atime;
+          s32 dtime;
+          u16 slevel;
+          u16 rtime;
+          s32 ascale;
+          s32 dscale;
+      } dls;
+      struct {
+          u16 atime;
+          u16 dtime;
+          u16 slevel;
+          u16 rtime;
+      } linear;
+  } data;
 } ADSR_INFO;
 
 typedef struct ADSR_N64 {
@@ -383,7 +398,22 @@ typedef struct ADSR_VARS {
   s32 currentVolume;
   s32 currentIndex;
   s32 currentDelta;
-  union data { struct _dls { u32 aTime; u32 dTime; u16 sLevel; u32 rTime; u16 cutOff; u8 aMode; } dls; struct _linear { u32 aTime; u32 dTime; u16 sLevel; u32 rTime; } linear; } data;
+  union data {
+      struct _dls {
+          u32 aTime;
+          u32 dTime;
+          u16 sLevel;
+          u32 rTime;
+          u16 cutOff;
+          u8 aMode;
+      } dls;
+      struct _linear {
+          u32 aTime;
+          u32 dTime;
+          u16 sLevel;
+          u32 rTime;
+      } linear;
+  } data;
 } ADSR_VARS;
 
 typedef struct ARAMInfo {
@@ -490,7 +520,16 @@ typedef struct GROUP_DATA {
   u32 curveOff;
   u32 keymapOff;
   u32 layerOff;
-  union { struct fx { u32 tableOff; } fx; struct song { u32 normpageOff; u32 drumpageOff; u32 midiSetupOff; } song; } data;
+  union {
+      struct fx {
+          u32 tableOff;
+      } fx;
+      struct song {
+          u32 normpageOff;
+          u32 drumpageOff;
+          u32 midiSetupOff;
+      } song;
+  } data;
 } GROUP_DATA;
 
 
@@ -921,7 +960,16 @@ typedef struct SND_AUX_DELAY {
 } SND_AUX_DELAY;
 
 typedef struct SND_AUX_INFO {
-  union SND_AUX_DATA { struct SND_AUX_BUFFERUPDATE { u32 left; u32 right; u32 surround; } bufferUpdate; struct SND_AUX_PARAMETERUPDATE { u16 para[4]; } parameterUpdate; } data;
+  union SND_AUX_DATA {
+      struct SND_AUX_BUFFERUPDATE {
+          u32 left;
+          u32 right;
+          u32 surround;
+      } bufferUpdate;
+      struct SND_AUX_PARAMETERUPDATE {
+          u16 para[4];
+      } parameterUpdate;
+  } data;
 } SND_AUX_INFO;
 
 typedef struct SND_CROSSFADE {
@@ -981,7 +1029,10 @@ typedef struct SND_HOOKS {
 typedef struct SND_PARAMETER {
   u8 ctrl;
   u8 pad_02[1];
-  union _paraData { u8 value7; u16 value14; } paraData;
+  union _paraData {
+      u8 value7;
+      u16 value14;
+  } paraData;
 } SND_PARAMETER;
 
 typedef struct SND_PLAYBACKINFO {
@@ -1006,8 +1057,14 @@ typedef struct SND_STUDIO_INPUT {
 } SND_STUDIO_INPUT;
 
 typedef struct STREAM_BLK_N64 {
-  union { F5Ptr32 next; u32 next_h; } next_u;
-  union { F5Ptr32 prev; u32 prev_h; } prev_u;
+  union {
+      F5Ptr32 next;
+      u32 next_h;
+  } next_u;
+  union {
+      F5Ptr32 prev;
+      u32 prev_h;
+  } prev_u;
   u32 start;
   u32 tag;
   u32 len;
@@ -1207,7 +1264,10 @@ typedef struct VID_LIST {
 typedef struct VOICE_RT_ENTRY {
   u32 len;
   u32 src;
-  union { F5Ptr32 dst; u32 dst_h; } dst_u;
+  union {
+      F5Ptr32 dst;
+      u32 dst_h;
+  } dst_u;
 } VOICE_RT_ENTRY;
 
 typedef struct VOICE_SUB {
@@ -1227,7 +1287,13 @@ typedef struct VOICE_SUB {
   u8 src1_seg_cnt;
   u8 src0_lo;
   u8 src1_lo;
-  union { u32 samp_addr; struct { u16 pad_len0; u16 pad_len1; } s; } samp_u;
+  union {
+      u32 samp_addr;
+      struct {
+          u16 pad_len0;
+          u16 pad_len1;
+      } s;
+  } samp_u;
   u32 studio_buf;
   u16 seg_end0;
   u16 seg_end1;
@@ -1460,7 +1526,15 @@ typedef struct MEM_DATA {
   u32 nextOff;
   u16 id;
   u16 reserved;
-  union { struct { u32 num; LAYER entry[1]; } layer; KEYMAP map[128]; u8 tab[1]; MSTEP cmd[1][2]; } data;
+  union {
+      struct {
+          u32 num;
+          LAYER entry[1];
+      } layer;
+      KEYMAP map[128];
+      u8 tab[1];
+      MSTEP cmd[1][2];
+  } data;
 } MEM_DATA;
 
 typedef struct MIDISETUP {
@@ -1506,7 +1580,10 @@ typedef struct SND_PLAYPARA {
   u32 flags;
   u32 trackMute[2];
   u16 speed;
-  struct { u16 time; u8 target; } volume;
+  struct {
+      u16 time;
+      u8 target;
+  } volume;
   u8 numSeqVolDef;
   u8 pad_14[1];
   u32 seqVolDef;
@@ -1519,7 +1596,10 @@ typedef struct SND_PLAYPARA_N64 {
   u32 flags;
   u32 trackMute[2];
   u16 speed;
-  struct { u16 time; u8 target; } volume;
+  struct {
+      u16 time;
+      u8 target;
+  } volume;
   u8 numSeqVolDef;
   u8 pad_14[1];
   u32 seqVolDef;
@@ -1591,7 +1671,10 @@ typedef struct TRACK {
 } TRACK;
 
 typedef struct TRACK_N64 {
-  union { F5Ptr32 base; u32 base_h; } base_u;
+  union {
+      F5Ptr32 base;
+      u32 base_h;
+  } base_u;
   F5Ptr32 addr;
   u32 low;
   u32 high;
@@ -1602,13 +1685,19 @@ typedef struct VOICE_REC {
   u16 seal_idx;
   F5Ptr32 studio_mask;
   F5Ptr32 mix_buf;
-  union { F5Ptr32 studio_obj; u32 studio_obj_h; } studio_obj_u;
+  union {
+      F5Ptr32 studio_obj;
+      u32 studio_obj_h;
+  } studio_obj_u;
   u32 mixer_cmd;
   u8 cb_mask;
   u8 cb_rem_mask;
   u16 seal_flags;
   u32 src_pairs;
-  union { F5Ptr32 mixer_scratch; u32 mixer_scratch_h; } mixer_scratch_u;
+  union {
+      F5Ptr32 mixer_scratch;
+      u32 mixer_scratch_h;
+  } mixer_scratch_u;
   u32 out_buf;
   u32 aux_buf;
   VOICE_SUB sub[32];
@@ -1723,8 +1812,17 @@ typedef struct DSPvoice {
   u16 itdShiftR;
   u8 singleOffset;
   u8 pad_d4[3];
-  struct { u32 posHi; u32 posLo; u32 pitch; } playInfo;
-  struct { u8 pitch; u8 vol; u8 volA; u8 volB; } lastUpdate;
+  struct {
+      u32 posHi;
+      u32 posLo;
+      u32 pitch;
+  } playInfo;
+  struct {
+      u8 pitch;
+      u8 vol;
+      u8 volA;
+      u8 volB;
+  } lastUpdate;
   u8 state;
   u8 postBreak;
   u8 studio;
@@ -1743,7 +1841,13 @@ typedef struct SEQ_EVENT {
   u32 next;
   u32 prev;
   u32 time;
-  union evInfo { u32 trackAddr; struct { u32 addr; u32 base; } pattern; } info;
+  union evInfo {
+      u32 trackAddr;
+      struct {
+          u32 addr;
+          u32 base;
+      } pattern;
+  } info;
   u8 type;
   u8 trackId;
   u8 pad_tail_16[2];
@@ -1957,7 +2061,16 @@ typedef struct SYNTH_VOICE {
   u32 wait;
   u32 waitTime;
   u32 curTime;
-  struct setup { u8 vol; u8 pan; u8 midi; u8 midiSet; u8 section; u8 vGroup; u8 studio; u8 itdMode; } setup;
+  struct setup {
+      u8 vol;
+      u8 pan;
+      u8 midi;
+      u8 midiSet;
+      u8 section;
+      u8 vGroup;
+      u8 studio;
+      u8 itdMode;
+  } setup;
   CTRL_DEST inpVolume;
   CTRL_DEST inpPanning;
   CTRL_DEST inpSurroundPanning;

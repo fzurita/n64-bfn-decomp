@@ -99,7 +99,10 @@ void hwInitObjTables(u16 count, u32 freq) {
         ((STUDIO_HALF *)msx_hw_studio_vols)[i + 1].buf = (u32)&((u8 *)((STUDIO_HALF *)msx_hw_studio_vols)[i].buf)[0x480];
     }
     os_writeback_dcache( (STUDIO_HALF *)msx_hw_studio_vols, voice_rate_factor_h * 16);
-    { f32 t = (f32)freq / 60.0f / 192.0f + 0.5f; voice_cycle_count_w = (u32)t; }
+    {
+        f32 t = (f32)freq / 60.0f / 192.0f + 0.5f;
+        voice_cycle_count_w = (u32)t;
+    }
     voice_disp_countdown_w = voice_cycle_count_w;
     mix_tscale_num_w = voice_disp_countdown_w * 192;
     for (i = 0; i < voice_rate_factor_h; i++) {
@@ -692,7 +695,8 @@ void hwRegisterMixerUpdate(void) {
 
 void hwFrameDone(void) {
   (*(volatile s16 *)(&voice_slots_left_h)) = audio_voice_count_h;
-  while ((*(volatile s16 *)(&voice_slots_left_h)) > 0) {}
+  while ((*(volatile s16 *)(&voice_slots_left_h)) > 0) {
+  }
   SAL_FRAME_CB(msx_hw_hooks, hwMixerUpdate);
 }
 
@@ -838,7 +842,8 @@ void hwDeactivateStudio(u32 studio_idx_byte)
 
 u32 hwAddStudioCallback(u8 studio, void *cb) {
   u8 i;
-  for (i = 0; i < voice_rate_factor_h && ((msx_hw_cb_mask[studio] >> i) & 1); ++i) {}
+  for (i = 0; i < voice_rate_factor_h && ((msx_hw_cb_mask[studio] >> i) & 1); ++i) {
+  }
   if (i != voice_rate_factor_h) {
     msx_hw_cb_tab[studio][i] = (u32)cb;
     msx_hw_cb_mask[studio] |= (1 << i);

@@ -1030,7 +1030,11 @@ void world_sector_stream_load(WorldStreamCtx *world, u16 sector_idx) {
     F5_PTR_SET(g_world_pnts_vert_buf, void, (void *)(tmp));
     F5_PTR_SET(g_world_pnts_idx_buf, void, (void *)((void *)(((u32)tmp + vBytes + WORLD_ALIGN16_MASK) & ~WORLD_ALIGN16_MASK)));
 
-    { u32 u12 = sec->vidx_off_lo; u32 u14 = sec->vidx_count_flags; vIdx = u12 | ((u14 & WORLD_SECTOR_VIDX_HI_BIT) << 1); }
+    {
+        u32 u12 = sec->vidx_off_lo;
+        u32 u14 = sec->vidx_count_flags;
+        vIdx = u12 | ((u14 & WORLD_SECTOR_VIDX_HI_BIT) << 1);
+    }
     drive_ring_post_read(0, F5_PTR_GET(world->stream, WorldStreamFiles)->fileA, vIdx * 2, vIdxBytes, ((void *)F5_PTR_GET(g_world_pnts_idx_buf, void)));
     drive_ring_post_read(0, F5_PTR_GET(world->stream, WorldStreamFiles)->fileA, ((hdr = F5_PTR_GET(world->hdr, WorldFileHdr), p0 = (u32)hdr ^ ((u32)hdr << 2), hdr)->vertOff + vIdx * 3) * 2, vBytes, ((void *)F5_PTR_GET(g_world_pnts_vert_buf, void)));
     drive_ring_post_read(0, F5_PTR_GET(world->stream, WorldStreamFiles)->fileB, sec->faceStart * 4, sec->faceCount * 4, F5_PTR(u32, g_world_face_read_buf));
@@ -2047,8 +2051,10 @@ s32 world_point_in_sector(Vec3f *point, u16 sector_idx) {
                 dot = rawDot * inv;
                 if (dot < -0.002f || dot > 1.002f) {
                     side = 1;
-                    da ^= db; db ^= da;
-                    da ^= db; db ^= da;
+                    da ^= db;
+                    db ^= da;
+                    da ^= db;
+                    db ^= da;
                 }
                 side = (u32)~intDot >> 31;
                 if (ref & WORLD_PLST_FLAG_FLIP_NORMAL) {

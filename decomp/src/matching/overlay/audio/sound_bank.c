@@ -57,8 +57,13 @@ typedef struct {
     f32 doppler_speed;
 } SndListenerObj;
 typedef struct {
-    u16 song_id; u8 vol; u8 pri; f32 max_dist; f32 min_dist;
-    u8 pad_0c[0x16 - 0x0C]; u16 fx_ex_id;
+    u16 song_id;
+    u8 vol;
+    u8 pri;
+    f32 max_dist;
+    f32 min_dist;
+    u8 pad_0c[0x16 - 0x0C];
+    u16 fx_ex_id;
 } ActorSfxEntry;
 typedef struct 
 {

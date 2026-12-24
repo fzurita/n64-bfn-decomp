@@ -642,7 +642,8 @@ s32 osPfsFreeBlocks(OSPfs* pfs, s32* bytes_not_used) {
     if ((pfs->status & 0x1) == 0) return 5;
     if (__osCheckId(pfs) == 2) return 2;
     for (bank = 0; bank < pfs->banks; bank++) {
-        ret = __osPfsRWInode(pfs, &inode, 0, bank); if (ret != 0) return ret;
+        ret = __osPfsRWInode(pfs, &inode, 0, bank);
+        if (ret != 0) return ret;
         offset = ((bank > 0) ? 1 : pfs->inode_start_page);
         for (j = offset; j < ((s32)(sizeof(inode.inode_page) / sizeof(inode.inode_page[0]))); j++) {
             if (inode.inode_page[j].ipage == 3) {

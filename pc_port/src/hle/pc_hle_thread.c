@@ -232,7 +232,10 @@ void pc_hle_reserve_low_stack_pool(void)
 {
     int count = 0;
     for (int i = 0; i < PC_LOW_STACK_SLOTS; i++) {
-        if (g_low_stack_reserved[i]) { count++; continue; }
+        if (g_low_stack_reserved[i]) {
+            count++;
+            continue;
+        }
         uintptr_t addr = (uintptr_t)PC_LOW_STACK_BASE +
                          (uintptr_t)i * (uintptr_t)PC_LOW_STACK_SIZE;
         void *r = VirtualAlloc((LPVOID)addr, PC_LOW_STACK_SIZE,
@@ -425,14 +428,20 @@ int pc_hle_token_enabled(void);
 void pc_hle_token_lock(void)
 {
     static int hold_svc = -1;
-    if (hold_svc < 0) { const char *e = getenv("IJIM_TOK_HOLD_SVC"); hold_svc = (e && e[0] == '0') ? 0 : 1; }
+    if (hold_svc < 0) {
+        const char *e = getenv("IJIM_TOK_HOLD_SVC");
+        hold_svc = (e && e[0] == '0') ? 0 : 1;
+    }
     if (hold_svc && pc_hle_token_enabled())
         pthread_mutex_lock(&g_tok_mu);
 }
 void pc_hle_token_unlock(void)
 {
     static int hold_svc = -1;
-    if (hold_svc < 0) { const char *e = getenv("IJIM_TOK_HOLD_SVC"); hold_svc = (e && e[0] == '0') ? 0 : 1; }
+    if (hold_svc < 0) {
+        const char *e = getenv("IJIM_TOK_HOLD_SVC");
+        hold_svc = (e && e[0] == '0') ? 0 : 1;
+    }
     if (hold_svc && pc_hle_token_enabled())
         pthread_mutex_unlock(&g_tok_mu);
 }
@@ -491,14 +500,20 @@ static void tok_trace_dump(const char *tag, uint64_t field);
 /* [tickDefault trace] last-consumer table per derived queue: the
  * holder of a depth-1 mutex queue is its last consumer until it
  * sends. Recorded at claim when vc>0 at grant. */
-struct mq_cons { void *mq; reg_t *who; uint64_t field; };
+struct mq_cons {
+    void *mq;
+    reg_t *who;
+    uint64_t field;
+};
 static struct mq_cons g_mq_cons[64];
 static int g_mq_cons_next;
 static void mq_cons_record(void *mq, reg_t *who, uint64_t f)
 {
     for (int i = 0; i < 64; i++)
         if (g_mq_cons[i].mq == mq) {
-            g_mq_cons[i].who = who; g_mq_cons[i].field = f; return;
+            g_mq_cons[i].who = who;
+            g_mq_cons[i].field = f;
+            return;
         }
     g_mq_cons[g_mq_cons_next].mq = mq;
     g_mq_cons[g_mq_cons_next].who = who;
@@ -549,7 +564,10 @@ static int tok_mq_sane(const volatile uint32_t *mq)
     uint32_t vc, first, mc, msg;
     if (!mq)
         return 0;
-    vc = mq[2]; first = mq[3]; mc = mq[4]; msg = mq[5];
+    vc = mq[2];
+    first = mq[3];
+    mc = mq[4];
+    msg = mq[5];
     /* msg may be a guest VA (mirror queues) or a host pointer
      * (host-arena shim queues, e.g. the DevMgr event queue at
      * 0x58dd20 — tok-dbg measured): require only nonzero. */
@@ -708,7 +726,10 @@ void pc_hle_virtual_force_field(void)
      * offline at 1380@vi7000 under the same load. NOT landed as
      * default; env experiment only (see TICKSTAG_FINDINGS). */
     static int preserve = -1;
-    if (preserve < 0) { const char *e = getenv("IJIM_FORCE_PRESERVE"); preserve = (e && e[0] == '1') ? 1 : 0; }
+    if (preserve < 0) {
+        const char *e = getenv("IJIM_FORCE_PRESERVE");
+        preserve = (e && e[0] == '1') ? 1 : 0;
+    }
     if (preserve) {
         __sync_fetch_and_add((volatile uint64_t *)&g_virt_tick, k);
         return;
@@ -791,8 +812,12 @@ static volatile int g_ai_reg_pending;
  * sink needs addr+len at completion even when the stamp path (not
  * the poller REG observation) consumed the kick. */
 static volatile uint32_t g_ai_reg_len, g_ai_reg_addr;
-uint32_t pc_hle_ai_reg_last_len(void) { return g_ai_reg_len; }
-uint32_t pc_hle_ai_reg_last_addr(void) { return g_ai_reg_addr; }
+uint32_t pc_hle_ai_reg_last_len(void) {
+    return g_ai_reg_len;
+}
+uint32_t pc_hle_ai_reg_last_addr(void) {
+    return g_ai_reg_addr;
+}
 /* [tickClaim] last delivered AI post's due tick (boot_main pushes at
  * delivery, before clearing g_ai_due_tick); captured into the daemon
  * reg at its consuming-slice claim. Plus a pending-stamp accessor for
@@ -800,7 +825,10 @@ uint32_t pc_hle_ai_reg_last_addr(void) { return g_ai_reg_addr; }
 static volatile uint64_t g_ai_last_due;
 void pc_hle_ai_last_due_set(uint64_t due)
 {
-    if (g_in_fiber_loop) { g_ai_last_due = due; return; }
+    if (g_in_fiber_loop) {
+        g_ai_last_due = due;
+        return;
+    }
     pthread_mutex_lock(&g_tok_mu);
     g_ai_last_due = due;
     pthread_mutex_unlock(&g_tok_mu);
@@ -988,7 +1016,10 @@ static void tok_trace_dump(const char *tag, uint64_t field)
         reg_t *r = &g_reg[i];
         const volatile uint32_t *mq = (const volatile uint32_t *)r->park_mq;
         int vc = -1, mc = -1;
-        if (mq && r->park_kind) { vc = (int32_t)mq[2]; mc = (int32_t)mq[4]; }
+        if (mq && r->park_kind) {
+            vc = (int32_t)mq[2];
+            mc = (int32_t)mq[4];
+        }
         fprintf(stderr, "[tok-trace] %p pri=%d seq=%u state=%d grants=%llu "
                         "parks=%llu yields=%llu quanta=%llu runlen=%llu/%llu "
                         "lastrel=%d park_kind=%d park_mq=%p vc=%d mc=%d "
@@ -1018,7 +1049,10 @@ static void tok__timedwait500(void)
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
     ts.tv_nsec += 500000;
-    if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+    if (ts.tv_nsec >= 1000000000L) {
+        ts.tv_sec++;
+        ts.tv_nsec -= 1000000000L;
+    }
     pthread_cond_timedwait(&g_tok_cv, &g_tok_mu, &ts);
 }
 
@@ -1028,7 +1062,10 @@ static void tok__timedwait_cv_ms(pthread_cond_t *cv, int ms)
     clock_gettime(CLOCK_REALTIME, &ts);
     ts.tv_sec += ms / 1000;
     ts.tv_nsec += (long)(ms % 1000) * 1000000L;
-    if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+    if (ts.tv_nsec >= 1000000000L) {
+        ts.tv_sec++;
+        ts.tv_nsec -= 1000000000L;
+    }
     pthread_cond_timedwait(cv, &g_tok_mu, &ts);
 }
 
@@ -1060,7 +1097,9 @@ static void tok_wake_all_locked(void)
  * pass invokes (sync_release's __osDisableInt quantum hook). */
 static __thread int tok_tls_in_service;
 
-void pc_hle_token_service_enter(void) { tok_tls_in_service++; }
+void pc_hle_token_service_enter(void) {
+    tok_tls_in_service++;
+}
 
 /* [spdmaTiming] Spin-door advancement: a guest fiber pure-spinning on
  * a device busy bit (e.g. __osSpDeviceBusy during osSpTaskLoad) never
@@ -1075,7 +1114,9 @@ void pc_hle_token_spin_advance(void)
         (void)pc_virtual_advance_next_event();
     tok_tls_in_service--;
 }
-void pc_hle_token_service_leave(void) { if (tok_tls_in_service > 0) tok_tls_in_service--; }
+void pc_hle_token_service_leave(void) {
+    if (tok_tls_in_service > 0) tok_tls_in_service--;
+}
 
 /* [cpucharge] Boot-phase guest-CPU duration charge. rc bills
  * 1 tick per 2 retired guest instructions (exec_mem BLKCHG law:
@@ -1099,25 +1140,41 @@ static int pc_cpucharge_on(void)
      * retired-insn billing needs deterministic block counting pc
      * does not have for natively compiled guest code. Opt-in only. */
     static int v = -1;
-    if (v < 0) { const char *e = getenv("IJIM_CPUCHARGE"); v = (e && e[0] == '1') ? 1 : 0; }
+    if (v < 0) {
+        const char *e = getenv("IJIM_CPUCHARGE");
+        v = (e && e[0] == '1') ? 1 : 0;
+    }
     return v;
 }
 static uint64_t pc_cpucharge_k(void)
 {
     static uint64_t k = 0;
-    if (!k) { const char *e = getenv("IJIM_CPUCHARGE_K"); uint64_t v = e ? strtoull(e, 0, 0) : 0; k = v ? v : 125; }
+    if (!k) {
+        const char *e = getenv("IJIM_CPUCHARGE_K");
+        uint64_t v = e ? strtoull(e, 0, 0) : 0;
+        k = v ? v : 125;
+    }
     return k;
 }
 static uint64_t pc_cpucharge_cap(void)
 {
     static uint64_t c = 0;
-    if (!c) { const char *e = getenv("IJIM_CPUCHARGE_CAP"); c = e ? strtoull(e, 0, 0) : 9000000ull; }
+    if (!c) {
+        const char *e = getenv("IJIM_CPUCHARGE_CAP");
+        c = e ? strtoull(e, 0, 0) : 9000000ull;
+    }
     return c;
 }
 #if defined(__x86_64__) || defined(__i386__)
-static inline uint64_t pc_rdtsc(void) { unsigned lo, hi; __asm__ volatile("rdtsc" : "=a"(lo), "=d"(hi)); return ((uint64_t)hi << 32) | lo; }
+static inline uint64_t pc_rdtsc(void) {
+    unsigned lo, hi;
+    __asm__ volatile("rdtsc" : "=a"(lo), "=d"(hi));
+    return ((uint64_t)hi << 32) | lo;
+}
 #else
-static inline uint64_t pc_rdtsc(void) { return 0; }
+static inline uint64_t pc_rdtsc(void) {
+    return 0;
+}
 #endif
 static void tok_cpu_begin(reg_t *self)
 {
@@ -1129,7 +1186,10 @@ static void tok_cpu_end(reg_t *self)
     if (!t0) return;
     self->cpu_t0 = 0;
     if (!g_in_fiber_loop) return;
-    if (pc_hle_virtual_tick() >= pc_cpucharge_cap()) { self->cpu_carry = 0; return; }
+    if (pc_hle_virtual_tick() >= pc_cpucharge_cap()) {
+        self->cpu_carry = 0;
+        return;
+    }
     uint64_t tot = self->cpu_carry + (pc_rdtsc() - t0);
     uint64_t k = pc_cpucharge_k();
     self->cpu_carry = tot % k;
@@ -1177,7 +1237,10 @@ static int tok_acquire_locked(reg_t *self)
                 pc_virtual_service_due() && svc_tries < 8) {
                 svc_tries++;
                 static int hold_svc = -1;
-                if (hold_svc < 0) { const char *e = getenv("IJIM_TOK_HOLD_SVC"); hold_svc = (e && e[0] == '0') ? 0 : 1; }
+                if (hold_svc < 0) {
+                    const char *e = getenv("IJIM_TOK_HOLD_SVC");
+                    hold_svc = (e && e[0] == '0') ? 0 : 1;
+                }
                 if (!hold_svc)
                     pthread_mutex_unlock(&g_tok_mu);
                 tok_tls_in_service++;
@@ -1795,7 +1858,10 @@ void pc_hle_token_maybe_quantum(void)
          * cannot strand pc_queue_lock). */
         { /* [tickBurst] tokenless-span census (IJIM_TOKLESS_TRACE=1) */
             static int tl_tr = -1;
-            if (tl_tr < 0) { const char *e = getenv("IJIM_TOKLESS_TRACE"); tl_tr = (e && e[0] == '1') ? 1 : 0; }
+            if (tl_tr < 0) {
+                const char *e = getenv("IJIM_TOKLESS_TRACE");
+                tl_tr = (e && e[0] == '1') ? 1 : 0;
+            }
             if (tl_tr && self->tok_state == 4 && !self->revoke_traced) {
                 self->revoke_traced = 1;
                 fprintf(stderr, "[tokless] CHOKEPOINT seq=%u pri=%d field=%llu tick=%llu revoke_field=%llu span_fields=%llu switches_since=%lu traced=%d\n",
@@ -1837,7 +1903,10 @@ void pc_hle_token_maybe_quantum(void)
             if (r == self || r->tok_state != 3 || r->park_kind != 1 ||
                 r->pri < self->pri)
                 continue;
-            if (tok_ready(r)) { posted = 1; break; }
+            if (tok_ready(r)) {
+                posted = 1;
+                break;
+            }
         }
         /* [tickClaim] IJIM_AI_SLICE_TOKHOLD=1 experiment: daemon slice
          * runs token-held — quantum yields (posted-waiter here, field
@@ -1845,7 +1914,10 @@ void pc_hle_token_maybe_quantum(void)
          * guest-atomic (owner stays daemon; parks still park/release).
          * Revoked-owner re-arbitration above is NOT suppressed. */
         static int tokhold = -1;
-        if (tokhold < 0) { const char *e = getenv("IJIM_AI_SLICE_TOKHOLD"); tokhold = (e && e[0] == '1') ? 1 : 0; }
+        if (tokhold < 0) {
+            const char *e = getenv("IJIM_AI_SLICE_TOKHOLD");
+            tokhold = (e && e[0] == '1') ? 1 : 0;
+        }
         if (posted && !(tokhold && self->ai_slice)) {
             self->tr_quantum_yields++;
             self->tr_last_release = 3;
@@ -1872,7 +1944,10 @@ void pc_hle_token_maybe_quantum(void)
     }
     { /* [tickClaim] tokhold field arm (see posted arm above) */
         static int tokhold2 = -1;
-        if (tokhold2 < 0) { const char *e = getenv("IJIM_AI_SLICE_TOKHOLD"); tokhold2 = (e && e[0] == '1') ? 1 : 0; }
+        if (tokhold2 < 0) {
+            const char *e = getenv("IJIM_AI_SLICE_TOKHOLD");
+            tokhold2 = (e && e[0] == '1') ? 1 : 0;
+        }
         if (tokhold2 && self->ai_slice) {
             pthread_mutex_unlock(&g_tok_mu);
             return;
@@ -1975,7 +2050,9 @@ void pc_hle_token_watchdog_at_force(void)
         g_tok_owner = NULL;
         o->tr_last_release = 4;
         o->tok_state = 4; /* REVOKED (same action as field watchdog) */
-        o->revoke_field = g_tok_field; o->revoke_switches = g_tok_switches; o->revoke_traced = 0; /* [tickBurst] */
+        o->revoke_field = g_tok_field;
+        o->revoke_switches = g_tok_switches;
+        o->revoke_traced = 0; /* [tickBurst] */
         g_tok_revoke++;
         tok_wake_winner_locked();
         fprintf(stderr, "[tick-token] LEASE REVOKED (episode) from %p "
@@ -2143,7 +2220,9 @@ void pc_hle_token_on_vi_field(int driver_pass)
                 g_tok_owner = NULL;
                 o4->tr_last_release = 4;
                 o4->tok_state = 4;
-                o4->revoke_field = f; o4->revoke_switches = g_tok_switches; o4->revoke_traced = 0; /* [tickBurst] */
+                o4->revoke_field = f;
+                o4->revoke_switches = g_tok_switches;
+                o4->revoke_traced = 0; /* [tickBurst] */
                 g_tok_revoke++;
                 tok_wake_winner_locked();
                 fprintf(stderr, "[tick-token] LEASE REVOKED (driverfield) "
@@ -2168,7 +2247,11 @@ void pc_hle_token_on_vi_field(int driver_pass)
          * the streak persists across grant-flow fields. */
     }
     else if (pc_hle_token_watchdog_episode_mode() >= 2) {
-        if (o && o != wd_owner) { wd_owner = o; wd_since = f; wd_fn_count = 1; }
+        if (o && o != wd_owner) {
+            wd_owner = o;
+            wd_since = f;
+            wd_fn_count = 1;
+        }
         else if (o) wd_fn_count++;
         if (o && wd_fn_count >= revoke_thr &&
             (wd_fn_count % revoke_thr) == 0) {
@@ -2194,7 +2277,10 @@ void pc_hle_token_on_vi_field(int driver_pass)
             pthread_mutex_unlock(&g_tok_mu);
         }
     }
-    else if (o != wd_owner) { wd_owner = o; wd_since = f; }
+    else if (o != wd_owner) {
+        wd_owner = o;
+        wd_since = f;
+    }
     else if (o && !pc_hle_token_watchdog_episode_mode() &&
              f - wd_since >= revoke_thr &&
              ((f - wd_since) % revoke_thr) == 0) {
@@ -2207,7 +2293,9 @@ void pc_hle_token_on_vi_field(int driver_pass)
                                  * re-arbitrates at a chokepoint (else
                                  * pick keeps returning the absent
                                  * spinner and nobody can claim) */
-            o->revoke_field = g_tok_field; o->revoke_switches = g_tok_switches; o->revoke_traced = 0; /* [tickBurst] */
+            o->revoke_field = g_tok_field;
+            o->revoke_switches = g_tok_switches;
+            o->revoke_traced = 0; /* [tickBurst] */
             g_tok_revoke++;
             tok_wake_winner_locked();
             fprintf(stderr, "[tick-token] LEASE REVOKED from %p pri=%d "
@@ -2255,14 +2343,23 @@ int pc_hle_token_park(void *queue_head)
         const volatile uint32_t *as_send = as_recv - 1;
         int sr = tok_mq_sane(as_recv);
         int ss = tok_mq_sane(as_send);
-        if (sr) { mq = as_recv; kind = 1; }
-        else if (ss) { mq = as_send; kind = 2; }
+        if (sr) {
+            mq = as_recv;
+            kind = 1;
+        }
+        else if (ss) {
+            mq = as_send;
+            kind = 2;
+        }
     }
     /* [tickKick] IJIM_AIKICK_TRACE: AI-daemon slice end (AI_LEN already
      * written by ai_dma_start_if_idle before this recv park). */
     {
         static int ak_trp = -1;
-        if (ak_trp < 0) { const char *e = getenv("IJIM_AIKICK_TRACE"); ak_trp = (e && e[0] == '1'); }
+        if (ak_trp < 0) {
+            const char *e = getenv("IJIM_AIKICK_TRACE");
+            ak_trp = (e && e[0] == '1');
+        }
         if (ak_trp && mq && kind == 1) {
             uint32_t aiq = *(const volatile uint32_t *)(uintptr_t)0x400955e0u;
             uint32_t ail = *(const volatile uint32_t *)(uintptr_t)0xa4500004u;
@@ -2315,7 +2412,10 @@ int pc_hle_token_park(void *queue_head)
      * restores pass-observation stamping (A/B control). */
     if (mq && kind == 1 && pc_hle_virtual_inject_enabled()) {
         static int regstamp_on = -1;
-        if (regstamp_on < 0) { const char *e = getenv("IJIM_AI_REGSTAMP"); regstamp_on = (e && e[0] == '0') ? 0 : 1; }
+        if (regstamp_on < 0) {
+            const char *e = getenv("IJIM_AI_REGSTAMP");
+            regstamp_on = (e && e[0] == '0') ? 0 : 1;
+        }
         if (regstamp_on) {
             uint32_t aiq = *(const volatile uint32_t *)(uintptr_t)0x400955e0u;
             volatile uint32_t *ailen = (volatile uint32_t *)(uintptr_t)0xa4500004u;
@@ -2350,7 +2450,10 @@ int pc_hle_token_park(void *queue_head)
                      * snap with a burning owner, de-snap anchors at
                      * claim). Not a default until both are resolved. */
                     static int snap_on = -1;
-                    if (snap_on < 0) { const char *e = getenv("IJIM_AI_SLICE_SNAP"); snap_on = (e && e[0] == '1') ? 1 : 0; }
+                    if (snap_on < 0) {
+                        const char *e = getenv("IJIM_AI_SLICE_SNAP");
+                        snap_on = (e && e[0] == '1') ? 1 : 0;
+                    }
                     if (snap_on && park_was_ai_slice) {
                         uint64_t J = g_snap_jump_total - self->ai_slice_snap0;
                         if (J && J <= pt) {
@@ -2374,7 +2477,10 @@ int pc_hle_token_park(void *queue_head)
                  * claimed AI slice. */
                 {
                     static int due_on = -1;
-                    if (due_on < 0) { const char *e = getenv("IJIM_AI_STAMP_DUE"); due_on = (e && e[0] == '1') ? 1 : 0; }
+                    if (due_on < 0) {
+                        const char *e = getenv("IJIM_AI_STAMP_DUE");
+                        due_on = (e && e[0] == '1') ? 1 : 0;
+                    }
                     if (due_on && park_was_ai_slice && self->ai_slice_due) {
                         uint64_t kk = pc_hle_ticks_per_field();
                         uint64_t due = self->ai_slice_due;
@@ -2395,7 +2501,10 @@ int pc_hle_token_park(void *queue_head)
                  * claim-due 27330/42939). No park/np/snap input. */
                 {
                     static int duesel_on = -1;
-                    if (duesel_on < 0) { const char *e = getenv("IJIM_AI_STAMP_DUESEL"); duesel_on = (e && e[0] == '1') ? 1 : 0; }
+                    if (duesel_on < 0) {
+                        const char *e = getenv("IJIM_AI_STAMP_DUESEL");
+                        duesel_on = (e && e[0] == '1') ? 1 : 0;
+                    }
                     if (duesel_on && park_was_ai_slice && self->ai_slice_due) {
                         uint64_t kk = pc_hle_ticks_per_field();
                         uint64_t due = self->ai_slice_due;
@@ -2411,7 +2520,10 @@ int pc_hle_token_park(void *queue_head)
                  * stamp the baseline actually took. */
                 {
                     static int ak_tr2 = -1;
-                    if (ak_tr2 < 0) { const char *e = getenv("IJIM_AIKICK_TRACE"); ak_tr2 = (e && e[0] == '1'); }
+                    if (ak_tr2 < 0) {
+                        const char *e = getenv("IJIM_AIKICK_TRACE");
+                        ak_tr2 = (e && e[0] == '1');
+                    }
                     if (ak_tr2)
                         fprintf(stderr, "[aikick] STAMPSITE pt=%llu np=%llu stamp=%llu due=%llu claim=%llu was_slice=%d dgrants=%llu\n",
                                 (unsigned long long)pt, (unsigned long long)np,
@@ -2575,7 +2687,8 @@ static void *thread_main(void *p)
 void os_create_thread(void *t, int id, pc_thread_entry_t entry, void *arg,
                       void *sp, int pri)
 {
-    (void)id; (void)sp;
+    (void)id;
+    (void)sp;
     t = (void *)(uintptr_t)(uint32_t)(uintptr_t)t;
     entry = (pc_thread_entry_t)(uintptr_t)(uint32_t)(uintptr_t)entry;
     arg = (void *)(uintptr_t)(uint32_t)(uintptr_t)arg;
@@ -2625,7 +2738,10 @@ void os_create_thread(void *t, int id, pc_thread_entry_t entry, void *arg,
             g_created);
     { /* [tickFlip] create field stamp (IJIM_TOKLESS_TRACE) */
         static int tl_c = -1;
-        if (tl_c < 0) { const char *e = getenv("IJIM_TOKLESS_TRACE"); tl_c = (e && e[0] == '1') ? 1 : 0; }
+        if (tl_c < 0) {
+            const char *e = getenv("IJIM_TOKLESS_TRACE");
+            tl_c = (e && e[0] == '1') ? 1 : 0;
+        }
         if (tl_c)
             fprintf(stderr, "[tokless] CREATE seq=%u pri=%d field=%llu tick=%llu\n",
                     r ? r->seq : 0, pri,
@@ -2755,7 +2871,10 @@ void os_start_thread(void *t)
     }
     { /* [tickFlip] start field stamp (IJIM_TOKLESS_TRACE) */
         static int tl_s = -1;
-        if (tl_s < 0) { const char *e = getenv("IJIM_TOKLESS_TRACE"); tl_s = (e && e[0] == '1') ? 1 : 0; }
+        if (tl_s < 0) {
+            const char *e = getenv("IJIM_TOKLESS_TRACE");
+            tl_s = (e && e[0] == '1') ? 1 : 0;
+        }
         if (tl_s)
             fprintf(stderr, "[tokless] START seq=%u pri=%d field=%llu tick=%llu\n",
                     r->seq, r->pri,
@@ -2764,7 +2883,9 @@ void os_start_thread(void *t)
     }
 }
 
-void os_stop_thread(void *t) { (void)t; }
+void os_stop_thread(void *t) {
+    (void)t;
+}
 
 /* Phase3f B30 fix: cooperative self-check used by the park/yield polls.
  * Returns 1 if the calling host thread's guest thread was destroyed. */
@@ -2847,7 +2968,10 @@ void os_destroy_thread(void *t)
        * token state at join entry — a tok_state==4 caller enters the
        * join loop tokenless by construction. */
         static int tl_d = -1;
-        if (tl_d < 0) { const char *e = getenv("IJIM_TOKLESS_TRACE"); tl_d = (e && e[0] == '1') ? 1 : 0; }
+        if (tl_d < 0) {
+            const char *e = getenv("IJIM_TOKLESS_TRACE");
+            tl_d = (e && e[0] == '1') ? 1 : 0;
+        }
         if (tl_d) {
             reg_t *c = tok_self_reg();
             fprintf(stderr, "[tokless] DESTROY target_seq=%u target_pri=%d caller_seq=%u caller_pri=%d caller_state=%d field=%llu tick=%llu spawned=%d\n",
@@ -3031,7 +3155,10 @@ void os_set_thread_pri(void *t, int pri)
     }
 }
 
-void os_thread_dequeue(void *queue, void *t) { (void)queue; (void)t; }
+void os_thread_dequeue(void *queue, void *t) {
+    (void)queue;
+    (void)t;
+}
 
 /* ---- [pcState] Cooperative fiber scheduler + stack pool save/restore ----- */
 
@@ -3265,7 +3392,8 @@ int pc_hle_thread_state_save(uint8_t **out_buf, size_t *out_len)
     if (!buf)
         return -1;
     uint8_t *p = buf;
-    memcpy(p, &hdr, sizeof(hdr)); p += sizeof(hdr);
+    memcpy(p, &hdr, sizeof(hdr));
+    p += sizeof(hdr);
 
     for (int i = 0; i < g_nreg; i++) {
         const reg_t *r = &g_reg[i];
@@ -3318,11 +3446,13 @@ int pc_hle_thread_state_save(uint8_t **out_buf, size_t *out_len)
         w.cpu_carry = r->cpu_carry;
         w.fiber_ctx_n = PC_STATE_FIBER_CTX_N;
         memcpy(w.fiber_ctx, r->fiber_ctx, PC_STATE_FIBER_CTX_N * sizeof(uint64_t));
-        memcpy(p, &w, sizeof(w)); p += sizeof(w);
+        memcpy(p, &w, sizeof(w));
+        p += sizeof(w);
     }
 
     for (uint32_t c = 0; c < nchunks; c++) {
-        memcpy(p, &chunks[c], sizeof(chunks[c])); p += sizeof(chunks[c]);
+        memcpy(p, &chunks[c], sizeof(chunks[c]));
+        p += sizeof(chunks[c]);
         uintptr_t sbase = (uintptr_t)PC_LOW_STACK_BASE +
                           (uintptr_t)chunks[c].slot * (uintptr_t)PC_LOW_STACK_SIZE;
         memcpy(p, (const void *)(sbase + chunks[c].lo_off), chunks[c].byte_len);

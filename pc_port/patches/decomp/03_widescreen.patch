@@ -1,6 +1,6 @@
 --- a/overlay/sector/world_sector.c
 +++ b/overlay/sector/world_sector.c
-@@ -1249,7 +1249,7 @@
+@@ -1253,7 +1253,7 @@
          s32 num = cam->view_height * g_screen_dim[0];
          s32 h = g_screen_dim[1] + g_display_cfg.crop_top + g_display_cfg.crop_bottom;
          pSky = &skyRect.r;
@@ -11,7 +11,7 @@
          skyRect.r.minX = 2.0f;
 --- a/overlay/rs3d/camera_core.c
 +++ b/overlay/rs3d/camera_core.c
-@@ -1345,7 +1345,7 @@
+@@ -1353,7 +1353,7 @@
          + cam->planes[4].n.z * (cam->pos.z - dist * cam->planes[4].n.z));
  
      h = 0.7f;

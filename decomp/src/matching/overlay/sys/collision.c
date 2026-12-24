@@ -1420,7 +1420,10 @@ static inline void coll_vec3_cross(CollVec3f64 *a, CollVec3f64 *b, Vec3f *dst) {
 void coll_mesh_register(s32 mesh_id, ObjInst *actor) {
 
     PaddedMat34 mtx;
-    union { Vec3f v; Vec3s *p[16]; } local_vert;
+    union {
+        Vec3f v;
+        Vec3s *p[16];
+    } local_vert;
     CollVec3f64 world_vert;
     CollVec3f64 edge1;
     CollVec3f64 edge2;

@@ -1276,8 +1276,16 @@ typedef struct {
     s16 on_water;
     u8 pad22[0x40 - 0x22];
 } SpraySpawnArgSplash;
-typedef struct DistTarget { f32 x; f32 y; f32 z; } DistTarget;
-typedef struct DistCamera { f32 x; f32 y; f32 z; } DistCamera;
+typedef struct DistTarget {
+    f32 x;
+    f32 y;
+    f32 z;
+} DistTarget;
+typedef struct DistCamera {
+    f32 x;
+    f32 y;
+    f32 z;
+} DistCamera;
 typedef struct {
     f32 dt;
     f32 size;
@@ -3718,7 +3726,10 @@ s32 actor_cloud_puff_handler(CloudTask *actor_obj, u16 msg_id, void *event_data)
                 for (j = 0; j < 32; j++) {
                     cloud->chunks[i].pts[j].a = (fx_rand_int() & FX_RAND_MASK_9BIT) - FX_RAND_MASK_8BIT;
                     cloud->chunks[i].pts[j].c = (fx_rand_int() & FX_RAND_MASK_9BIT) - FX_RAND_MASK_8BIT;
-                    { u16 speed_val = (u16)(4096.0f / (((f32)(fx_rand_int() & FX_RAND_MASK_8BIT) * 0.0039f) + 0.9f)); cloud->u_items.off2.d[i * 32 + j].speed = speed_val; }
+                    {
+                        u16 speed_val = (u16)(4096.0f / (((f32)(fx_rand_int() & FX_RAND_MASK_8BIT) * 0.0039f) + 0.9f));
+                        cloud->u_items.off2.d[i * 32 + j].speed = speed_val;
+                    }
                 }
             }
             F5_PTR_SET(cloud->chunks[i - 1].next, struct Chunk, NULL);
@@ -4696,9 +4707,31 @@ void explosion_cluster_spawn(Vec3f *origin, f32 radius, s32 min_count, s32 max_c
             f32 r;
             f32 scale;
             s32 first = (i == 0);
-            do { do { do { do { do { do { do { do { do { do { do { do {
+            do {
+                do {
+                    do {
+                        do {
+                            do {
+                                do {
+                                    do {
+                                        do {
+                                            do {
+                                                do {
+                                                    do {
+                                                        do {
                 i++;
-            } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+                                                        } while (0);
+                                                    } while (0);
+                                                } while (0);
+                                            } while (0);
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
+                            } while (0);
+                        } while (0);
+                    } while (0);
+                } while (0);
+            } while (0);
 
             rand_unit_vec_expl(v);
             r = (fx_rand_float() - 0.5f) * 2.0f * radius;

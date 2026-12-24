@@ -36,7 +36,9 @@ void heap_tertiary_region_lazy_build(void)
         base = vi_free_slot_wait_value();
         if (((((ModeCfg *)mode_starter_fptr_pp)->mode_flags & 0x200) != 0) || ((descs[0].size = fb0_base_w.pool_end - (descs[0].start = base + coldtbl_wh_frame_size_bytes())) == 0))
         {
-            do { heap_region_build_and_reserve_descs((F5Ptr32 *)&heap_region_tertiary_pp, 0, 0, base, base + coldtbl_wh_frame_size_bytes(), 1); } while (0);
+            do {
+                heap_region_build_and_reserve_descs((F5Ptr32 *)&heap_region_tertiary_pp, 0, 0, base, base + coldtbl_wh_frame_size_bytes(), 1);
+            } while (0);
         }
         else
         {
@@ -510,5 +512,6 @@ void assert_fail_format_copy_and_halt(s32 fileStr, s32 exprStr, s32 lineNum) {
         copyLen = maxCopyLen;
     }
     record_name_field_copy(osAppNMIBuffer, msgBuf, copyLen);
-    while (1) {}
+    while (1) {
+    }
 }

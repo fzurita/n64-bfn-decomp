@@ -1,6 +1,6 @@
 --- a/main/gfx/coldtbl_tex.c
 +++ b/main/gfx/coldtbl_tex.c
-@@ -2807,7 +2807,21 @@
+@@ -2862,7 +2862,21 @@
      if ((rec->flags & (F5_TEX_FLAG_FOG_ENABLE | F5_TEX_FLAG_TEX_ANIM)) == F5_TEX_FLAG_FOG_ENABLE) {
          EMIT_GFX(cur, F5_G_SETCOMBINE_FOG_HI, F5_G_SETCOMBINE_FOG_LO);
      } else {

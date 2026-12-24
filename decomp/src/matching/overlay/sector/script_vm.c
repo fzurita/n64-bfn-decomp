@@ -624,13 +624,20 @@ s32 script_eval_rules(ScriptRule *rules, s32 keep_active, s32 ctx_arg, ScriptIte
                         s32 *ptr = &g_script_vars[cmd->u2.b.b2 & SCRIPT_VAR_IDX_MASK];
                         s32 rhs = cmd->u4.w4;
                         switch (cmd->u2.b.b3) {
-                        case SCRIPT_CMP_EQ: cond = (*ptr == rhs); break;
-                        case SCRIPT_CMP_NE: cond = (*ptr != rhs); break;
-                        case SCRIPT_CMP_LT: cond = (*ptr < rhs); break;
-                        case SCRIPT_CMP_LE: cond = (*ptr <= rhs); break;
-                        case SCRIPT_CMP_GT: cond = (*ptr > rhs); break;
-                        case SCRIPT_CMP_GE: cond = (*ptr >= rhs); break;
-                        default: cond = 0; break;
+                        case SCRIPT_CMP_EQ: cond = (*ptr == rhs);
+                        break;
+                        case SCRIPT_CMP_NE: cond = (*ptr != rhs);
+                        break;
+                        case SCRIPT_CMP_LT: cond = (*ptr < rhs);
+                        break;
+                        case SCRIPT_CMP_LE: cond = (*ptr <= rhs);
+                        break;
+                        case SCRIPT_CMP_GT: cond = (*ptr > rhs);
+                        break;
+                        case SCRIPT_CMP_GE: cond = (*ptr >= rhs);
+                        break;
+                        default: cond = 0;
+                        break;
                         }
                         break;
                     }

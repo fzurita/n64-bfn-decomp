@@ -187,7 +187,12 @@ u32 StartLayer(u32 id_prio_max, u16 layerID, u8 key, u8 vol, u8 panning,
       s32 p0;
       p0 = ((mac_id_pm >> 8) & 0xFF);
       p0 += l->prioOffset;
-      if (p0 <= 0xFF) { if (p0 < 0) p0 = 0; pr = p0; } else { pr = 0xFF; }
+      if (p0 <= 0xFF) {
+          if (p0 < 0) p0 = 0;
+          pr = p0;
+      } else {
+          pr = 0xFF;
+      }
       mac_id_pm = (id_prio_max & 0xFF);
       mac_id_pm |= ((u32)pr << 8);
       mac_id_pm |= ((u32)l->id << 16);
@@ -828,10 +833,14 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
       }
     }
     return;
-  case SND_VOLGROUP_USER_MUSIC: type = 2; goto setup_type;
-  case SND_VOLGROUP_USER_FX: type = 3; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_MUSIC: type = 0; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_FX: type = 1; goto setup_type;
+  case SND_VOLGROUP_USER_MUSIC: type = 2;
+  goto setup_type;
+  case SND_VOLGROUP_USER_FX: type = 3;
+  goto setup_type;
+  case SND_VOLGROUP_DEFAULT_MUSIC: type = 0;
+  goto setup_type;
+  case SND_VOLGROUP_DEFAULT_FX: type = 1;
+  goto setup_type;
   setup_type:
     for (i = 0; i < 32; ++i) {
       if (msx_synthMasterFader[i].type == type) {
@@ -883,10 +892,14 @@ void synthPauseVolume(u8 volume, u16 time, u8 vGroup) {
       }
     }
     return;
-  case SND_VOLGROUP_USER_MUSIC: type = 2; goto setup_type;
-  case SND_VOLGROUP_USER_FX: type = 3; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_MUSIC: type = 0; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_FX: type = 1; goto setup_type;
+  case SND_VOLGROUP_USER_MUSIC: type = 2;
+  goto setup_type;
+  case SND_VOLGROUP_USER_FX: type = 3;
+  goto setup_type;
+  case SND_VOLGROUP_DEFAULT_MUSIC: type = 0;
+  goto setup_type;
+  case SND_VOLGROUP_DEFAULT_FX: type = 1;
+  goto setup_type;
   setup_type:
     for (i = 0; i < 32; ++i) {
       if (msx_synthMasterFader[i].type == type) {

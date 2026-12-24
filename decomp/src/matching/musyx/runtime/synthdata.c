@@ -274,7 +274,8 @@ hwDisableIrq();
 bool dataRemoveSDir(struct SDIR_DATA *sdir) {
   long j;
   long index;
-  for (index = 0; index < dataSmpSDirNum && dataSmpSDirs[index].data != sdir; ++index) {}
+  for (index = 0; index < dataSmpSDirNum && dataSmpSDirs[index].data != sdir; ++index) {
+  }
   if (index != dataSmpSDirNum) {
     hwDisableIrq();
     for (j = index + 1; j < dataSmpSDirNum; ++j) {
@@ -613,7 +614,10 @@ void dataInit(void)
   {
     *dataClearWalkPtr = 0;
     dataClearWalkPtr[1] = 0;
- do { wordsToClear = wordsToClear + (-1); dataClearWalkPtr = dataClearWalkPtr + 2; } while (0);
+ do {
+     wordsToClear = wordsToClear + (-1);
+     dataClearWalkPtr = dataClearWalkPtr + 2;
+ } while (0);
   }
   while ((-1) < wordsToClear);
   return;

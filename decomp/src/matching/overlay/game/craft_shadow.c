@@ -96,7 +96,10 @@ typedef struct ShadowMeshObj {
     /* 0x78 */ s32 sort_pad78;
     /* 0x7C */ s32 draw_order;
     /* 0x80 */ s32 mesh_flags;
-    /* 0x84 */ union { F5_PTR_CELL(void) p; s32 w; } mesh_hdr;
+    /* 0x84 */ union {
+        F5_PTR_CELL(void) p;
+        s32 w;
+    } mesh_hdr;
                F5_PTR_CELL(void) vtx_buf;
     /* 0x8C */ s32 vtx_flags;
     /* 0x90 */ u8 pad_90[0x18];

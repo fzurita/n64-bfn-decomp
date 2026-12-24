@@ -1754,7 +1754,9 @@ void cutscene_update(f32 dt) {
         if (F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_idx].time <= nextTime) {
             s32 idx = g_cutscene_key_idx;
             f32 evalTime;
-            do { evalTime = nextTime; } while (0);
+            do {
+                evalTime = nextTime;
+            } while (0);
             while (idx < ((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keyCount - 1) {
                 if (F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[idx].time <= nextTime && nextTime < F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[idx + 1].time) {
                     break;
@@ -2000,7 +2002,13 @@ s32 cutscene_get_count(void) {
 void cutscene_noop(void) {
 }
 
-void cutscene_noop_dummy(void) { extern void dummy(void *); if (0) { s32 x; dummy(&x); } }
+void cutscene_noop_dummy(void) {
+    extern void dummy(void *);
+    if (0) {
+        s32 x;
+        dummy(&x);
+    }
+}
 
 void cutscene_request_pending(u8 cutscene_id, f32 delay) {
 

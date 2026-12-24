@@ -847,7 +847,12 @@ typedef struct {
 typedef struct {
     F5_PTR_CELL(HobRadiusModelDef) def;
 } HobRadiusInst;
-typedef struct HobHardpointIter { s8 name_first; u8 pad_0[0x5]; s16 count; F5_PTR_CELL(void) next_entry; } HobHardpointIter;
+typedef struct HobHardpointIter {
+    s8 name_first;
+    u8 pad_0[0x5];
+    s16 count;
+    F5_PTR_CELL(void) next_entry;
+} HobHardpointIter;
 typedef struct HobSearchMeshItem {
     F5_PTR_CELL(struct HobSearchMeshItem) next;
     s32 src_mesh;

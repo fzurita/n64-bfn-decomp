@@ -1033,9 +1033,17 @@ static __inline__ s32 split_off(s32 a, s32 live) {
     s32 b = 1;
     s32 c = 1;
     s32 count = 4;
-    if (a) { b = 0; }
-    if (b == 0 && live != 0) { vec3_normalize(0); c = 0; }
-    if (c == 0 && live != 0) { vec3_normalize(0); count = 0; }
+    if (a) {
+        b = 0;
+    }
+    if (b == 0 && live != 0) {
+        vec3_normalize(0);
+        c = 0;
+    }
+    if (c == 0 && live != 0) {
+        vec3_normalize(0);
+        count = 0;
+    }
     return count;
 }
 
