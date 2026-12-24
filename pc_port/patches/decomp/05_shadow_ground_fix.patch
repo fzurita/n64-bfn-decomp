@@ -1,0 +1,84 @@
+--- a/overlay/game/craft_shadow.c
++++ b/overlay/game/craft_shadow.c
+@@ -615,6 +615,63 @@
+     return (x < 0) ? -x : x;
+ }
+ 
++static f32 pc_shadow_ground_height(Vec3f *gpos, u16 sector_id, void *hit) {
++    typedef struct {
++        u8 pad0[0x34];
++        f32 off_x;
++        f32 off_y;
++        f32 off_z;
++    } PcShadowWorldHdr;
++    typedef struct {
++        F5_PTR_CELL(PcShadowWorldHdr) hdr;
++    } PcShadowWorldRef;
++    extern F5_PTR_CELL(PcShadowWorldRef) g_world_sector;
++    extern s32 world_find_sector(Vec3f *, u16);
++    static const f32 k_nudges[5][2] = {
++        { 0.0f, 0.0f }, { 0.05f, 0.0f }, { -0.05f, 0.0f }, { 0.0f, 0.05f }, { 0.0f, -0.05f }
++    };
++    f32 y = world_get_ground_height(gpos, sector_id, hit);
++    if (y != -690000.0f) {
++        return y;
++    }
++    /* [pc_port] On indoor sector levels, a vertical ground-height raycast can
++     * miss for 1 frame when an actor crosses a sector boundary (stale sector_id)
++     * or lands on a zero-width floor triangle seam, causing a 1-frame shadow
++     * flicker. Re-resolve the sector at gpos and retry with tiny 5mm nudges;
++     * real voids/pits still miss all 5 probes and return -690000.0f. */
++    {
++        PcShadowWorldRef *wref = F5_PTR_GET(g_world_sector, PcShadowWorldRef);
++        PcShadowWorldHdr *whdr = (wref != NULL) ? F5_PTR_GET(wref->hdr, PcShadowWorldHdr) : NULL;
++        s32 k;
++        for (k = 0; k < 5; k++) {
++            Vec3f probe;
++            u16 sec = sector_id;
++            probe.x = gpos->x + k_nudges[k][0];
++            probe.y = gpos->y;
++            probe.z = gpos->z + k_nudges[k][1];
++            if (whdr != NULL) {
++                Vec3f knar;
++                s32 found;
++                knar.x = probe.x / 10.0f + whdr->off_x;
++                knar.y = probe.z / 10.0f + whdr->off_y;
++                knar.z = -probe.y / 10.0f + whdr->off_z;
++                found = world_find_sector(&knar, sector_id);
++                if (found != INVALID_IDX_U16) {
++                    sec = (u16)found;
++                }
++            }
++            if (k == 0 && sec == sector_id) {
++                continue;
++            }
++            y = world_get_ground_height(&probe, sec, hit);
++            if (y != -690000.0f) {
++                return y;
++            }
++        }
++    }
++    return -690000.0f;
++}
++
+ void shadow_mesh_submit(ShadowRenderCtx *render_ctx, ShadowSubmitBasis *pose, ShadowSubmitObj *shadow_obj, u16 sector_id, s32 force_flat) {
+ 
+     ShadowSubmitVec3Pad ground_pos;
+@@ -635,7 +692,7 @@
+         ground_pos.v.z = z;
+         if (g_is_indoor_sector_level != 0) {
+             ground_pos.v.y = pose->pos.y;
+-            ground_pos.v.y = world_get_ground_height(&ground_pos.v, g_shadow_cur_sector_id, 0);
++            ground_pos.v.y = pc_shadow_ground_height((Vec3f *)&ground_pos.v, g_shadow_cur_sector_id, 0);
+             if (ground_pos.v.y == -690000.0f) {
+                 return;
+             }
+@@ -978,7 +1035,7 @@
+         if (g_is_indoor_sector_level != 0) {
+             if (shadow->cache_ground_y == 0 || shadow->dirty != 0) {
+                 gpos.v.y = ent_pose->pos.y - 1.0f;
+-                gpos.v.y = world_get_ground_height(&gpos.v, g_shadow_cur_sector_id, &hit);
++                gpos.v.y = pc_shadow_ground_height(&gpos.v, g_shadow_cur_sector_id, &hit);
+                 if (gpos.v.y == -690000.0f) {
+                     return;
+                 }
