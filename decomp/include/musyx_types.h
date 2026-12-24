@@ -2160,7 +2160,7 @@ typedef struct SynthMasterFaderVoiceView {
     s32 w;
     struct {
 #ifdef PC_PORT
-      /* PC_PORT: reverse 16-bit halfword order in union on little-endian hosts to match big-endian MIPS layout of w. */
+      /* PC_PORT: N64 R4300 is big-endian so hi/lo naturally alias the upper/lower 16 bits of w; little-endian x86-64 must reverse their order in the union. */
       u16 lo;
       s16 hi;
 #else
@@ -2180,7 +2180,7 @@ typedef struct SynthMasterFaderVoiceView {
     s32 w;
     struct {
 #ifdef PC_PORT
-      /* PC_PORT: reverse 16-bit halfword order in union on little-endian hosts to match big-endian MIPS layout of w. */
+      /* PC_PORT: N64 R4300 is big-endian so hi/lo naturally alias the upper/lower 16 bits of w; little-endian x86-64 must reverse their order in the union. */
       u16 lo;
       s16 hi;
 #else

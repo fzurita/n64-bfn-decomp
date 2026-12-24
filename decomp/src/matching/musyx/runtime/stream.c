@@ -81,7 +81,7 @@ u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8
     u32 id;
     u32 val;
 #ifdef PC_PORT
-    /* PC_PORT: guard against NULL seek_entry_tbl_pp (e.g., if stream table allocation failed) before indexing on host. */
+    /* PC_PORT: streamInit() zeroes seek_entry_tbl_pp without resetting seek_entry_count_w, and streamSetTable() leaves seek_entry_count_w stale on OOM; N64 retail always calls streamSetTable() cleanly and has no MMU fault at VA 0, whereas x86-64 immediately SIGSEGVs dereferencing ((u32 *)0)[sid]. */
     if (!msx_strm_active || seek_entry_tbl_pp == 0 || sid >= seek_entry_count_w) {
         return INVALID_HANDLE_U32;
     }
@@ -122,7 +122,7 @@ u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8
         st->buf = (u32)(void *)msx_strm_prealloc[i];
     } else {
 #ifdef PC_PORT
-        /* PC_PORT: retail MIPS omits the arg and relies on $a0 still holding st->bufLen from the prior store; x86-64 requires passing it explicitly. */
+        /* PC_PORT: retail MIPS omits the argument (jal + nop) and only worked because $a0 happened to still hold st->bufLen from the prior store; x86-64 leaves %edi/%ecx holding garbage unless passed explicitly. */
         u32 sz = hwStreamGetBufSize(st->bufLen);
 #else
         u32 sz = hwStreamGetBufSize();
@@ -331,7 +331,7 @@ u32 streamSetTable(void *dir, void *samples) {
       seek_entry_count_w = F5_BE32(*tmp);
       SAL_FREE(msx_hw_hooks, tmp);
 #ifdef PC_PORT
-      /* PC_PORT: reset seek_entry_count_w to 0 on OOM so subsequent sndStreamAlloc() calls cannot dereference a NULL table. */
+      /* PC_PORT: retail N64 leaves seek_entry_count_w non-zero on OOM because stream table allocation never fails on fixed retail heaps (and VA 0 does not trap on N64); zero it on PC so sndStreamAlloc() cannot dereference NULL. */
       if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) {
         seek_entry_count_w = 0;
         return 0;

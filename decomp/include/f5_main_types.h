@@ -179,7 +179,7 @@ typedef struct DriveReply {
         s32 result;
         struct {
 #ifdef PC_PORT
-            /* PC_PORT: reverse union byte order on little-endian hosts so err_code aliases the low byte of result. */
+            /* PC_PORT: N64 R4300 is big-endian so byte +3 of result is its LSB; little-endian x86-64 must reverse the union order so err_code stays the LSB. */
             u8 err_code;
             u8 pad_8[3];
 #else
@@ -787,7 +787,7 @@ typedef union RingCounter {
     s32 w;
     struct {
 #ifdef PC_PORT
-        /* PC_PORT: reverse 16-bit halfword order in union on little-endian hosts to match big-endian MIPS layout of w. */
+        /* PC_PORT: N64 R4300 is big-endian so hi/lo naturally alias the upper/lower 16 bits of w; little-endian x86-64 must reverse their order in the union. */
         u16 lo;
         u16 hi;
 #else
@@ -805,7 +805,7 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
-      /* PC_PORT: reverse 16-bit halfword order in union on little-endian hosts to match big-endian MIPS layout of flags. */
+      /* PC_PORT: N64 R4300 is big-endian so f0/f2 naturally alias the upper/lower 16 bits of flags; little-endian x86-64 must reverse their order in the union. */
       u16 f2;
       u16 f0;
 #else
@@ -843,7 +843,7 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
-      /* PC_PORT: reverse union byte order on little-endian hosts so f5F aliases the low byte of f5C. */
+      /* PC_PORT: N64 R4300 is big-endian so byte +3 of f5C is its LSB; little-endian x86-64 must reverse the union order so f5F stays the LSB. */
       u8 f5F;
       u8 pad5C[3];
 #else

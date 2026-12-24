@@ -1987,7 +1987,7 @@ void coldtbl_reclaim_one(void) {
         InstNode *cur = (InstNode *)((F5Ptr32 *)inst_entry_ptrs)[i];
         while (cur != 0) {
 #ifdef PC_PORT
-            /* PC_PORT: skip unallocated/evicted entries with block_ptr == 0 so LRU eviction never frees a NULL block on host. */
+            /* PC_PORT: N64 hardware has no MMU NULL-page fault if an unbacked/evicted entry (block_ptr == 0) is ever selected for free_list_pair_unlink(), whereas x86-64 immediately SIGSEGVs on NULL dereference. */
             if (cur->age != 0 && cur->pinned == 0 && cur->block_ptr != 0 && (best == 0 || cur->age >= best->age)) {
 #else
             if (cur->age != 0 && cur->pinned == 0 && (best == 0 || cur->age >= best->age)) {

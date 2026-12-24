@@ -3,7 +3,7 @@
 #include "f5_main_ext_types.h"
 #include "types.h"
 #ifdef PC_PORT
-/* PC_PORT: declares pc_gfx_readback_fb_to_rdram() used below to copy RT64's rendered framebuffer back to guest RDRAM. */
+/* PC_PORT: declares pc_gfx_readback_fb_to_rdram(); N64 renders directly into unified RDRAM, whereas RT64 renders in GPU VRAM and needs an explicit readback hook. */
 #include "pc_gfx.h"
 #endif
 
@@ -324,8 +324,7 @@ void vi_mode_record_setup(
     mem_zero_dcache(fb0, fbSize);
     os_writeback_dcache(fb0, fbSize);
 #ifdef PC_PORT
-    /* [pc_port] Zero all distinct FB slots on mode switch so un-scissored edge
-     * pixels never retain stale RDRAM. */
+    /* PC_PORT: N64 VI only scans out the scissored 4:3 active window, which the RDP clears before swap; on PC (RT64 widescreen), un-scissored outer pixels on secondary FB slots would show stale RDRAM unless all slots are zeroed on mode switch. */
     {
         u32 si;
         for (si = 0; si < vi_frame_record_table.count; si++) {
@@ -746,7 +745,7 @@ s32 vi_ready_slot_fetch(s32 *out_slot, u16 *out_w, u16 *out_h) {
             *out_w = coldtbl_ptr.w;
             *out_h = coldtbl_ptr.h;
 #ifdef PC_PORT
-            /* PC_PORT: copy RT64's GPU framebuffer back into guest RDRAM so CPU-side framebuffer effects (pause/screen capture) read real pixels. */
+            /* PC_PORT: N64 RDP renders directly into unified RDRAM so the CPU sees framebuffer pixels immediately; RT64 renders in GPU VRAM, so copy the displayed frame back to guest RDRAM for CPU framebuffer effects. */
             pc_gfx_readback_fb_to_rdram((u32)vi_frame_record_table.addrs[i],
                                         (u32)vi_frame_record_table.addrs[1 - i],
                                         coldtbl_ptr.w, coldtbl_ptr.h);
