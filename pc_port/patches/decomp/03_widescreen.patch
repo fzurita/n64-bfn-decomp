@@ -74,3 +74,149 @@
                          py = pos.y * inv_z;
                          res = 0;
                          if ((px > -1.0f) & (px < 1.0f)) {
+--- a/overlay/rs3d/ai_flight_path.c
++++ b/overlay/rs3d/ai_flight_path.c
+@@ -1626,6 +1626,70 @@
+     dst->z = a->x * b->y - b->x * a->y;
+ }
+ 
++static f32 pc_widescreen_open_loop_ext(SplineCursor *spl, UpdatePathDef *curPath) {
++    extern float pc_widescreen_aspect_scale(void);
++    extern u8 g_current_level_id;
++    extern u8 g_is_cutscene_active;
++    PathBranchDef *bdef;
++    f32 aspect;
++    f32 endLen;
++    s32 i;
++    struct {
++        SplineCursor c;
++        s32 prevSeg;
++    } tmp;
++    Vec3f p0;
++    Vec3f p1;
++    f32 dx, dy, dz, distSq, ext;
++
++    if (g_is_cutscene_active == 0 && g_current_level_id != 21) {
++        return 0.0f;
++    }
++    aspect = pc_widescreen_aspect_scale();
++    if (aspect <= 1.01f) {
++        return 0.0f;
++    }
++    if (curPath == NULL || spl->numKnots < 4) {
++        return 0.0f;
++    }
++    bdef = (PathBranchDef *)curPath;
++    if (bdef->no_branch_flag != 0) {
++        return 0.0f;
++    }
++    for (i = 0; i < 4; i++) {
++        s32 raw = bdef->rules[i].target.raw;
++        if (raw != 0 && (raw & INVALID_IDX_U16) != INVALID_IDX_U16) {
++            void *tgt = level_obj_get_by_index(bdef->rules[i].target.id.entry_id);
++            if (tgt != NULL && tgt != (void *)curPath) {
++                return 0.0f;
++            }
++        }
++    }
++    endLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[spl->numKnots - 3];
++    if (endLen < 40.0f) {
++        return 0.0f;
++    }
++    tmp.c = *spl;
++    tmp.c.curSeg = 0;
++    tmp.prevSeg = -1;
++    spline_eval_bspline(&tmp.c, &tmp.c.pos, 0.0f);
++    p0 = tmp.c.pos;
++    spline_eval_bspline(&tmp.c, &tmp.c.pos, endLen);
++    p1 = tmp.c.pos;
++    dx = p1.x - p0.x;
++    dy = p1.y - p0.y;
++    dz = p1.z - p0.z;
++    distSq = dx * dx + dy * dy + dz * dz;
++    if (distSq < (40.0f * 40.0f)) {
++        return 0.0f;
++    }
++    ext = (aspect - 1.0f) * 0.65f * endLen;
++    if (ext > endLen * 0.75f) {
++        ext = endLen * 0.75f;
++    }
++    return ext;
++}
++
+ s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
+ 
+     VecBuf oldPos;
+@@ -1713,8 +1777,11 @@
+         } while (ctrl->nextEventPos <= ctrl->curPos + step);
+     }
+ 
+-    ctrl->curPos += step;
+-    if (ctrl->curPos > ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3]) {
++    {
++        f32 wsEndLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3];
++        f32 wsExt = pc_widescreen_open_loop_ext(spl, F5_PTR_GET(ctrl->curPath, UpdatePathDef));
++        ctrl->curPos += step;
++        if (ctrl->curPos > wsEndLen + wsExt) {
+         UpdatePathDef *p = F5_PTR_GET(ctrl->curPath, UpdatePathDef);
+         s32 cid = p->counterId;
+         s32 fid;
+@@ -1758,6 +1825,7 @@
+         }
+         ai_path_occupant_remove((PathOccupantList *)F5_PTR_GET(ctrl->curPath, UpdatePathDef), (PathAddActor *)ai_state);
+         if (F5_PTR_GET(ctrl->nextPath, UpdatePathDef) != NULL || ai_path_select_next_branch(ai_state, (PathBranchCtrl *)ctrl) != 0) {
++            UpdatePathDef *oldPath = F5_PTR_GET(ctrl->curPath, UpdatePathDef);
+             UpdatePathDef *np = F5_PTR_GET(ctrl->nextPath, UpdatePathDef);
+             f32 oldLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3];
+             s32 n = np->numKnots;
+@@ -1767,11 +1835,20 @@
+             ctrl->spline.curSeg = 0;
+             F5_PTR_SET(ctrl->nextPath, UpdatePathDef, NULL);
+             F5_PTR_SET(ctrl->curPath, UpdatePathDef, np);
+-            ctrl->curPos -= oldLen;
++            if (wsExt > 0.0f && np == oldPath) {
++                ctrl->curPos -= (oldLen + 2.0f * wsExt);
++            } else if (wsExt > 0.0f) {
++                ctrl->curPos -= (oldLen + wsExt);
++            } else {
++                ctrl->curPos -= oldLen;
++            }
+             if (actor_get_entry(ai_state->objId) != NULL) {
+                 PathHobInst *sub = F5_PTR_GET(actor_get_entry(ai_state->objId)->sub0C, PathHobInst);
+                 if (sub != NULL) {
+                     sub->flags08 &= AI_PATH_HOB_CLEAR_MASK;
++                    if (wsExt > 0.0f && np == oldPath) {
++                        ((SectorHobInst *)sub)->sector_id = INVALID_IDX_U16;
++                    }
+                 }
+             }
+             ai_path_occupant_add((PathAddList *)F5_PTR_GET(ctrl->curPath, UpdatePathDef), (PathAddActor *)ai_state);
+@@ -1785,9 +1862,25 @@
+             ctrl->curEventIdx = 0;
+             ctrl->nextEventPos = (cnt != 0) ? F5_PTR_GET(cp->events, UpdateWaypoint)[0].pos : 1e7f;
+         }
+-    }
+-
+-    spline_eval_bspline(spl, &ctrl->spline.pos, ctrl->curPos);
++        }
++        {
++            f32 curEndLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3];
++            if (wsExt > 0.0f && ctrl->curPos < 0.0f) {
++                spline_eval_bspline(spl, &ctrl->spline.pos, 0.0f);
++                ctrl->spline.pos.x += ctrl->spline.fwd.x * ctrl->curPos;
++                ctrl->spline.pos.y += ctrl->spline.fwd.y * ctrl->curPos;
++                ctrl->spline.pos.z += ctrl->spline.fwd.z * ctrl->curPos;
++            } else if (wsExt > 0.0f && ctrl->curPos > curEndLen) {
++                f32 extra = ctrl->curPos - curEndLen;
++                spline_eval_bspline(spl, &ctrl->spline.pos, curEndLen);
++                ctrl->spline.pos.x += ctrl->spline.fwd.x * extra;
++                ctrl->spline.pos.y += ctrl->spline.fwd.y * extra;
++                ctrl->spline.pos.z += ctrl->spline.fwd.z * extra;
++            } else {
++                spline_eval_bspline(spl, &ctrl->spline.pos, ctrl->curPos);
++            }
++        }
++    }
+     vec3_add_out(&ctrl->worldPos, &ctrl->spline.pos, &F5_PTR_GET(ctrl->curPath, UpdatePathDef)->origin);
+ 
+     if (!(ai_state->path_flags & AI_PATH_FLAG_LOCK_ORIENT)) {
