@@ -36,7 +36,7 @@ typedef struct {
 typedef struct {
     u8 pad0[0x8];
     F5_PTR_CELL(AiCraftWakeVel) pose;
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     u32 ai_ctx;
     s32 actor_id;
 } AiCraftWakeActor;
@@ -303,7 +303,7 @@ extern AiCraftSfxEntry k_sfx_ai_craft_engine;
 extern F5_PTR_CELL(s32) k_wingman_voice_line_tables[];
 extern AiCraftEntityLists g_entity_type_lists;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, AiCraftWakeSample *, void *, s32);
+extern s32 hob_inst_get_hardpoint(void *, char *, s32, AiCraftWakeSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern void craft_wake_spawn(s32, AiCraftWakeSample *, f32, f32, f32, f32, f32, s32, f32);
 extern void quat_rotate_vector(void *, void *, void *);
@@ -414,7 +414,7 @@ void actor_ai_craft_update_wake(AiCraftWakeActor *actor_obj, AiCraftWakeState *s
 #endif
             for (i = 0; i < 2; i++) {
                 ((char *)s_wk)[2] = '1' + i;
-                hob_inst_get_hardpoint(actor_obj->model_inst, (char *)s_wk, 0, &wake_sample, 0, 0);
+                hob_inst_get_hardpoint(F5_PTR_GET(actor_obj->model_inst, void), (char *)s_wk, 0, &wake_sample, 0, 0);
                 wake_sample.dir.x = -wake_sample.dir.x;
                 wake_sample.dir.y = -wake_sample.dir.y;
                 wake_sample.dir.z = -wake_sample.dir.z;

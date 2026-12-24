@@ -17,7 +17,7 @@ typedef struct {
 } FlashDustActor;
 typedef struct {
     u8 pad0[0x30];
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     u8 pad34[0x450];
     f32 dust_timers[3];
 } FlashDustState;
@@ -39,7 +39,7 @@ extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
 extern s32 g_player_craft_mgr;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, FlashDustSample *, void *, s32);
+extern s32 hob_inst_get_hardpoint(void *, char *, s32, FlashDustSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern s32 craft_dust_trail_spawn(s32, FlashDustSample *, f32, f32, f32, f32, f32, s32, f32, f32);
 extern f32 ground_follow_height(FlashDustActor *, FlashDustSample *, s32);
@@ -85,7 +85,7 @@ void actor_player_flash_speeder_update_dust(FlashDustActor *actor_obj, FlashDust
     rate = (g_has_heightmap_terrain != 0) ? 0.025f : 0.02f;
     for (i = 0; i < 3; i++) {
         str[4] = 'a' + i;
-        hob_inst_get_hardpoint(state_obj->model_inst, str, 0, &hp_idx, 0, 0);
+        hob_inst_get_hardpoint(F5_PTR_GET(state_obj->model_inst, void), str, 0, &hp_idx, 0, 0);
         hp_idx.vel2 = F5_PTR_GET(actor_obj->xform, FlashDustVel)->vel;
         hp_idx.vel1 = F5_PTR_GET(actor_obj->xform, FlashDustVel)->vel;
         dy = ground_follow_height(actor_obj, &hp_idx, 0) - hp_idx.pos.y;

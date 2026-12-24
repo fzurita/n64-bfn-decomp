@@ -17,7 +17,7 @@ typedef struct {
 } SwampWakeActor;
 typedef struct {
     u8 pad0[0x30];
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     u8 pad34[0x448];
     f32 wake_timer;
     f32 smoothed_spd;
@@ -38,7 +38,7 @@ typedef struct {
 
 extern s32 g_player_craft_mgr;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, SwampWakeSample *, void *, s32);
+extern s32 hob_inst_get_hardpoint(void *, char *, s32, SwampWakeSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern void craft_wake_spawn(s32, SwampWakeSample *, f32, f32, f32, f32, f32, s32, f32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
@@ -79,7 +79,7 @@ void actor_player_swamp_speeder_update_wake(SwampWakeActor *actor_obj, SwampWake
         }
         for (i = 0; i < 2; i++) {
             str[3] = 'a' + i;
-            hob_inst_get_hardpoint(state_obj->model_inst, str, 0, &hp_idx, 0, 0);
+            hob_inst_get_hardpoint(F5_PTR_GET(state_obj->model_inst, void), str, 0, &hp_idx, 0, 0);
             hp_idx.pos.x += hp_idx.dir.x * 0.1f;
             hp_idx.pos.y += hp_idx.dir.y * 0.1f;
             hp_idx.pos.z += hp_idx.dir.z * 0.1f;
