@@ -3175,21 +3175,17 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
             dl_cur = cblift_guarded_assign_site(pDlCursor, pGeom, pMtxWords, dl_cmd_state_block.mode_byte);
         }
         {
+            /* [pc_port] Pack color byte offsets into w2 in big-endian N64 word order:
+             * bits 31..24 = v3 (b[0]), 23..16 = v0 (b[1]), 15..8 = v1 (b[2]), 7..0 = v2 (b[3]).
+             * Using the raw u8 b[4] union on little-endian x86-64 reversed the bytes and
+             * permuted per-vertex colors across every quad and triangle. */
             s32 off = dl_cmd_state_block.slot_count * 4;
-            idx_p[1] = (u8) off;
-            if (n_norms_b == 1) {
-                idx_p[3] = (u8) off;
-                idx_p[2] = (u8) off;
-                tri_idx.b[0] = (u8) off;
-            } else {
-                idx_p[2] = (u8) (off + 4);
-                idx_p[3] = (u8) (off + 8);
-                if (n_norms_b == 3) {
-                    tri_idx.b[0] = (u8) off;
-                } else {
-                    tri_idx.b[0] = (u8) (off + 12);
-                }
-            }
+            u32 c0 = (u32)(u8)off;
+            u32 c1 = (n_norms_b == 1) ? c0 : (u32)(u8)(off + 4);
+            u32 c2 = (n_norms_b == 1) ? c0 : (u32)(u8)(off + 8);
+            u32 c3 = (n_norms_b == 1 || n_norms_b == 3) ? c0 : (u32)(u8)(off + 12);
+            (void)idx_p;
+            tri_idx.w = (c3 << 24) | (c0 << 16) | (c1 << 8) | c2;
         }
         *base_p = dl_cmd_state_block.slot_count;
 
@@ -3407,46 +3403,44 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
                 pDlCursor[0].words.dl_cmd_word_u32 = w0 | F5_G_PRIM_TRI_SMOOTH_BIT;
                 for (i = 0; i < n_verts; i++) {
                     s32 nidx = i & -((flags0 & F5_PRIM_FLAG_SMOOTH_SHADE) != 0);
-                    s8 *dst = (s8 *) uv_dst++;
+                    s8 nx_b, ny_b, nz_b;
+                    u8 slot = vtx_slots[i];
                     if (pGeom->flags & 2) {
                         Vec3f *src = F5_PTR(Vec3f, (*mesh_stream_u16(pNormIdx, (u32)nidx) * 12) + pGeom->norms);
-                        u8 slot = vtx_slots[i];
                         u32 nx = (u32) (s32) (src->x * 256.0f);
                         tmp_n3[0] = (u16) nx;
                         tmp_n3[1] = (u16) (s32) (src->y * 256.0f);
                         tmp_n3[2] = (u16) (s32) (src->z * 256.0f);
-                        dst[0] = clamp_n16(nx);
-                        dst[1] = clamp_n16(tmp_n3[1]);
+                        nx_b = clamp_n16(nx);
+                        ny_b = clamp_n16(tmp_n3[1]);
                         {
                             u32 r2 = tmp_n3[2];
                             s16 sv2 = (s16) r2;
                             if (sv2 < 0x100) {
                                 if (sv2 >= -0x100) {
-                                    dst[2] = (s8) ((r2 << 16) >> 17);
+                                    nz_b = (s8) ((r2 << 16) >> 17);
                                 } else {
-                                    dst[2] = -0x80;
+                                    nz_b = -0x80;
                                 }
                             } else {
-                                dst[2] = 0x7F;
+                                nz_b = 0x7F;
                             }
                         }
-                        dst[3] = (s8) (slot * 8);
                     } else if (pGeom->render_flags & F5_RFLAG_NORM_S8) {
                         s8 *src = F5_PTR(s8, (*mesh_stream_u16(pNormIdx, (u32)nidx) * 3) + pGeom->norms);
-                        u8 slot = vtx_slots[i];
-                        dst[0] = clamp_n8(&src[0]);
-                        dst[1] = clamp_n8(&src[1]);
-                        dst[2] = clamp_n8(&src[2]);
-                        dst[3] = (s8) (slot * 8);
+                        nx_b = clamp_n8(&src[0]);
+                        ny_b = clamp_n8(&src[1]);
+                        nz_b = clamp_n8(&src[2]);
                     } else {
                         u16 *src = F5_PTR(u16, (*mesh_stream_u16(pNormIdx, (u32)nidx) * 8) + pGeom->norms);
                         u16 normX = src[0];
-                        u8 slot = vtx_slots[i];
-                        dst[0] = clamp_n16(normX);
-                        dst[1] = clamp_n16(src[1]);
-                        dst[2] = clamp_n16(src[2]);
-                        dst[3] = (s8) (slot * 8);
+                        nx_b = clamp_n16(normX);
+                        ny_b = clamp_n16(src[1]);
+                        nz_b = clamp_n16(src[2]);
                     }
+                    /* [pc_port] Pack env-map (nx, ny, nz, slot*8) in N64 big-endian word order
+                     * so calcST's (params[i+4] & 0xFF) reads slot*8 on little-endian hosts. */
+                    *uv_dst++ = ((u32)(u8)nx_b << 24) | ((u32)(u8)ny_b << 16) | ((u32)(u8)nz_b << 8) | (u32)(u8)(slot * 8);
                 }
             } else if (inst->flags & F5_TEX_FLAG_RAW_UV) {
                 for (i = 0; i < n_verts; i++) {
@@ -3494,11 +3488,13 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
                 }
             }
         } else {
+            /* [pc_port] pVertColorData is linear RGBA bytes [R,G,B,A]; on little-endian
+             * hosts byte 3 (alpha) is bits 31..24 (0xFF000000U), not bits 7..0 (0xFF). */
             u32 *src = (u32 *) pVertColorData;
-            col32[0] = src[0] | F5_RGBA_ALPHA_OPAQUE;
+            col32[0] = src[0] | 0xFF000000U;
             if (per_vtx_col != 0) {
                 for (i = 1; i < n_verts; i++) {
-                    col32[i] = src[i] | F5_RGBA_ALPHA_OPAQUE;
+                    col32[i] = src[i] | 0xFF000000U;
                 }
             } else if (flags0 & F5_PRIM_FLAG_SMOOTH_SHADE) {
                 for (i = 1; i < n_verts; i++) {
