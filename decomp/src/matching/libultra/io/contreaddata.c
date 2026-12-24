@@ -672,7 +672,8 @@ void osContGetReadData(OSContPad* data) {
             continue;
         }
 #ifdef PC_PORT
-        data->button = (u16)((readformat.button << 8) | (readformat.button >> 8)); /* PIF recv button BE u16 -> host mask */
+        /* PC_PORT: PIF RAM stores the 16-bit controller button mask in big-endian; swap to little-endian host order. */
+        data->button = (u16)((readformat.button << 8) | (readformat.button >> 8));
 #else
         data->button = readformat.button;
 #endif

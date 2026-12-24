@@ -485,6 +485,7 @@ typedef struct HobEmitModel
         struct
         {
 #ifdef PC_PORT
+            /* PC_PORT: swap union halfword order on little-endian hosts so flags_hi/tri_param map to the same bits of flags as big-endian MIPS. */
             u16 tri_param;
             u16 flags_hi;
 #else
@@ -522,6 +523,7 @@ typedef struct HobEmitModel
         struct
         {
 #ifdef PC_PORT
+            /* PC_PORT: swap union byte order on little-endian hosts so vtx_count_byte aliases the low byte of vtx_count. */
             u8 vtx_count_byte;
             u8 pad5C[3];
 #else

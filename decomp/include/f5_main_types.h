@@ -179,6 +179,7 @@ typedef struct DriveReply {
         s32 result;
         struct {
 #ifdef PC_PORT
+            /* PC_PORT: reverse union byte order on little-endian hosts so err_code aliases the low byte of result. */
             u8 err_code;
             u8 pad_8[3];
 #else
@@ -786,6 +787,7 @@ typedef union RingCounter {
     s32 w;
     struct {
 #ifdef PC_PORT
+        /* PC_PORT: reverse 16-bit halfword order in union on little-endian hosts to match big-endian MIPS layout of w. */
         u16 lo;
         u16 hi;
 #else
@@ -803,6 +805,7 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
+      /* PC_PORT: reverse 16-bit halfword order in union on little-endian hosts to match big-endian MIPS layout of flags. */
       u16 f2;
       u16 f0;
 #else
@@ -840,6 +843,7 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
+      /* PC_PORT: reverse union byte order on little-endian hosts so f5F aliases the low byte of f5C. */
       u8 f5F;
       u8 pad5C[3];
 #else

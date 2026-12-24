@@ -3,6 +3,7 @@
 #include "f5_main_ext_types.h"
 #include "types.h"
 #ifdef PC_PORT
+/* PC_PORT: declares pc_gfx_readback_fb_to_rdram() used below to copy RT64's rendered framebuffer back to guest RDRAM. */
 #include "pc_gfx.h"
 #endif
 
@@ -745,6 +746,7 @@ s32 vi_ready_slot_fetch(s32 *out_slot, u16 *out_w, u16 *out_h) {
             *out_w = coldtbl_ptr.w;
             *out_h = coldtbl_ptr.h;
 #ifdef PC_PORT
+            /* PC_PORT: copy RT64's GPU framebuffer back into guest RDRAM so CPU-side framebuffer effects (pause/screen capture) read real pixels. */
             pc_gfx_readback_fb_to_rdram((u32)vi_frame_record_table.addrs[i],
                                         (u32)vi_frame_record_table.addrs[1 - i],
                                         coldtbl_ptr.w, coldtbl_ptr.h);
