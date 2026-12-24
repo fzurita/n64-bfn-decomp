@@ -2381,10 +2381,10 @@ Gfx *dl_scissor_state_cmd_emit(Gfx *cur, f32 *rect) {
         y0 = 0;
     }
     if (x1 >= (s16)g_dl_viewport_width) {
-        x1 = (s16)g_dl_viewport_width - 1;
+        x1 = ((s32)g_dl_viewport_width <= 1023) ? (s32)g_dl_viewport_width : 1023;
     }
     if (y1 >= (s16)g_dl_viewport_height) {
-        y1 = (s16)g_dl_viewport_height - 1;
+        y1 = ((s32)g_dl_viewport_height <= 1023) ? (s32)g_dl_viewport_height : 1023;
     }
     wm = &dl_capacity_watermark;
     if (cur >= F5_PTR_LOAD(wm, Gfx)) {
