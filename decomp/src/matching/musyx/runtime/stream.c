@@ -98,21 +98,16 @@ u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8
     val = (((frq * 8 / 30) + 0x9F) / 0xA0) * 0xA0;
     st->bufLen = val;
     if (pb_disp_flag_w & 1) {
-        st->buf =(u32)( (void *)msx_strm_prealloc[i]);
-    }
+        st->buf = (u32)(void *)msx_strm_prealloc[i];
+    } else {
 #ifdef PC_PORT
-    else {
         u32 sz = hwStreamGetBufSize(st->bufLen);
-        st->buf = (u32)SAL_GLOBAL_MALLOC(sz, 0);
-        os_inval_dcache(F5_PTR(void, st->buf), sz);
-    }
 #else
-    else {
         u32 sz = hwStreamGetBufSize();
+#endif
         st->buf = (u32)SAL_GLOBAL_MALLOC(sz, 0);
         os_inval_dcache(F5_PTR(void, st->buf), sz);
     }
-#endif
     if (F5_PTR(void, st->buf) == 0) return 0xFFFFFFFF;
     osRecvMesg( (void *)task_dispatch_mutex_handle, 0, 1);
     audio_stream_slot_init(st, (((u32 *)seek_entry_tbl_pp)[sid] & 0xFFFFFF) + seek_payload_base_w, F5_PTR(void, st->buf), st->bufLen, streamDmaCallback);
