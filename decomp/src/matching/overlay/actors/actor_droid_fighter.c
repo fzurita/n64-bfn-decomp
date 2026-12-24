@@ -805,7 +805,13 @@ s32 actor_droid_fighter_update_state(FighterState *state, FighterActor *actor, f
         }
         pose_rotate_axis_angle(body, &state->tumble_axis, state->roll_speed * *delta_time, 0);
         actor_integrate_vel(actor, *delta_time);
-        { s32 *dst = bounds_pos; bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model_inst, void)); dst[0] = bounds[0]; dst[1] = bounds[1]; dst[2] = bounds[2]; }
+        {
+            s32 *dst = bounds_pos;
+            bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model_inst, void));
+            dst[0] = bounds[0];
+            dst[1] = bounds[1];
+            dst[2] = bounds[2];
+        }
         model_inst = (FighterModelInst *)F5_PTR_GET(actor->model_inst, void);
         sector_id = (model_inst != NULL) ? model_inst->sector_id : 0xFFFF;
         if (world_get_ground_height(body, sector_id, surface_flags) < body->pos.y) {

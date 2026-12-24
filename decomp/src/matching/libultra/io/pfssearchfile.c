@@ -640,7 +640,8 @@ s32 osPfsFindFile(OSPfs* pfs, u16 company_code, u32 game_code, u8* game_name, u8
     int fail;
     if (__osCheckId(pfs) == 2) return 2;
     for (j = 0; j < pfs->dir_size; j++) {
-        ret = __osContRamRead(pfs->queue, pfs->channel, pfs->dir_table + j, (u8*)&dir); if (ret != 0) return ret;
+        ret = __osContRamRead(pfs->queue, pfs->channel, pfs->dir_table + j, (u8*)&dir);
+        if (ret != 0) return ret;
         if ((dir.company_code == company_code) && dir.game_code == game_code) {
             fail = 0;
             if (game_name != 0) {

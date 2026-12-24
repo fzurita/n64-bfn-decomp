@@ -115,7 +115,10 @@ int _Printf(void* pfn(void*,const char*,size_t), void *arg, const char *fmt, va_
         for (c = *s; c != 0 && c != '%';) {
             c = *++s;
         }
-        if (0 < (s - fmt)) { if ((arg = (*pfn)(arg, fmt, s - fmt)) != 0) x.nchar += (s - fmt); else return x.nchar; };
+        if (0 < (s - fmt)) {
+            if ((arg = (*pfn)(arg, fmt, s - fmt)) != 0) x.nchar += (s - fmt);
+            else return x.nchar;
+        };
         if (c == 0) {
             return x.nchar;
         }
@@ -131,7 +134,9 @@ int _Printf(void* pfn(void*,const char*,size_t), void *arg, const char *fmt, va_
             }
             s++;
         } else
-            for (x.width = 0; ((*s >= '0' && *s <= '9')); ++s) { if (x.width < 999) x.width = x.width * 10 + *s - '0'; };
+            for (x.width = 0; ((*s >= '0' && *s <= '9')); ++s) {
+                if (x.width < 999) x.width = x.width * 10 + *s - '0';
+            };
         if (*s != '.') {
             x.prec = -1;
         } else if (*++s == '*') {
@@ -158,18 +163,66 @@ int _Printf(void* pfn(void*,const char*,size_t), void *arg, const char *fmt, va_
                     for (; 0 < j; j -= i)
                     {
                         i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j;
-                        if (0 < (i)) { if ((arg = (*pfn)(arg, spaces, i)) != 0) x.nchar += (i); else return x.nchar; };
+                        if (0 < (i)) {
+                            if ((arg = (*pfn)(arg, spaces, i)) != 0) x.nchar += (i);
+                            else return x.nchar;
+                        };
                     }
                 }
             }
-            if (0 < (x.n0)) { if ((arg = (*pfn)(arg, ac, x.n0)) != 0) x.nchar += (x.n0); else return x.nchar; };
-            if (0 < (x.nz0)) { int i, j = (x.nz0); for (; 0 < j; j -= i) { i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j; if (0 < (i)) { if ((arg = (*pfn)(arg, zeroes, i)) != 0) x.nchar += (i); else return x.nchar; }; } }
-            if (0 < (x.n1)) { if ((arg = (*pfn)(arg, (char *)(unsigned int)x.s, x.n1)) != 0) x.nchar += (x.n1); else return x.nchar; };
-            if (0 < (x.nz1)) { int i, j = (x.nz1); for (; 0 < j; j -= i) { i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j; if (0 < (i)) { if ((arg = (*pfn)(arg, zeroes, i)) != 0) x.nchar += (i); else return x.nchar; }; } };
-            if (0 < (x.n2)) { if ((arg = (*pfn)(arg, (char *)(unsigned int)x.s + x.n1, x.n2)) != 0) x.nchar += (x.n2); else return x.nchar; };
-            if (0 < (x.nz2)) { int i, j = (x.nz2); for (; 0 < j; j -= i) { i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j; if (0 < (i)) { if ((arg = (*pfn)(arg, zeroes, i)) != 0) x.nchar += (i); else return x.nchar; }; } };
+            if (0 < (x.n0)) {
+                if ((arg = (*pfn)(arg, ac, x.n0)) != 0) x.nchar += (x.n0);
+                else return x.nchar;
+            };
+            if (0 < (x.nz0)) {
+                int i, j = (x.nz0);
+                for (; 0 < j; j -= i) {
+                    i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j;
+                    if (0 < (i)) {
+                        if ((arg = (*pfn)(arg, zeroes, i)) != 0) x.nchar += (i);
+                        else return x.nchar;
+                    };
+                }
+            }
+            if (0 < (x.n1)) {
+                if ((arg = (*pfn)(arg, (char *)(unsigned int)x.s, x.n1)) != 0) x.nchar += (x.n1);
+                else return x.nchar;
+            };
+            if (0 < (x.nz1)) {
+                int i, j = (x.nz1);
+                for (; 0 < j; j -= i) {
+                    i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j;
+                    if (0 < (i)) {
+                        if ((arg = (*pfn)(arg, zeroes, i)) != 0) x.nchar += (i);
+                        else return x.nchar;
+                    };
+                }
+            };
+            if (0 < (x.n2)) {
+                if ((arg = (*pfn)(arg, (char *)(unsigned int)x.s + x.n1, x.n2)) != 0) x.nchar += (x.n2);
+                else return x.nchar;
+            };
+            if (0 < (x.nz2)) {
+                int i, j = (x.nz2);
+                for (; 0 < j; j -= i) {
+                    i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j;
+                    if (0 < (i)) {
+                        if ((arg = (*pfn)(arg, zeroes, i)) != 0) x.nchar += (i);
+                        else return x.nchar;
+                    };
+                }
+            };
             if (x.flags & 4) {
-                if (0 < (x.width)) { int i, j = (x.width); for (; 0 < j; j -= i) { i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j; if (0 < (i)) { if ((arg = (*pfn)(arg, spaces, i)) != 0) x.nchar += (i); else return x.nchar; }; } };
+                if (0 < (x.width)) {
+                    int i, j = (x.width);
+                    for (; 0 < j; j -= i) {
+                        i = ((sizeof(spaces) - 1)) < (unsigned int)j ? (int)((sizeof(spaces) - 1)) : j;
+                        if (0 < (i)) {
+                            if ((arg = (*pfn)(arg, spaces, i)) != 0) x.nchar += (i);
+                            else return x.nchar;
+                        };
+                    }
+                };
             }
         }
         fmt = s + 1;

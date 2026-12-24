@@ -536,7 +536,8 @@ s32 actor_mine_handler(MineHandlerActor *actor_obj, u16 msg_id, MineHandlerArg *
         break;
     case ACTOR_MSG_UPDATE:
         if (actor_mine_update_state((MineUpdateState *)state, (MineUpdateActor *)actor_obj, (f32 *)event_data) == 0 || actor_ai_check_active(F5_PTR_GET(state->ai_ctx, MineHandlerAI)) == 0) {
-            actor_destroy(actor_obj->actor_id); return 1;
+            actor_destroy(actor_obj->actor_id);
+            return 1;
         }
         break;
     case ACTOR_MSG_DRAW:
@@ -555,7 +556,8 @@ s32 actor_mine_handler(MineHandlerActor *actor_obj, u16 msg_id, MineHandlerArg *
         if (state->state_flags_lo != 4) {
             if (ai_apply_damage(F5_PTR_GET(state->ai_ctx, MineHandlerAI), event_data) != 0) {
                 actor_mine_detonate((MineBlastState *)state, (MineBlastActor *)actor_obj);
-                actor_destroy(actor_obj->actor_id); return 1;
+                actor_destroy(actor_obj->actor_id);
+                return 1;
             } else {
                 s32 proj_id = ((MineBlastMsg *)event_data)->proj_id;
                 if (proj_id != INVALID_IDX_U16) {

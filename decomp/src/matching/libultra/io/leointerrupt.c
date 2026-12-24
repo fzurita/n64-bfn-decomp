@@ -592,10 +592,18 @@ s32 __osLeoInterrupt(void) {
         __osLeoResume();
         return 1;
     }
-    { pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); } (void)0;
+    {
+        pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+        while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+    }
+    (void)0;
     stat = (*(vu32*)((u32)(LEO_STATUS_REG)|KSEG1));
     if (stat & 0x02000000) {
-        { pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); } (void)0;
+        {
+            pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+            while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+        }
+        (void)0;
         (*(vu32*)((u32)(LEO_BM_CTL_REG)|KSEG1)=(u32)(info->bmCtlShadow | 0x01000000));
         blockInfo->errStatus = 0;
         return 0;
@@ -604,7 +612,11 @@ s32 __osLeoInterrupt(void) {
         return 1;
     }
     if (stat & 0x08000000) {
-        { pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); } (void)0;
+        {
+            pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+            while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+        }
+        (void)0;
         stat = (*(vu32*)((u32)(LEO_STATUS_REG)|KSEG1));
         blockInfo->errStatus = 22;
         __osLeoResume();
@@ -720,9 +732,17 @@ void __osLeoAbnormalResume(void) {
     __OSTranxInfo *info;
     volatile u32 pi_stat;
     info = &((OSPiHandle *)__osDiskHandle)->transferInfo;
-    { pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); } (void)0;
+    {
+        pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+        while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+    }
+    (void)0;
     (*(vu32*)((u32)(LEO_BM_CTL_REG)|KSEG1)=(u32)(info->bmCtlShadow | 0x10000000));
-    { pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); } (void)0;
+    {
+        pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+        while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+    }
+    (void)0;
     (*(vu32*)((u32)(LEO_BM_CTL_REG)|KSEG1)=(u32)(info->bmCtlShadow));
     __osLeoResume();
     (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)=(u32)((1 << 1)));

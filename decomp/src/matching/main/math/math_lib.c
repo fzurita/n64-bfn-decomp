@@ -426,9 +426,18 @@ void sincos_rotate_buffer_apply(f32 *m, f32 deg) {
     f32 s = math_sin(rad);
     f32 c = math_cos(rad);
     f32 z = 0.0f;
-    m[7] = s; m[5] = -s; m[4] = c; m[8] = c;
-    m[11] = z; m[10] = z; m[6] = z; m[3] = z;
-    m[9] = z; m[2] = z; m[1] = z; m[0] = 1.0f;
+    m[7] = s;
+    m[5] = -s;
+    m[4] = c;
+    m[8] = c;
+    m[11] = z;
+    m[10] = z;
+    m[6] = z;
+    m[3] = z;
+    m[9] = z;
+    m[2] = z;
+    m[1] = z;
+    m[0] = 1.0f;
 }
 
 void rot_matrix_angle_fill_b(f32 *m, f32 deg) {
@@ -436,9 +445,18 @@ void rot_matrix_angle_fill_b(f32 *m, f32 deg) {
     f32 s = math_sin(rad);
     f32 c = math_cos(rad);
     f32 z = 0.0f;
-    m[2] = s; m[6] = -s; m[0] = c; m[8] = c;
-    m[11] = z; m[10] = z; m[7] = z; m[5] = z;
-    m[9] = z; m[3] = z; m[1] = z; m[4] = (1.0f);
+    m[2] = s;
+    m[6] = -s;
+    m[0] = c;
+    m[8] = c;
+    m[11] = z;
+    m[10] = z;
+    m[7] = z;
+    m[5] = z;
+    m[9] = z;
+    m[3] = z;
+    m[1] = z;
+    m[4] = (1.0f);
 }
 
 void rot_matrix_angle_fill(f32 *m, f32 deg) {
@@ -446,9 +464,18 @@ void rot_matrix_angle_fill(f32 *m, f32 deg) {
     f32 s = math_sin(rad);
     f32 c = math_cos(rad);
     f32 z = 0.0f;
-    m[3] = s; m[1] = -s; m[0] = c; m[4] = c;
-    m[11] = z; m[10] = z; m[7] = z; m[6] = z;
-    m[9] = z; m[5] = z; m[2] = z; m[8] = (1.0f);
+    m[3] = s;
+    m[1] = -s;
+    m[0] = c;
+    m[4] = c;
+    m[11] = z;
+    m[10] = z;
+    m[7] = z;
+    m[6] = z;
+    m[9] = z;
+    m[5] = z;
+    m[2] = z;
+    m[8] = (1.0f);
 }
 
 f32 coldtbl_ratio_scale_f32(f32 valueIn) {
@@ -567,20 +594,30 @@ void quat_slerp_step(f32 *q0, f32 *q1, f32 t, f32 *out) {
     out[0] = scale0 * a[0] + scale1 * q1[0];
 }
 
-f32 vec3_length(f32 *v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+f32 vec3_length(f32 *v) {
+    return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+}
 
 f32 vec3_normalize(f32 *v) {
-    f32 x = v[0]; f32 y = v[1]; f32 z = v[2];
+    f32 x = v[0];
+    f32 y = v[1];
+    f32 z = v[2];
     f32 len_sq = x * x + y * y + z * z;
     if ((len_sq != 1.0f) & (len_sq != 0.0f)) {
-        f32 inv; len_sq = sqrtf(len_sq); inv = 1.0f / len_sq;
-        v[0] = x * inv; v[1] = y * inv; v[2] = z * inv;
+        f32 inv;
+        len_sq = sqrtf(len_sq);
+        inv = 1.0f / len_sq;
+        v[0] = x * inv;
+        v[1] = y * inv;
+        v[2] = z * inv;
     }
     return len_sq;
 }
 
 f32 math_scalar_util_2(f32 *dst, f32 *src) {
-    f32 x = src[0]; f32 y = src[1]; f32 z = src[2];
+    f32 x = src[0];
+    f32 y = src[1];
+    f32 z = src[2];
     f32 len_sq = x * x + y * y + z * z;
     f32 inv;
     if ((len_sq != 1.0f) & (len_sq != 0.0f)) {
@@ -589,7 +626,9 @@ f32 math_scalar_util_2(f32 *dst, f32 *src) {
     } else {
         inv = 1.0f;
     }
-    dst[0] = src[0] * inv; dst[1] = src[1] * inv; dst[2] = src[2] * inv;
+    dst[0] = src[0] * inv;
+    dst[1] = src[1] * inv;
+    dst[2] = src[2] * inv;
     return len_sq;
 }
 

@@ -178,19 +178,57 @@ typedef struct {
     u16 type;
     u8 pad02[0x62];
     union {
-        struct { u8 data[1]; } spawn_cond;
-        struct { u8 pad[0x1C]; u8 data[1]; } turret_extra;
-        struct { u8 pad[0x24]; u8 data[1]; } crowd_extra;
-        struct { u8 pad[0x28]; u8 data[1]; } mission_ai;
-        struct { u8 pad[0x34]; u8 data[1]; } mission_alt_ai;
-        struct { u8 pad[0x44]; u8 data[1]; } heavy_extra;
-        struct { u8 pad[0x4C]; u8 data[1]; } droideka_extra;
-        struct { u8 pad[0x50]; u8 data[1]; } mission_path;
-        struct { u8 pad[0x54]; u8 data[1]; } fighter_extra;
-        struct { u8 pad[0x58]; u8 data[1]; } bdroid_extra;
-        struct { u8 pad[0x5C]; u8 data[1]; } ai_craft_extra;
-        struct { u8 pad[0x60]; u8 data[1]; } mission_extra;
-        struct { u8 pad[0x6C]; u8 data[1]; } mission_alt_extra;
+        struct {
+            u8 data[1];
+        } spawn_cond;
+        struct {
+            u8 pad[0x1C];
+            u8 data[1];
+        } turret_extra;
+        struct {
+            u8 pad[0x24];
+            u8 data[1];
+        } crowd_extra;
+        struct {
+            u8 pad[0x28];
+            u8 data[1];
+        } mission_ai;
+        struct {
+            u8 pad[0x34];
+            u8 data[1];
+        } mission_alt_ai;
+        struct {
+            u8 pad[0x44];
+            u8 data[1];
+        } heavy_extra;
+        struct {
+            u8 pad[0x4C];
+            u8 data[1];
+        } droideka_extra;
+        struct {
+            u8 pad[0x50];
+            u8 data[1];
+        } mission_path;
+        struct {
+            u8 pad[0x54];
+            u8 data[1];
+        } fighter_extra;
+        struct {
+            u8 pad[0x58];
+            u8 data[1];
+        } bdroid_extra;
+        struct {
+            u8 pad[0x5C];
+            u8 data[1];
+        } ai_craft_extra;
+        struct {
+            u8 pad[0x60];
+            u8 data[1];
+        } mission_extra;
+        struct {
+            u8 pad[0x6C];
+            u8 data[1];
+        } mission_alt_extra;
     } sub;
 } LevelObjRecord;
 typedef struct {
@@ -2141,7 +2179,11 @@ void spawn_grid_update(void) {
     }
 
     idx = g_spawn_always_list_head;
-    { u32 _n = idx; _n = (_n ^ 1) + idx; _n = (_n ^ 2) + idx; }
+    {
+        u32 _n = idx;
+        _n = (_n ^ 1) + idx;
+        _n = (_n ^ 2) + idx;
+    }
     while (idx != INVALID_IDX_U16) {
         u16 next = ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
         if ((g_is_cutscene_active != 0 || F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)->cutscene_layer >= 0) &&

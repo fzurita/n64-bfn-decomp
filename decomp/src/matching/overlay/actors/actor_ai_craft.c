@@ -981,7 +981,8 @@ void actor_ai_craft_update_sfx(AiCraftSfxState *sfx_state, AiCraftSfxPose *pose,
         }
         sound_emitter_update_actor(sfx_state->sfx_emitter, pose, &pose->vel, k_ai_craft_engine_sfx_ids[sfx_state->craft_kind]);
     } else if (dist_sq < rad_sq) {
-        sfx_state->sfx_active = 1; sound_emitter_start_actor(sfx_state->sfx_emitter, pose, &pose->vel, k_ai_craft_engine_sfx_ids[sfx_state->craft_kind]);
+        sfx_state->sfx_active = 1;
+        sound_emitter_start_actor(sfx_state->sfx_emitter, pose, &pose->vel, k_ai_craft_engine_sfx_ids[sfx_state->craft_kind]);
     }
 
     if (sfx_state->craft_kind == 5 || sfx_state->craft_kind == 3) {

@@ -830,28 +830,50 @@ s32 craft_coll_slide_move(CraftCollMgr *craft, u32 idx_2, f32 dt) {
         HitInfo *hitPtr = &hit.h;
         if (hitFlag == 0) {
             _da ^= g_craft_shore_blocked;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
-            _db ^= _da; _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
+            _db ^= _da;
+            _da += _db;
             g_craft_shore_blocked = 0;
             if (g_has_heightmap_terrain != 0 && has_flag(player, 8) && !has_flag(player, 0x100) && !has_flag(player, 0x40000000)) {
                 CraftSurfHit surf;
@@ -969,7 +991,9 @@ s32 craft_coll_slide_move(CraftCollMgr *craft, u32 idx_2, f32 dt) {
                 }
                 ev.dmg = dmg;
             } else {
-                typedef struct { u8 v; } U8Wrap;
+                typedef struct {
+                    u8 v;
+                } U8Wrap;
                 ev.dmg = clamp_max(5, dmg);
                 if (((U8Wrap *)&g_is_indoor_sector_level)->v != 0) {
                     ev.dmg = 0;

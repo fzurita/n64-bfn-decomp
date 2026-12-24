@@ -966,10 +966,34 @@ void level_run_main_loop(void) {
             do {
                 obj = F5_PTR_GET(*obj_p, ObjEntry);
                 if (obj->obj_inactive == 0 && (obj->obj_flags & 0x1000) && obj->obj_hp > 0) {
-                    do { do { do { do { do { ((MissionStats *)g_mission_outcome)->friendlies_saved++; } while (0); } while (0); } while (0); } while (0); } while (0);
+                    do {
+                        do {
+                            do {
+                                do {
+                                    do {
+                                        ((MissionStats *)g_mission_outcome)->friendlies_saved++;
+                                    } while (0);
+                                } while (0);
+                            } while (0);
+                        } while (0);
+                    } while (0);
                 }
                 count--;
-                do { do { do { do { do { do { do { obj_p++; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+                do {
+                    do {
+                        do {
+                            do {
+                                do {
+                                    do {
+                                        do {
+                                            obj_p++;
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
+                            } while (0);
+                        } while (0);
+                    } while (0);
+                } while (0);
             } while (count > 0);
         }
     }

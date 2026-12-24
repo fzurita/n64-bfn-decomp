@@ -1353,7 +1353,9 @@ s32 model_update_ambient_tint(TintInst *inst, f32 dt, Color3 *cur_color, Vec3f *
       }
 
       count--;
- do { part++; } while (0);
+ do {
+     part++;
+ } while (0);
     }
     while (count != 0);
   }

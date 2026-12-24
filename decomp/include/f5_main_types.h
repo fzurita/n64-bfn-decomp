@@ -67,10 +67,30 @@ typedef struct ModeCfg {
     /* 0x0D */ u8 fb2_enable;
     /* 0x0E */ u16 fb_pad;
     /* 0x10 */ s32 snd_freq;
-    /* 0x14 */ union { u32 f14; struct { u8 a1; u8 a2; u8 a3; u8 pad_17; } s10lo; } freq_args_lo;
-    /* 0x18 */ union { u32 f18; struct { u16 a4; u16 pad_1A; } s10mid; } freq_args_mid;
+    /* 0x14 */ union {
+        u32 f14;
+        struct {
+            u8 a1;
+            u8 a2;
+            u8 a3;
+            u8 pad_17;
+        } s10lo;
+    } freq_args_lo;
+    /* 0x18 */ union {
+        u32 f18;
+        struct {
+            u16 a4;
+            u16 pad_1A;
+        } s10mid;
+    } freq_args_mid;
     /* 0x1C */ s32 freq_variant_s32;
-    /* 0x20 */ union { u16 f20; struct { u8 a6; u8 pad_21; } s10hi; } freq_args_hi;
+    /* 0x20 */ union {
+        u16 f20;
+        struct {
+            u8 a6;
+            u8 pad_21;
+        } s10hi;
+    } freq_args_hi;
     /* 0x22 */ u16 freq_pad;
     /* 0x24 */ u16 xform_count_word;
     /* 0x26 */ u16 pad_26;
@@ -564,7 +584,10 @@ typedef struct DlCmdState {
     /* 0x204 */ u32 self_ptr;
     /* 0x208 */ u32 cmd_buf_ptr;
     /* 0x20C */ union {
-        struct { u32 val_20c; u32 val_210; } words;
+        struct {
+            u32 val_20c;
+            u32 val_210;
+        } words;
         u32 pair[2];
     } stamp_pair_u;
     /* 0x214 */ u8 has_stamp_pair;
@@ -680,7 +703,10 @@ typedef struct EngineMsg8 {
     /* 0x01 */ u8 pad_01;
     /* 0x02 */ u8 flags;
     /* 0x03 */ u8 prio;
-    /* 0x04 */ union { u32 ptr; s32 ptr_s; } msg_ptr_u;
+    /* 0x04 */ union {
+        u32 ptr;
+        s32 ptr_s;
+    } msg_ptr_u;
 } EngineMsg8; /* sizeof == 0x08 */
 
 /* SpriteListRec (0x18 B): main sprite render dispatch list context */

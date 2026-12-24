@@ -3451,12 +3451,18 @@ void hud_craft_radar_object_update(CraftRadarRuleObj *radar, Vec3f *player_pos, 
             if (v != 0) {
                 v = get_var(v);
                 switch (wp->en_op) {
-                    case SCRIPT_CMP_EQ: ok = (v == wp->en_val); break;
-                    case SCRIPT_CMP_NE: ok = (v != wp->en_val); break;
-                    case SCRIPT_CMP_LT: ok = (v < wp->en_val); break;
-                    case SCRIPT_CMP_LE: ok = (v <= wp->en_val); break;
-                    case SCRIPT_CMP_GT: ok = (v > wp->en_val); break;
-                    case SCRIPT_CMP_GE: ok = (v >= wp->en_val); break;
+                    case SCRIPT_CMP_EQ: ok = (v == wp->en_val);
+                    break;
+                    case SCRIPT_CMP_NE: ok = (v != wp->en_val);
+                    break;
+                    case SCRIPT_CMP_LT: ok = (v < wp->en_val);
+                    break;
+                    case SCRIPT_CMP_LE: ok = (v <= wp->en_val);
+                    break;
+                    case SCRIPT_CMP_GT: ok = (v > wp->en_val);
+                    break;
+                    case SCRIPT_CMP_GE: ok = (v >= wp->en_val);
+                    break;
                 }
             }
         }
@@ -3473,12 +3479,18 @@ void hud_craft_radar_object_update(CraftRadarRuleObj *radar, Vec3f *player_pos, 
             if (v != 0) {
                 v = get_var(v);
                 switch (wp->dis_op) {
-                    case SCRIPT_CMP_EQ: ok = (v != wp->dis_val); break;
-                    case SCRIPT_CMP_NE: ok = (v == wp->dis_val); break;
-                    case SCRIPT_CMP_LT: ok = (v >= wp->dis_val); break;
-                    case SCRIPT_CMP_LE: ok = (v > wp->dis_val); break;
-                    case SCRIPT_CMP_GT: ok = (v <= wp->dis_val); break;
-                    case SCRIPT_CMP_GE: ok = (v < wp->dis_val); break;
+                    case SCRIPT_CMP_EQ: ok = (v != wp->dis_val);
+                    break;
+                    case SCRIPT_CMP_NE: ok = (v == wp->dis_val);
+                    break;
+                    case SCRIPT_CMP_LT: ok = (v >= wp->dis_val);
+                    break;
+                    case SCRIPT_CMP_LE: ok = (v > wp->dis_val);
+                    break;
+                    case SCRIPT_CMP_GT: ok = (v <= wp->dis_val);
+                    break;
+                    case SCRIPT_CMP_GE: ok = (v < wp->dis_val);
+                    break;
                 }
             }
         }

@@ -831,7 +831,8 @@ void anim_player_update(AnimPlayer *player, f32 dt) {
             }
         }
         for (i = 0, packed = 0; i < 2; i++) {
-            u32 cidx32 = player->clip_idx[i]; u16 cidx16 = cidx32;
+            u32 cidx32 = player->clip_idx[i];
+            u16 cidx16 = cidx32;
             AnimPlayerClip *clip = &F5_PTR_GET(player->clips, AnimPlayerClip)[cidx16];
             player->frame[i] += player->speed[i] * dt;
             if ((u16)(u32)player->frame[i] >= clip->end) {

@@ -210,13 +210,44 @@ typedef struct {
     f32 rot_angle;
 } VehicleData;
 typedef struct {
-    f32 life; s32 pos_x; s32 pos_y; s32 pos_z; s32 vel_x; f32 vel_y;
-    s32 vel_z; s32 acc_x; s32 acc_y; s32 acc_z; f32 drag_xz; f32 drag_y;
-    s32 rot_x; s32 rot_y; f32 fade_in; s16 flag_3c; s16 flag_3e; f32 scale_start;
-    s32 scale_v0; s32 scale_v1; f32 scale_end; s32 alpha_start; f32 alpha_mid; f32 alpha_end;
-    s32 color_idx; s32 reserved_60; s32 tex_ptr; s32 pal_ptr; s8 tex_frames; s8 pal_size;
-    u8 pad6E[2]; f32 size_min; f32 size_max; s16 blend_mode; u8 pad7A[2];
-    s32 flags; s16 count; u8 pad82[2];
+    f32 life;
+    s32 pos_x;
+    s32 pos_y;
+    s32 pos_z;
+    s32 vel_x;
+    f32 vel_y;
+    s32 vel_z;
+    s32 acc_x;
+    s32 acc_y;
+    s32 acc_z;
+    f32 drag_xz;
+    f32 drag_y;
+    s32 rot_x;
+    s32 rot_y;
+    f32 fade_in;
+    s16 flag_3c;
+    s16 flag_3e;
+    f32 scale_start;
+    s32 scale_v0;
+    s32 scale_v1;
+    f32 scale_end;
+    s32 alpha_start;
+    f32 alpha_mid;
+    f32 alpha_end;
+    s32 color_idx;
+    s32 reserved_60;
+    s32 tex_ptr;
+    s32 pal_ptr;
+    s8 tex_frames;
+    s8 pal_size;
+    u8 pad6E[2];
+    f32 size_min;
+    f32 size_max;
+    s16 blend_mode;
+    u8 pad7A[2];
+    s32 flags;
+    s16 count;
+    u8 pad82[2];
 } SmokePuffParams;
 typedef struct {
     f32 x, y, z, w;
@@ -986,7 +1017,10 @@ void actor_mission_obj_update_special(Obj *actor, VehicleData *vehicle_data, f32
         }
 
         case MISSION_SPECIAL_MINISAT_ROT: {
-            typedef union { f32 f; F5_PTR_CELL(Phys) p; } AliasFP;
+            typedef union {
+                f32 f;
+                F5_PTR_CELL(Phys) p;
+            } AliasFP;
             f32 delta = delta_time * 90.0f;
             ((AliasFP *)&vehicle_data->rot_angle)->f = float_fmod_wrap(vehicle_data->rot_angle + delta, 360.0f);
             {
@@ -1094,7 +1128,8 @@ void actor_mission_obj_start_death(MissionDeathActor *actor, MissionDeathState *
                 state->roll_angle = 0.0f;
                 state->smoke_timer = 0;
                 vec3_cross(&side_axis, &pose->dir, &pose->up);
-                rand_angle = (f32)((s16)(fx_rand_int() % 24) - 12) * 10.0f; quat_from_unit_axis_angle(&tumble_quat, &pose->up, rand_angle);
+                rand_angle = (f32)((s16)(fx_rand_int() % 24) - 12) * 10.0f;
+                quat_from_unit_axis_angle(&tumble_quat, &pose->up, rand_angle);
                 quat_rotate_vector(&tumble_quat, &side_axis, &state->tumble_axis);
                 explosion_cluster_spawn(pose, 6.0f, 7, 12, 0.03f, 0.06f);
                 if (g_is_low_ram_4mb == 0) {

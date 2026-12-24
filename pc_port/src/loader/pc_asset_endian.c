@@ -1012,12 +1012,18 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
             case LEVEL_OBJ_STAP:
             case LEVEL_OBJ_AAT:
             case LEVEL_OBJ_SMUGGLER_FIGHTER:
-                ai_off = 0x80; break;
-            case LEVEL_OBJ_MISSION_OBJ:     ai_off = 0x8c; break;
-            case LEVEL_OBJ_MISSION_OBJ_ALT: ai_off = 0x98; break;
-            case LEVEL_OBJ_MINE:            ai_off = 0xd0; break;
-            case LEVEL_OBJ_CROWD_PERSON:    ai_off = 0xb0; break;
-            case LEVEL_OBJ_AI_CRAFT:        ai_off = 0x88; break;
+                ai_off = 0x80;
+                break;
+            case LEVEL_OBJ_MISSION_OBJ:     ai_off = 0x8c;
+            break;
+            case LEVEL_OBJ_MISSION_OBJ_ALT: ai_off = 0x98;
+            break;
+            case LEVEL_OBJ_MINE:            ai_off = 0xd0;
+            break;
+            case LEVEL_OBJ_CROWD_PERSON:    ai_off = 0xb0;
+            break;
+            case LEVEL_OBJ_AI_CRAFT:        ai_off = 0x88;
+            break;
             default: break;
             }
             if (ai_off != 0 && ai_off + 0x24 <= sz - off) {
@@ -1032,23 +1038,32 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
             case LEVEL_OBJ_DROID_BOMBER:
             case LEVEL_OBJ_STAP:
             case LEVEL_OBJ_SMUGGLER_FIGHTER:
-                weapon_off = 0xb8; break;
-            case LEVEL_OBJ_MISSION_OBJ:     weapon_off = 0xc4; break;
-            case LEVEL_OBJ_MISSION_OBJ_ALT: weapon_off = 0xd0; break;
-            case LEVEL_OBJ_BDROID:          weapon_off = 0xbc; break;
-            case LEVEL_OBJ_DROIDEKA:        weapon_off = 0xb0; break;
+                weapon_off = 0xb8;
+                break;
+            case LEVEL_OBJ_MISSION_OBJ:     weapon_off = 0xc4;
+            break;
+            case LEVEL_OBJ_MISSION_OBJ_ALT: weapon_off = 0xd0;
+            break;
+            case LEVEL_OBJ_BDROID:          weapon_off = 0xbc;
+            break;
+            case LEVEL_OBJ_DROIDEKA:        weapon_off = 0xb0;
+            break;
             case LEVEL_OBJ_TURRET_LASER:
             case LEVEL_OBJ_TURRET_LASER_WALL:
             case LEVEL_OBJ_TURRET_LASER_SPACE:
             case LEVEL_OBJ_TURRET_MISSILE:
             case LEVEL_OBJ_TURRET_MISSILE_WALL:
             case LEVEL_OBJ_TURRET_QUAD_LASER:
-                weapon_off = 0x80; break;
+                weapon_off = 0x80;
+                break;
             case LEVEL_OBJ_AAT:
             case LEVEL_OBJ_MINE:
-                weapon_off = 0xa8; break;
-            case LEVEL_OBJ_CROWD_PERSON:    weapon_off = 0x88; break;
-            case LEVEL_OBJ_AI_CRAFT:        weapon_off = 0xc0; break;
+                weapon_off = 0xa8;
+                break;
+            case LEVEL_OBJ_CROWD_PERSON:    weapon_off = 0x88;
+            break;
+            case LEVEL_OBJ_AI_CRAFT:        weapon_off = 0xc0;
+            break;
             default: break;
             }
             if (weapon_off != 0)
@@ -1798,7 +1813,10 @@ static void swap_hmt(uint8_t *buf, size_t sz)
         if ((uint64_t)rel + 0x34 > sz) continue;
         int dup = 0;
         for (uint32_t s = 0; s < n_seen; s++) {
-            if (seen[s] == rel) { dup = 1; break; }
+            if (seen[s] == rel) {
+                dup = 1;
+                break;
+            }
         }
         if (dup) continue;
         if (n_seen < 256) seen[n_seen++] = rel;
@@ -2392,10 +2410,22 @@ static int dispatch_level_res(const char *leaf, uint8_t *buf, size_t sz)
         return 1;
 
     /* Structured mixed-width sector-engine tables */
-    if (strcmp(leaf, "wrld") == 0) { swap_level_wrld(buf, sz); return 1; }
-    if (strcmp(leaf, "esrf") == 0) { swap_level_esrf(buf, sz); return 1; }
-    if (strcmp(leaf, "sect") == 0) { swap_level_sect(buf, sz); return 1; }
-    if (strcmp(leaf, "port") == 0) { swap_level_port(buf, sz); return 1; }
+    if (strcmp(leaf, "wrld") == 0) {
+        swap_level_wrld(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "esrf") == 0) {
+        swap_level_esrf(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "sect") == 0) {
+        swap_level_sect(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "port") == 0) {
+        swap_level_port(buf, sz);
+        return 1;
+    }
     return 0;
 }
 
@@ -2580,19 +2610,28 @@ static int pc_decompcharge_on(void)
      * scheduling feedback, not global phase). Opt-in via
      * IJIM_DECOMPCHARGE=1 for continued forensics. */
     static int v = -1;
-    if (v < 0) { const char *e = getenv("IJIM_DECOMPCHARGE"); v = (e && e[0] == '1') ? 1 : 0; }
+    if (v < 0) {
+        const char *e = getenv("IJIM_DECOMPCHARGE");
+        v = (e && e[0] == '1') ? 1 : 0;
+    }
     return v;
 }
 static uint64_t pc_jpegcharge_k(void)
 {
     static uint64_t k = 0;
-    if (!k) { const char *e = getenv("IJIM_JPEGCHARGE_K"); k = e ? strtoull(e, 0, 0) : 6300; } /* calibrated: pc task850 field 877 == rc 877 (rc ENTER-trace tick); K=0 -> 864 */
+    if (!k) {
+        const char *e = getenv("IJIM_JPEGCHARGE_K");
+        k = e ? strtoull(e, 0, 0) : 6300;
+    } /* calibrated: pc task850 field 877 == rc 877 (rc ENTER-trace tick); K=0 -> 864 */
     return k;
 }
 static uint64_t pc_codeccharge_k(void)
 {
     static uint64_t k = 0;
-    if (!k) { const char *e = getenv("IJIM_CODECCHARGE_K"); k = e ? strtoull(e, 0, 0) : 100; }
+    if (!k) {
+        const char *e = getenv("IJIM_CODECCHARGE_K");
+        k = e ? strtoull(e, 0, 0) : 100;
+    }
     return k;
 }
 extern void pc_hle_charge_add(uint64_t ticks);
@@ -3007,7 +3046,10 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
     }
     int slot = -1;
     for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
-        if (!g_tilepad_grids[s].in_use) { slot = s; break; }
+        if (!g_tilepad_grids[s].in_use) {
+            slot = s;
+            break;
+        }
     }
     if (slot < 0) {
         slot = g_tilepad_next_slot;

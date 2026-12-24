@@ -73,7 +73,10 @@ typedef struct {
     u8 pad8[0xA8];
     u32 render_flags;
     u8 padB4[0x14];
-    union { F5_PTR_CELL(ExplSpriteState) sprite_head; s16 alias_s16; } uC8;
+    union {
+        F5_PTR_CELL(ExplSpriteState) sprite_head;
+        s16 alias_s16;
+    } uC8;
 } ExplSpriteDrawCtx;
 typedef struct {
     f32 sx;
@@ -115,7 +118,10 @@ typedef struct {
     f32 dt;
     F5_PTR_CELL(Vec3f) camPos;
     u8 pad8[0xC0];
-    union { F5_PTR_CELL(IonSparkState) head; s16 alias_s16; } uC8;
+    union {
+        F5_PTR_CELL(IonSparkState) head;
+        s16 alias_s16;
+    } uC8;
 } IonSparkDrawCtx;
 typedef struct {
     f32 sx;
@@ -157,7 +163,10 @@ typedef struct {
     f32 dt;
     F5_PTR_CELL(Vec3f) camPos;
     u8 pad8[0xC0];
-    union { F5_PTR_CELL(SmokePuffState) head; s16 alias_s16; } uC8;
+    union {
+        F5_PTR_CELL(SmokePuffState) head;
+        s16 alias_s16;
+    } uC8;
     u8 padCC[0x194];
     f32 dt4;
 } SmokePuffDrawCtx;
@@ -678,7 +687,12 @@ void ion_flash_spawn(s32 pos_ptr, f32 start_scale, f32 end_scale, s32 rgb_ptr) {
 
 void smoke_puff_spawn(s32 pos_ptr, f32 scale, s32 rgba_ptr, f32 delay) {
 
-    struct { s32 pos; f32 scale; s32 rgba; f32 delay; } init_data;
+    struct {
+        s32 pos;
+        f32 scale;
+        s32 rgba;
+        f32 delay;
+    } init_data;
     init_data.pos = pos_ptr;
     init_data.scale = scale;
     init_data.rgba = rgba_ptr;

@@ -253,7 +253,9 @@ bool ensure_gbi()
      * through DMEM+0xFC0, so the live window usually holds the audio
      * (MusyX) header at DL-submit time (spDmaGbi boot evidence).
      * Each distinct (text,data) pair is attempted once. */
-    struct Cand { uint32_t text, data; };
+    struct Cand {
+        uint32_t text, data;
+    };
     Cand cands[10];
     unsigned ncand = 0;
     int snap_count = 0;
@@ -341,11 +343,16 @@ bool ensure_gbi()
                         gbi.ucode = uc;
                         RT64::GBI_RDP::setup(&gbi, true);
                         switch (uc) {
-                        case RT64::GBIUCode::F3D: RT64::GBI_F3D::setup(&gbi); break;
-                        case RT64::GBIUCode::F3DEX: RT64::GBI_F3DEX::setup(&gbi); break;
-                        case RT64::GBIUCode::F3DEX2: RT64::GBI_F3DEX2::setup(&gbi); break;
-                        case RT64::GBIUCode::F3DZEX2: RT64::GBI_F3DZEX2::setup(&gbi); break;
-                        case RT64::GBIUCode::F5NABOO: RT64::GBI_F5NABOO::setup(&gbi); break;
+                        case RT64::GBIUCode::F3D: RT64::GBI_F3D::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F3DEX: RT64::GBI_F3DEX::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F3DEX2: RT64::GBI_F3DEX2::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F3DZEX2: RT64::GBI_F3DZEX2::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F5NABOO: RT64::GBI_F5NABOO::setup(&gbi);
+                        break;
                         default: break;
                         }
                     }
@@ -413,7 +420,8 @@ static int pc_png_compress(unsigned char *dest, size_t *destLen,
     if (!dest || !destLen || *destLen < cap || !source)
         return -1;
     unsigned char *o = dest;
-    *o++ = PNG_ZLIB_HEADER_CMF; *o++ = PNG_ZLIB_HEADER_FLG;
+    *o++ = PNG_ZLIB_HEADER_CMF;
+    *o++ = PNG_ZLIB_HEADER_FLG;
     size_t left = sourceLen;
     const unsigned char *s = source;
     do {
@@ -426,7 +434,9 @@ static int pc_png_compress(unsigned char *dest, size_t *destLen,
         *o++ = (unsigned char)(nlen & U8_MASK);
         *o++ = (unsigned char)((nlen >> 8) & U8_MASK);
         memcpy(o, s, blk);
-        o += blk; s += blk; left -= blk;
+        o += blk;
+        s += blk;
+        left -= blk;
     } while (left > 0);
     uint32_t ad = pc_png_adler32(1, source, sourceLen);
     *o++ = (unsigned char)((ad >> 24) & U8_MASK);
@@ -461,10 +471,14 @@ bool write_png(const char *path, const uint8_t *rgb, int w, int h)
     fwrite(sig, 1, 8, f);
     uint8_t ihdr[13];
     ihdr[0] = ihdr[1] = ihdr[2] = ihdr[3] = 0;
-    ihdr[3] = (uint8_t)w; ihdr[2] = (uint8_t)(w >> 8);
-    ihdr[1] = (uint8_t)(w >> 16); ihdr[0] = (uint8_t)(w >> 24);
-    ihdr[7] = (uint8_t)h; ihdr[6] = (uint8_t)(h >> 8);
-    ihdr[5] = (uint8_t)(h >> 16); ihdr[4] = (uint8_t)(h >> 24);
+    ihdr[3] = (uint8_t)w;
+    ihdr[2] = (uint8_t)(w >> 8);
+    ihdr[1] = (uint8_t)(w >> 16);
+    ihdr[0] = (uint8_t)(w >> 24);
+    ihdr[7] = (uint8_t)h;
+    ihdr[6] = (uint8_t)(h >> 8);
+    ihdr[5] = (uint8_t)(h >> 16);
+    ihdr[4] = (uint8_t)(h >> 24);
     memcpy(ihdr + 8, "\x08\x02\x00\x00\x00", 5);
     chunk("IHDR", ihdr, 13);
     std::vector<uint8_t> raw((size_t)(w * 3 + 1) * h);
@@ -897,7 +911,8 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
         static const bool force_present_only = []() {
             const char *e = std::getenv("IJIM_RT64_SUBMIT_DL");
             return e && e[0] == '0';
-        }();
+        }
+        ();
         if (!force_present_only && ensure_gbi()) {
             /* [rt64Render] Mirror runtime-mutated .main.bss graphics globals
              * (g_dl_viewport @0x4007da00 16B, g_dl_rsp_param_vec3_s16 @0x4007af20 8B)
@@ -916,7 +931,9 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
             static const bool door_diag =
                 std::getenv("IJIM_DOOR_DIAG") &&
                 std::getenv("IJIM_DOOR_DIAG")[0] == '1';
-            struct timespec t0{}, t1{};
+            struct timespec t0{
+            }, t1{
+            };
             if (door_diag)
                 clock_gettime(CLOCK_MONOTONIC, &t0);
             uint32_t end_off = (dram_len > 0) ? (start_off + (uint32_t)dram_len) : 0u;
@@ -930,10 +947,13 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                 static double dsum, dmax;
                 double ms = (t1.tv_sec - t0.tv_sec) * 1e3 +
                             (t1.tv_nsec - t0.tv_nsec) * 1e-6;
-                dn++; dsum += ms;
+                dn++;
+                dsum += ms;
                 if (ms > dmax) dmax = ms;
-                if (ms < 1) db0++; else if (ms < 5) db1++;
-                else if (ms < 20) db2++; else if (ms < 100) db3++;
+                if (ms < 1) db0++;
+                else if (ms < 5) db1++;
+                else if (ms < 20) db2++;
+                else if (ms < 100) db3++;
                 if ((dn % 100u) == 0)
                     std::fprintf(stderr,
                         "[door-diag] walks=%u mean=%.3fms max=%.3fms "
@@ -1059,7 +1079,11 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
         /* Fast generation-stamped open-addressed color census (replaces
          * 921,600 std::unordered_map inserts per capture while keeping exact
          * distinct_colors and dominant pixel counts). */
-        struct ColorSlot { uint32_t key; uint32_t count; uint32_t gen; };
+        struct ColorSlot {
+            uint32_t key;
+            uint32_t count;
+            uint32_t gen;
+        };
         static std::vector<ColorSlot> color_tab;
         static uint32_t color_gen = 0;
         if (color_tab.empty())
@@ -1102,10 +1126,16 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
                 color_tab[idx].count = 1;
                 color_tab[idx].gen = color_gen;
                 distinct++;
-                if (1 > dominant_count) { dominant_count = 1; dominant = key; }
+                if (1 > dominant_count) {
+                    dominant_count = 1;
+                    dominant = key;
+                }
             } else {
                 uint32_t c = ++color_tab[idx].count;
-                if (c > dominant_count) { dominant_count = c; dominant = key; }
+                if (c > dominant_count) {
+                    dominant_count = c;
+                    dominant = key;
+                }
             }
         }
         char path[1024];
@@ -1142,7 +1172,9 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
     if (!dpy)
         return -1;
     // Tolerate X errors (BadMatch on some servers) instead of exiting.
-    XSetErrorHandler([](Display *, XErrorEvent *) -> int { return 0; });
+    XSetErrorHandler([](Display *, XErrorEvent *) -> int {
+        return 0;
+    });
     Window root = DefaultRootWindow(dpy);
     // Prefer the largest top-level window (the SDL/RT64 window); fall
     // back to a root grab with a depth-correct plane mask.
@@ -1356,7 +1388,8 @@ void pc_gfx_apply_fps_config(int physics_fps, int max_fps)
                  g_app->userConfig.refreshRateTarget,
                  g_app->detectedRefreshRate());
 #else
-    (void)physics_fps; (void)max_fps;
+    (void)physics_fps;
+    (void)max_fps;
 #endif
 }
 
@@ -1439,9 +1472,15 @@ void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch)
  * of static-archive ordering. Non-GNU fallbacks keep the strong
  * definition in non-interactive builds only. */
 #if defined(__GNUC__) || defined(__clang__)
-extern "C" __attribute__((weak)) void pc_interactive_draw_overlay(void) {}
-extern "C" __attribute__((weak)) int pc_interactive_show_rt64_editor(void) { return 0; }
+extern "C" __attribute__((weak)) void pc_interactive_draw_overlay(void) {
+}
+extern "C" __attribute__((weak)) int pc_interactive_show_rt64_editor(void) {
+    return 0;
+}
 #elif !defined(PC_PORT_INTERACTIVE)
-extern "C" void pc_interactive_draw_overlay(void) {}
-extern "C" int pc_interactive_show_rt64_editor(void) { return 0; }
+extern "C" void pc_interactive_draw_overlay(void) {
+}
+extern "C" int pc_interactive_show_rt64_editor(void) {
+    return 0;
+}
 #endif

@@ -85,7 +85,9 @@ extern int inflate_blocks ( inflate_blocks_statef *, z_streamp , int);
 extern void inflate_blocks_reset ( inflate_blocks_statef *, z_streamp , uLongf *);
 extern int inflate_blocks_free ( inflate_blocks_statef *, z_streamp , uLongf *);
 extern void inflate_set_dictionary ( inflate_blocks_statef *s, const Bytef *d, uInt n);
-struct inflate_blocks_state {int dummy;};
+struct inflate_blocks_state {
+    int dummy;
+};
 struct internal_state {
   enum {
       METHOD,
@@ -101,7 +103,8 @@ struct internal_state {
       CHECK2,
       CHECK1,
       DONE,
-      BAD}
+      BAD
+  }
     mode;
   union {
     uInt method;
@@ -116,7 +119,8 @@ struct internal_state {
   F5_PTR_CELL(inflate_blocks_statef) blocks;
 };
 int inflateReset(z)
-z_streamp z; {
+z_streamp z;
+{
   uLong c;
   if (z == 0 || (struct internal_state *)z->state == 0)
     return (-2);
@@ -132,7 +136,8 @@ z_streamp z; {
 /* --- member 1: inflateEnd --- */
 /* zlib v1.0.4: inflate.c (inflateEnd, iso:inflateEnd) */
 int inflateEnd(z)
-z_streamp z; {
+z_streamp z;
+{
   uLong c;
   if (z == 0 || (struct internal_state *)z->state == 0 || z->zfree == 0)
     return (-2);
@@ -154,7 +159,8 @@ int inflateInit2_(z, w, version, stream_size)
 z_streamp z;
 int w;
 const char *version;
-int stream_size; {
+int stream_size;
+{
   if (version == 0 || version[0] != "f5"[0] ||
       stream_size != sizeof(z_stream))
       return (-6);
@@ -209,7 +215,8 @@ int stream_size;
 /* zlib v1.0.4: inflate.c (inflate, iso:inflate) */
 int inflate(z, f)
 z_streamp z;
-int f; {
+int f;
+{
   int r;
   uInt b;
   if (z == 0 || (struct internal_state *)z->state == 0 || (Bytef *)z->next_in == 0 || f < 0)
@@ -218,7 +225,10 @@ int f; {
   while (1) switch (((struct internal_state *)z->state)->mode)
   {
     case METHOD:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       if (((((struct internal_state *)z->state)->sub.method = (z->avail_in--,z->total_in++,*(Bytef *)z->next_in++)) & 0xf) != 8)
       {
         ((struct internal_state *)z->state)->mode = BAD;
@@ -235,7 +245,10 @@ int f; {
       }
       ((struct internal_state *)z->state)->mode = FLAG;
     case FLAG:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       b = (z->avail_in--,z->total_in++,*(Bytef *)z->next_in++);
       if (((((struct internal_state *)z->state)->sub.method << 8) + b) % 31)
       {
@@ -252,19 +265,31 @@ int f; {
       }
       ((struct internal_state *)z->state)->mode = DICT4;
     case DICT4:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need = (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 24;
       ((struct internal_state *)z->state)->mode = DICT3;
     case DICT3:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 16;
       ((struct internal_state *)z->state)->mode = DICT2;
     case DICT2:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 8;
       ((struct internal_state *)z->state)->mode = DICT1;
     case DICT1:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++);
       z->adler = ((struct internal_state *)z->state)->sub.check.need;
       ((struct internal_state *)z->state)->mode = DICT0;
@@ -293,19 +318,31 @@ int f; {
       }
       ((struct internal_state *)z->state)->mode = CHECK4;
     case CHECK4:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need = (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 24;
       ((struct internal_state *)z->state)->mode = CHECK3;
     case CHECK3:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 16;
       ((struct internal_state *)z->state)->mode = CHECK2;
     case CHECK2:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 8;
       ((struct internal_state *)z->state)->mode = CHECK1;
     case CHECK1:
-      {if(z->avail_in==0)return r;r=0;}
+      {
+          if(z->avail_in==0)return r;
+          r=0;
+      }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++);
       if (((struct internal_state *)z->state)->sub.check.was != ((struct internal_state *)z->state)->sub.check.need)
       {
@@ -331,7 +368,8 @@ int f; {
 int inflateSetDictionary(z, dictionary, dictLength)
 z_streamp z;
 const Bytef *dictionary;
-uInt dictLength; {
+uInt dictLength;
+{
   uInt length = dictLength;
   if (z == 0 || (struct internal_state *)z->state == 0 || ((struct internal_state *)z->state)->mode != DICT0)
     return (-2);
@@ -350,7 +388,8 @@ uInt dictLength; {
 
 /* --- member 6: inflateSync --- */
 int inflateSync(z)
-z_streamp z; {
+z_streamp z;
+{
   uInt n;
   Bytef *p;
   uInt m;
@@ -382,9 +421,11 @@ z_streamp z; {
   ((struct internal_state *)z->state)->sub.marker = m;
   if (m != 4)
     return (-3);
-  r = z->total_in; w = z->total_out;
+  r = z->total_in;
+  w = z->total_out;
   inflateReset(z);
-  z->total_in = r; z->total_out = w;
+  z->total_in = r;
+  z->total_out = w;
   ((struct internal_state *)z->state)->mode = BLOCKS;
   return 0;
 }

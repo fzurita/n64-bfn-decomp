@@ -1939,11 +1939,37 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                     set_node_color((StaticHobInst *)F5_PTR_GET(elem->hob_inst, RenderHobInst), &obj->rgba);
                                 }
                                 model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, RenderHobInst), 0);
-                                do { do { do { do { do { do { do { nLod = F5_PTR_GET(ent->model_def, RenderModelDef)->lod_count; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+                                do {
+                                    do {
+                                        do {
+                                            do {
+                                                do {
+                                                    do {
+                                                        do {
+                                                            nLod = F5_PTR_GET(ent->model_def, RenderModelDef)->lod_count;
+                                                        } while (0);
+                                                    } while (0);
+                                                } while (0);
+                                            } while (0);
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
                                 if (nLod > 0) {
                                     s32 lod;
                                     f32 *lodPtr;
-                                    do { do { do { do { do { do { lodPtr = obj->lodDist; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+                                    do {
+                                        do {
+                                            do {
+                                                do {
+                                                    do {
+                                                        do {
+                                                            lodPtr = obj->lodDist;
+                                                        } while (0);
+                                                    } while (0);
+                                                } while (0);
+                                            } while (0);
+                                        } while (0);
+                                    } while (0);
                                     for (lod = 0; lod < nLod; lod++) {
                                         if (distSq < *lodPtr) {
                                             break;

@@ -515,12 +515,14 @@ s32 dsphere_hit_ripple_spawn(u8 *slot_indices, DsphereHitVec3 *center, f32 radiu
         return 0;
     }
     slot = slot_indices;
-    for (rem = 4; rem > 0 && *slot != 0; rem--, slot++) {}
+    for (rem = 4; rem > 0 && *slot != 0; rem--, slot++) {
+    }
     if (rem <= 0) {
         return 0;
     }
     entry = ((DsphereHitSlot *)F5_PTR_GET(g_dsphere_hit_pool, void));
-    for (rem = 4; rem > 0 && entry->active != 0; rem--, entry++) {}
+    for (rem = 4; rem > 0 && entry->active != 0; rem--, entry++) {
+    }
     if (rem <= 0) {
         return 0;
     }

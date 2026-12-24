@@ -505,17 +505,23 @@ u8 hud_target_entry_init(u8 player_idx, u8 weapon_type, u8 ammo_count, s32 upgra
     return entry->type;
 }
 
-static __inline__ s32 get_bit(s32 x, s32 bit) { return (x >> bit) & 1; }
+static __inline__ s32 get_bit(s32 x, s32 bit) {
+    return (x >> bit) & 1;
+}
 
 void hud_target_craft_state(u8 player_idx, s32 load_textures, s32 unused_arg, s32 upgrade_tier) {
 
     TargetCraftState *craft_obj;
     if (player_idx == 0) {
         switch (F5_PTR_GET(((TargetPlayer *)g_player_craft_mgr)->obj, TargetCraftState)->craft_state) {
-        case CRAFT_GIAN_SPEEDER: case CRAFT_FLASH_SPEEDER: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 2); break;
-        case CRAFT_TF_GUNBOAT: case CRAFT_AAT_TANK: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 3); break;
-        case CRAFT_N1_STARFIGHTER: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 4); break;
-        default: upgrade_tier = 0; break;
+        case CRAFT_GIAN_SPEEDER: case CRAFT_FLASH_SPEEDER: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 2);
+        break;
+        case CRAFT_TF_GUNBOAT: case CRAFT_AAT_TANK: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 3);
+        break;
+        case CRAFT_N1_STARFIGHTER: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 4);
+        break;
+        default: upgrade_tier = 0;
+        break;
         }
     }
     craft_obj = F5_PTR_GET(((TargetPlayer *)g_player_craft_mgr)->obj, TargetCraftState);

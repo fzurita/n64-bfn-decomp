@@ -154,11 +154,18 @@ typedef struct {
     f32 sens_y;
 } CtrlPresetCfgC;
 typedef struct {
-    u32 fire_mask, secondary_fire_mask, roll_axis, roll_neg_mask, roll_pos_mask; f32 roll_btn_scale;
-    u32 pitch_axis, pitch_pos_mask, pitch_neg_mask; f32 pitch_btn_scale;
+    u32 fire_mask, secondary_fire_mask, roll_axis, roll_neg_mask, roll_pos_mask;
+    f32 roll_btn_scale;
+    u32 pitch_axis, pitch_pos_mask, pitch_neg_mask;
+    f32 pitch_btn_scale;
     u32 accel_mask, brake_mask1, brake_mask2, lock_mask, cam_toggle_mask, pad3C[3];
-    u32 roll_mod_mask; f32 roll_mod_scale; u32 boost_mask; f32 boost_scale;
-    u32 hold_mask, roll_alt_mask1, roll_alt_mask2, pad64; f32 speed_scale; u32 invert_pitch;
+    u32 roll_mod_mask;
+    f32 roll_mod_scale;
+    u32 boost_mask;
+    f32 boost_scale;
+    u32 hold_mask, roll_alt_mask1, roll_alt_mask2, pad64;
+    f32 speed_scale;
+    u32 invert_pitch;
     f32 deadzone_x, deadzone_y, curve_x, curve_y, sens_x, sens_y;
 } CtrlPresetCfg;
 typedef struct {
@@ -2418,9 +2425,23 @@ void craft_update_secondary_weapon(SecondaryFireCraftObj *craft, f32 dt) {
                     f32 recoil_dur;
                     recoil_scale = 0.1f;
                     recoil_dur = 0.3f;
-                    do { do { do { do { do { do { do { do {
+                    do {
+                        do {
+                            do {
+                                do {
+                                    do {
+                                        do {
+                                            do {
+                                                do {
                         scale_val = -20.0f;
-                    } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+                                                } while (0);
+                                            } while (0);
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
+                            } while (0);
+                        } while (0);
+                    } while (0);
                     ship->recoil_scale = recoil_scale;
                     ship->recoil_timer = recoil_dur;
                     recoil_vec.v = muzzle_pose.p.fwd;

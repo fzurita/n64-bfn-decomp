@@ -74,9 +74,15 @@ int pc_spdma_task_snapshot(int idx, uint32_t *type, uint32_t *text,
     return ok ? 1 : 0;
 }
 
-unsigned pc_spdma_rd_count(void) { return s_rd; }
-unsigned pc_spdma_wr_count(void) { return s_wr; }
-unsigned pc_spdma_refused_count(void) { return s_refused; }
+unsigned pc_spdma_rd_count(void) {
+    return s_rd;
+}
+unsigned pc_spdma_wr_count(void) {
+    return s_wr;
+}
+unsigned pc_spdma_refused_count(void) {
+    return s_refused;
+}
 
 /* --- [ws1Audio] MusyX v2 RSP audio task (OSTask type 2) native HLE ------
  *
@@ -927,7 +933,9 @@ int pc_spdma_exec_audio_task(uint32_t data_ptr, uint32_t data_size)
                 (int)s_msx_maxabs, s_msx_refused);
     return 1;
 }
-unsigned pc_spdma_musyx_nonzero_frames(void) { return s_msx_nonzero_frames; }
+unsigned pc_spdma_musyx_nonzero_frames(void) {
+    return s_msx_nonzero_frames;
+}
 unsigned pc_spdma_musyx_stats(unsigned kind)
 {
     switch (kind) {
@@ -964,7 +972,10 @@ extern int pc_hle_virtual_inject_enabled(void);
 static int pc_spdma_timing_on(void)
 {
     static int v = -1;
-    if (v < 0) { const char *e = getenv("IJIM_SPDMA_TIMING"); v = (e && e[0] == '0') ? 0 : 1; }
+    if (v < 0) {
+        const char *e = getenv("IJIM_SPDMA_TIMING");
+        v = (e && e[0] == '0') ? 0 : 1;
+    }
     return v && pc_hle_token_enabled() && pc_hle_virtual_inject_enabled();
 }
 
@@ -1045,7 +1056,8 @@ void pc_spdma_service_pending(void)
                             dup ? "" : " [snapshot]");
             }
         }
-        if (sdir == PC_SPDMA_DIR_READ) s_rd = n; else s_wr = n;
+        if (sdir == PC_SPDMA_DIR_READ) s_rd = n;
+        else s_wr = n;
         REG32(lenreg_va) = 0;
         REG32(SP_STATUS) &= ~0x1Cu;
     }

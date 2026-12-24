@@ -536,7 +536,11 @@ OSErrorHandler osSetErrorHandler(OSErrorHandler);
 s32 __osPiRawReadIo(u32 devAddr, u32* data) {
     register u32 stat;
     ((void)0);
-    { stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)); } (void)0;
+    {
+        stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+        while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1));
+    }
+    (void)0;
     *data = (*(vu32*)((u32)((u32)osRomBase | devAddr)|KSEG1));
     return 0;
 }

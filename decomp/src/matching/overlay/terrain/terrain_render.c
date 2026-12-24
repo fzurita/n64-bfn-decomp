@@ -1552,9 +1552,15 @@ void terrain_emit_lod_params(TerrainLodDistCfg *cfg, s32 lod, s32 cam_rem_x, s32
 static __inline__ s32 split_cse2(s32 a, s32 live, s32 v) {
     s32 b = 1;
     s32 c = 1;
-    if (a) { b = 0; }
-    if (b == 0 && live != 0) { c = 0; }
-    if (c == 0 && live != 0) { v ^= 2; }
+    if (a) {
+        b = 0;
+    }
+    if (b == 0 && live != 0) {
+        c = 0;
+    }
+    if (c == 0 && live != 0) {
+        v ^= 2;
+    }
     return v;
 }
 

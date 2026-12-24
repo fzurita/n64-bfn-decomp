@@ -103,9 +103,15 @@ void water_mask_spans(s32 forward_x, s32 row_parity, s32 start_x, s32 base_row, 
                         }
                         {
                             u16 span_base;
-                            do { do { do { do {
+                            do {
+                                do {
+                                    do {
+                                        do {
                                 span_base = row_off[0];
-                            } while (0); } while (0); } while (0); } while (0);
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
+                            } while (0);
                             if (x >= spans[span_base + span_idx].min) {
                                 *dst_mask |= bit;
                             }
@@ -132,9 +138,15 @@ void water_mask_spans(s32 forward_x, s32 row_parity, s32 start_x, s32 base_row, 
                         }
                         {
                             u16 span_base;
-                            do { do { do { do {
+                            do {
+                                do {
+                                    do {
+                                        do {
                                 span_base = row_off[0];
-                            } while (0); } while (0); } while (0); } while (0);
+                                        } while (0);
+                                    } while (0);
+                                } while (0);
+                            } while (0);
                             if (x <= spans[span_base + span_idx].max) {
                                 *dst_mask |= bit;
                             }

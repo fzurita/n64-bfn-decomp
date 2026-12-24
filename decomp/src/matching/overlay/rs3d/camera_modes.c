@@ -1272,7 +1272,11 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
         matrix_to_quat(&rot_mtx, &cam->quat);
     }
 
-    { u32 _n = (u32)idx; _n = (_n ^ 1) + (u32)idx; _n = (_n ^ 2) + (u32)idx; }
+    {
+        u32 _n = (u32)idx;
+        _n = (_n ^ 1) + (u32)idx;
+        _n = (_n ^ 2) + (u32)idx;
+    }
     camera_clamp_above_terrain(idx, cam);
 }
 
@@ -1914,7 +1918,11 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
         matrix_to_quat(&mtx2, &cam->quat);
     }
 
-    { u32 _n = (u32)cam; _n = (_n ^ 1) + (u32)cam; _n = (_n ^ 2) + (u32)cam; }
+    {
+        u32 _n = (u32)cam;
+        _n = (_n ^ 1) + (u32)cam;
+        _n = (_n ^ 2) + (u32)cam;
+    }
     camera_clamp_above_terrain(0, cam);
 }
 

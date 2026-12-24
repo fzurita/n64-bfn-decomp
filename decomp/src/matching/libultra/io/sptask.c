@@ -591,13 +591,34 @@ OSTask* _VirtualToPhysicalTask(OSTask* intp) {
     OSTask* tp;
     tp = &__osSpTmpTask;
     bcopy(intp, tp, sizeof(OSTask));
-    if (tp->t.ucode != 0) { tp->t.ucode = (void*)osVirtualToPhysical(tp->t.ucode); } (void)0;
-    if (tp->t.ucode_data != 0) { tp->t.ucode_data = (void*)osVirtualToPhysical(tp->t.ucode_data); } (void)0;
-    if (tp->t.dram_stack != 0) { tp->t.dram_stack = (void*)osVirtualToPhysical(tp->t.dram_stack); } (void)0;
-    if (tp->t.output_buff != 0) { tp->t.output_buff = (void*)osVirtualToPhysical(tp->t.output_buff); } (void)0;
-    if (tp->t.output_buff_size != 0) { tp->t.output_buff_size = (void*)osVirtualToPhysical(tp->t.output_buff_size); } (void)0;
-    if (tp->t.data_ptr != 0) { tp->t.data_ptr = (void*)osVirtualToPhysical(tp->t.data_ptr); } (void)0;
-    if (tp->t.yield_data_ptr != 0) { tp->t.yield_data_ptr = (void*)osVirtualToPhysical(tp->t.yield_data_ptr); } (void)0;
+    if (tp->t.ucode != 0) {
+        tp->t.ucode = (void*)osVirtualToPhysical(tp->t.ucode);
+    }
+    (void)0;
+    if (tp->t.ucode_data != 0) {
+        tp->t.ucode_data = (void*)osVirtualToPhysical(tp->t.ucode_data);
+    }
+    (void)0;
+    if (tp->t.dram_stack != 0) {
+        tp->t.dram_stack = (void*)osVirtualToPhysical(tp->t.dram_stack);
+    }
+    (void)0;
+    if (tp->t.output_buff != 0) {
+        tp->t.output_buff = (void*)osVirtualToPhysical(tp->t.output_buff);
+    }
+    (void)0;
+    if (tp->t.output_buff_size != 0) {
+        tp->t.output_buff_size = (void*)osVirtualToPhysical(tp->t.output_buff_size);
+    }
+    (void)0;
+    if (tp->t.data_ptr != 0) {
+        tp->t.data_ptr = (void*)osVirtualToPhysical(tp->t.data_ptr);
+    }
+    (void)0;
+    if (tp->t.yield_data_ptr != 0) {
+        tp->t.yield_data_ptr = (void*)osVirtualToPhysical(tp->t.yield_data_ptr);
+    }
+    (void)0;
     return tp;
 }
 
@@ -617,10 +638,14 @@ void osSpTaskLoad(OSTask* intp) {
     }
     os_writeback_dcache(tp, sizeof(OSTask));
     __osSpSetStatus((1 << 9) | (1 << 11) | (1 << 13) | (1 << 8));
-    while (__osSpSetPc(SP_IMEM_START) == -1) {}
-    while (__osSpRawStartDma(1, (SP_IMEM_START - sizeof(*tp)), tp, sizeof(OSTask)) == -1) {}
-    while (__osSpDeviceBusy()) {}
-    while (__osSpRawStartDma(1, SP_IMEM_START, (u64 *)(u32)tp->t.ucode_boot, tp->t.ucode_boot_size) == -1) {}
+    while (__osSpSetPc(SP_IMEM_START) == -1) {
+    }
+    while (__osSpRawStartDma(1, (SP_IMEM_START - sizeof(*tp)), tp, sizeof(OSTask)) == -1) {
+    }
+    while (__osSpDeviceBusy()) {
+    }
+    while (__osSpRawStartDma(1, SP_IMEM_START, (u64 *)(u32)tp->t.ucode_boot, tp->t.ucode_boot_size) == -1) {
+    }
 }
 
 

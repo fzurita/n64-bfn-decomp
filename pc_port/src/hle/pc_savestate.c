@@ -338,16 +338,22 @@ int pc_savestate_save_file(const char *path, char *err_buf, size_t err_sz)
     ph.cop0_fcr31 = pc_hle_fcr31_peek();
     ph.cop0_gp = pc_hle_get_gp();
     ph.cop0_status = pc_hle_status_get();
-    memcpy(p, &ph, sizeof(ph)); p += sizeof(ph);
+    memcpy(p, &ph, sizeof(ph));
+    p += sizeof(ph);
 
-    memcpy(p, boot_buf, boot_len); p += boot_len;
-    memcpy(p, spdma_buf, spdma_len); p += spdma_len;
-    memcpy(p, thr_buf, thr_len); p += thr_len;
+    memcpy(p, boot_buf, boot_len);
+    p += boot_len;
+    memcpy(p, spdma_buf, spdma_len);
+    p += spdma_len;
+    memcpy(p, thr_buf, thr_len);
+    p += thr_len;
 
     /* Region 0: RDRAM */
     pc_mem_region_t r0 = { 0x80000000u, ram_bytes };
-    memcpy(p, &r0, sizeof(r0)); p += sizeof(r0);
-    memcpy(p, (const void *)(uintptr_t)r0.va, r0.len); p += r0.len;
+    memcpy(p, &r0, sizeof(r0));
+    p += sizeof(r0);
+    memcpy(p, (const void *)(uintptr_t)r0.va, r0.len);
+    p += r0.len;
 
     /* Regions 1..N: KUSEG data/BSS + RCP DMEM/IMEM + MMIO */
     for (uint32_t i = 0; i < nfixed; i++) {
@@ -484,12 +490,24 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
     pc_state_payload_hdr_t ph;
     memcpy(&ph, payload, sizeof(ph));
     size_t off = sizeof(ph);
-    if (off + ph.boot_len > fh.payload_len) { free(payload); return -1; }
-    const uint8_t *boot_ptr = payload + off; off += ph.boot_len;
-    if (off + ph.spdma_len > fh.payload_len) { free(payload); return -1; }
-    const uint8_t *spdma_ptr = payload + off; off += ph.spdma_len;
-    if (off + ph.thread_len > fh.payload_len) { free(payload); return -1; }
-    const uint8_t *thr_ptr = payload + off; off += ph.thread_len;
+    if (off + ph.boot_len > fh.payload_len) {
+        free(payload);
+        return -1;
+    }
+    const uint8_t *boot_ptr = payload + off;
+    off += ph.boot_len;
+    if (off + ph.spdma_len > fh.payload_len) {
+        free(payload);
+        return -1;
+    }
+    const uint8_t *spdma_ptr = payload + off;
+    off += ph.spdma_len;
+    if (off + ph.thread_len > fh.payload_len) {
+        free(payload);
+        return -1;
+    }
+    const uint8_t *thr_ptr = payload + off;
+    off += ph.thread_len;
 
     const uint32_t nfixed = (uint32_t)(sizeof(kFixedRegions) / sizeof(kFixedRegions[0]));
     if (ph.mem_region_count != 1u + nfixed) {
@@ -499,7 +517,10 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
     }
     size_t mem_off = off;
     for (uint32_t i = 0; i < ph.mem_region_count; i++) {
-        if (mem_off + sizeof(pc_mem_region_t) > fh.payload_len) { free(payload); return -1; }
+        if (mem_off + sizeof(pc_mem_region_t) > fh.payload_len) {
+            free(payload);
+            return -1;
+        }
         pc_mem_region_t mr;
         memcpy(&mr, payload + mem_off, sizeof(mr));
         mem_off += sizeof(mr);

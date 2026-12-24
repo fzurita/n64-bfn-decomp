@@ -594,7 +594,11 @@ void terrain_light_tile_bake(Color32 *dst_vtx, s32 lod_level, s32 row_stride, s3
             next_z = z + 1;
             for (x = base_x - 1; x <= base_x + 4; x++) {
                 s32 wz6;
-                { s32 da = (s32)(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)) + x, db = x + 7; da = (da ^ z) + db; db = (db ^ da) + z; }
+                {
+                    s32 da = (s32)(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)) + x, db = x + 7;
+                    da = (da ^ z) + db;
+                    db = (db ^ da) + z;
+                }
                 wz6 = (next_z - base_z) * 6;
                 if (x < 0 || x > F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)->width || z < 0 || z > F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)->height) {
                     s32 x1 = x + 1;
@@ -660,11 +664,15 @@ void terrain_light_tile_bake(Color32 *dst_vtx, s32 lod_level, s32 row_stride, s3
                         f32 abs_x = fabsf(light_diff.v.x);
                         f32 max_axis;
                         if (abs_z < abs_x) {
-                            do { max_axis = abs_x; } while (0);
+                            do {
+                                max_axis = abs_x;
+                            } while (0);
                         } else {
                             max_axis = abs_z;
                         }
-                        do { dist_sq = max_axis * max_axis; } while (0);
+                        do {
+                            dist_sq = max_axis * max_axis;
+                        } while (0);
                         if (dist_sq >= rad_sq) {
                             continue;
                         }
@@ -731,12 +739,18 @@ void terrain_light_tile_bake(Color32 *dst_vtx, s32 lod_level, s32 row_stride, s3
                     if (sx > 0) {
                         cx = sx;
                     }
-                    do { do { do { do {
+                    do {
+                        do {
+                            do {
+                                do {
                         cz = 0;
                         if (sz > 0) {
                             cz = sz;
                         }
-                    } while (0); } while (0); } while (0); } while (0);
+                                } while (0);
+                            } while (0);
+                        } while (0);
+                    } while (0);
                     pal_idx = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)->tiles, TileCell)[(cx / 4) + (cz / 4) * F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)->tilesX].indices[(cx & 3) + (cz & 3) * 4];
                     tex_r += (f32)F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)->palettes, TilePalette)[pal_idx].c[corner].r;
                     tex_g += (f32)F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, LightBakeTerrainInfo)->palettes, TilePalette)[pal_idx].c[corner].g;

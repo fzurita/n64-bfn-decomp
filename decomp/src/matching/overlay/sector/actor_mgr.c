@@ -182,12 +182,37 @@ typedef struct {
     f32 pos_y;
     f32 pos_z;
 } ActorTransVec3;
-typedef struct ActorVelEntry { u8 pad_0[0x8]; F5_PTR_CELL(void) pose; F5_PTR_CELL(ActorHobSector) hob_inst; } ActorVelEntry;
-typedef struct ActorVelPose { f32 pos_x; f32 pos_y; f32 pos_z; u8 pad_0[0x18]; f32 vel_x; } ActorVelPose;
-typedef struct ActorVelVec { u8 pad_0[0x4]; f32 vel_y; f32 vel_z; } ActorVelVec;
-typedef struct { u8 pad0[0x14]; s32 self_handle; } ActorIterObj;
-typedef struct { u16 prev; u16 next; u16 gen; u16 pad6; u32 obj; } ActorIterNode;
-typedef struct { F5_PTR_CELL(ActorIterNode) entries; } ActorIterMgr;
+typedef struct ActorVelEntry {
+    u8 pad_0[0x8];
+    F5_PTR_CELL(void) pose;
+    F5_PTR_CELL(ActorHobSector) hob_inst;
+} ActorVelEntry;
+typedef struct ActorVelPose {
+    f32 pos_x;
+    f32 pos_y;
+    f32 pos_z;
+    u8 pad_0[0x18];
+    f32 vel_x;
+} ActorVelPose;
+typedef struct ActorVelVec {
+    u8 pad_0[0x4];
+    f32 vel_y;
+    f32 vel_z;
+} ActorVelVec;
+typedef struct {
+    u8 pad0[0x14];
+    s32 self_handle;
+} ActorIterObj;
+typedef struct {
+    u16 prev;
+    u16 next;
+    u16 gen;
+    u16 pad6;
+    u32 obj;
+} ActorIterNode;
+typedef struct {
+    F5_PTR_CELL(ActorIterNode) entries;
+} ActorIterMgr;
 typedef struct {
     u8 pad0[0x8];
     s32 pose;

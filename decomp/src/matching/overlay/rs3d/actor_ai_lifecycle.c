@@ -157,7 +157,10 @@ typedef struct {
     s32 counter_var_ref;
 } AiDestroySpawner;
 typedef struct {
-    union { s32 i; f32 f; } path_id;
+    union {
+        s32 i;
+        f32 f;
+    } path_id;
     f32 saved_speed;
     u8 pad_08[0x10];
     f32 path_progress;

@@ -269,18 +269,30 @@ void trigger_volume_update(TriggerActor *actor, Vec3f *pos) {
                 break;
         }
 
-        da = db + (entry ^ 1); db = da ^ 2;
-        da = db + (entry ^ 2); db = da ^ 3;
-        da = db + (entry ^ 3); db = da ^ 4;
-        da = db + (entry ^ 4); db = da ^ 5;
-        da = db + (entry ^ 5); db = da ^ 6;
-        da = db + (entry ^ 6); db = da ^ 7;
-        da = db + (entry ^ 7); db = da ^ 8;
-        da = db + (entry ^ 8); db = da ^ 9;
-        da = db + (entry ^ 9); db = da ^ 10;
-        da = db + (entry ^ 10); db = da ^ 11;
-        da = db + (entry ^ 11); db = da ^ 12;
-        da = db + (entry ^ 12); db = da ^ 13;
+        da = db + (entry ^ 1);
+        db = da ^ 2;
+        da = db + (entry ^ 2);
+        db = da ^ 3;
+        da = db + (entry ^ 3);
+        db = da ^ 4;
+        da = db + (entry ^ 4);
+        db = da ^ 5;
+        da = db + (entry ^ 5);
+        db = da ^ 6;
+        da = db + (entry ^ 6);
+        db = da ^ 7;
+        da = db + (entry ^ 7);
+        db = da ^ 8;
+        da = db + (entry ^ 8);
+        db = da ^ 9;
+        da = db + (entry ^ 9);
+        db = da ^ 10;
+        da = db + (entry ^ 10);
+        db = da ^ 11;
+        da = db + (entry ^ 11);
+        db = da ^ 12;
+        da = db + (entry ^ 12);
+        db = da ^ 13;
         if (trig_data == NULL) {
             continue;
         }

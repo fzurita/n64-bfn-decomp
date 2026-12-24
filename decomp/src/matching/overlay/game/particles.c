@@ -167,7 +167,10 @@ typedef struct {
     f32 scale_x;
     f32 scale_y;
     Color4 color;
-    union { u16 u; s16 s; } tex_idx;
+    union {
+        u16 u;
+        s16 s;
+    } tex_idx;
     u16 draw_flags;
     u8 pad44[0x60 - 0x44];
     F5_PTR_CELL(u16) tex_table;

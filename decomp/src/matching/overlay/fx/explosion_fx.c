@@ -130,9 +130,11 @@ static __inline__ void spawn_puff_loop(Vec3f *origin, u32 count, f32 spread, f32
             puff_size = base_size + size_jitter;
             diam = 2.0f * half_spread;
             spec.pos.x = origin->x + (half_spread - ((diam * (f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK)) * FX_INV_256));
-            do { do {
+            do {
+                do {
                 spec.pos.y = origin->y + (half_spread - ((diam * (f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK)) * FX_INV_256));
-            } while (0); } while (0);
+                } while (0);
+            } while (0);
         } while (0);
         puff_size *= 0.5f;
         spec.pos.z = origin->z + (half_spread - ((diam * (f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK)) * FX_INV_256));
@@ -159,9 +161,11 @@ static __inline__ void spawn_puff_loop_indoor(Vec3f *origin, u32 count, f32 spre
             puff_size = base_size + size_jitter;
             diam = 2.0f * half_spread;
             spec.pos.x = origin->x + (half_spread - ((diam * (f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK)) * FX_INV_256));
-            do { do {
+            do {
+                do {
                 spec.pos.y = origin->y + (half_spread - ((diam * (f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK)) * FX_INV_256));
-            } while (0); } while (0);
+                } while (0);
+            } while (0);
             puff_size *= 0.5f;
         } while (0);
         spec.pos.z = origin->z + (half_spread - ((diam * (f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK)) * FX_INV_256));

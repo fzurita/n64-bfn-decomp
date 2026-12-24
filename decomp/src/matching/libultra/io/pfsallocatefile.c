@@ -679,8 +679,10 @@ s32 osPfsAllocateFile(OSPfs* pfs, u16 company_code, u32 game_code, u8* game_name
             return 8;
         }
         for (bank = 0; bank < pfs->banks; bank++) {
-            ret = __osPfsRWInode(pfs, &inode, 0, bank); if (ret != 0) return ret;
-            ret = __osPfsDeclearPage(pfs, &inode, file_size_in_pages, &start_page, bank, &decleared, &last_page); if (ret != 0) return ret;
+            ret = __osPfsRWInode(pfs, &inode, 0, bank);
+            if (ret != 0) return ret;
+            ret = __osPfsDeclearPage(pfs, &inode, file_size_in_pages, &start_page, bank, &decleared, &last_page);
+            if (ret != 0) return ret;
             if (start_page != -1) {
                 if (firsttime == 0) {
                     fpage.inode_t.page = start_page;
@@ -688,7 +690,8 @@ s32 osPfsAllocateFile(OSPfs* pfs, u16 company_code, u32 game_code, u8* game_name
                 } else {
                     backup_inode.inode_page[old_last_page].inode_t.bank = bank;
                     backup_inode.inode_page[old_last_page].inode_t.page = start_page;
-                    ret = __osPfsRWInode(pfs, &backup_inode, 1, old_bank); if (ret != 0) return ret;
+                    ret = __osPfsRWInode(pfs, &backup_inode, 1, old_bank);
+                    if (ret != 0) return ret;
                 }
                 for (j = 0; j < ((s32)(sizeof(inode.inode_page) / sizeof(inode.inode_page[0]))); j++) {
                     backup_inode.inode_page[j].ipage = inode.inode_page[j].ipage;
@@ -709,7 +712,8 @@ s32 osPfsAllocateFile(OSPfs* pfs, u16 company_code, u32 game_code, u8* game_name
         }
         backup_inode.inode_page[old_last_page].inode_t.bank = bank;
         backup_inode.inode_page[old_last_page].inode_t.page = start_page;
-        ret = __osPfsRWInode(pfs, &backup_inode, 1, old_bank); if (ret != 0) return ret;
+        ret = __osPfsRWInode(pfs, &backup_inode, 1, old_bank);
+        if (ret != 0) return ret;
         dir.start_page = fpage;
         dir.company_code = company_code;
         dir.game_code = game_code;
@@ -718,7 +722,8 @@ s32 osPfsAllocateFile(OSPfs* pfs, u16 company_code, u32 game_code, u8* game_name
             dir.game_name[j] = *game_name++;
         for (j = 0; j < ((s32)(sizeof(dir.ext_name) / sizeof(dir.ext_name[0]))); j++)
             dir.ext_name[j] = *ext_name++;
-        ret = __osContRamWrite(pfs->queue, pfs->channel, pfs->dir_table + *file_no, (u8*)&dir, 0); if (ret != 0) return ret;
+        ret = __osContRamWrite(pfs->queue, pfs->channel, pfs->dir_table + *file_no, (u8*)&dir, 0);
+        if (ret != 0) return ret;
         return ret;
     } else {
         return 5;
@@ -753,7 +758,8 @@ s32 __osPfsDeclearPage(OSPfs* pfs, __OSInode* inode, int file_size_in_pages, int
         if (inode->inode_page[j].ipage == 3) {
             inode->inode_page[old_page].inode_t.bank = bank;
             inode->inode_page[old_page].inode_t.page = j;
-            ret = __osClearPage(pfs, old_page, (u8*)tmp_data, bank); if (ret != 0) return ret;
+            ret = __osClearPage(pfs, old_page, (u8*)tmp_data, bank);
+            if (ret != 0) return ret;
             old_page = j;
             (*decleared)++;
         }
@@ -776,7 +782,8 @@ static s32 __osClearPage(OSPfs *pfs, int page_no, u8 *data, u8 bank)
     s32 ret;
     ret = 0;
     pfs->activebank = bank;
-    ret = __osPfsSelectBank(pfs); if (ret != 0) return ret;
+    ret = __osPfsSelectBank(pfs);
+    if (ret != 0) return ret;
     for (i = 0; i < 8; i++) {
         ret = __osContRamWrite(pfs->queue, pfs->channel, page_no * 8 + i, data, 0);
         if (ret != 0) {

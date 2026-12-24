@@ -222,7 +222,8 @@ void coldtbl_evict_unlink(InstNode *node);
 u16 *texture_rec_fill_from_format(u16 *dst, s32 fmt, u8 *src, s16 pixelCountWord, Color3 *key)
 {
   s32 count = pixelCountWord;
- do { } while (0);
+ do {
+ } while (0);
   if (fmt < 0)
   {
     if (count > 0)
@@ -577,8 +578,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                     s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
-                    u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-                    do { if (_fl & F5_TEX_FLAG_HALF_T) { _t = (_sh - 1) & F5_G_TILE_PARAM_MASK; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+                    u32 _fl = rec->flags;
+                    s8 _sh = shift;
+                    TexSubdlGfx *_g2;
+                    do {
+                        if (_fl & F5_TEX_FLAG_HALF_T) {
+                            _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
+                            _s2 = _s;
+                        } else {
+                            _t = _sh;
+                        }
+                        _g2 = _g;
+                    } while (0);
                     _g2->words.w1 = make_tile_w1(lvl, (clamp_t << 18) | F5_G_TILE_PAL15, mask_t, _s2, clamp_s << 8, mask_s, _t);
                 }
                 if (cur >= (TexSubdlGfx *)(*wm))
@@ -693,8 +704,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
-                    u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-                    do { if (_fl & F5_TEX_FLAG_HALF_T) { _t = (_sh - 1) & F5_G_TILE_PARAM_MASK; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+                    u32 _fl = rec->flags;
+                    s8 _sh = shift;
+                    TexSubdlGfx *_g2;
+                    do {
+                        if (_fl & F5_TEX_FLAG_HALF_T) {
+                            _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
+                            _s2 = _s;
+                        } else {
+                            _t = _sh;
+                        }
+                        _g2 = _g;
+                    } while (0);
                     _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                     }
                     if (cur >= (TexSubdlGfx *)(*wm))
@@ -831,8 +852,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
-                    u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-                    do { if (_fl & F5_TEX_FLAG_HALF_T) { _t = (_sh - 1) & F5_G_TILE_PARAM_MASK; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+                    u32 _fl = rec->flags;
+                    s8 _sh = shift;
+                    TexSubdlGfx *_g2;
+                    do {
+                        if (_fl & F5_TEX_FLAG_HALF_T) {
+                            _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
+                            _s2 = _s;
+                        } else {
+                            _t = _sh;
+                        }
+                        _g2 = _g;
+                    } while (0);
                     _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                     }
                     if (cur >= (TexSubdlGfx *)(*wm))
@@ -1038,8 +1069,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                     s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
-                    u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-                    do { if (_fl & F5_TEX_FLAG_HALF_T) { _t = (_sh - 1) & F5_G_TILE_PARAM_MASK; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+                    u32 _fl = rec->flags;
+                    s8 _sh = shift;
+                    TexSubdlGfx *_g2;
+                    do {
+                        if (_fl & F5_TEX_FLAG_HALF_T) {
+                            _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
+                            _s2 = _s;
+                        } else {
+                            _t = _sh;
+                        }
+                        _g2 = _g;
+                    } while (0);
                     _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                 }
                 if (cur >= (TexSubdlGfx *)(*wm))
@@ -1261,8 +1302,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
-                    u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-                    do { if (_fl & F5_TEX_FLAG_HALF_T) { _t = (_sh - 1) & F5_G_TILE_PARAM_MASK; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+                    u32 _fl = rec->flags;
+                    s8 _sh = shift;
+                    TexSubdlGfx *_g2;
+                    do {
+                        if (_fl & F5_TEX_FLAG_HALF_T) {
+                            _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
+                            _s2 = _s;
+                        } else {
+                            _t = _sh;
+                        }
+                        _g2 = _g;
+                    } while (0);
                     _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                     }
                     if (cur >= (TexSubdlGfx *)(*wm))
@@ -1800,7 +1851,8 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
 
     case F5_TEX_FMT_I8:
     do_case5:
-        { u32 flags = rec->flags;
+        {
+            u32 flags = rec->flags;
         h = ((s32)rec->h >> mip) & F5_TEX_U16_MASK;
         if ((flags & F5_TEX_FLAG_ZMODE_MASK) && !(flags & F5_TEX_FLAG_DECAL)) {
             stride = (((s32)rec->w >> mip) + 3) & F5_TEX_ALIGN4_MASK;
@@ -2499,7 +2551,10 @@ u8 *texture_upload_mip_levels_swizzled(u8 *dst, u32 flags, u32 w, u32 h, u32 lev
                         *p = F5_BE16(last16 | (last16 != key16));
                     }
                     {
-                        { u32 nz = (last16 != key16); last16 = (u16)F5_BE16(last16 | nz); }
+                        {
+                            u32 nz = (last16 != key16);
+                            last16 = (u16)F5_BE16(last16 | nz);
+                        }
                         for (; (s32)x < stride; x++) {
                             u16 *p = &((u16 *)dst)[x ^ swiz];
                             *p = last16;
