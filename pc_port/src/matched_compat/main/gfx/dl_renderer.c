@@ -2233,6 +2233,10 @@ static void pc_build_cam_view_proj(const f32 *v, const f32 p[4][4], f32 outV[16]
     outP[14] =  256.0f * p[2][3];
 }
 
+extern u8 g_water_draw_node[];
+extern s32 g_terrain_cam_grid_x;
+extern s32 g_terrain_cam_grid_z;
+
 void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void *parent_rsp, XformCtx *ctx) {
     u8 local_rsp[F5_MTX_BYTES];
     u8 local_mtx[F5_MTX_BYTES];
@@ -2243,10 +2247,19 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
         matrix_invert_scale_rsp_pack(part_pp, parent_mtx, parent_rsp, local_mtx, local_rsp);
         if (g_pc_seg_split_active) {
             const f32 *part_m = (const f32 *)((const u8 *)part_pp + 4);
+            u32 mtx_key = (u32)(unsigned long long)part_pp;
+            if ((void *)node == (void *)g_water_draw_node) {
+                /* Terrain/water draw node snaps its model matrix to integer grid cell
+                 * (g_terrain_cam_grid_x, g_terrain_cam_grid_z) while shifting strip vertices
+                 * by the exact opposite offset. Mix the grid cell into the RT64 transform ID
+                 * so high-FPS interpolation never lerps across a tile-origin snap while
+                 * keeping camera view/proj interpolation smooth at 120+ FPS. */
+                mtx_key ^= ((u32)g_terrain_cam_grid_x * 0x45D9F3BU) ^ ((u32)g_terrain_cam_grid_z * 0x27D4EB2DU);
+            }
             math_scalar_util_3(g_pc_world_stack[g_pc_world_depth], part_m, local_world);
             pc_mtx4x3_to_model16(local_world, model16);
             pc_gfx_tag_matrix_split((u32)ring_write_cursor & F5_SEG_ADDR_MASK,
-                                    pc_mix_naboo_mtx_id((u32)dl_segment_count, (u32)(unsigned long long)part_pp),
+                                    pc_mix_naboo_mtx_id((u32)dl_segment_count, mtx_key),
                                     g_pc_seg_cam_slot, model16, 0);
         }
         if (F5_PTR_LOAD(part_pp, MeshPart) != 0) {
