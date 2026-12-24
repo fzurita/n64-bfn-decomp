@@ -1314,10 +1314,18 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
             Rect4f *rc;
             if (g_world_vis_sector_bits[(u32)curSect >> 5] & (1 << (curSect & WORLD_BITWORD_MASK))) {
                 rc = &((Rect4f *)F5_PTR_GET(g_world_vis_rects, void))[g_world_sector_to_vis_idx[curSect]];
-                if (curMinX < rc->minX) rc->minX = curMinX;
-                if (curMinY < rc->minY) rc->minY = curMinY;
-                if (rc->maxX < curMaxX) rc->maxX = curMaxX;
-                if (rc->maxY < curMaxY) rc->maxY = curMaxY;
+                if (curMinX < rc->minX) {
+                    rc->minX = curMinX;
+                }
+                if (curMinY < rc->minY) {
+                    rc->minY = curMinY;
+                }
+                if (rc->maxX < curMaxX) {
+                    rc->maxX = curMaxX;
+                }
+                if (rc->maxY < curMaxY) {
+                    rc->maxY = curMaxY;
+                }
             } else {
                 g_world_vis_sector_bits[(u32)curSect >> 5] |= 1 << (curSect & WORLD_BITWORD_MASK);
                 rc = &((Rect4f *)F5_PTR_GET(g_world_vis_rects, void))[visCount];
@@ -1329,10 +1337,18 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
                 rc->maxY = curMaxY;
 
                 if (sect->flags & WORLD_SECT_FLAG_SKY_VISIBLE) {
-                    if (curMinX < pSky->minX) pSky->minX = curMinX;
-                    if (curMinY < pSky->minY) pSky->minY = curMinY;
-                    if (pSky->maxX < curMaxX) pSky->maxX = curMaxX;
-                    if (pSky->maxY < curMaxY) pSky->maxY = curMaxY;
+                    if (curMinX < pSky->minX) {
+                        pSky->minX = curMinX;
+                    }
+                    if (curMinY < pSky->minY) {
+                        pSky->minY = curMinY;
+                    }
+                    if (pSky->maxX < curMaxX) {
+                        pSky->maxX = curMaxX;
+                    }
+                    if (pSky->maxY < curMaxY) {
+                        pSky->maxY = curMaxY;
+                    }
                 }
 
                 if (((F5_PTR_GET(((WorldTraverseState *)F5_PTR_GET(g_world_sector, void))->stream, WorldTraverseStream)->bitmask[(u32)curSect >> 3] >> (curSect & 7)) ^ 1) & 1) {
@@ -1433,18 +1449,34 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
                                         u8 *qSlotPtr;
                                         s32 slot;
                                     clip_portal:
-                                        if (pMinX < curMinX) pMinX = curMinX;
-                                        if (pMinY < curMinY) pMinY = curMinY;
-                                        if (curMaxX < pMaxX) pMaxX = curMaxX;
-                                        if (curMaxY < pMaxY) pMaxY = curMaxY;
+                                        if (pMinX < curMinX) {
+                                            pMinX = curMinX;
+                                        }
+                                        if (pMinY < curMinY) {
+                                            pMinY = curMinY;
+                                        }
+                                        if (curMaxX < pMaxX) {
+                                            pMaxX = curMaxX;
+                                        }
+                                        if (curMaxY < pMaxY) {
+                                            pMaxY = curMaxY;
+                                        }
                                         qSlotPtr = &g_world_sector_queue_slot[nextSect];
                                         slot = *qSlotPtr;
                                         if (slot != 0) {
                                             Rect4f *qr = &g_world_portal_queue_rects[slot - 1];
-                                            if (pMinX < qr->minX) qr->minX = pMinX;
-                                            if (pMinY < qr->minY) qr->minY = pMinY;
-                                            if (qr->maxX < pMaxX) qr->maxX = pMaxX;
-                                            if (qr->maxY < pMaxY) qr->maxY = pMaxY;
+                                            if (pMinX < qr->minX) {
+                                                qr->minX = pMinX;
+                                            }
+                                            if (pMinY < qr->minY) {
+                                                qr->minY = pMinY;
+                                            }
+                                            if (qr->maxX < pMaxX) {
+                                                qr->maxX = pMaxX;
+                                            }
+                                            if (qr->maxY < pMaxY) {
+                                                qr->maxY = pMaxY;
+                                            }
                                         } else {
                                             slot = sector_queue_slot_alloc();
                                             g_world_portal_queue_keys[queueCount] = (nextSect << 16) | slot;

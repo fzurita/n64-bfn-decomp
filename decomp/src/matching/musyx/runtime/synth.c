@@ -86,7 +86,7 @@ extern s32 mix_tscale_num_w;
 
 u32 do_voice_portamento(u8 key, u8 midi, u8 midiSet) {
   u32 i;
-  u32 vid = 0xFFFFFFFF;
+  u32 vid = INVALID_HANDLE_U32;
   u32 id = 0;
   SYNTH_VOICE *sv;
   SYNTH_VOICE *last_sv = NULL;
@@ -103,8 +103,8 @@ u32 do_voice_portamento(u8 key, u8 midi, u8 midiSet) {
         sv->cFlags |= 0x40000;
         vidRemoveVoiceReferences(&synthVoice[i]);
         if (vid == INVALID_HANDLE_U32) {
-          sv->child = 0xFFFFFFFF;
-          sv->parent = 0xFFFFFFFF;
+          sv->child = INVALID_HANDLE_U32;
+          sv->parent = INVALID_HANDLE_U32;
           vid = vidMakeNew(&synthVoice[i]);
           id = sv->id;
         } else {
@@ -135,7 +135,7 @@ static __inline__ u32 _check_port_n64(u8 key, u8 midi, u8 midiSet) {
       return vid;
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 
 u32 StartLayer(u32 id_prio_max, u16 layerID, u8 key, u8 vol, u8 panning,
@@ -153,7 +153,7 @@ u32 StartLayer(u32 id_prio_max, u16 layerID, u8 key, u8 vol, u8 panning,
   s32 pr;
   s32 i;
 
-  vid = 0xFFFFFFFF;
+  vid = INVALID_HANDLE_U32;
   id = 0;
   if ((l0 = (LAYER *)dataGetLayer(id_prio_max >> 16, &n)) == NULL) {
     goto end;
@@ -188,7 +188,9 @@ u32 StartLayer(u32 id_prio_max, u16 layerID, u8 key, u8 vol, u8 panning,
       p0 = ((mac_id_pm >> 8) & 0xFF);
       p0 += l->prioOffset;
       if (p0 <= 0xFF) {
-          if (p0 < 0) p0 = 0;
+          if (p0 < 0) {
+              p0 = 0;
+          }
           pr = p0;
       } else {
           pr = 0xFF;
@@ -229,7 +231,7 @@ static __inline__ u32 _check_port_n64_g2(u8 key, u8 midi, u8 midiSet) {
       return vid;
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 u32 synthStartSound(u32 id_prio_max, u8 key, u8 vol, u8 panning, u8 midi, u8 midiSet,
                              u16 step, u16 trackid, u8 vGroup, s16 prioOffset, u8 studio) {
@@ -257,9 +259,15 @@ u32 synthStartSound(u32 id_prio_max, u8 key, u8 vol, u8 panning, u8 midi, u8 mid
         if ((km[o].panning & 0x80) == 0) {
           p = km[key].panning - 0x40;
           p += panning;
-          if (p < 0) panning = 0;
-          else if (p > 0x7f) panning = 0x7f;
-          else panning = p;
+          if (p < 0) {
+              panning = 0;
+          }
+          else if (p > 0x7f) {
+              panning = 0x7f;
+          }
+          else {
+              panning = p;
+          }
         } else {
           panning = 0x80;
         }
@@ -282,12 +290,12 @@ u32 synthStartSound(u32 id_prio_max, u8 key, u8 vol, u8 panning, u8 midi, u8 mid
         }
       }
     }
-    return 0xFFFFFFFF;
+    return INVALID_HANDLE_U32;
   case SND_ID_LAYER:
     return StartLayer(id_prio_max, id_prio_max >> 16, key, vol, panning, midi, midiSet,
                               step, trackid, vGroup, studio);
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 
 
@@ -809,7 +817,9 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
   u32 i;
   u32 ltime;
   u8 type;
-  if (time == 0) ++time;
+  if (time == 0) {
+      ++time;
+  }
   ltime = time;
   sndConvertMs(&ltime);
   switch (vGroup) {
@@ -819,7 +829,7 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
         msx_synthMasterFader[i].target = (u32)volume << 16;
         msx_synthMasterFader[i].time = ltime;
         msx_synthMasterFader[i].delta = (s32)(msx_synthMasterFader[i].target - msx_synthMasterFader[i].volume) / (s32)time;
-        msx_synthMasterFader[i].seqId = 0xFFFFFFFF;
+        msx_synthMasterFader[i].seqId = INVALID_HANDLE_U32;
       }
     }
     return;
@@ -829,7 +839,7 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
         msx_synthMasterFader[i].target = (u32)volume << 16;
         msx_synthMasterFader[i].time = ltime;
         msx_synthMasterFader[i].delta = (s32)(msx_synthMasterFader[i].target - msx_synthMasterFader[i].volume) / (s32)time;
-        msx_synthMasterFader[i].seqId = 0xFFFFFFFF;
+        msx_synthMasterFader[i].seqId = INVALID_HANDLE_U32;
       }
     }
     return;
@@ -847,7 +857,7 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
         msx_synthMasterFader[i].target = (u32)volume << 16;
         msx_synthMasterFader[i].time = ltime;
         msx_synthMasterFader[i].delta = (s32)(msx_synthMasterFader[i].target - msx_synthMasterFader[i].volume) / (s32)time;
-        msx_synthMasterFader[i].seqId = 0xFFFFFFFF;
+        msx_synthMasterFader[i].seqId = INVALID_HANDLE_U32;
       }
     }
     return;
@@ -870,7 +880,9 @@ void synthPauseVolume(u8 volume, u16 time, u8 vGroup) {
   u32 i;
   u32 ltime;
   u8 type;
-  if (time == 0) ++time;
+  if (time == 0) {
+      ++time;
+  }
   ltime = time;
   sndConvertMs(&ltime);
   switch (vGroup) {
@@ -928,8 +940,8 @@ void synthInit(u32 mixFrq) {
   msx_synthTrackTime[4] = 0x1800;
   msx_synthIdleWaitActive = 0;
   for (i = 0; i < 32; ++i) {
-    synthVoice[i].id = 0xFFFFFFFF;
-    synthVoice[i].addr =(u32)( NULL);
+    synthVoice[i].id = INVALID_HANDLE_U32;
+    synthVoice[i].addr = (u32)NULL;
     synthVoice[i].cFlags = 0;
     synthVoice[i].age = 0;
     synthVoice[i].prio = 0;
@@ -1003,7 +1015,9 @@ s32 synthSendKeyOff(u32 voiceid) {
 
 
 void synthSetBpm(u32 bpm, u8 set) {
-  if (set == 0xFF) set = 4;
+  if (set == 0xFF) {
+      set = 4;
+  }
   msx_synthTrackTime[set] = ((bpm << 3) * 1536) / 240;
 }
 
@@ -1034,10 +1048,14 @@ u32 synthIsFadeOutActive(u8 vGroup) {
 
 u32 synthFXStart(u16 fid, u8 vol, u8 pan, u8 studio) {
   FX_TAB *fx;
-  u32 v = 0xFFFFFFFF;
+  u32 v = INVALID_HANDLE_U32;
   if ((fx = dataGetFX(fid)) != NULL) {
-    if (vol == 0xFF) vol = fx->volume;
-    if (pan == 0xFF) pan = fx->panning;
+    if (vol == 0xFF) {
+        vol = fx->volume;
+    }
+    if (pan == 0xFF) {
+        pan = fx->panning;
+    }
     v = synthStartSound(((u32)fx->macro << 16) | ((u32)fx->priority << 8) | fx->maxVoices,
                             fx->key | 0x80, vol, pan, 0xFF, 0xFF, 0, 0xFF, fx->vGroup, 0, studio);
   }
@@ -1109,7 +1127,7 @@ void synthInitPortamento(SYNTH_VOICE *svoice) {
 u16 synthGetVolume(u32 vid) {
   u32 i;
   vid = vidGetInternalId(vid);
-  if (0xFFFFFFFF != vid) {
+  if (INVALID_HANDLE_U32 != vid) {
     i = vid & 0xff;
     if (synthVoice[i].id == vid && (synthVoice[i].cFlags & 0x2) == 0) {
       return synthVoice[i].curOutputVolume;

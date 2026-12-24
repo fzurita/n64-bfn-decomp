@@ -511,8 +511,8 @@ extern void __osSyncPutChars(int, int, const char *);
 extern int __osAtomicDec(unsigned int *p);
 extern u32 __osRdbSend(u8 *buf, u32 size, u32 type);
 void osDpGetCounters(u32* array) {
-    *array++ = (*(vu32*)((u32)(DPC_CLOCK_REG)|KSEG1));
-    *array++ = (*(vu32*)((u32)(DPC_BUFBUSY_REG)|KSEG1));
-    *array++ = (*(vu32*)((u32)(DPC_PIPEBUSY_REG)|KSEG1));
-    *array++ = (*(vu32*)((u32)(DPC_TMEM_REG)|KSEG1));
+    *array++ = IO_READ(DPC_CLOCK_REG);
+    *array++ = IO_READ(DPC_BUFBUSY_REG);
+    *array++ = IO_READ(DPC_PIPEBUSY_REG);
+    *array++ = IO_READ(DPC_TMEM_REG);
 }

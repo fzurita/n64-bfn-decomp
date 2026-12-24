@@ -166,8 +166,12 @@ int r;
   p = (Bytef *)z->next_out;
   q = F5_PTR_LOAD(&s->read, Bytef);
   n = (uInt)((q <= F5_PTR_LOAD(&s->write, Bytef) ? F5_PTR_LOAD(&s->write, Bytef) : F5_PTR_LOAD(&s->end, Bytef)) - q);
-  if (n > z->avail_out) n = z->avail_out;
-  if (n && r == (-5)) r = 0;
+  if (n > z->avail_out) {
+      n = z->avail_out;
+  }
+  if (n && r == (-5)) {
+      r = 0;
+  }
   z->avail_out -= n;
   z->total_out += n;
   if (s->checkfn != 0)
@@ -181,8 +185,12 @@ int r;
     if (F5_PTR_LOAD(&s->write, Bytef) == F5_PTR_LOAD(&s->end, Bytef))
       F5_PTR_STORE(&s->write, Bytef, F5_PTR_LOAD(&s->window, Bytef));
     n = (uInt)(F5_PTR_LOAD(&s->write, Bytef) - q);
-    if (n > z->avail_out) n = z->avail_out;
-    if (n && r == (-5)) r = 0;
+    if (n > z->avail_out) {
+        n = z->avail_out;
+    }
+    if (n && r == (-5)) {
+        r = 0;
+    }
     z->avail_out -= n;
     z->total_out += n;
     if (s->checkfn != 0)

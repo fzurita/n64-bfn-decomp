@@ -3761,7 +3761,7 @@ s32 actor_cloud_puff_handler(CloudTask *actor_obj, u16 msg_id, void *event_data)
             cloud->attr.dt = ((CloudUpdArg *)event_data)->dt;
             break;
         case ACTOR_MSG_DRAW: {
-            if (((u32)(unsigned long)cloud << 1) & 1U) {
+            if ((F5_PTR_ADDR(cloud) << 1) & 1U) {
                 s32 t = (s32)(unsigned long)cloud + 0x134;
                 t = (t ^ 3) + (s32)(unsigned long)cloud;
                 t = (t ^ 10) + (s32)(unsigned long)cloud;

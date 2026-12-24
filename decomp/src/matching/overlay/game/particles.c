@@ -876,7 +876,7 @@ void particle_emitter_spawn_test(void) {
         init_sp10(&cfg, src);
         cfg.tex_table = ((s32)g_particle_tex_table);
         cfg.tex_count = 6;
-        cfg.color_table = ((u32)(unsigned long)F5_PTR_GET(g_particle_palettes, void));
+        cfg.color_table = (F5_PTR_ADDR(F5_PTR_GET(g_particle_palettes, void)));
         cfg.color_count = 0x10;
         cfg.end_scale = 1.0f;
         cfg.start_scale = 0.1f;

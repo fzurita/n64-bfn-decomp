@@ -1782,7 +1782,7 @@ static __inline__ void set_inst_lod(HobVisInst *inst, s32 lod) {
                                     next = sub + 1;
                                 }
                                 F5_PTR_SET(sub->next, struct HobVisSubNode, next);
-                                sub->src = (u32)(unsigned long)F5_PTR_GET(*p, void);
+                                sub->src = F5_PTR_ADDR(F5_PTR_GET(*p, void));
                                 p++;
                                 sub++;
                             } while (F5_PTR_GET(*p, void) != NULL);
@@ -1901,7 +1901,7 @@ static __inline__ void set_scaled_inst_lod(HobScaledInst *inst, s32 lod) {
                                     next = sub + 1;
                                 }
                                 F5_PTR_SET(sub->next, struct HobScaledSubNode, next);
-                                sub->src = (u32)(unsigned long)F5_PTR_GET(*p, void);
+                                sub->src = F5_PTR_ADDR(F5_PTR_GET(*p, void));
                                 p++;
                                 sub++;
                             } while (F5_PTR_GET(*p, void) != NULL);
@@ -2619,7 +2619,9 @@ s32 hob_inst_set_destroyed_lod(HobWreckInst *model_instance) {
     HobWreckModelDef *sub = F5_PTR_GET(model_instance->def, HobWreckModelDef);
     s32 *aux_ptr = F5_PTR_GET(sub->aux_ptr, s32);
     HobWreckBoneNode *node;
-    if (aux_ptr == NULL) return 0;
+    if (aux_ptr == NULL) {
+        return 0;
+    }
     node = &model_instance->nodes[F5_PTR_GET(sub->geom, HobWreckGeomInfo)->node_count];
     F5_PTR_SET(model_instance->nodes[0].next_sibling, void, NULL);
     model_instance->flags |= HOB_INST_FLAG_WRECK_LOD;

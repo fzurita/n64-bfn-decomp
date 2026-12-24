@@ -490,14 +490,14 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
                 if (rem >= DRIVE_ZLIB_CHUNK_OVERFLOW_U) {
                     slot->chunk_len = DRIVE_ZLIB_CHUNK_SIZE_U;
                 }
-                slot->next_out =(u32)( F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
                 slot->avail_out = slot->chunk_len;
             } else {
                 slot->flags = fl & DRIVE_SLOT_CLEAR_TAIL_PEND;
             }
             if (slot->flags & DRIVE_SLOT_FLAG_TAIL_DMA) {
                 slot->flags &= DRIVE_SLOT_CLEAR_TAIL_DMA;
-                slot->next_out =(u32)( F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
                 slot->avail_out = slot->chunk_len;
             }
             ok = (u32)inflate(&slot->next_in, 1) < 2U;
@@ -512,7 +512,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
                     slot->flags &= DRIVE_SLOT_CLEAR_INFLATE;
                 }
                 if (slot->avail_out == 0) {
-                    slot->next_out =(u32)( F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                    slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
                     slot->avail_out = slot->chunk_len;
                 }
                 if (slot->out_pos >= target) {
@@ -527,7 +527,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
             if (fl & DRIVE_SLOT_FLAG_OUT_INIT) {
                 slot->flags = fl & DRIVE_SLOT_CLEAR_OUT_INIT;
                 p = F5_PTR(u8, r2->part.buf_ptr_u.p);
-                slot->next_out =(u32)( p);
+                slot->next_out = (u32)p;
             }
             if (slot->avail_out == 0) {
                 u32 rem = slot->out_rem;
@@ -568,7 +568,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
             slot->last_dma -= 1;
         }
         slot->dma_off += slot->last_dma;
-        slot->next_in =(u32)( (u8 *)slot->buf48);
+        slot->next_in = (u32)((u8 *)slot->buf48);
         slot->avail_in = slot->last_dma;
     } else if (drive_dma_single_chunk_step(slot->dma_slot) == 1) {
         slot->flags = (slot->flags & DRIVE_SLOT_CLEAR_DMA_ACTIVE) | DRIVE_SLOT_FLAG_INFLATE;
@@ -636,7 +636,7 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
                             break;
                     }
                     if (done == 1) {
-                        drive_completion_release( (void *)drive_ring_handle, F5_PTR(DriveRingReq, slot->req)->task, F5_PTR(DriveReply, F5_PTR(DriveRingReq, slot->req)->reply), 1);
+                        drive_completion_release((void *)drive_ring_handle, F5_PTR(DriveRingReq, slot->req)->task, F5_PTR(DriveReply, F5_PTR(DriveRingReq, slot->req)->reply), 1);
                         g_drive_task_ring_slots[drive_worker_head_index].active = 0;
                         drive_worker_head_index = (drive_worker_head_index + 1) % 8;
                         drive_dispatch_counter++;
@@ -689,7 +689,7 @@ s32 drive_mount_load(u8 *mountEntryName) {
         d_sz = hdr[1] & DRIVE_HDR_SIZE_MASK;
         heap_free(hdr);
         buf = heap_alloc(d_sz, 8);
-        ds->image_buf =(u32)( buf);
+        ds->image_buf = (u32)buf;
         ds->active = 1;
         ds->mount_prefix = 0;
         ds->node_count = d_sz >> 5;
@@ -779,16 +779,16 @@ s32 drive_ring_post_open(DriveReply *async_reply, s32 drive_idx, char *name, u16
     }
     drive_cmd_stage_records_tbl[slot].op = DRIVE_CMD_OP_OPEN;
     drive_cmd_stage_records_tbl[slot].task = task;
-    drive_cmd_stage_records_tbl[slot].payload.open.entry =(u32)( ent);
+    drive_cmd_stage_records_tbl[slot].payload.open.entry = (u32)ent;
     drive_cmd_stage_records_tbl[slot].payload.open.drive_idx = drive_idx;
     drive_cmd_stage_records_tbl[slot].payload.open.flags = flags;
     if (async_reply != 0) {
         async_reply->status = DRIVE_REPLY_STATUS_ASYNC;
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( async_reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)async_reply;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return -1;
     } else {
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)(&reply);
         reply.status = DRIVE_REPLY_STATUS_SYNC;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return drive_sync_wait_result(task)->u_result.result;
@@ -814,7 +814,7 @@ void drive_ring_post_close(s32 fd) {
     osSendMesg(&drive_task_completion_msgq, 0, 0);
     drive_cmd_stage_records_tbl[slot].op = DRIVE_CMD_OP_CLOSE;
     drive_cmd_stage_records_tbl[slot].task = task;
-    drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
+    drive_cmd_stage_records_tbl[slot].reply = (u32)(&reply);
     drive_cmd_stage_records_tbl[slot].payload.close_view.drive_cmd_stage_records_tbl_sword32 = fd;
     reply.status = DRIVE_REPLY_STATUS_SYNC;
     drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
@@ -843,15 +843,15 @@ u8 drive_ring_post_read(DriveReply *async_reply, s32 fd, s32 offset, s32 size, v
     drive_cmd_stage_records_tbl[slot].payload.read_view.drive_cmd_stage_records_tbl_sword32 = fd;
     drive_cmd_stage_records_tbl[slot].payload.read_view.offset = offset;
     drive_cmd_stage_records_tbl[slot].payload.read_view.size = size;
-    drive_cmd_stage_records_tbl[slot].payload.read_view.buf =(u32)( buf);
+    drive_cmd_stage_records_tbl[slot].payload.read_view.buf = (u32)buf;
     if (async_reply == 0) {
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)(&reply);
         reply.status = DRIVE_REPLY_STATUS_SYNC;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return drive_sync_wait_result(task)->u_result.err_view.err_code;
     } else {
         async_reply->status = DRIVE_REPLY_STATUS_ASYNC;
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( async_reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)async_reply;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return 0;
     }

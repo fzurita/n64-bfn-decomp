@@ -645,29 +645,45 @@ s32 osPfsDeleteFile(OSPfs* pfs, u16 company_code, u32 game_code, u8* game_name, 
     if (company_code == 0 || game_code == 0) {
         return 5;
     }
-    if ((pfs->status & 0x1) == 0) return 5;
-    if (__osCheckId(pfs) == 2) return 2;
+    if ((pfs->status & 0x1) == 0) {
+        return 5;
+    }
+    if (__osCheckId(pfs) == 2) {
+        return 2;
+    }
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         ret = __osPfsSelectBank(pfs);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     (void)0;
     ret = osPfsFindFile(pfs, company_code, game_code, game_name, ext_name, &file_no);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     if (file_no == -1) {
         return 5;
     }
     ret = __osContRamRead(pfs->queue, pfs->channel, pfs->dir_table + file_no, (u8*)&dir);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     startpage = dir.start_page.inode_t.page;
     for (bank = dir.start_page.inode_t.bank; bank < pfs->banks;) {
         ret = __osPfsRWInode(pfs, &inode, 0, bank);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         ret = __osPfsReleasePages(pfs, &inode, startpage, &sum, bank, &last_page, 1);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         ret = __osPfsRWInode(pfs, &inode, 1, bank);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         if (last_page.ipage == 1) {
             break;
         }
@@ -714,7 +730,9 @@ s32 __osPfsReleasePages(OSPfs *pfs, __OSInode *inode, u8 start_page, u16 *sum, u
         inode->inode_page[start_page].ipage = 3;
     }
     ret = __osBlockSum(pfs, start_page, sum, bank);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     if (next_page.ipage == 1) {
         return 0;
     }
@@ -723,7 +741,9 @@ s32 __osPfsReleasePages(OSPfs *pfs, __OSInode *inode, u8 start_page, u16 *sum, u
         next_page = inode->inode_page[next_page.inode_t.page];
         inode->inode_page[old_page.inode_t.page].ipage = 3;
         ret = __osBlockSum(pfs, old_page.inode_t.page, sum, bank);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         if (next_page.inode_t.bank != bank) {
             break;
         }
@@ -742,7 +762,9 @@ s32 __osBlockSum(OSPfs *pfs, u8 page_no, u16 *sum, u8 bank)
     ret = 0;
     pfs->activebank = bank;
     ret = __osPfsSelectBank(pfs);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     for (i = 0; i < 8; i++)
     {
         ret = __osContRamRead(pfs->queue, pfs->channel, page_no * 8 + i, data);

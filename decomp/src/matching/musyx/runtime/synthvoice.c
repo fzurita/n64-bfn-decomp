@@ -54,8 +54,8 @@ void vidRemoveVoiceReferences(SYNTH_VOICE *svoice) {
     }
   } else if (svoice->child != INVALID_HANDLE_U32) {
     (F5_PTR_LOAD(&svoice->vidList, VID_LIST))->root = svoice->child;
-    synthVoice[svoice->child & 0xFF].parent = 0xFFFFFFFF;
-    synthVoice[svoice->child & 0xFF].vidList =(u32)F5_PTR(VID_LIST, svoice->vidList);
+    synthVoice[svoice->child & 0xFF].parent = INVALID_HANDLE_U32;
+    synthVoice[svoice->child & 0xFF].vidList = (u32)F5_PTR(VID_LIST, svoice->vidList);
   } else {
     VID_LIST *vl;
     if (F5_PTR(struct VID_LIST, (F5_PTR_LOAD(&svoice->vidList, VID_LIST))->prev) != NULL) {
@@ -69,11 +69,11 @@ void vidRemoveVoiceReferences(SYNTH_VOICE *svoice) {
     vl = F5_PTR(VID_LIST, svoice->vidList);
     vl->next =vidFree;
     if (vidFree != 0) {
-      ((VID_LIST *)vidFree)->prev =(u32)( vl);
+      ((VID_LIST *)vidFree)->prev = (u32)vl;
     }
     {
       VID_LIST *vl2 = F5_PTR(VID_LIST, svoice->vidList);
-      vl2->prev =(u32)( NULL);
+      vl2->prev = (u32)NULL;
       vidFree = (u32)vl2;
     }
   }
@@ -127,9 +127,9 @@ static __inline__ void vidRemove(F5_PTR_CELL(VID_LIST) *vidList) {
   }
   (F5_PTR_LOAD(vidList, VID_LIST))->next =vidFree;
   if (vidFree != 0) {
-    ((VID_LIST *)vidFree)->prev =(u32)(F5_PTR_LOAD(vidList, VID_LIST));
+    ((VID_LIST *)vidFree)->prev = (u32)(F5_PTR_LOAD(vidList, VID_LIST));
   }
-  (F5_PTR_LOAD(vidList, VID_LIST))->prev =(u32)( NULL);
+  (F5_PTR_LOAD(vidList, VID_LIST))->prev = (u32)NULL;
   vidFree = (u32)*vidList;
   F5_PTR_STORE(vidList, VID_LIST, NULL);
 }
@@ -149,20 +149,20 @@ u32 vidMakeNew(SYNTH_VOICE *svoice) {
     nvl = F5_PTR(struct VID_LIST, nvl->next);
   }
   if ((vl = (VID_LIST *)vidFree) == 0) {
-    return 0xFFFFFFFF;
+    return INVALID_HANDLE_U32;
   }
   if ((vidFree = ((VID_LIST *)vidFree)->next) != 0) {
-    ((VID_LIST *)vidFree)->prev =(u32)( NULL);
+    ((VID_LIST *)vidFree)->prev = (u32)NULL;
   }
   if (lvl == NULL) {
     vidRoot = (u32)(vl);
   } else {
-    lvl->next =(u32)( vl);
+    lvl->next = (u32)vl;
   }
-  vl->prev =(u32)( lvl);
-  vl->next =(u32)( nvl);
+  vl->prev = (u32)lvl;
+  vl->next = (u32)nvl;
   if (nvl != NULL) {
-    nvl->prev =(u32)( vl);
+    nvl->prev = (u32)vl;
   }
   vl->vid = vid;
   vl->root = svoice->id;
@@ -360,7 +360,7 @@ u32 voiceAllocate(u8 priority, u8 maxVoices, u16 allocId, u8 fxFlag) {
                     p = voicePrioSortRootList[p].next;
                 }
                 if (voice == -1) {
-                    return 0xFFFFFFFF;
+                    return INVALID_HANDLE_U32;
                 }
             _update:
                 if (synthVoice[voice].prio > priority) {
@@ -508,7 +508,7 @@ u32 voiceBlock(u8 prio) {
     if (hwIsActive(voice)) {
       hwBreak(voice);
     }
-synthVoice[voice].addr =(u32)( NULL);
+synthVoice[voice].addr = (u32)NULL;
     voiceSetPriority(&synthVoice[voice], prio);
   }
   return voice;
@@ -534,8 +534,12 @@ static __inline__ void _voiceKill_n64(u32 vi);
 static __inline__ VID_LIST *_get_vidlist_n64(u32 vid) {
   VID_LIST *vl = (VID_LIST *)vidRoot;
   while (vl != NULL) {
-    if (vl->vid == vid) return vl;
-    if (vl->vid > vid) break;
+    if (vl->vid == vid) {
+        return vl;
+    }
+    if (vl->vid > vid) {
+        break;
+    }
     vl = F5_PTR(struct VID_LIST, vl->next);
   }
   return NULL;
@@ -543,9 +547,11 @@ static __inline__ VID_LIST *_get_vidlist_n64(u32 vid) {
 static __inline__ u32 _vidGetInternalId_n64(u32 vid) {
   VID_LIST *vl;
   if (vid != INVALID_HANDLE_U32) {
-    if ((vl = _get_vidlist_n64(vid)) != NULL) return vl->root;
+    if ((vl = _get_vidlist_n64(vid)) != NULL) {
+        return vl->root;
+    }
   }
-  return 0xffffffff;
+  return INVALID_HANDLE_U32;
 }
 static __inline__ void _voiceKill_n64(u32 vi) {
   SYNTH_VOICE *sv = &synthVoice[vi];
@@ -592,12 +598,14 @@ void synthKillAllVoices(u8 musiconly) {
   s32 i;
   for (i = 0; i < msx_synthInfo_voiceNum; ++i) {
     if (F5_PTR(MSTEP, synthVoice[i].addr) != NULL) {
-      if (musiconly != 0 && synthVoice[i].fxFlag != 0) continue;
+      if (musiconly != 0 && synthVoice[i].fxFlag != 0) {
+          continue;
+      }
       vidRemoveVoiceReferences(&synthVoice[i]);
       synthVoice[i].age = 0;
       synthVoice[i].cFlags &= ~3;
       voiceFree(&synthVoice[i]);
-      synthVoice[i].addr =(u32)( NULL);
+      synthVoice[i].addr = (u32)NULL;
       synthVoice[i].cFlags &= ~3;
     }
     hwOff(i);
@@ -623,13 +631,13 @@ void vidInit() {
   vidFree = (u32)vidList;
   lvl = NULL;
   for (i = 0; i < 32; ++i) {
-    vidList[i].prev =(u32)( lvl);
+    vidList[i].prev = (u32)lvl;
     if (lvl != NULL) {
-      lvl->next =(u32)( &vidList[i]);
+      lvl->next = (u32)(&vidList[i]);
     }
     lvl = &vidList[i];
   }
-  lvl->next =(u32)( NULL);
+  lvl->next = (u32)NULL;
 }
 
 
@@ -650,7 +658,7 @@ u32 vidGetInternalId(u32 vid) {
       return vl->root;
     }
   }
-  return 0xffffffff;
+  return INVALID_HANDLE_U32;
 }
 
 

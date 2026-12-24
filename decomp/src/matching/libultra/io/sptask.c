@@ -633,7 +633,7 @@ void osSpTaskLoad(OSTask* intp) {
         tp->t.ucode_data_size = tp->t.yield_data_size;
         intp->t.flags &= ~0x0001;
         if (tp->t.flags & 0x0004) {
-            tp->t.ucode = (u32)(*(vu32*)((u32)((u32)intp->t.yield_data_ptr + 0xc00 - 4)|KSEG1));
+            tp->t.ucode = (u32)IO_READ((u32)intp->t.yield_data_ptr + 0xc00 - 4);
         }
     }
     os_writeback_dcache(tp, sizeof(OSTask));

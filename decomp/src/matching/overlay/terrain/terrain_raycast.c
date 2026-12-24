@@ -1100,7 +1100,9 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
                         seg_max_y = (sub_cur_y < sub_next_yx) ? sub_next_yx : sub_cur_y;
                         m0 = (h0 < h1) ? h0 : h1;
                         m1 = (h2 < h3) ? h2 : h3;
-                        if (m0 < m1) m1 = m0;
+                        if (m0 < m1) {
+                            m1 = m0;
+                        }
                         if ((f32)m1 <= seg_max_y) {
                             if (terrain_raycast_quad_tris(&start, &dir, sub_tx, sub_next_yx, sub_x, sub_z, enter_edge, step_x_pos, out_hit, flags) != 0) {
                                 goto hit;
@@ -1136,7 +1138,9 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
                         seg_max_y = (sub_cur_y < sub_next_yz) ? sub_next_yz : sub_cur_y;
                         m0 = (h0 < h1) ? h0 : h1;
                         m1 = (h2 < h3) ? h2 : h3;
-                        if (m0 < m1) m1 = m0;
+                        if (m0 < m1) {
+                            m1 = m0;
+                        }
                         if ((f32)m1 <= seg_max_y) {
                             if (terrain_raycast_quad_tris(&start, &dir, sub_tz, sub_next_yz, sub_x, sub_z, enter_edge, step_z_pos + 2, out_hit, flags) != 0) {
                                 goto hit;
@@ -1255,7 +1259,9 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
                         seg_max_y = (sub_cur_y < sub_next_yx) ? sub_next_yx : sub_cur_y;
                         m0 = (h0 < h1) ? h0 : h1;
                         m1 = (h2 < h3) ? h2 : h3;
-                        if (m0 < m1) m1 = m0;
+                        if (m0 < m1) {
+                            m1 = m0;
+                        }
                         if ((f32)m1 <= seg_max_y) {
                             if (terrain_raycast_quad_tris(&start, &dir, sub_tx, sub_next_yx, sub_x, sub_z, enter_edge, step_x_pos, out_hit, flags) != 0) {
                                 goto hit;
@@ -1285,7 +1291,9 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
                         seg_max_y = (sub_cur_y < sub_next_yz) ? sub_next_yz : sub_cur_y;
                         m0 = (h0 < h1) ? h0 : h1;
                         m1 = (h2 < h3) ? h2 : h3;
-                        if (m0 < m1) m1 = m0;
+                        if (m0 < m1) {
+                            m1 = m0;
+                        }
                         if ((f32)m1 <= seg_max_y) {
                             if (terrain_raycast_quad_tris(&start, &dir, sub_tz, sub_next_yz, sub_x, sub_z, enter_edge, step_z_pos + 2, out_hit, flags) != 0) {
                                 goto hit;

@@ -581,7 +581,7 @@ void __osDevMgrMain(void* args) {
                     __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, LEO_BM_CTL_REG, info->bmCtlShadow | 0x01000000);
                 }
                 blockInfo->errStatus = 4;
-                (*(vu32*)((u32)(PI_STATUS_REG)|KSEG1)=(u32)((1 << 1)));
+                IO_WRITE(PI_STATUS_REG, (1 << 1));
                 __osSetGlobalIntMask(0x00100401 | 0x00000800);
             }
             osSendMesg((OSMesgQueue *)(u32)mb->hdr.retQueue, mb, 0);

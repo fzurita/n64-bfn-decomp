@@ -775,7 +775,7 @@ void level_run_main_loop(void) {
             }
             sound_reverb_update(update_ctx.dt);
             sound_loop_sfx_update();
-            trigger_volume_update(((u32)(unsigned long)F5_PTR_GET(g_level_start_obj, void)), F5_PTR_GET(craft_mgr->player, PlayerObj)->craft_state_ptr);
+            trigger_volume_update(F5_PTR_ADDR(F5_PTR_GET(g_level_start_obj, void)), F5_PTR_GET(craft_mgr->player, PlayerObj)->craft_state_ptr);
             if (g_is_cutscene_active == 0) {
                 spawn_grid_update();
             }

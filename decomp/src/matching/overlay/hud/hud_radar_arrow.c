@@ -855,7 +855,7 @@ void hud_radar_state_write(void) {
     if (g_hud_radar_state_entries[craft_state].value.i != 0) {
         RadarCraftStateSub *sub = F5_PTR_GET(F5_PTR(RadarCraftStateObj, g_player_ship)->sub, RadarCraftStateSub);
         f32 saved_scale = g_hud_radar_state_entries[craft_state].scale;
-        s32 saved_ptr = (u32)(unsigned long)F5_PTR_GET(g_hud_radar_state_entries[craft_state].ptr, void);
+        s32 saved_ptr = F5_PTR_ADDR(F5_PTR_GET(g_hud_radar_state_entries[craft_state].ptr, void));
         s32 saved_flags = g_hud_radar_state_entries[craft_state].flags;
         sub->scale = saved_scale;
         sub->ptr = saved_ptr;

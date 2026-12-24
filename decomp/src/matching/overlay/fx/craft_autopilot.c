@@ -1188,10 +1188,16 @@ s32 craft_is_aligned_with_hangar(HangarAlignMgr *mgr, u32 idx, HangarAlignPose *
     diff = inner->pos;
     pdiff = &diff;
     vec3_sub_u2(pdiff, &pose->pos);
-    if (vec3_normalize(pdiff) > 100.0f) return 0;
-    if (fabsf(math_acos_via_asin_complement(vec3_dot_u2(&pose->dir, pdiff)) * RAD2DEG_F) > 30.0f) return 0;
+    if (vec3_normalize(pdiff) > 100.0f) {
+        return 0;
+    }
+    if (fabsf(math_acos_via_asin_complement(vec3_dot_u2(&pose->dir, pdiff)) * RAD2DEG_F) > 30.0f) {
+        return 0;
+    }
     d = vec3_dot_u2(&inner->dir, &pose->dir);
-    if (d >= 0.0f) return 0;
+    if (d >= 0.0f) {
+        return 0;
+    }
     if (!(fabsf(math_acos_via_asin_complement(-d) * RAD2DEG_F) > 45.0f)) {
         d = 0.0f;
         return 1;

@@ -512,5 +512,5 @@ extern int __osAtomicDec(unsigned int *p);
 extern u32 __osRdbSend(u8 *buf, u32 size, u32 type);
 #ident "$Revision: 1.17 $"
 void osDpSetStatus(u32 data) {
-    (*(vu32*)((u32)(DPC_STATUS_REG)|KSEG1)=(u32)(data));
+    IO_WRITE(DPC_STATUS_REG, data);
 }

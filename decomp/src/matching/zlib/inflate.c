@@ -172,7 +172,9 @@ int stream_size;
     F5_FPTR_SET(z->zalloc, alloc_func, zcalloc);
     z->opaque = 0;
   }
-  if (z->zfree == 0) F5_FPTR_SET(z->zfree, free_func, zcfree);
+  if (z->zfree == 0) {
+      F5_FPTR_SET(z->zfree, free_func, zcfree);
+  }
   if ((z->state = (unsigned int)(unsigned long)(struct internal_state *)
        (*F5_FPTR_GET((z)->zalloc, alloc_func))((voidpf)(unsigned long)(z)->opaque, (1), (sizeof(struct internal_state)))) == 0)
     return (-4);
@@ -226,7 +228,9 @@ int f;
   {
     case METHOD:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       if (((((struct internal_state *)z->state)->sub.method = (z->avail_in--,z->total_in++,*(Bytef *)z->next_in++)) & 0xf) != 8)
@@ -246,7 +250,9 @@ int f;
       ((struct internal_state *)z->state)->mode = FLAG;
     case FLAG:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       b = (z->avail_in--,z->total_in++,*(Bytef *)z->next_in++);
@@ -266,28 +272,36 @@ int f;
       ((struct internal_state *)z->state)->mode = DICT4;
     case DICT4:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need = (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 24;
       ((struct internal_state *)z->state)->mode = DICT3;
     case DICT3:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 16;
       ((struct internal_state *)z->state)->mode = DICT2;
     case DICT2:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 8;
       ((struct internal_state *)z->state)->mode = DICT1;
     case DICT1:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++);
@@ -319,28 +333,36 @@ int f;
       ((struct internal_state *)z->state)->mode = CHECK4;
     case CHECK4:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need = (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 24;
       ((struct internal_state *)z->state)->mode = CHECK3;
     case CHECK3:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 16;
       ((struct internal_state *)z->state)->mode = CHECK2;
     case CHECK2:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++) << 8;
       ((struct internal_state *)z->state)->mode = CHECK1;
     case CHECK1:
       {
-          if(z->avail_in==0)return r;
+          if(z->avail_in==0) {
+              return r;
+          }
           r=0;
       }
       ((struct internal_state *)z->state)->sub.check.need += (uLong)(z->avail_in--,z->total_in++,*(Bytef *)z->next_in++);
@@ -373,7 +395,9 @@ uInt dictLength;
   uInt length = dictLength;
   if (z == 0 || (struct internal_state *)z->state == 0 || ((struct internal_state *)z->state)->mode != DICT0)
     return (-2);
-  if (adler32(1L, dictionary, dictLength) != z->adler) return (-3);
+  if (adler32(1L, dictionary, dictLength) != z->adler) {
+      return (-3);
+  }
   z->adler = 1L;
   if (length >= ((uInt)1<<((struct internal_state *)z->state)->wbits))
   {

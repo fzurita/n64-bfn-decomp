@@ -238,7 +238,7 @@ void level_load_core_dispatch(ModeCfg *pModeCfg) {
         dslot_dev_base_w = (((ModeCfg *)mode_starter_fptr_pp)->mode_flags & 0x400) ? (s32)(K0BASE | 0x400000) : (boot_type_flag_w | (s32)K0BASE);
         ie = os_disable_interrupts();
         entry_point_init_pass();
-        level_load_buffers_zero_init( (ModeCfg *)mode_starter_fptr_pp);
+        level_load_buffers_zero_init((ModeCfg *)mode_starter_fptr_pp);
         os_enable_interrupts(ie);
     }
     w = ((ModeCfg *)mode_starter_fptr_pp)->w;

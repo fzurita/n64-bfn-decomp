@@ -59,13 +59,17 @@ u32 mcmdWait(SYNTH_VOICE *svoice, MSTEP *cstep) {
   u32 ms;
   if ((ms = (u16)(cstep->para[1] >> 16))) {
     if ((u8)(cstep->para[0] >> 8) & 1) {
-      if (svoice->cFlags & 8) return 0;
+      if (svoice->cFlags & 8) {
+          return 0;
+      }
       svoice->cFlags |= 4;
     } else {
       svoice->cFlags &= ~4;
     }
     if ((u8)(cstep->para[0] >> 24) & 1) {
-      if (!(svoice->cFlags & 0x20) && !hwIsActive(svoice->id & 0xFF)) return 0;
+      if (!(svoice->cFlags & 0x20) && !hwIsActive(svoice->id & 0xFF)) {
+          return 0;
+      }
       svoice->cFlags |= 0x80000;
     } else {
       svoice->cFlags &= ~0x80000;
@@ -128,7 +132,7 @@ u32 mcmdLoop(SYNTH_VOICE *svoice, MSTEP *cstep) {
       svoice->loop = 0;
       return 0;
     }
-    svoice->curAddr =(u32)( F5_PTR(MSTEP, svoice->addr) + (u16)cstep->para[1]);
+    svoice->curAddr = (u32)(F5_PTR(MSTEP, svoice->addr) + (u16)cstep->para[1]);
   }
   return 0;
 }
@@ -148,7 +152,9 @@ u32 mcmdPlayMacro(SYNTH_VOICE *svoice, MSTEP *cstep) {
   key = (u32)svoice->orgNote + (s8)(u8)(cstep->para[0] >> 8);
   macid = ((cstep->para[0] >> 16) << 16) | (((u8)(cstep->para[1] >> 16)) << 8) | ((u8)(cstep->para[1] >> 24));
   key = (key < 0) ? 0 : key > 0x7f ? 0x7f : key;
-  if (svoice->fxFlag != 0) key |= 0x80;
+  if (svoice->fxFlag != 0) {
+      key |= 0x80;
+  }
   svoice->block = 1;
   new_child = macStart(
       macid, svoice->allocId, key, (u8)(svoice->volume >> 16), (u8)(svoice->panning[0] >> 16),
@@ -181,7 +187,9 @@ static __inline__ u8 _voiceIsLastStarted_n64(SYNTH_VOICE *svoice) {
   if (svoice->id != INVALID_HANDLE_U32 && svoice->midi != INVALID_IDX_U8) {
     i = svoice->id & 0xFF;
     if (svoice->midiSet == INVALID_IDX_U8) {
-      if (synth_last_fxstarted[i] == i) return 1;
+      if (synth_last_fxstarted[i] == i) {
+          return 1;
+      }
     } else if (synth_last_started[svoice->midiSet][svoice->midi] == i) {
       return 1;
     }
@@ -224,14 +232,16 @@ u32 mcmdStartSample(SYNTH_VOICE *svoice, MSTEP *cstep) {
     default: msx_newsmp.offset = 0;
     break;
     }
-    if (msx_newsmp.offset >= msx_newsmp.length) msx_newsmp.offset = msx_newsmp.length - 1;
+    if (msx_newsmp.offset >= msx_newsmp.length) {
+        msx_newsmp.offset = msx_newsmp.length - 1;
+    }
     if ((svoice->cFlags & 0x200) == 0) {
       hwInitSamplePlayback(svoice->id & 0xFF, svoice->studio, &msx_newsmp, 1);
     } else {
       hwInitSamplePlayback(svoice->id & 0xFF, svoice->studio, &msx_newsmp, 0);
     }
     svoice->sInfo = msx_newsmp.info;
-    svoice->sAddr =(u32)( (F5_PTR_LOAD(&msx_newsmp.addr, void)));
+    svoice->sAddr = (u32)((F5_PTR_LOAD(&msx_newsmp.addr, void)));
     svoice->cFlags |= 0x20;
   }
   return 0;
@@ -315,11 +325,15 @@ u32 mcmdSetPitch(SYNTH_VOICE *svoice, MSTEP *cstep) {
     f = (frq << 12) / ofrq;
     of = f >> 12;
     for (no = 0; no < 11; no++) {
-      if (of < (1 << (no + 1))) break;
+      if (of < (1 << (no + 1))) {
+          break;
+      }
     }
     f /= (1 << no);
     for (i = 11; i >= 0; i--) {
-      if (f > msx_kf[i]) break;
+      if (f > msx_kf[i]) {
+          break;
+      }
     }
     svoice->curNote = (svoice->sInfo >> 24) + (no * 12) + i;
     svoice->curDetune = ((f - msx_kf[i]) * 100) / (msx_kf[i + 1] - msx_kf[i]);
@@ -327,11 +341,15 @@ u32 mcmdSetPitch(SYNTH_VOICE *svoice, MSTEP *cstep) {
     f = (ofrq << 12) / frq;
     of = f >> 12;
     for (no = 0; no < 11; no++) {
-      if (of < (1 << (no + 1))) break;
+      if (of < (1 << (no + 1))) {
+          break;
+      }
     }
     f /= (1 << no);
     for (i = 11; i >= 0; i--) {
-      if (f > msx_kf[i]) break;
+      if (f > msx_kf[i]) {
+          break;
+      }
     }
     svoice->curNote = (svoice->sInfo >> 24) - (no * 12) - i;
     svoice->curDetune = -(((f - msx_kf[i]) * 100) / (msx_kf[i + 1] - msx_kf[i]));
@@ -379,10 +397,14 @@ u32 DoEnvelopeCalculation(SYNTH_VOICE *svoice, MSTEP *cstep, s32 start_vol) {
     sndConvertTicks(&svoice->envTime, svoice);
   }
   mstime = sndConvert2Ms(svoice->envTime);
-  if (mstime == 0) mstime = 1;
+  if (mstime == 0) {
+      mstime = 1;
+  }
   tvol = (svoice->volume * (u8)(cstep->para[0] >> 8)) >> 7;
   tvol += (u8)(cstep->para[0] >> 16) << 16;
-  if (tvol > 0x7f0000) tvol = 0x7f0000;
+  if (tvol > 0x7f0000) {
+      tvol = 0x7f0000;
+  }
   curve = (u16)(u8)(cstep->para[0] >> 24);
   curve |= ((u16)(u8)cstep->para[1]) << 8;
   tvol = _TranslateVolume_n64(tvol, curve);
@@ -525,7 +547,7 @@ u32 mcmdIfVarCompare(SYNTH_VOICE *svoice, MSTEP *cstep, u8 cmp) {
     result = !result;
   }
   if ((u8)result != 0) {
-    svoice->curAddr =(u32)( F5_PTR(MSTEP, svoice->addr) + (u16)(cstep->para[1] >> 0x10));
+    svoice->curAddr = (u32)(F5_PTR(MSTEP, svoice->addr) + (u16)(cstep->para[1] >> 0x10));
   }
   return 0;
 }
@@ -642,9 +664,13 @@ static __inline__ u8 isLastStarted(SynthVoiceMacroView *svoice) {
   if (svoice->id != INVALID_HANDLE_U32 && svoice->midi != INVALID_IDX_U8) {
     v = (u8)svoice->id;
     if (svoice->midiSet == INVALID_IDX_U8) {
-      if (synth_last_fxstarted[v] == v) return 1;
+      if (synth_last_fxstarted[v] == v) {
+          return 1;
+      }
     } else {
-      if (synth_last_started[svoice->midiSet][svoice->midi] == v) return 1;
+      if (synth_last_started[svoice->midiSet][svoice->midi] == v) {
+          return 1;
+      }
     }
   }
   return 0;
@@ -680,8 +706,8 @@ static __inline__ u8 mcmdReturnInline(SynthVoiceMacroView *svoice, MSTEP *cstep)
   if ((u8)(cstep->para[0] >> 8) == 0 || svoice->retAddr == 0) {
     return endOfMacro(svoice);
   }
-  svoice->addr =(u32)( svoice->retAddr);
-  svoice->curAddr =(u32)( svoice->retCurAddr);
+  svoice->addr = (u32)svoice->retAddr;
+  svoice->curAddr = (u32)svoice->retCurAddr;
   return 0;
 }
 
@@ -691,8 +717,8 @@ static __inline__ void mcmdIfKey(SynthVoiceMacroView *svoice, MSTEP *cstep) {
     return;
   }
   if ((addr = dataGetMacro((cstep->para[0] >> 0x10))) != 0) {
-    svoice->addr =(u32)( addr);
-    svoice->curAddr =(u32)( addr + (u16)cstep->para[1]);
+    svoice->addr = (u32)addr;
+    svoice->curAddr = (u32)(addr + (u16)cstep->para[1]);
   }
 }
 
@@ -702,8 +728,8 @@ static __inline__ void mcmdIfVelocity(SynthVoiceMacroView *svoice, MSTEP *cstep)
     return;
   }
   if ((addr = dataGetMacro((cstep->para[0] >> 0x10))) != 0) {
-    svoice->addr =(u32)( addr);
-    svoice->curAddr =(u32)( addr + (u16)cstep->para[1]);
+    svoice->addr = (u32)addr;
+    svoice->curAddr = (u32)(addr + (u16)cstep->para[1]);
   }
 }
 
@@ -718,8 +744,8 @@ static __inline__ void mcmdIfModulation(SynthVoiceMacroView *svoice, MSTEP *cste
     return;
   }
   if ((addr = dataGetMacro(cstep->para[0] >> 0x10)) != 0) {
-    svoice->addr =(u32)( addr);
-    svoice->curAddr =(u32)( addr + (u16)(cstep->para[1]));
+    svoice->addr = (u32)addr;
+    svoice->curAddr = (u32)(addr + (u16)(cstep->para[1]));
   }
 }
 
@@ -729,8 +755,8 @@ static __inline__ void mcmdIfRandom(SynthVoiceMacroView *svoice, MSTEP *cstep) {
     return;
   }
   if ((addr = dataGetMacro(cstep->para[0] >> 0x10)) != 0) {
-    svoice->addr =(u32)( addr);
-    svoice->curAddr =(u32)( addr + (u16)cstep->para[1]);
+    svoice->addr = (u32)addr;
+    svoice->curAddr = (u32)(addr + (u16)cstep->para[1]);
   }
 }
 
@@ -816,8 +842,8 @@ static __inline__ u8 mcmdGosubInline(SynthVoiceMacroView *svoice, MSTEP *cstep) 
   if (a != 0) {
     svoice->retAddr = (u32)svoice->addr;
     svoice->retCurAddr = (u32)svoice->curAddr;
-    svoice->addr =(u32)( a);
-    svoice->curAddr =(u32)( a + (u16)cstep->para[1]);
+    svoice->addr = (u32)a;
+    svoice->curAddr = (u32)(a + (u16)cstep->para[1]);
     return 0;
   }
   return endOfMacro(svoice);
@@ -855,8 +881,12 @@ static __inline__ u8 pitchSweepInline(SynthVoiceMacroView *svoice, MSTEP *cstep,
   svoice->sweepNum[num] = (u8)(cstep->para[0] >> 8);
   svoice->sweepCnt[num] = svoice->sweepNum[num];
   d = (s16)(cstep->para[0] >> 16);
-  if (d >= 0) d = synthTicks2Samples(d);
-  else d = -synthTicks2Samples(-d);
+  if (d >= 0) {
+      d = synthTicks2Samples(d);
+  }
+  else {
+      d = -synthTicks2Samples(-d);
+  }
   svoice->sweepAdd[num] = d << 16;
   cstep->para[0] = 0;
   return mcmdWait(svoice, cstep);
@@ -945,8 +975,8 @@ void macHandleActive(SynthVoiceMacroView *svoice) {
         svoice->lfo[0].value = 0;
         svoice->lfo[1].period = 0;
         svoice->lfo[1].value = 0;
-        svoice->trapEventAddr =(u32)( 0);
-        svoice->trapEventCurAddr =(u32)( 0);
+        svoice->trapEventAddr = 0;
+        svoice->trapEventCurAddr = 0;
         svoice->sInfo = 0x4000AC44;
         svoice->pbLast = 0x2000;
         svoice->curOutputVolume = 0;
@@ -969,11 +999,11 @@ void macHandleActive(SynthVoiceMacroView *svoice) {
     if (!(svoice->cFlags & 0x20000000)) {
       if (svoice->cFlags & 8) {
         MSTEP *t = F5_PTR(MSTEP, svoice->trapEventAddr);
-        svoice->curAddr =(u32)F5_PTR(MSTEP, svoice->trapEventCurAddr);
+        svoice->curAddr = (u32)F5_PTR(MSTEP, svoice->trapEventCurAddr);
         svoice->wait = 0;
-        svoice->trapEventCurAddr =(u32)( 0);
-        svoice->trapEventAddr =(u32)( 0);
-        svoice->addr =(u32)( t);
+        svoice->trapEventCurAddr = 0;
+        svoice->trapEventAddr = 0;
+        svoice->addr = (u32)t;
       }
     }
   }
@@ -1115,22 +1145,28 @@ void macHandleActive(SynthVoiceMacroView *svoice) {
       case MAC_CMD_TRAP_EVENT: {
         MSTEP *a = dataGetMacro((u16)(staged_param_slot_a.para[0] >> 16));
         if (a != 0) {
-          svoice->trapEventAddr =(u32)( a);
-          svoice->trapEventCurAddr =(u32)( a + (u16)staged_param_slot_a.para[1]);
+          svoice->trapEventAddr = (u32)a;
+          svoice->trapEventCurAddr = (u32)(a + (u16)staged_param_slot_a.para[1]);
         }
         ex = 0;
         break;
       }
       case MAC_CMD_UNTRAP_EVENT:
-        svoice->trapEventCurAddr =(u32)( 0);
-        svoice->trapEventAddr =(u32)( 0);
+        svoice->trapEventCurAddr = 0;
+        svoice->trapEventAddr = 0;
         ex = 0;
         break;
       case MAC_CMD_ADD_AGE_COUNT: {
         s32 age = (svoice->age >> 15) + (s16)(staged_param_slot_a.para[0] >> 16);
-        if (age < 0) svoice->age = 0;
-        else if (age > 0xFFFF) svoice->age = 0x7FFF8000;
-        else svoice->age = age << 15;
+        if (age < 0) {
+            svoice->age = 0;
+        }
+        else if (age > 0xFFFF) {
+            svoice->age = 0x7FFF8000;
+        }
+        else {
+            svoice->age = age << 15;
+        }
         ex = 0;
         break;
       }
@@ -1314,8 +1350,8 @@ u32 macStart(u32 id_prio_max, u16 allocId, u8 key, u8 vol, u8 panning, u8 midi, 
       svoice->allocId = allocId;
       svoice->age = 0x75300000;
       svoice->ageSpeed = 0x400;
-      svoice->addr =(u32)( addr);
-      svoice->curAddr =(u32)( addr + step);
+      svoice->addr = (u32)addr;
+      svoice->curAddr = (u32)(addr + step);
       svoice->orgNote = key;
       svoice->curNote = key;
       svoice->curDetune = 0;

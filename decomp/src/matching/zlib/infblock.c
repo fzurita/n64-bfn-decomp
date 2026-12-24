@@ -266,7 +266,9 @@ int r;
       {
           while(k<(3)){
               {
-                  if(n)r=0;
+                  if(n) {
+                      r=0;
+                  }
                   else {
                       {
                           {
@@ -383,7 +385,9 @@ int r;
       {
           while(k<(32)){
               {
-                  if(n)r=0;
+                  if(n) {
+                      r=0;
+                  }
                   else {
                       {
                           {
@@ -500,8 +504,12 @@ int r;
           r=0;
       }
       t = s->sub.left;
-      if (t > n) t = n;
-      if (t > m) t = m;
+      if (t > n) {
+          t = n;
+      }
+      if (t > m) {
+          t = m;
+      }
       c_memcpy(q, p, t);
       p += t;
       n -= t;
@@ -516,7 +524,9 @@ int r;
       {
           while(k<(14)){
               {
-                  if(n)r=0;
+                  if(n) {
+                      r=0;
+                  }
                   else {
                       {
                           {
@@ -600,7 +610,9 @@ int r;
         {
             while(k<(3)){
                 {
-                    if(n)r=0;
+                    if(n) {
+                        r=0;
+                    }
                     else {
                         {
                             {
@@ -670,7 +682,9 @@ int r;
         {
             while(k<(t)){
                 {
-                    if(n)r=0;
+                    if(n) {
+                        r=0;
+                    }
                     else {
                         {
                             {
@@ -711,7 +725,9 @@ int r;
           {
               while(k<(t + i)){
                   {
-                      if(n)r=0;
+                      if(n) {
+                          r=0;
+                      }
                       else {
                           {
                               {

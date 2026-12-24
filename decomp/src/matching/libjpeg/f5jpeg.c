@@ -22,17 +22,25 @@ JpegCtx *jpeg_open(void *filename, void *params, u8 *err_out) {
     s32 done;
     u8 err;
     ctx = (JpegCtx *)heap_alloc(0x1FE0, 0);
-    if (ctx == 0) goto err6;
+    if (ctx == 0) {
+        goto err6;
+    }
     mem_zero_dcache(ctx, 0x1FE0);
     err = jpeg_reset_params(ctx, params);
-    if (err != 0) goto fail_err;
+    if (err != 0) {
+        goto fail_err;
+    }
     ctx->buf_start = (u32)res_load_by_name(filename, 0);
-    if (ctx->buf_start == 0) goto err6;
+    if (ctx->buf_start == 0) {
+        goto err6;
+    }
     jpeg_alloc_row_pool(ctx);
     done = 0;
     ctx->cur = ctx->buf_start;
     while (!done) {
-        if (*F5_PTR_POSTINC_ADDR(&ctx->cur, u8) != 0xFF) goto err3;
+        if (*F5_PTR_POSTINC_ADDR(&ctx->cur, u8) != 0xFF) {
+            goto err3;
+        }
         while (*F5_PTR(u8, ctx->cur) == 0xFF) ctx->cur++;
         err = *F5_PTR_POSTINC_ADDR(&ctx->cur, u8);
         switch (err) {
@@ -48,12 +56,16 @@ JpegCtx *jpeg_open(void *filename, void *params, u8 *err_out) {
         goto chk;
         case M_DHT: err = get_dht(ctx);
         chk:
-            if (err != 0) goto fail_err;
+            if (err != 0) {
+                goto fail_err;
+            }
             break;
         case M_SOS:
             err = get_sos(ctx);
             done = 1;
-            if (err != 0) goto fail_err;
+            if (err != 0) {
+                goto fail_err;
+            }
             ctx->stream_start = ctx->cur;
             break;
         case M_COM: {
@@ -85,15 +97,23 @@ fail_err:
 u8 jpeg_reset_params(JpegCtx *ctx, void *params) {
     c_memcpy(ctx, params, 0x20);
     if (ctx->flags & 1) {
-        if (ctx->bright_r < -256 || ctx->bright_r > 256) return 18;
+        if (ctx->bright_r < -256 || ctx->bright_r > 256) {
+            return 18;
+        }
     }
     if (ctx->flags & 2) {
-        if (ctx->bright_g < -256 || ctx->bright_g > 256) return 18;
+        if (ctx->bright_g < -256 || ctx->bright_g > 256) {
+            return 18;
+        }
     }
     if (ctx->flags & 4) {
-        if (ctx->bright_b < -256 || ctx->bright_b > 256) return 18;
+        if (ctx->bright_b < -256 || ctx->bright_b > 256) {
+            return 18;
+        }
     }
-    if (ctx->alloc_flags != 0 && ctx->alloc_flags != 4) return 18;
+    if (ctx->alloc_flags != 0 && ctx->alloc_flags != 4) {
+        return 18;
+    }
     if (ctx->range_limit != 0) {
         ctx->range_limit -= 0x100;
         heap_free(F5_PTR(u8, ctx->range_limit));
@@ -103,12 +123,22 @@ u8 jpeg_reset_params(JpegCtx *ctx, void *params) {
         heap_free(F5_PTR(u8, ctx->range_limit_5bit));
     }
     prepare_range_limit_table(ctx);
-    if (ctx->cr_r_tab != 0) heap_free(F5_PTR(s32, ctx->cr_r_tab));
-    if (ctx->cb_b_tab != 0) heap_free(F5_PTR(s32, ctx->cb_b_tab));
-    if (ctx->cr_g_tab != 0) heap_free(F5_PTR(s32, ctx->cr_g_tab));
-    if (ctx->cb_g_tab != 0) heap_free(F5_PTR(s32, ctx->cb_g_tab));
+    if (ctx->cr_r_tab != 0) {
+        heap_free(F5_PTR(s32, ctx->cr_r_tab));
+    }
+    if (ctx->cb_b_tab != 0) {
+        heap_free(F5_PTR(s32, ctx->cb_b_tab));
+    }
+    if (ctx->cr_g_tab != 0) {
+        heap_free(F5_PTR(s32, ctx->cr_g_tab));
+    }
+    if (ctx->cb_g_tab != 0) {
+        heap_free(F5_PTR(s32, ctx->cb_g_tab));
+    }
     build_ycc_rgb_table(ctx);
-    if (ctx->out_fmt != 2 && ctx->out_fmt != 4 && ctx->out_fmt != 5) return 22;
+    if (ctx->out_fmt != 2 && ctx->out_fmt != 4 && ctx->out_fmt != 5) {
+        return 22;
+    }
     ctx->bit_cnt = 0;
     ctx->cur_y = 0;
     ctx->decoded_y = 0;
@@ -146,11 +176,21 @@ void jpeg_destroy_context(JpegCtx *ctx) {
             ctx->range_limit_5bit -= 0x100;
             heap_free(F5_PTR(u8, ctx->range_limit_5bit));
         }
-        if (ctx->cr_r_tab != 0) heap_free(F5_PTR(s32, ctx->cr_r_tab));
-        if (ctx->cb_b_tab != 0) heap_free(F5_PTR(s32, ctx->cb_b_tab));
-        if (ctx->cr_g_tab != 0) heap_free(F5_PTR(s32, ctx->cr_g_tab));
-        if (ctx->cb_g_tab != 0) heap_free(F5_PTR(s32, ctx->cb_g_tab));
-        if (ctx->buf_start != 0) heap_free(F5_PTR(u8, ctx->buf_start));
+        if (ctx->cr_r_tab != 0) {
+            heap_free(F5_PTR(s32, ctx->cr_r_tab));
+        }
+        if (ctx->cb_b_tab != 0) {
+            heap_free(F5_PTR(s32, ctx->cb_b_tab));
+        }
+        if (ctx->cr_g_tab != 0) {
+            heap_free(F5_PTR(s32, ctx->cr_g_tab));
+        }
+        if (ctx->cb_g_tab != 0) {
+            heap_free(F5_PTR(s32, ctx->cb_g_tab));
+        }
+        if (ctx->buf_start != 0) {
+            heap_free(F5_PTR(u8, ctx->buf_start));
+        }
     }
     heap_free(ctx);
 }
@@ -170,12 +210,18 @@ u8 get_app0(JpegCtx *cinfo) {
     for (i = 0; i < 5; i++) if (*F5_PTR_POSTINC_ADDR(&cinfo->cur, u8) != jfif.jfif_sig_bytes[i]) return 3;
     ver = (u16)(F5_PTR(u8, cinfo->cur)[0] << 8) | F5_PTR(u8, cinfo->cur)[1];
     cinfo->cur += 2;
-    if (ver != 0x0101) return 4;
+    if (ver != 0x0101) {
+        return 4;
+    }
     for (i = 0; i < 5; i++) cinfo->cur++;
     xthumb = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
     ythumb = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
-    if (xthumb != 0 || ythumb != 0) return 7;
-    if ((u32)(cinfo->cur - cinfo->buf_start) != (u32)(len + 4)) return 8;
+    if (xthumb != 0 || ythumb != 0) {
+        return 7;
+    }
+    if ((u32)(cinfo->cur - cinfo->buf_start) != (u32)(len + 4)) {
+        return 8;
+    }
     return 0;
 }
 
@@ -195,19 +241,27 @@ u8 get_sof(JpegCtx *cinfo) {
     CompInfo *compptr;
     cinfo->cur += 2;
     c = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
-    if (c != 8) return 10;
+    if (c != 8) {
+        return 10;
+    }
     cinfo->height = (u16)(F5_PTR(u8, cinfo->cur)[0] << 8) | F5_PTR(u8, cinfo->cur)[1];
     cinfo->cur += 2;
     cinfo->width = (u16)(F5_PTR(u8, cinfo->cur)[0] << 8) | F5_PTR(u8, cinfo->cur)[1];
     cinfo->cur += 2;
     if (!(cinfo->flags & 0x10)) {
-        if ((cinfo->width % cinfo->param_w) != 0 || (cinfo->height % cinfo->param_h) != 0) return 21;
+        if ((cinfo->width % cinfo->param_w) != 0 || (cinfo->height % cinfo->param_h) != 0) {
+            return 21;
+        }
     }
     cinfo->num_comps = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
-    if (cinfo->num_comps != 3 && cinfo->num_comps != 1) return 12;
+    if (cinfo->num_comps != 3 && cinfo->num_comps != 1) {
+        return 12;
+    }
     for (ci = 0; ci < cinfo->num_comps; ci++) {
         cinfo->comp[ci].id = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
-        if (cinfo->comp[ci].id != ci + 1) return 19;
+        if (cinfo->comp[ci].id != ci + 1) {
+            return 19;
+        }
         c = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
         cinfo->comp[ci].h_samp = c >> 4;
         cinfo->comp[ci].v_samp = c & 0xF;
@@ -244,7 +298,9 @@ u8 get_dqt(JpegCtx *cinfo) {
     len -= 2;
     do {
         id = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
-        if (id >= 4) return 9;
+        if (id >= 4) {
+            return 9;
+        }
         for (quantIdx = 0; quantIdx < 64; quantIdx++) tmp[g_jpeg_zigzag_order[quantIdx]] = (float)(*F5_PTR_POSTINC_ADDR(&cinfo->cur, u8));
         cinfo->quant_mask |= (1 << id);
         quantIdx = 0;
@@ -276,7 +332,9 @@ u8 get_dht(JpegCtx *cinfo) {
         i = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
         th = i & 0xF;
         tc = i >> 4;
-        if (tc >= 2 || th >= 2) return 13;
+        if (tc >= 2 || th >= 2) {
+            return 13;
+        }
         bits = F5_PTR(u8, cinfo->cur);
         index = tc + (th << 1);
         count = 0;
@@ -286,9 +344,13 @@ u8 get_dht(JpegCtx *cinfo) {
         cinfo->huff[index].huffval = cinfo->cur;
         for (i = 0; i < count; i++) cinfo->cur++;
         err = jpeg_make_d_derived_tbl_size(cinfo, index, bits);
-        if (err != 0) return err;
+        if (err != 0) {
+            return err;
+        }
         err = jpeg_make_d_derived_tbl_code(cinfo, index);
-        if (err != 0) return err;
+        if (err != 0) {
+            return err;
+        }
         jpeg_make_d_derived_tbl_bounds(cinfo, index);
         len = (u16)(len - 17) - count;
         cinfo->huff_mask |= (1 << index);
@@ -308,16 +370,24 @@ u8 get_sos(JpegCtx *cinfo) {
     u8 ss, se, ahal;
     cinfo->cur += 2;
     n = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
-    if (n != cinfo->num_comps) return 12;
+    if (n != cinfo->num_comps) {
+        return 12;
+    }
     for (i = 0; i < n; i++) {
         u16 w, rows;
         u32 rem;
-        if (*F5_PTR_POSTINC_ADDR(&cinfo->cur, u8) != i + 1) return 14;
+        if (*F5_PTR_POSTINC_ADDR(&cinfo->cur, u8) != i + 1) {
+            return 14;
+        }
         c = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
         cinfo->comp[i].dc_tbl = c >> 4;
         cinfo->comp[i].ac_tbl = c & 0xF;
-        if (!((cinfo->huff_mask >> (c >> 4)) & 1)) return 15;
-        if (!((cinfo->huff_mask >> ((c & 0xF) + 1)) & 1)) return 15;
+        if (!((cinfo->huff_mask >> (c >> 4)) & 1)) {
+            return 15;
+        }
+        if (!((cinfo->huff_mask >> ((c & 0xF) + 1)) & 1)) {
+            return 15;
+        }
         cinfo->tile_w = cinfo->param_w;
         cinfo->tile_h = cinfo->param_h;
         if (cinfo->flags & 0x20) {
@@ -335,10 +405,14 @@ u8 get_sos(JpegCtx *cinfo) {
     ss = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
     se = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
     ahal = *F5_PTR_POSTINC_ADDR(&cinfo->cur, u8);
-    if (ss != 0 || se != 63 || ahal != 0) return 14;
+    if (ss != 0 || se != 63 || ahal != 0) {
+        return 14;
+    }
     {
         u8 err = initial_setup(cinfo);
-        if (err != 0) return err;
+        if (err != 0) {
+            return err;
+        }
     }
     return 0;
 }
@@ -536,7 +610,9 @@ u8 initial_setup(JpegCtx *cinfo) {
         compptr->mcu_blocks = compptr->mcu_w * compptr->mcu_h;
         compptr->mcu_sample_w = compptr->mcu_w << 3;
         blocks = compptr->mcu_blocks;
-        if (cinfo->blocks_in_mcu + blocks > 16) return 17;
+        if (cinfo->blocks_in_mcu + blocks > 16) {
+            return 17;
+        }
         while (blocks-- > 0) cinfo->mcu_membership[cinfo->blocks_in_mcu++] = ci;
         compptr->last_dc = 0;
     }
@@ -574,7 +650,9 @@ void decode_mcu_block(JpegCtx *ctx, u8 ci, s16 *block) {
             r = jpeg_get_bits(ctx, (u8)s);
             block[g_jpeg_zigzag_order[k]] = huff_extend(r, s);
         } else {
-            if (r != 15) break;
+            if (r != 15) {
+                break;
+            }
             k += 15;
         }
     }
@@ -666,7 +744,9 @@ s32 jpeg_make_d_derived_tbl_bounds(JpegCtx *ctx, s32 huffTblIndex_in) {
     if (!(huffTblIndex & 1)) {
         u32 i;
         for (i = 0; i <= ht->lastk; i++) {
-            if ((F5_PTR_LOAD(&ht->huffval, u8))[i] >= 16) return 0x10;
+            if ((F5_PTR_LOAD(&ht->huffval, u8))[i] >= 16) {
+                return 0x10;
+            }
         }
     }
     return 0;
@@ -761,7 +841,9 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
     u8 px;
     s32 row_swiz;
     u16 sx, sy;
-    if (*(u32 *)&ctx->tile_x == *(u32 *)&ctx->width) return 0;
+    if (*(u32 *)&ctx->tile_x == *(u32 *)&ctx->width) {
+        return 0;
+    }
     if ((s32)ctx->decoded_y < (s32)(ctx->tile_y + ctx->tile_h)) {
         s16 remain = ctx->decoded_y - ctx->tile_y;
         if (remain > 0) {
@@ -779,11 +861,17 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
         }
     }
     lim_r = F5_PTR(u8, ctx->range_limit);
-    if (ctx->flags & 1) lim_r += ctx->bright_r;
+    if (ctx->flags & 1) {
+        lim_r += ctx->bright_r;
+    }
     lim_g = F5_PTR(u8, ctx->range_limit);
-    if (ctx->flags & 2) lim_g += ctx->bright_g;
+    if (ctx->flags & 2) {
+        lim_g += ctx->bright_g;
+    }
     lim_b = F5_PTR(u8, ctx->range_limit);
-    if (ctx->flags & 4) lim_b += ctx->bright_b;
+    if (ctx->flags & 4) {
+        lim_b += ctx->bright_b;
+    }
     out_idx = 0;
     y_stride = ctx->comp[0].downsampled_width;
     if (ctx->out_fmt == 4) {
@@ -792,11 +880,19 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
             for (x = ctx->tile_x; x < ctx->tile_x + ctx->param_w; x++) {
                 px = F5_PTR(u8, ctx->comp[0].buf)[x + y * y_stride];
                 if (!swizzle) {
-                    if (x & 1) dst[out_idx++] |= px & 0xF0;
-                    else dst[out_idx] = px >> 4;
+                    if (x & 1) {
+                        dst[out_idx++] |= px & 0xF0;
+                    }
+                    else {
+                        dst[out_idx] = px >> 4;
+                    }
                 } else {
-                    if (x & 1) dst[out_idx++ ^ row_swiz] |= px >> 4;
-                    else dst[out_idx ^ row_swiz] = px & 0xF0;
+                    if (x & 1) {
+                        dst[out_idx++ ^ row_swiz] |= px >> 4;
+                    }
+                    else {
+                        dst[out_idx ^ row_swiz] = px & 0xF0;
+                    }
                 }
             }
         }
@@ -804,8 +900,12 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
         for (y = 0; y < ctx->param_h; y++) {
             row_swiz = (y & 1) * 4;
             for (x = ctx->tile_x; x < ctx->tile_x + ctx->param_w; x++) {
-                if (!swizzle) dst[out_idx++] = F5_PTR(u8, ctx->comp[0].buf)[x + y * y_stride];
-                else dst[out_idx++ ^ row_swiz] = F5_PTR(u8, ctx->comp[0].buf)[x + y * y_stride];
+                if (!swizzle) {
+                    dst[out_idx++] = F5_PTR(u8, ctx->comp[0].buf)[x + y * y_stride];
+                }
+                else {
+                    dst[out_idx++ ^ row_swiz] = F5_PTR(u8, ctx->comp[0].buf)[x + y * y_stride];
+                }
             }
         }
     } else if (ctx->out_fmt == 2) {
@@ -834,7 +934,9 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
                     c_off = (sx >> h_shift) + (y >> v_shift) * c_stride;
                 }
                 dx = 0;
-                if (sx != 0 && sx < ctx->width - 1) dx = (x & 1) ? 1 : -1;
+                if (sx != 0 && sx < ctx->width - 1) {
+                    dx = (x & 1) ? 1 : -1;
+                }
                 {
                     u32 cb0 = F5_PTR(u8, ctx->comp[1].buf)[c_off] * 10, cr0 = F5_PTR(u8, ctx->comp[2].buf)[c_off] * 10;
                     c_off += dx;
@@ -851,8 +953,12 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
                 r = lim_r[ctx->dither[d_idx][0] + r];
                 g = lim_g[ctx->dither[d_idx][1] + g];
                 b = lim_b[ctx->dither[d_idx][2] + b];
-                if (!swizzle) ((u16 *)dst)[out_idx++] = (b >> 3) | ((g >> 3) << 5) | ((r >> 3) << 10);
-                else ((u16 *)dst)[out_idx++ ^ row_swiz] = ((b >> 3) << 1) | ((g >> 3) << 6) | ((r >> 3) << 11);
+                if (!swizzle) {
+                    ((u16 *)dst)[out_idx++] = (b >> 3) | ((g >> 3) << 5) | ((r >> 3) << 10);
+                }
+                else {
+                    ((u16 *)dst)[out_idx++ ^ row_swiz] = ((b >> 3) << 1) | ((g >> 3) << 6) | ((r >> 3) << 11);
+                }
                 r &= 7;
                 g &= 7;
                 b &= 7;

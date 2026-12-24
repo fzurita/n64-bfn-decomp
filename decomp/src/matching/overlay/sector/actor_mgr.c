@@ -656,9 +656,9 @@ void actor_move_to_pos(ActorMoveEntry *move_entry, F5Vec3fPadded *destination) {
 
 void actor_list_shutdown(void) {
 
-    heap_free(((u32)(unsigned long)F5_PTR_GET(g_actor_new_spawn_queue, void)));
+    heap_free(F5_PTR_ADDR(F5_PTR_GET(g_actor_new_spawn_queue, void)));
     F5_PTR_SET(g_actor_new_spawn_queue, void, (void *)(0));
-    heap_free(((u32)(unsigned long)F5_PTR_GET(g_actor_pending_unlink, void)));
+    heap_free(F5_PTR_ADDR(F5_PTR_GET(g_actor_pending_unlink, void)));
     F5_PTR_SET(g_actor_pending_unlink, void, (void *)(0));
     heap_free(F5_PTR_GET(g_actor_list_nodes, void));
     F5_PTR_SET(g_actor_list_nodes, void, NULL);

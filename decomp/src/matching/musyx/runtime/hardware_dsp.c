@@ -40,13 +40,13 @@ void hwStartRSPTask(void) {
   if (cnt != 0) {
     msx_hw_ostask.type = 2;
     msx_hw_ostask.flags = 0;
-    msx_hw_ostask.ucode_boot =(u32)( msx_hw_ucode_boot_start);
+    msx_hw_ostask.ucode_boot = (u32)msx_hw_ucode_boot_start;
     msx_hw_ostask.ucode_boot_size = (u32)(rspbootTextEnd - msx_hw_ucode_boot_start);
-    msx_hw_ostask.ucode =(u32)( msx_hw_ucode);
+    msx_hw_ostask.ucode = (u32)msx_hw_ucode;
     msx_hw_ostask.ucode_size = 0x1000;
-    msx_hw_ostask.ucode_data =(u32)( msx_hw_ucode_data);
+    msx_hw_ostask.ucode_data = (u32)msx_hw_ucode_data;
     msx_hw_ostask.ucode_data_size = 0x800;
-    msx_hw_ostask.data_ptr =(u32)( tbl);
+    msx_hw_ostask.data_ptr = (u32)tbl;
     msx_hw_ostask.data_size = cnt;
     os_writeback_dcache(tbl, cnt * 2600);
     SAL_START_TASK(msx_hw_hooks, &msx_hw_ostask);

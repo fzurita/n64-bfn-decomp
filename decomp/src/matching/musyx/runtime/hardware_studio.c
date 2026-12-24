@@ -98,7 +98,7 @@ void hwInitObjTables(u16 count, u32 freq) {
         os_writeback_dcache((void *)((STUDIO_HALF *)msx_hw_studio_vols)[i].buf, 0x900);
         ((STUDIO_HALF *)msx_hw_studio_vols)[i + 1].buf = (u32)&((u8 *)((STUDIO_HALF *)msx_hw_studio_vols)[i].buf)[0x480];
     }
-    os_writeback_dcache( (STUDIO_HALF *)msx_hw_studio_vols, voice_rate_factor_h * 16);
+    os_writeback_dcache((STUDIO_HALF *)msx_hw_studio_vols, voice_rate_factor_h * 16);
     {
         f32 t = (f32)freq / 60.0f / 192.0f + 0.5f;
         voice_cycle_count_w = (u32)t;
@@ -215,7 +215,7 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
         msx_hw_cur_buf_ptr += 0x50;
         hv = &((HW_VOICE *)obj_rec_tbl_pp)[idx];
         sub = &((VOICE_REC *)voice_rec_tbl_pp)[*((u16 *)active_ctr_ptr_pp)].sub[((VOICE_REC *)voice_rec_tbl_pp)[*((u16 *)active_ctr_ptr_pp)].cnt];
-        msx_hw_cur_buf_aligned = (u32)(dcache_create_dirty_range( (void *)msx_hw_cur_buf_aligned, (void *)msx_hw_cur_buf_ptr));
+        msx_hw_cur_buf_aligned = (u32)(dcache_create_dirty_range((void *)msx_hw_cur_buf_aligned, (void *)msx_hw_cur_buf_ptr));
     }
     smpCount = ((u32)hv->pitch * 0xC0U + 0xFFFU) >> 12;
     src2_lo = 0;
@@ -507,7 +507,7 @@ void *hwBuildStudioMixCmd(u8 studio) {
                     cmd->coeff[1] = 0;
                     cmd->coeff[0] = 0;
                 }
-                cmd->buf =(u32)( ((STUDIO_HALF *)msx_hw_studio_vols)[(cfg->volB << 1) + (salAuxFrame ^ 1)].buf);
+                cmd->buf = (u32)(((STUDIO_HALF *)msx_hw_studio_vols)[(cfg->volB << 1) + (salAuxFrame ^ 1)].buf);
             }
             cmd++;
         }

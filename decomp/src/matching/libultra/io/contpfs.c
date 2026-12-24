@@ -666,7 +666,9 @@ s32 __osRepairPackId(OSPfs* pfs, __OSPackId* badid, __OSPackId* newid) {
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         ret = __osPfsSelectBank(pfs);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     (void)0;
     newid->repaired = -1;
@@ -676,17 +678,25 @@ s32 __osRepairPackId(OSPfs* pfs, __OSPackId* badid, __OSPackId* newid) {
     j = 0;
     do {
         ret = (pfs->activebank = (j), __osPfsSelectBank((pfs)));
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         ret = __osContRamRead(pfs->queue, pfs->channel, 0, temp);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         temp[0] = j | 0x80;
         for (i = 1; i < 32; i++) {
             temp[i] = ~temp[i];
         }
         ret = __osContRamWrite(pfs->queue, pfs->channel, 0, temp, 0);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         ret = __osContRamRead(pfs->queue, pfs->channel, 0, comp);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         for (i = 0; i < 32; i++) {
             if (comp[i] != temp[i]) {
                 break;
@@ -697,9 +707,13 @@ s32 __osRepairPackId(OSPfs* pfs, __OSPackId* badid, __OSPackId* newid) {
         }
         if (j > 0) {
             ret = (pfs->activebank = (0), __osPfsSelectBank((pfs)));
-            if (ret != 0) return ret;
+            if (ret != 0) {
+                return ret;
+            }
             ret = __osContRamRead(pfs->queue, pfs->channel, 0, (u8*)temp);
-            if (ret != 0) return ret;
+            if (ret != 0) {
+                return ret;
+            }
             if (temp[0] != 0x80) {
                 break;
             }
@@ -707,7 +721,9 @@ s32 __osRepairPackId(OSPfs* pfs, __OSPackId* badid, __OSPackId* newid) {
         j++;
     } while (j < 62);
     ret = (pfs->activebank = (0), __osPfsSelectBank((pfs)));
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     mask = (j > 0) ? 1 : 0;
     newid->deviceid = (badid->deviceid & (u16)~1) | mask;
     newid->banks = j;
@@ -719,10 +735,14 @@ s32 __osRepairPackId(OSPfs* pfs, __OSPackId* badid, __OSPackId* newid) {
     index[3] = 6;
     for (i = 0; i < ((s32)(sizeof(index) / sizeof(index[0]))); i++) {
         ret = __osContRamWrite(pfs->queue, pfs->channel, index[i], (u8*)newid, 1);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     ret = __osContRamRead(pfs->queue, pfs->channel, 1, (u8*)temp);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     for (i = 0; i < 32; i++) {
         if (temp[i] != ((u8*)newid)[i]) {
             return 10;
@@ -740,7 +760,9 @@ s32 __osCheckPackId(OSPfs* pfs, __OSPackId* temp) {
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         ret = __osPfsSelectBank(pfs);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     (void)0;
     index[0] = 1;
@@ -749,7 +771,9 @@ s32 __osCheckPackId(OSPfs* pfs, __OSPackId* temp) {
     index[3] = 6;
     for (i = 1; i < ((s32)(sizeof(index) / sizeof(index[0]))); i++) {
         ret = __osContRamRead(pfs->queue, pfs->channel, index[i], (u8*)temp);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         __osIdCheckSum((u16*)temp, &sum, &isum);
         if (temp->checksum == sum && temp->inverted_checksum == isum) {
             break;
@@ -761,7 +785,9 @@ s32 __osCheckPackId(OSPfs* pfs, __OSPackId* temp) {
     for (j = 0; j < ((s32)(sizeof(index) / sizeof(index[0]))); j++) {
         if (j != i) {
             ret = __osContRamWrite(pfs->queue, pfs->channel, index[j], (u8*)temp, 1);
-            if (ret != 0) return ret;
+            if (ret != 0) {
+                return ret;
+            }
         }
     }
     return 0;
@@ -777,18 +803,24 @@ s32 __osGetId(OSPfs* pfs) {
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         ret = __osPfsSelectBank(pfs);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     (void)0;
     ret = __osContRamRead(pfs->queue, pfs->channel, 1, (u8*)temp);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     __osIdCheckSum((u16*)temp, &sum, &isum);
     id = (__OSPackId*)temp;
     if (id->checksum != sum || id->inverted_checksum != isum) {
         ret = __osCheckPackId(pfs, id);
         if (ret == 10) {
             ret = __osRepairPackId(pfs, id, &newid);
-            if (ret != 0) return ret;
+            if (ret != 0) {
+                return ret;
+            }
             id = &newid;
         } else if (ret != 0) {
             return ret;
@@ -796,7 +828,9 @@ s32 __osGetId(OSPfs* pfs) {
     }
     if ((id->deviceid & 1) == 0) {
         ret = __osRepairPackId(pfs, id, &newid);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         id = &newid;
         if ((id->deviceid & 1) == 0) {
             return 11;
@@ -813,7 +847,9 @@ s32 __osGetId(OSPfs* pfs) {
     pfs->minode_table = (1 + pfs->banks) * 8;
     pfs->dir_table = pfs->minode_table + pfs->banks * 8;
     ret = __osContRamRead(pfs->queue, pfs->channel, 7, pfs->label);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     return 0;
 }
 s32 __osCheckId(OSPfs* pfs) {
@@ -823,7 +859,9 @@ s32 __osCheckId(OSPfs* pfs) {
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         ret = __osPfsSelectBank(pfs);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     (void)0;
     ret = __osContRamRead(pfs->queue, pfs->channel, 1, (u8*)temp);
@@ -832,7 +870,9 @@ s32 __osCheckId(OSPfs* pfs) {
             return ret;
         }
         ret = __osContRamRead(pfs->queue, pfs->channel, 1, (u8*)temp);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     for (k = 0; k < ((s32)(sizeof(temp) / sizeof(temp[0]))); k++) {
         if (pfs->id[k] != temp[k])
@@ -849,7 +889,9 @@ s32 __osPfsRWInode(OSPfs* pfs, __OSInode* inode, u8 flag, u8 bank) {
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         ret = __osPfsSelectBank(pfs);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     (void)0;
     offset = (bank > 0) ? 1 : pfs->inode_start_page;

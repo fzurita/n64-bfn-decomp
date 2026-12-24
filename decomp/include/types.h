@@ -44,6 +44,7 @@ typedef unsigned long long ulonglong;
  * to 64-bit pointer) with zero adjacent-word corruption and zero strict-aliasing UB. */
 #if defined(__mips__) || defined(_MIPS_SZPTR)
 #define F5_PTR(T, h)                    ((T *)(u32)(h))
+#define F5_PTR_ADDR(p)                  ((u32)(p))
 #define F5_PTR_AT(T, base, i)           ((T *)(u32)((u32 *)(u32)(base))[(i)])
 #define F5_PTR_CELL(T)                  T *
 #define F5_PTR_GET(cell, T)             ((T *)(cell))
@@ -120,6 +121,7 @@ static __inline__ void *_f5_ptr32_add(void *cell, s32 delta) {
 }
 #define _F5_ADDR64(x)                   ((sizeof((0, (x))) == 4) ? (unsigned long long)(u32)(unsigned long long)(x) : (unsigned long long)(x))
 #define F5_PTR(T, h)                    ((T *)_F5_ADDR64(h))
+#define F5_PTR_ADDR(p)                  ((u32)(unsigned long long)(p))
 #define F5_PTR_AT(T, base, i)           ((T *)(unsigned long long)((const u32 *)_F5_ADDR64(base))[(i)])
 #define F5_PTR_CELL(T)                  F5Ptr32
 #define F5_PTR_GET(cell, T)             ((T *)(unsigned long long)(u32)(cell))

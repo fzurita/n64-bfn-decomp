@@ -73,7 +73,7 @@ void hwAllocStudioBuf(u8 idx, STUDIO_IN_N64 *in) {
         u32 i;
         n = (n / 192) * 192 + 192;
         obj = (STUDIO_OBJ_N64 *)SAL_GLOBAL_MALLOC(0x48, 0);
-        obj->buf_base =(u32)( (void *)msx_hw_studio_bases[idx]);
+        obj->buf_base = (u32)msx_hw_studio_bases[idx];
         mem_zero_dcache(F5_PTR(void, obj->buf_base), n * 2);
         os_writeback_dcache(F5_PTR(void, obj->buf_base), n * 2);
         obj->num_samples = n;
