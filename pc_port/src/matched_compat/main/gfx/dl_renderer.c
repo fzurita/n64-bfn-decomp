@@ -2606,13 +2606,14 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (f32 *)(&g_dl_default_scissor_rect)));
 
     {
+        u8 is_first_seg_of_frame = (dl_segment_count == 0 && g_dl_fb_patch_cmd_count == 0);
         u8 eff_pass1 = (coldtbl_ptr.pass_cmd_en != 0) ? coldtbl_ptr.do_pass1 : 0;
         u8 eff_pass0 = (coldtbl_ptr.pass_cmd_en != 0) ? coldtbl_ptr.do_pass0 : 0;
         u8 forced_black_clear = 0;
-        /* [pc_port widescreen] On segment 0 of a frame (g_dl_fb_patch_cmd_count == 0),
+        /* [pc_port widescreen] On the first segment of a frame (g_dl_fb_patch_cmd_count == 0),
          * if no color clear is scheduled, force a pure-black clear so 16:9 widescreen
          * left/right wings never retain stale page-flip tiles or menu text trails. */
-        if (dl_segment_count == 0 && g_dl_fb_patch_cmd_count == 0 &&
+        if (is_first_seg_of_frame &&
             pc_widescreen_enabled() && ushort_tbl_p == 0 && eff_pass1 == 0) {
             eff_pass1 = 1;
             forced_black_clear = 1;
@@ -2633,33 +2634,35 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
                 dl_cmd_append(eff_pass1, eff_pass0);
             }
         }
-    }
 
-    DL_CHECK_CUR0();
-    DL_EMIT_GLOBAL(G_SETZIMG, coldtbl_ptr.seg_base + KSEG0_U);
+        DL_CHECK_CUR0();
+        DL_EMIT_GLOBAL(G_SETZIMG, coldtbl_ptr.seg_base + KSEG0_U);
 
-    /* [pc_port] Clear the depth buffer to far (0xFFFC) on segment 0 when portal
-     * scissors are bypassed (widescreen / high-FPS) so Z_CMP=1 world sector draws
-     * never collide with the previous frame's Z-buffer. */
-    if (dl_segment_count == 0 && coldtbl_ptr.seg_base != 0 && coldtbl_ptr.w > 0 && coldtbl_ptr.h > 0 &&
-        (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled())) {
-        u32 z_addr = coldtbl_ptr.seg_base;
-        u32 cw = (u32)coldtbl_ptr.w;
-        u32 ch = (u32)coldtbl_ptr.h;
-        u32 lrx = ((cw - 1U) & F5_G_COORD_10BIT_MASK) << 2;
-        u32 lry = ((ch - 1U) & F5_G_COORD_10BIT_MASK) << 2;
-        DL_CHECK_CUR0();
-        DL_EMIT_GLOBAL(((cw - 1U) & F5_G_COORD_12BIT_MASK) | F5_G_SETCIMG_ZBUF_16B, z_addr);
-        DL_CHECK_CUR0();
-        DL_EMIT_GLOBAL(F5_G_OTHERMODE_CYCLE, F5_G_CYCLE_FILL);
-        DL_CHECK_CUR0();
-        DL_EMIT_GLOBAL(G_SETFILLCOLOR, F5_G_FILL_ZBUF_CLEAR);
-        DL_CHECK_CUR0();
-        DL_EMIT_GLOBAL(G_FILLRECT | (lrx << 12) | lry, 0U);
-        DL_CHECK_CUR0();
-        DL_EMIT_GLOBAL(G_RDPPIPESYNC, 0U);
-        DL_CHECK_CUR0();
-        DL_EMIT_GLOBAL(F5_G_OTHERMODE_CYCLE, 0U);
+        /* [pc_port] Clear the depth buffer to far (0xFFFC) ONCE on the very first
+         * segment of a frame (never on subsequent passes after frame_counter_reset(),
+         * which resets dl_segment_count to 0 between pass_space_bg terrain and
+         * pass_main actors — clearing there would wipe terrain depth so actors draw
+         * on top of hills!). */
+        if (is_first_seg_of_frame && coldtbl_ptr.seg_base != 0 && coldtbl_ptr.w > 0 && coldtbl_ptr.h > 0 &&
+            (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled())) {
+            u32 z_addr = coldtbl_ptr.seg_base;
+            u32 cw = (u32)coldtbl_ptr.w;
+            u32 ch = (u32)coldtbl_ptr.h;
+            u32 lrx = ((cw - 1U) & F5_G_COORD_10BIT_MASK) << 2;
+            u32 lry = ((ch - 1U) & F5_G_COORD_10BIT_MASK) << 2;
+            DL_CHECK_CUR0();
+            DL_EMIT_GLOBAL(((cw - 1U) & F5_G_COORD_12BIT_MASK) | F5_G_SETCIMG_ZBUF_16B, z_addr);
+            DL_CHECK_CUR0();
+            DL_EMIT_GLOBAL(F5_G_OTHERMODE_CYCLE, F5_G_CYCLE_FILL);
+            DL_CHECK_CUR0();
+            DL_EMIT_GLOBAL(G_SETFILLCOLOR, F5_G_FILL_ZBUF_CLEAR);
+            DL_CHECK_CUR0();
+            DL_EMIT_GLOBAL(G_FILLRECT | (lrx << 12) | lry, 0U);
+            DL_CHECK_CUR0();
+            DL_EMIT_GLOBAL(G_RDPPIPESYNC, 0U);
+            DL_CHECK_CUR0();
+            DL_EMIT_GLOBAL(F5_G_OTHERMODE_CYCLE, 0U);
+        }
     }
 
     DL_CHECK_CUR0();
