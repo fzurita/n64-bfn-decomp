@@ -73,6 +73,7 @@ void actor_player_aat_update_dust(AatDustActor *actor_obj, AatDustState *state_o
         return;
     }
 #ifdef F5_HOST_PORT
+    /* F5_HOST_PORT: loop below mutates str[4] in-place; N64 RDRAM allows writes to .rodata string literals, whereas Linux/Windows map .rodata read-only (SIGSEGV). */
     {
         static char str_buf[] = "dst_X";
         str = str_buf;

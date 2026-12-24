@@ -56,6 +56,7 @@ typedef struct {
     u8 pad0[0x10];
     CraftVec3 pos;
 #ifdef F5_HOST_PORT
+    /* F5_HOST_PORT: craft_sample_ground_surface() writes a full 0x40-byte hit struct; N64 matches GCC 2.95.1's exact 0x30-byte local slot (padded by unused stack space), whereas x86-64 packs locals tightly and would overflow the stack without the extra 0x10 bytes. */
     u8 pad1C[0x24];
 #else
     u8 pad1C[0x14];

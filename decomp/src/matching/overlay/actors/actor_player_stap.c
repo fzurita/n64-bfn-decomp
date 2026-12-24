@@ -141,6 +141,7 @@ void actor_player_stap_update_dust(StapDustActor *actor_obj, StapDustState *stat
     rate = (g_has_heightmap_terrain != 0) ? 0.03f : 0.02f;
     for (i = 0; i < 3; i++) {
 #ifdef F5_HOST_PORT
+        /* F5_HOST_PORT: loop below mutates str[4] in-place; N64 RDRAM allows writes to .rodata string literals, whereas Linux/Windows map .rodata read-only (SIGSEGV). */
         char str[] = "air_X";
 #else
         char *str = "air_X";
