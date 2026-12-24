@@ -698,9 +698,17 @@ def main():
             traw = secs[tsec][2]
             toff = target - tbase
             j = 0
-            while toff + j < tsz and 0x20 <= traw[toff + j] < 0x7f and j < 512:
-                j += 1
-            if j >= 2 and toff + j < tsz and traw[toff + j] == 0:
+            ascii_ok = 0
+            while toff + j < tsz and j < 512:
+                b = traw[toff + j]
+                if 0x20 <= b < 0x7f:
+                    ascii_ok += 1
+                    j += 1
+                elif b in (0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x09, 0x0a, 0x0d, 0x99, 0xa9, 0xae) or 0xc0 <= b <= 0xff:
+                    j += 1
+                else:
+                    break
+            if j >= 2 and toff + j < tsz and traw[toff + j] == 0 and ascii_ok * 10 >= j * 7:
                 end = j + 1
                 while toff + end < tsz and traw[toff + end] == 0 and ((toff + end) % 4) != 0:
                     end += 1
@@ -848,12 +856,15 @@ def main():
 
     # Explicit 1B raw byte tables (RGBA color tables + crawl font widths + ASCII char map + strings)
     for va, length in (
+        (0x4004b730, 0x0C),   # assert/debug format string ("%s\n%d\n%s\n\0")
         (0x4004ba58, 0x0C),   # default_ch.198 ("mat_default\0")
         (0x4004fdd0, 0x04),   # k_str_opk ("OPK\0")
         (0x40052638, 0x04),   # k_str_crowd_gn1 ("gn1\0")
         (0x400527e0, 0x04),   # actor_control_core: k_actor_ctrl_green_rgba (00 ff 00 ff)
         (0x40056bc0, 0x1110), # ui_credits: k_str_credits_text (declared u32[], actually ASCII)
         (0x40059ba8, 0x88),   # cutscene: k_level_cutscene_ids (s8[][7])
+        (0x4005a620, 0x04),   # craft model name ("npc\0")
+        (0x4005a62c, 0x04),   # craft model name ("aat\0")
         (0x4005a78c, 0x18),   # contrail RGBA colors (speed, level3, 4x boost)
         (0x4005ae38, 0x04),   # water_spray_fx: k_water_spray_cyan_rgba (e7 fa ff ff)
         (0x40065300, 0x50),   # terrain_lighting: k_water_tint_by_level[20] (Color32 RGBA)
