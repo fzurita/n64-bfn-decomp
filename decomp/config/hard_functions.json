@@ -1,0 +1,5 @@
+{
+  "description": "Functions deferred as HARD (skip during fast sweeps; revisit in endgame)",
+  "functions": [],
+  "count": 0
+}

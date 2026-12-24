@@ -1,0 +1,2553 @@
+{
+ "version": 1,
+ "tus": [
+  {
+   "id": "main/sys/engine_boot_early",
+   "src": "src/matching/main/sys/engine_boot_early.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40000f90",
+   "text_size": 232
+  },
+  {
+   "id": "main/sys/engine_boot",
+   "src": "src/matching/main/sys/engine_boot.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40001150",
+   "text_size": 1756,
+   "rodata_vma": "0x4004b70c",
+   "rodata_size": 36,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "main/io/heap",
+   "src": "src/matching/main/io/heap.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40001830",
+   "text_size": 3472
+  },
+  {
+   "id": "main/sys/boot_flags",
+   "src": "src/matching/main/sys/boot_flags.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x400025c0",
+   "text_size": 156
+  },
+  {
+   "id": "main/io/pad_event_daemon",
+   "src": "src/matching/main/io/pad_event_daemon.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40002660",
+   "text_size": 3152,
+   "rodata_vma": "0x4004b750",
+   "rodata_size": 4,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "main/io/drive_mount",
+   "src": "src/matching/main/io/drive_mount.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x400032b0",
+   "text_size": 7868
+  },
+  {
+   "id": "main/io/drive_relay_ring",
+   "src": "src/matching/main/io/drive_relay_ring.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40005170",
+   "text_size": 988
+  },
+  {
+   "id": "main/io/pak_workbuf",
+   "src": "src/matching/main/io/pak_workbuf.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40005550",
+   "text_size": 3744,
+   "rodata_vma": "0x4004b780",
+   "rodata_size": 152,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "main/sys/engine_task",
+   "src": "src/matching/main/sys/engine_task.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x400063f0",
+   "text_size": 1192
+  },
+  {
+   "id": "main/gfx/dl_renderer",
+   "src": "src/matching/main/gfx/dl_renderer.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x400068a0",
+   "text_size": 73436,
+   "rodata_vma": "0x4004b820",
+   "rodata_size": 624,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "main/math/math_lib",
+   "src": "src/matching/main/math/math_lib.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40018780",
+   "text_size": 6584,
+   "rodata_vma": "0x4004ba90",
+   "rodata_size": 304,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "main/gfx/rsp_othermode",
+   "src": "src/matching/main/gfx/rsp_othermode.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4001a140",
+   "text_size": 1208
+  },
+  {
+   "id": "main/sys/profiler",
+   "src": "src/matching/main/sys/profiler.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4001a600",
+   "text_size": 3764,
+   "rodata_vma": "0x4004bbc0",
+   "rodata_size": 188,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "main/math/math_perspective_string",
+   "src": "src/matching/main/math/math_perspective_string.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4001b4c0",
+   "text_size": 492
+  },
+  {
+   "id": "main/gfx/coldtbl_tex",
+   "src": "src/matching/main/gfx/coldtbl_tex.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4001b6b0",
+   "text_size": 24648,
+   "rodata_vma": "0x4004bc80",
+   "rodata_size": 80,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "main/gfx/vi_fb_mode",
+   "src": "src/matching/main/gfx/vi_fb_mode.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40021700",
+   "text_size": 8152,
+   "rodata_vma": "0x4004bcd0",
+   "rodata_size": 64,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "musyx/runtime/hw_init",
+   "src": "src/matching/musyx/runtime/hw_init.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40024060",
+   "text_size": 2500
+  },
+  {
+   "id": "musyx/runtime/hw_pitch",
+   "src": "src/matching/musyx/runtime/hw_pitch.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40024a30",
+   "text_size": 1452
+  },
+  {
+   "id": "musyx/runtime/synth",
+   "src": "src/matching/musyx/runtime/synth.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40024fe0",
+   "text_size": 9272,
+   "rodata_vma": "0x4004bdd0",
+   "rodata_size": 48,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "musyx/runtime/seq",
+   "src": "src/matching/musyx/runtime/seq.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40027420",
+   "text_size": 11452
+  },
+  {
+   "id": "musyx/runtime/s_data",
+   "src": "src/matching/musyx/runtime/s_data.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4002a0e0",
+   "text_size": 3220,
+   "rodata_vma": "0x4004be00",
+   "rodata_size": 20,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "musyx/runtime/s_3d",
+   "src": "src/matching/musyx/runtime/s_3d.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4002ad80",
+   "text_size": 6624,
+   "rodata_vma": "0x4004be20",
+   "rodata_size": 132,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "musyx/runtime/snd_math",
+   "src": "src/matching/musyx/runtime/snd_math.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4002c760",
+   "text_size": 688,
+   "rodata_vma": "0x4004beb0",
+   "rodata_size": 4,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "musyx/runtime/snd_service",
+   "src": "src/matching/musyx/runtime/snd_service.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4002ca10",
+   "text_size": 508
+  },
+  {
+   "id": "musyx/runtime/snd_midictrl",
+   "src": "src/matching/musyx/runtime/snd_midictrl.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4002cc10",
+   "text_size": 5188,
+   "rodata_vma": "0x4004bec0",
+   "rodata_size": 72,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "musyx/runtime/synthdata",
+   "src": "src/matching/musyx/runtime/synthdata.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4002e060",
+   "text_size": 5188
+  },
+  {
+   "id": "musyx/runtime/synthvoice",
+   "src": "src/matching/musyx/runtime/synthvoice.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4002f4b0",
+   "text_size": 4140
+  },
+  {
+   "id": "musyx/runtime/synthmacros",
+   "src": "src/matching/musyx/runtime/synthmacros.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x400304e0",
+   "text_size": 10740,
+   "rodata_vma": "0x4004bf10",
+   "rodata_size": 480,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "musyx/runtime/snd_synthapi",
+   "src": "src/matching/musyx/runtime/snd_synthapi.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40032ee0",
+   "text_size": 3868
+  },
+  {
+   "id": "musyx/runtime/hardware_cache",
+   "src": "src/matching/musyx/runtime/hardware_cache.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40033e00",
+   "text_size": 4136
+  },
+  {
+   "id": "musyx/runtime/hardware_studio_buf",
+   "src": "src/matching/musyx/runtime/hardware_studio_buf.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40034e30",
+   "text_size": 1272
+  },
+  {
+   "id": "musyx/runtime/hardware_dsp",
+   "src": "src/matching/musyx/runtime/hardware_dsp.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40035330",
+   "text_size": 2204
+  },
+  {
+   "id": "musyx/runtime/hardware_aux",
+   "src": "src/matching/musyx/runtime/hardware_aux.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40035bd0",
+   "text_size": 460
+  },
+  {
+   "id": "musyx/runtime/hardware_studio",
+   "src": "src/matching/musyx/runtime/hardware_studio.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40035da0",
+   "text_size": 8468
+  },
+  {
+   "id": "musyx/runtime/stream_core",
+   "src": "src/matching/musyx/runtime/stream_core.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40037ec0",
+   "text_size": 1788
+  },
+  {
+   "id": "musyx/runtime/stream",
+   "src": "src/matching/musyx/runtime/stream.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x400385c0",
+   "text_size": 3912
+  },
+  {
+   "id": "main/io/stream_dma",
+   "src": "src/matching/main/io/stream_dma.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40039510",
+   "text_size": 1092
+  },
+  {
+   "id": "main/sys/mode_launch",
+   "src": "src/matching/main/sys/mode_launch.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x40039960",
+   "text_size": 3432
+  },
+  {
+   "id": "musyx/runtime/snd_init",
+   "src": "src/matching/musyx/runtime/snd_init.c",
+   "profile": "gcc2951_w32_o2_r4k_asn64",
+   "section": ".main.text",
+   "text_vma": "0x4003a6d0",
+   "text_size": 484
+  },
+  {
+   "id": "libultra/io/aisetfreq",
+   "src": "src/matching/libultra/io/aisetfreq.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003e630",
+   "text_size": 352
+  },
+  {
+   "id": "libultra/io/aisetnextbuf",
+   "src": "src/matching/libultra/io/aisetnextbuf.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003e790",
+   "text_size": 164
+  },
+  {
+   "id": "libultra/io/ai",
+   "src": "src/matching/libultra/io/ai.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003e840",
+   "text_size": 48
+  },
+  {
+   "id": "libultra/io/conteeplongread",
+   "src": "src/matching/libultra/io/conteeplongread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003ea30",
+   "text_size": 140
+  },
+  {
+   "id": "libultra/io/conteeplongwrite",
+   "src": "src/matching/libultra/io/conteeplongwrite.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003eac0",
+   "text_size": 228
+  },
+  {
+   "id": "libultra/io/conteepprobe",
+   "src": "src/matching/libultra/io/conteepprobe.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003ebb0",
+   "text_size": 160
+  },
+  {
+   "id": "libultra/io/conteepread",
+   "src": "src/matching/libultra/io/conteepread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003ec50",
+   "text_size": 800
+  },
+  {
+   "id": "libultra/io/conteepwrite",
+   "src": "src/matching/libultra/io/conteepwrite.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003ef70",
+   "text_size": 1304
+  },
+  {
+   "id": "libultra/io/contquery",
+   "src": "src/matching/libultra/io/contquery.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003f490",
+   "text_size": 172
+  },
+  {
+   "id": "libultra/io/contreaddata",
+   "src": "src/matching/libultra/io/contreaddata.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003f540",
+   "text_size": 544
+  },
+  {
+   "id": "libultra/io/controller",
+   "src": "src/matching/libultra/io/controller.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003f760",
+   "text_size": 820
+  },
+  {
+   "id": "libultra/gu/cosf",
+   "src": "src/matching/libultra/gu/cosf.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003faa0",
+   "text_size": 360,
+   "rodata_vma": "0x4004c280",
+   "rodata_size": 80,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "libultra/os/createmesgqueue",
+   "src": "src/matching/libultra/os/createmesgqueue.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003fc10",
+   "text_size": 44
+  },
+  {
+   "id": "libultra/os/createthread",
+   "src": "src/matching/libultra/os/createthread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003fc40",
+   "text_size": 324
+  },
+  {
+   "id": "libultra/os/destroythread",
+   "src": "src/matching/libultra/os/destroythread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003fd90",
+   "text_size": 260
+  },
+  {
+   "id": "libultra/io/dpctr",
+   "src": "src/matching/libultra/io/dpctr.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003fea0",
+   "text_size": 68
+  },
+  {
+   "id": "libultra/io/dpsetstat",
+   "src": "src/matching/libultra/io/dpsetstat.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x4003fef0",
+   "text_size": 12
+  },
+  {
+   "id": "libultra/os/gettime",
+   "src": "src/matching/libultra/os/gettime.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40040820",
+   "text_size": 132
+  },
+  {
+   "id": "libultra/os/initialize",
+   "src": "src/matching/libultra/os/initialize.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400408c0",
+   "text_size": 652,
+   "data_vma": "0x4004ec40",
+   "data_size": 32,
+   "data_seg": "main_data",
+   "bss_vma": "0x40092e80"
+  },
+  {
+   "id": "libultra/os/jammesg",
+   "src": "src/matching/libultra/os/jammesg.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40040cc0",
+   "text_size": 336
+  },
+  {
+   "id": "libultra/io/leointerrupt",
+   "src": "src/matching/libultra/io/leointerrupt.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40040e10",
+   "text_size": 2168
+  },
+  {
+   "id": "libultra/io/epirawdma",
+   "src": "src/matching/libultra/io/epirawdma.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40041690",
+   "text_size": 548
+  },
+  {
+   "id": "libultra/io/leodiskinit",
+   "src": "src/matching/libultra/io/leodiskinit.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400418c0",
+   "text_size": 256,
+   "bss_vma": "0x40094040"
+  },
+  {
+   "id": "libultra/libc/ll",
+   "src": "src/matching/libultra/libc/ll.c",
+   "profile": "ido53_o1_m3",
+   "section": ".main.text",
+   "text_vma": "0x400419c0",
+   "text_size": 704
+  },
+  {
+   "id": "libultra/io/motor",
+   "src": "src/matching/libultra/io/motor.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40041da0",
+   "text_size": 1944
+  },
+  {
+   "id": "libultra/io/contramread",
+   "src": "src/matching/libultra/io/contramread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40042540",
+   "text_size": 856
+  },
+  {
+   "id": "libultra/io/contramwrite",
+   "src": "src/matching/libultra/io/contramwrite.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400428a0",
+   "text_size": 852
+  },
+  {
+   "id": "libultra/io/crc",
+   "src": "src/matching/libultra/io/crc.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40042c00",
+   "text_size": 384
+  },
+  {
+   "id": "libultra/io/pfsallocatefile",
+   "src": "src/matching/libultra/io/pfsallocatefile.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40042de0",
+   "text_size": 1968
+  },
+  {
+   "id": "libultra/io/contpfs",
+   "src": "src/matching/libultra/io/contpfs.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40043590",
+   "text_size": 3416
+  },
+  {
+   "id": "libultra/io/pfsdeletefile",
+   "src": "src/matching/libultra/io/pfsdeletefile.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400442f0",
+   "text_size": 1560
+  },
+  {
+   "id": "libultra/io/pfsfreeblocks",
+   "src": "src/matching/libultra/io/pfsfreeblocks.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40044910",
+   "text_size": 332
+  },
+  {
+   "id": "libultra/io/pfsgetstatus",
+   "src": "src/matching/libultra/io/pfsgetstatus.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40044a60",
+   "text_size": 576
+  },
+  {
+   "id": "libultra/io/pfsinitpak",
+   "src": "src/matching/libultra/io/pfsinitpak.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40044ca0",
+   "text_size": 660
+  },
+  {
+   "id": "libultra/io/pfschecker",
+   "src": "src/matching/libultra/io/pfschecker.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40044f40",
+   "text_size": 2656
+  },
+  {
+   "id": "libultra/io/pfsisplug",
+   "src": "src/matching/libultra/io/pfsisplug.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400459a0",
+   "text_size": 832
+  },
+  {
+   "id": "libultra/io/pfsreadwritefile",
+   "src": "src/matching/libultra/io/pfsreadwritefile.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40045ce0",
+   "text_size": 1308
+  },
+  {
+   "id": "libultra/io/pfsrepairid",
+   "src": "src/matching/libultra/io/pfsrepairid.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046200",
+   "text_size": 604
+  },
+  {
+   "id": "libultra/io/pfssearchfile",
+   "src": "src/matching/libultra/io/pfssearchfile.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046460",
+   "text_size": 436
+  },
+  {
+   "id": "libultra/io/pidma",
+   "src": "src/matching/libultra/io/pidma.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046620",
+   "text_size": 268
+  },
+  {
+   "id": "libultra/io/pigetcmdq",
+   "src": "src/matching/libultra/io/pigetcmdq.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046730",
+   "text_size": 40
+  },
+  {
+   "id": "libultra/io/pigetstat",
+   "src": "src/matching/libultra/io/pigetstat.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046760",
+   "text_size": 12
+  },
+  {
+   "id": "libultra/io/pimgr",
+   "src": "src/matching/libultra/io/pimgr.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046770",
+   "text_size": 392,
+   "data_vma": "0x4004ec70",
+   "data_size": 48,
+   "data_seg": "main_data",
+   "bss_vma": "0x40094340"
+  },
+  {
+   "id": "libultra/io/cartrominit",
+   "src": "src/matching/libultra/io/cartrominit.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046900",
+   "text_size": 244,
+   "bss_vma": "0x40095510"
+  },
+  {
+   "id": "libultra/io/devmgr",
+   "src": "src/matching/libultra/io/devmgr.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046a00",
+   "text_size": 1168,
+   "rodata_vma": "0x4004c330",
+   "rodata_size": 32,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "libultra/io/epirawread",
+   "src": "src/matching/libultra/io/epirawread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40046e90",
+   "text_size": 404
+  },
+  {
+   "id": "libultra/io/epirawwrite",
+   "src": "src/matching/libultra/io/epirawwrite.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047030",
+   "text_size": 400
+  },
+  {
+   "id": "libultra/os/getthreadpri",
+   "src": "src/matching/libultra/os/getthreadpri.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x400471c0",
+   "text_size": 24
+  },
+  {
+   "id": "libultra/io/piacs",
+   "src": "src/matching/libultra/io/piacs.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400471e0",
+   "text_size": 192
+  },
+  {
+   "id": "libultra/io/pirawdma",
+   "src": "src/matching/libultra/io/pirawdma.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400472a0",
+   "text_size": 224
+  },
+  {
+   "id": "libultra/io/pirawread",
+   "src": "src/matching/libultra/io/pirawread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047380",
+   "text_size": 84
+  },
+  {
+   "id": "libultra/os/recvmesg",
+   "src": "src/matching/libultra/os/recvmesg.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400473e0",
+   "text_size": 312
+  },
+  {
+   "id": "libultra/os/resetglobalintmask",
+   "src": "src/matching/libultra/os/resetglobalintmask.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047520",
+   "text_size": 88
+  },
+  {
+   "id": "libultra/os/sendmesg",
+   "src": "src/matching/libultra/os/sendmesg.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047580",
+   "text_size": 332
+  },
+  {
+   "id": "libultra/os/seteventmesg",
+   "src": "src/matching/libultra/os/seteventmesg.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400476d0",
+   "text_size": 104
+  },
+  {
+   "id": "libultra/os/setglobalintmask",
+   "src": "src/matching/libultra/os/setglobalintmask.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047750",
+   "text_size": 76
+  },
+  {
+   "id": "libultra/os/setthreadpri",
+   "src": "src/matching/libultra/os/setthreadpri.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047850",
+   "text_size": 224
+  },
+  {
+   "id": "libultra/os/settimer",
+   "src": "src/matching/libultra/os/settimer.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047930",
+   "text_size": 212
+  },
+  {
+   "id": "libultra/io/siacs",
+   "src": "src/matching/libultra/io/siacs.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047a10",
+   "text_size": 192
+  },
+  {
+   "id": "libultra/gu/sinf",
+   "src": "src/matching/libultra/gu/sinf.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047ad0",
+   "text_size": 448,
+   "rodata_vma": "0x4004c3d0",
+   "rodata_size": 80,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "libultra/io/sirawdma",
+   "src": "src/matching/libultra/io/sirawdma.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047c90",
+   "text_size": 172
+  },
+  {
+   "id": "libultra/io/si",
+   "src": "src/matching/libultra/io/si.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047d40",
+   "text_size": 44
+  },
+  {
+   "id": "libultra/io/sirawread",
+   "src": "src/matching/libultra/io/sirawread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047d70",
+   "text_size": 80
+  },
+  {
+   "id": "libultra/io/sirawwrite",
+   "src": "src/matching/libultra/io/sirawwrite.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047dc0",
+   "text_size": 76
+  },
+  {
+   "id": "libultra/io/sp",
+   "src": "src/matching/libultra/io/sp.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047e10",
+   "text_size": 44
+  },
+  {
+   "id": "libultra/io/sprawdma",
+   "src": "src/matching/libultra/io/sprawdma.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047e40",
+   "text_size": 140
+  },
+  {
+   "id": "libultra/libc/sprintf",
+   "src": "src/matching/libultra/libc/sprintf.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047ed0",
+   "text_size": 124
+  },
+  {
+   "id": "libultra/io/sptask",
+   "src": "src/matching/libultra/io/sptask.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40047f50",
+   "text_size": 748
+  },
+  {
+   "id": "libultra/io/spsetpc",
+   "src": "src/matching/libultra/io/spsetpc.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048550",
+   "text_size": 52
+  },
+  {
+   "id": "libultra/io/spsetstat",
+   "src": "src/matching/libultra/io/spsetstat.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048590",
+   "text_size": 12
+  },
+  {
+   "id": "libultra/io/sptaskyield",
+   "src": "src/matching/libultra/io/sptaskyield.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400485a0",
+   "text_size": 32
+  },
+  {
+   "id": "libultra/io/sptaskyielded",
+   "src": "src/matching/libultra/io/sptaskyielded.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400485c0",
+   "text_size": 128
+  },
+  {
+   "id": "libultra/io/spgetstat",
+   "src": "src/matching/libultra/io/spgetstat.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048640",
+   "text_size": 12
+  },
+  {
+   "id": "libultra/os/startthread",
+   "src": "src/matching/libultra/os/startthread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048650",
+   "text_size": 336
+  },
+  {
+   "id": "libultra/os/stopthread",
+   "src": "src/matching/libultra/os/stopthread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400487a0",
+   "text_size": 192
+  },
+  {
+   "id": "libultra/libc/string",
+   "src": "src/matching/libultra/libc/string.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048860",
+   "text_size": 148
+  },
+  {
+   "id": "libultra/os/thread",
+   "src": "src/matching/libultra/os/thread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048900",
+   "text_size": 64
+  },
+  {
+   "id": "libultra/os/timerintr",
+   "src": "src/matching/libultra/os/timerintr.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048940",
+   "text_size": 1024,
+   "data_vma": "0x4004ece0",
+   "data_size": 16,
+   "data_seg": "main_data",
+   "bss_vma": "0x40095690"
+  },
+  {
+   "id": "libultra/io/viblack",
+   "src": "src/matching/libultra/io/viblack.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048d50",
+   "text_size": 112
+  },
+  {
+   "id": "libultra/io/vi",
+   "src": "src/matching/libultra/io/vi.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048dc0",
+   "text_size": 316
+  },
+  {
+   "id": "libultra/io/vigetfield",
+   "src": "src/matching/libultra/io/vigetfield.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048f00",
+   "text_size": 20
+  },
+  {
+   "id": "libultra/io/vimgr",
+   "src": "src/matching/libultra/io/vimgr.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40048f20",
+   "text_size": 852,
+   "data_vma": "0x4004ed60",
+   "data_size": 32,
+   "data_seg": "main_data",
+   "bss_vma": "0x400956d0"
+  },
+  {
+   "id": "libultra/io/vigetcurrcontext",
+   "src": "src/matching/libultra/io/vigetcurrcontext.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40049280",
+   "text_size": 12
+  },
+  {
+   "id": "libultra/os/virtualtophysical",
+   "src": "src/matching/libultra/os/virtualtophysical.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40049290",
+   "text_size": 124
+  },
+  {
+   "id": "libultra/io/visetevent",
+   "src": "src/matching/libultra/io/visetevent.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400493d0",
+   "text_size": 108
+  },
+  {
+   "id": "libultra/io/visetmode",
+   "src": "src/matching/libultra/io/visetmode.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40049440",
+   "text_size": 104
+  },
+  {
+   "id": "libultra/io/visetspecial",
+   "src": "src/matching/libultra/io/visetspecial.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400494b0",
+   "text_size": 440
+  },
+  {
+   "id": "libultra/io/viswapbuf",
+   "src": "src/matching/libultra/io/viswapbuf.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x40049670",
+   "text_size": 80
+  },
+  {
+   "id": "libultra/io/viswapcontext",
+   "src": "src/matching/libultra/io/viswapcontext.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x400496c0",
+   "text_size": 860
+  },
+  {
+   "id": "libultra/libc/xprintf",
+   "src": "src/matching/libultra/libc/xprintf.c",
+   "profile": "ido53_o3_mul",
+   "section": ".main.text",
+   "text_vma": "0x40049ad0",
+   "text_size": 3256,
+   "rodata_vma": "0x4004c420",
+   "rodata_size": 256,
+   "rodata_seg": "main_data",
+   "data_vma": "0x4004fb90",
+   "data_size": 80,
+   "data_seg": "main_data"
+  },
+  {
+   "id": "libultra/libc/xldtob",
+   "src": "src/matching/libultra/libc/xldtob.c",
+   "profile": "ido53_o3_mul",
+   "section": ".main.text",
+   "text_vma": "0x4004a790",
+   "text_size": 2748,
+   "rodata_vma": "0x4004c520",
+   "rodata_size": 96,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "libultra/libc/ldiv",
+   "src": "src/matching/libultra/libc/ldiv.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x4004b250",
+   "text_size": 388
+  },
+  {
+   "id": "libultra/libc/xlitob",
+   "src": "src/matching/libultra/libc/xlitob.c",
+   "profile": "ido53_o2_mul",
+   "section": ".main.text",
+   "text_vma": "0x4004b3e0",
+   "text_size": 664
+  },
+  {
+   "id": "libultra/os/yieldthread",
+   "src": "src/matching/libultra/os/yieldthread.c",
+   "profile": "ido53_o1_mul",
+   "section": ".main.text",
+   "text_vma": "0x4004b680",
+   "text_size": 76
+  },
+  {
+   "id": "overlay/sys/overlay_main",
+   "src": "src/matching/overlay/sys/overlay_main.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41000000",
+   "text_size": 1044,
+   "rodata_vma": "0x4004fc10",
+   "rodata_size": 60,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sys/level_load",
+   "src": "src/matching/overlay/sys/level_load.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41000420",
+   "text_size": 8152,
+   "rodata_vma": "0x4004fc68",
+   "rodata_size": 132,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sys/font_mgr",
+   "src": "src/matching/overlay/sys/font_mgr.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41002730",
+   "text_size": 6412,
+   "rodata_vma": "0x4004fd1c",
+   "rodata_size": 52,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sys/hob_model",
+   "src": "src/matching/overlay/sys/hob_model.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410040e0",
+   "text_size": 20628,
+   "rodata_vma": "0x4004fd50",
+   "rodata_size": 120,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sys/opkg_stream",
+   "src": "src/matching/overlay/sys/opkg_stream.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41009180",
+   "text_size": 4356
+  },
+  {
+   "id": "overlay/sys/collision",
+   "src": "src/matching/overlay/sys/collision.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4100a290",
+   "text_size": 16184,
+   "rodata_vma": "0x4004fe20",
+   "rodata_size": 148,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sys/speech_mgr",
+   "src": "src/matching/overlay/sys/speech_mgr.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4100e690",
+   "text_size": 4276,
+   "rodata_vma": "0x4004fec8",
+   "rodata_size": 48,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sys/tpool",
+   "src": "src/matching/overlay/sys/tpool.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4100f750",
+   "text_size": 3784,
+   "rodata_vma": "0x4004ff20",
+   "rodata_size": 5,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sector/world_sector",
+   "src": "src/matching/overlay/sector/world_sector.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41010620",
+   "text_size": 16424,
+   "rodata_vma": "0x4004ff30",
+   "rodata_size": 412,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sector/script_vm",
+   "src": "src/matching/overlay/sector/script_vm.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41015020",
+   "text_size": 8332,
+   "rodata_vma": "0x400500e8",
+   "rodata_size": 356,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/sector/actor_mgr",
+   "src": "src/matching/overlay/sector/actor_mgr.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410170b0",
+   "text_size": 5720,
+   "rodata_vma": "0x40050250",
+   "rodata_size": 12,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/math/pose_math",
+   "src": "src/matching/overlay/math/pose_math.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41018710",
+   "text_size": 1872,
+   "rodata_vma": "0x40050260",
+   "rodata_size": 16,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/math/ai_targeting",
+   "src": "src/matching/overlay/math/ai_targeting.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41018e60",
+   "text_size": 14768,
+   "rodata_vma": "0x40050288",
+   "rodata_size": 236,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/rs3d/ai_flight_path",
+   "src": "src/matching/overlay/rs3d/ai_flight_path.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4101c810",
+   "text_size": 17876,
+   "rodata_vma": "0x40050398",
+   "rodata_size": 716,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/rs3d/actor_ai_lifecycle",
+   "src": "src/matching/overlay/rs3d/actor_ai_lifecycle.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41020df0",
+   "text_size": 3708,
+   "rodata_vma": "0x40050670",
+   "rodata_size": 24,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/rs3d/actor_script_cmd",
+   "src": "src/matching/overlay/rs3d/actor_script_cmd.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41021c70",
+   "text_size": 1184,
+   "rodata_vma": "0x40050690",
+   "rodata_size": 116,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/rs3d/camera_core",
+   "src": "src/matching/overlay/rs3d/camera_core.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41022110",
+   "text_size": 21788,
+   "rodata_vma": "0x40050710",
+   "rodata_size": 600,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/rs3d/camera_modes",
+   "src": "src/matching/overlay/rs3d/camera_modes.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41027630",
+   "text_size": 25748,
+   "rodata_vma": "0x40050970",
+   "rodata_size": 1200,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/audio/sound_bank",
+   "src": "src/matching/overlay/audio/sound_bank.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4102dad0",
+   "text_size": 5312,
+   "rodata_vma": "0x40050e50",
+   "rodata_size": 672,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/audio/music_mgr",
+   "src": "src/matching/overlay/audio/music_mgr.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4102ef90",
+   "text_size": 4124,
+   "rodata_vma": "0x40051100",
+   "rodata_size": 208,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_mikes_cube",
+   "src": "src/matching/overlay/actors/actor_mikes_cube.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4102ffb0",
+   "text_size": 872,
+   "rodata_vma": "0x400511d0",
+   "rodata_size": 84,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_stap",
+   "src": "src/matching/overlay/actors/actor_player_stap.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41030320",
+   "text_size": 2032,
+   "rodata_vma": "0x40051230",
+   "rodata_size": 168,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_flash_speeder",
+   "src": "src/matching/overlay/actors/actor_player_flash_speeder.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41030b10",
+   "text_size": 888,
+   "rodata_vma": "0x400512e0",
+   "rodata_size": 60,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_gian",
+   "src": "src/matching/overlay/actors/actor_player_gian.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41030e90",
+   "text_size": 1004,
+   "rodata_vma": "0x40051320",
+   "rodata_size": 60,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_n1",
+   "src": "src/matching/overlay/actors/actor_player_n1.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41031280",
+   "text_size": 692,
+   "rodata_vma": "0x40051378",
+   "rodata_size": 76,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_police_cruiser",
+   "src": "src/matching/overlay/actors/actor_player_police_cruiser.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41031540",
+   "text_size": 680,
+   "rodata_vma": "0x400513d0",
+   "rodata_size": 76,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_bomber",
+   "src": "src/matching/overlay/actors/actor_player_bomber.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410317f0",
+   "text_size": 680,
+   "rodata_vma": "0x40051420",
+   "rodata_size": 76,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_gunboat",
+   "src": "src/matching/overlay/actors/actor_player_gunboat.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41031aa0",
+   "text_size": 2180,
+   "rodata_vma": "0x40051470",
+   "rodata_size": 172,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_aat",
+   "src": "src/matching/overlay/actors/actor_player_aat.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41032330",
+   "text_size": 908,
+   "rodata_vma": "0x40051520",
+   "rodata_size": 60,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_swamp_speeder",
+   "src": "src/matching/overlay/actors/actor_player_swamp_speeder.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410326c0",
+   "text_size": 956,
+   "rodata_vma": "0x40051560",
+   "rodata_size": 68,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_royal_starfighter",
+   "src": "src/matching/overlay/actors/actor_player_royal_starfighter.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41032a80",
+   "text_size": 428,
+   "rodata_vma": "0x400515c8",
+   "rodata_size": 32,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_player_sith_infiltrator",
+   "src": "src/matching/overlay/actors/actor_player_sith_infiltrator.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41032c30",
+   "text_size": 692,
+   "rodata_vma": "0x40051608",
+   "rodata_size": 72,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/static_objects",
+   "src": "src/matching/overlay/actors/static_objects.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41032ef0",
+   "text_size": 19420,
+   "rodata_vma": "0x40051650",
+   "rodata_size": 284,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_droid_fighter",
+   "src": "src/matching/overlay/actors/actor_droid_fighter.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41037ad0",
+   "text_size": 6868,
+   "rodata_vma": "0x40051788",
+   "rodata_size": 460,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_banner",
+   "src": "src/matching/overlay/actors/actor_banner.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410395b0",
+   "text_size": 1548,
+   "rodata_vma": "0x40051978",
+   "rodata_size": 132,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_mission_obj",
+   "src": "src/matching/overlay/actors/actor_mission_obj.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41039bc0",
+   "text_size": 13404,
+   "rodata_vma": "0x40051a18",
+   "rodata_size": 984,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_bdroid",
+   "src": "src/matching/overlay/actors/actor_bdroid.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4103d020",
+   "text_size": 10644,
+   "rodata_vma": "0x40051eb8",
+   "rodata_size": 520,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_stap",
+   "src": "src/matching/overlay/actors/actor_stap.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4103f9c0",
+   "text_size": 2292,
+   "rodata_vma": "0x400520d8",
+   "rodata_size": 68,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_droideka",
+   "src": "src/matching/overlay/actors/actor_droideka.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410402c0",
+   "text_size": 5716,
+   "rodata_vma": "0x40052138",
+   "rodata_size": 328,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_windmill",
+   "src": "src/matching/overlay/actors/actor_windmill.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41041920",
+   "text_size": 1692,
+   "rodata_vma": "0x40052298",
+   "rodata_size": 88,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_turret",
+   "src": "src/matching/overlay/actors/actor_turret.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41041fc0",
+   "text_size": 8156,
+   "rodata_vma": "0x40052308",
+   "rodata_size": 472,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_mine",
+   "src": "src/matching/overlay/actors/actor_mine.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41043fa0",
+   "text_size": 5368,
+   "rodata_vma": "0x40052538",
+   "rodata_size": 176,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_crowd_person",
+   "src": "src/matching/overlay/actors/actor_crowd_person.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410454a0",
+   "text_size": 1732,
+   "rodata_vma": "0x40052640",
+   "rodata_size": 44,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_aat",
+   "src": "src/matching/overlay/actors/actor_aat.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41045b70",
+   "text_size": 3584,
+   "rodata_vma": "0x40052688",
+   "rodata_size": 212,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_control_core",
+   "src": "src/matching/overlay/actors/actor_control_core.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41046970",
+   "text_size": 5120,
+   "rodata_vma": "0x40052778",
+   "rodata_size": 240,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/actors/actor_ai_craft",
+   "src": "src/matching/overlay/actors/actor_ai_craft.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41047d70",
+   "text_size": 8260,
+   "rodata_vma": "0x400528d0",
+   "rodata_size": 572,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/terrain_render",
+   "src": "src/matching/overlay/terrain/terrain_render.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41049dc0",
+   "text_size": 20128,
+   "rodata_vma": "0x40052b70",
+   "rodata_size": 212,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/terrain_tex_cache",
+   "src": "src/matching/overlay/terrain/terrain_tex_cache.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4104ec60",
+   "text_size": 3564,
+   "rodata_vma": "0x40052c50",
+   "rodata_size": 4,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/terrain_raycast",
+   "src": "src/matching/overlay/terrain/terrain_raycast.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4104fa50",
+   "text_size": 13644,
+   "rodata_vma": "0x40052c70",
+   "rodata_size": 292,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/heightmap",
+   "src": "src/matching/overlay/terrain/heightmap.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41052fa0",
+   "text_size": 6680,
+   "rodata_vma": "0x40052da0",
+   "rodata_size": 64,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/fog_blend",
+   "src": "src/matching/overlay/terrain/fog_blend.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410549c0",
+   "text_size": 2528,
+   "rodata_vma": "0x40052de0",
+   "rodata_size": 252,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/terrain_lighting",
+   "src": "src/matching/overlay/terrain/terrain_lighting.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410553a0",
+   "text_size": 7520,
+   "rodata_vma": "0x40052ee0",
+   "rodata_size": 120,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/water",
+   "src": "src/matching/overlay/terrain/water.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41057100",
+   "text_size": 1336,
+   "rodata_vma": "0x40052f60",
+   "rodata_size": 60,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/obb_raycast",
+   "src": "src/matching/overlay/terrain/obb_raycast.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41057640",
+   "text_size": 6056,
+   "rodata_vma": "0x40052fa0",
+   "rodata_size": 44,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/terrain/sky_weather",
+   "src": "src/matching/overlay/terrain/sky_weather.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41058df0",
+   "text_size": 7496,
+   "rodata_vma": "0x40052fd0",
+   "rodata_size": 528,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/level_config",
+   "src": "src/matching/overlay/fx/level_config.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4105ab40",
+   "text_size": 2364,
+   "rodata_vma": "0x400531e0",
+   "rodata_size": 16,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/level_objects",
+   "src": "src/matching/overlay/fx/level_objects.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4105b480",
+   "text_size": 15040,
+   "rodata_vma": "0x400531f0",
+   "rodata_size": 5644,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/trigger_volume",
+   "src": "src/matching/overlay/fx/trigger_volume.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4105ef40",
+   "text_size": 2408,
+   "rodata_vma": "0x40054800",
+   "rodata_size": 4,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/asset_load",
+   "src": "src/matching/overlay/fx/asset_load.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4105f8b0",
+   "text_size": 156
+  },
+  {
+   "id": "overlay/fx/font_atlas",
+   "src": "src/matching/overlay/fx/font_atlas.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4105f950",
+   "text_size": 2412,
+   "rodata_vma": "0x40054828",
+   "rodata_size": 40,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/craft_configs",
+   "src": "src/matching/overlay/fx/craft_configs.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410602c0",
+   "text_size": 12884,
+   "rodata_vma": "0x40054868",
+   "rodata_size": 1704,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/player_craft_mgr",
+   "src": "src/matching/overlay/fx/player_craft_mgr.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41063520",
+   "text_size": 4764,
+   "rodata_vma": "0x40054f28",
+   "rodata_size": 164,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/craft_lifecycle",
+   "src": "src/matching/overlay/fx/craft_lifecycle.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410647c0",
+   "text_size": 16504,
+   "rodata_vma": "0x40054fd0",
+   "rodata_size": 660,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/craft_controls",
+   "src": "src/matching/overlay/fx/craft_controls.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41068840",
+   "text_size": 25204,
+   "rodata_vma": "0x40055288",
+   "rodata_size": 1328,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/craft_autopilot",
+   "src": "src/matching/overlay/fx/craft_autopilot.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4106eac0",
+   "text_size": 13644,
+   "rodata_vma": "0x400557d8",
+   "rodata_size": 616,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/craft_movement",
+   "src": "src/matching/overlay/fx/craft_movement.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41072010",
+   "text_size": 15124,
+   "rodata_vma": "0x40055a58",
+   "rodata_size": 680,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/craft_lighting",
+   "src": "src/matching/overlay/fx/craft_lighting.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41075b30",
+   "text_size": 3780,
+   "rodata_vma": "0x40055d18",
+   "rodata_size": 212,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/craft_collision",
+   "src": "src/matching/overlay/fx/craft_collision.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41076a00",
+   "text_size": 16348,
+   "rodata_vma": "0x40055e08",
+   "rodata_size": 456,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/weapons",
+   "src": "src/matching/overlay/fx/weapons.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4107a9e0",
+   "text_size": 3420,
+   "rodata_vma": "0x40056030",
+   "rodata_size": 244,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/weapons_bomb",
+   "src": "src/matching/overlay/fx/weapons_bomb.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4107b740",
+   "text_size": 6660,
+   "rodata_vma": "0x40056148",
+   "rodata_size": 160,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/weapons_missile",
+   "src": "src/matching/overlay/fx/weapons_missile.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4107d150",
+   "text_size": 7552,
+   "rodata_vma": "0x40056208",
+   "rodata_size": 312,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/lasers",
+   "src": "src/matching/overlay/fx/lasers.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4107eed0",
+   "text_size": 6824,
+   "rodata_vma": "0x40056358",
+   "rodata_size": 180,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/explosion_fx",
+   "src": "src/matching/overlay/fx/explosion_fx.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41080980",
+   "text_size": 4456,
+   "rodata_vma": "0x40056428",
+   "rodata_size": 316,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/explosions",
+   "src": "src/matching/overlay/fx/explosions.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41081af0",
+   "text_size": 5248,
+   "rodata_vma": "0x40056588",
+   "rodata_size": 348,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/tex_loader",
+   "src": "src/matching/overlay/fx/tex_loader.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41082f70",
+   "text_size": 1960,
+   "rodata_vma": "0x400566f0",
+   "rodata_size": 48,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/anim_mgr",
+   "src": "src/matching/overlay/fx/anim_mgr.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41083720",
+   "text_size": 6712,
+   "rodata_vma": "0x40056720",
+   "rodata_size": 100,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/poly_collision",
+   "src": "src/matching/overlay/fx/poly_collision.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41085160",
+   "text_size": 6712,
+   "rodata_vma": "0x40056790",
+   "rodata_size": 60,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/world_collision",
+   "src": "src/matching/overlay/fx/world_collision.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41086ba0",
+   "text_size": 14984,
+   "rodata_vma": "0x400567e8",
+   "rodata_size": 160,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/fx/string_table",
+   "src": "src/matching/overlay/fx/string_table.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4108a630",
+   "text_size": 436
+  },
+  {
+   "id": "overlay/fx/frame_timer",
+   "src": "src/matching/overlay/fx/frame_timer.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4108a7f0",
+   "text_size": 284,
+   "rodata_vma": "0x400568a0",
+   "rodata_size": 24,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "libjpeg/f5jpeg",
+   "src": "src/matching/libjpeg/f5jpeg.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4108a910",
+   "text_size": 11016,
+   "rodata_vma": "0x400568c0",
+   "rodata_size": 328,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_backdrop",
+   "src": "src/matching/overlay/ui/ui_backdrop.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4108d420",
+   "text_size": 4412,
+   "rodata_vma": "0x40056aa0",
+   "rodata_size": 252,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/pad_input",
+   "src": "src/matching/overlay/ui/pad_input.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4108e560",
+   "text_size": 832,
+   "rodata_vma": "0x40056ba0",
+   "rodata_size": 16,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_jpeg_screen",
+   "src": "src/matching/overlay/ui/ui_jpeg_screen.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4108e8a0",
+   "text_size": 1184,
+   "rodata_vma": "0x40056bb0",
+   "rodata_size": 7,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_credits",
+   "src": "src/matching/overlay/ui/ui_credits.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4108ed40",
+   "text_size": 4956,
+   "rodata_vma": "0x40056bc0",
+   "rodata_size": 5588,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_main",
+   "src": "src/matching/overlay/ui/ui_screen_main.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410900a0",
+   "text_size": 5520,
+   "rodata_vma": "0x400581a0",
+   "rodata_size": 408,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_medals",
+   "src": "src/matching/overlay/ui/ui_screen_medals.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41091630",
+   "text_size": 8584,
+   "rodata_vma": "0x40058360",
+   "rodata_size": 584,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_options",
+   "src": "src/matching/overlay/ui/ui_screen_options.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410937c0",
+   "text_size": 8816,
+   "rodata_vma": "0x400585b0",
+   "rodata_size": 488,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_briefing",
+   "src": "src/matching/overlay/ui/ui_screen_briefing.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41095a30",
+   "text_size": 7336,
+   "rodata_vma": "0x400587a0",
+   "rodata_size": 360,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_stats",
+   "src": "src/matching/overlay/ui/ui_screen_stats.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410976e0",
+   "text_size": 5008,
+   "rodata_vma": "0x400589f8",
+   "rodata_size": 180,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_controller",
+   "src": "src/matching/overlay/ui/ui_screen_controller.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x41098a70",
+   "text_size": 5580,
+   "rodata_vma": "0x40058b00",
+   "rodata_size": 348,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_level_select",
+   "src": "src/matching/overlay/ui/ui_screen_level_select.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4109a040",
+   "text_size": 12012,
+   "rodata_vma": "0x40058d58",
+   "rodata_size": 428,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_screen_mission_select",
+   "src": "src/matching/overlay/ui/ui_screen_mission_select.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4109cf30",
+   "text_size": 5860,
+   "rodata_vma": "0x40058f78",
+   "rodata_size": 236,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_legal_screen",
+   "src": "src/matching/overlay/ui/ui_legal_screen.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4109e620",
+   "text_size": 1792,
+   "rodata_vma": "0x4005921c",
+   "rodata_size": 144,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_boot_logos",
+   "src": "src/matching/overlay/ui/ui_boot_logos.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4109ed20",
+   "text_size": 1608,
+   "rodata_vma": "0x400592b0",
+   "rodata_size": 136,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_frontend_core",
+   "src": "src/matching/overlay/ui/ui_frontend_core.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x4109f370",
+   "text_size": 6100,
+   "rodata_vma": "0x40059340",
+   "rodata_size": 140,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_hangar_viewer",
+   "src": "src/matching/overlay/ui/ui_hangar_viewer.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410a0b50",
+   "text_size": 9044,
+   "rodata_vma": "0x400593f8",
+   "rodata_size": 408,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_passcode",
+   "src": "src/matching/overlay/ui/ui_passcode.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410a2eb0",
+   "text_size": 3020,
+   "rodata_vma": "0x400595b0",
+   "rodata_size": 188,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/ui/ui_jukebox",
+   "src": "src/matching/overlay/ui/ui_jukebox.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410a3a80",
+   "text_size": 6372,
+   "rodata_vma": "0x40059a18",
+   "rodata_size": 352,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/world/save_manager",
+   "src": "src/matching/overlay/world/save_manager.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410a5370",
+   "text_size": 6908,
+   "rodata_vma": "0x40059cd0",
+   "rodata_size": 124,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/world/medal_info",
+   "src": "src/matching/overlay/world/medal_info.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410a6e70",
+   "text_size": 1296,
+   "rodata_vma": "0x40059d5c",
+   "rodata_size": 16,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/hud/hud_craft_overlay",
+   "src": "src/matching/overlay/hud/hud_craft_overlay.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410a7380",
+   "text_size": 30892,
+   "rodata_vma": "0x40059d70",
+   "rodata_size": 1824,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/craft_shadow",
+   "src": "src/matching/overlay/game/craft_shadow.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410aec30",
+   "text_size": 7448,
+   "rodata_vma": "0x4005a490",
+   "rodata_size": 180,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/space_skybox",
+   "src": "src/matching/overlay/game/space_skybox.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410b0950",
+   "text_size": 3852,
+   "rodata_vma": "0x4005a550",
+   "rodata_size": 140,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/craft_thruster_fx",
+   "src": "src/matching/overlay/game/craft_thruster_fx.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410b1860",
+   "text_size": 7308,
+   "rodata_vma": "0x4005a648",
+   "rodata_size": 220,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/shockwave_fx",
+   "src": "src/matching/overlay/game/shockwave_fx.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410b34f0",
+   "text_size": 17052,
+   "rodata_vma": "0x4005aa58",
+   "rodata_size": 544,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/water_spray_fx",
+   "src": "src/matching/overlay/game/water_spray_fx.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410b7790",
+   "text_size": 34656,
+   "rodata_vma": "0x4005ac98",
+   "rodata_size": 1876,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/billboard_explosion",
+   "src": "src/matching/overlay/game/billboard_explosion.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410bfef0",
+   "text_size": 2024,
+   "rodata_vma": "0x4005b7d8",
+   "rodata_size": 24,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/actor_dsphere",
+   "src": "src/matching/overlay/game/actor_dsphere.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410c06e0",
+   "text_size": 4076,
+   "rodata_vma": "0x4005b848",
+   "rodata_size": 144,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/tex_anim",
+   "src": "src/matching/overlay/game/tex_anim.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410c16d0",
+   "text_size": 3912,
+   "rodata_vma": "0x4005b8e0",
+   "rodata_size": 96,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/particles",
+   "src": "src/matching/overlay/game/particles.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410c2620",
+   "text_size": 6732,
+   "rodata_vma": "0x4005b974",
+   "rodata_size": 156,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/quad_particles",
+   "src": "src/matching/overlay/game/quad_particles.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410c4070",
+   "text_size": 520,
+   "rodata_vma": "0x4005ba10",
+   "rodata_size": 24,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/hud/hud_target",
+   "src": "src/matching/overlay/hud/hud_target.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410c4280",
+   "text_size": 13312,
+   "rodata_vma": "0x4005bad0",
+   "rodata_size": 812,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/dynamic_lights",
+   "src": "src/matching/overlay/game/dynamic_lights.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410c7680",
+   "text_size": 10528,
+   "rodata_vma": "0x4005be38",
+   "rodata_size": 260,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/cutscene",
+   "src": "src/matching/overlay/game/cutscene.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410c9fa0",
+   "text_size": 12828,
+   "rodata_vma": "0x4005bf40",
+   "rodata_size": 192,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/hud/hud_radar_arrow",
+   "src": "src/matching/overlay/hud/hud_radar_arrow.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410cd1c0",
+   "text_size": 19916,
+   "rodata_vma": "0x4005c018",
+   "rodata_size": 1092,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/powerups",
+   "src": "src/matching/overlay/game/powerups.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d1f90",
+   "text_size": 1708,
+   "rodata_vma": "0x4005c460",
+   "rodata_size": 124,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/destruct_fx",
+   "src": "src/matching/overlay/game/destruct_fx.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d2640",
+   "text_size": 4284,
+   "rodata_vma": "0x4005c508",
+   "rodata_size": 148,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/engine_exhaust",
+   "src": "src/matching/overlay/game/engine_exhaust.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d3700",
+   "text_size": 2232,
+   "rodata_vma": "0x4005c5b8",
+   "rodata_size": 44,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/craft_pad_rumble",
+   "src": "src/matching/overlay/game/craft_pad_rumble.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d3fc0",
+   "text_size": 908,
+   "rodata_vma": "0x4005c608",
+   "rodata_size": 20,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/game/actor_comm_tower",
+   "src": "src/matching/overlay/game/actor_comm_tower.c",
+   "profile": "gcc2951_w32_o2_4300_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d4350",
+   "text_size": 3040,
+   "rodata_vma": "0x4005c638",
+   "rodata_size": 188,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "zlib/adler32",
+   "src": "src/matching/zlib/adler32.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d4f30",
+   "text_size": 488
+  },
+  {
+   "id": "zlib/inflate",
+   "src": "src/matching/zlib/inflate.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d5120",
+   "text_size": 2640,
+   "rodata_vma": "0x4005c700",
+   "rodata_size": 56,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "zlib/infblock",
+   "src": "src/matching/zlib/infblock.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d5b70",
+   "text_size": 3884,
+   "rodata_vma": "0x4005c740",
+   "rodata_size": 40,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "zlib/infcodes",
+   "src": "src/matching/zlib/infcodes.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d6aa0",
+   "text_size": 2104,
+   "rodata_vma": "0x4005c770",
+   "rodata_size": 40,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "zlib/inffast",
+   "src": "src/matching/zlib/inffast.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d72e0",
+   "text_size": 888
+  },
+  {
+   "id": "zlib/inftrees",
+   "src": "src/matching/zlib/inftrees.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d7660",
+   "text_size": 2612
+  },
+  {
+   "id": "zlib/infutil",
+   "src": "src/matching/zlib/infutil.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d80a0",
+   "text_size": 416
+  },
+  {
+   "id": "zlib/zutil",
+   "src": "src/matching/zlib/zutil.c",
+   "profile": "kmc_o3_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d8240",
+   "text_size": 84,
+   "rodata_vma": "0x4005c7a8",
+   "rodata_size": 3,
+   "rodata_seg": "main_data"
+  },
+  {
+   "id": "overlay/audio/gsm_audio_decode",
+   "src": "src/matching/overlay/audio/gsm_audio_decode.c",
+   "profile": "gcc281_o2_asn64",
+   "section": ".ovl.text",
+   "text_vma": "0x410d82a0",
+   "text_size": 6800
+  }
+ ]
+}

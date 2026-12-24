@@ -1,0 +1,30 @@
+#ifndef BFN_F5_GFX_FLAGS_H
+#define BFN_F5_GFX_FLAGS_H
+
+/*
+ * Factor 5 texture instance & material render bitflags (TexSubdlInstRec.flags
+ * in coldtbl_tex.c / dl_renderer.c).
+ */
+
+#define F5_TEX_FMT_MASK          0x00000007U
+#define F5_TEX_FLAG_NO_MIP1      0x00000020U
+#define F5_TEX_FLAG_ENV_MAP      0x00000040U
+#define F5_TEX_FLAG_TEX_ANIM     0x00000080U
+#define F5_TEX_FLAG_POINT_FILT   0x00000200U
+#define F5_TEX_FLAG_TRILINEAR    0x00000400U
+#define F5_TEX_FLAG_HALF_S       0x00000800U
+#define F5_TEX_FLAG_HALF_T       0x00001000U
+#define F5_TEX_FLAG_RAW_UV       0x00002000U
+#define F5_TEX_FLAG_ALPHA_CUT    0x00004000U
+#define F5_TEX_FLAG_TINT         0x00008000U
+#define F5_TEX_FLAG_DYNAMIC      0x00020000U
+#define F5_TEX_FLAG_FOG_ENABLE   0x00040000U
+#define F5_TEX_FLAG_WRAP_T       0x01000000U
+#define F5_TEX_FLAG_WRAP_S       0x02000000U
+#define F5_TEX_FLAG_MIP_FMT5     0x04000000U
+#define F5_TEX_FLAG_MIP_FMT4     0x08000000U
+#define F5_TEX_FLAG_ALPHA_BLEND  0x10000000U
+#define F5_TEX_FLAG_DECAL        0x20000000U
+#define F5_TEX_FLAG_ZMODE_MASK   0xC0000000U
+
+#endif /* BFN_F5_GFX_FLAGS_H */

@@ -1,0 +1,25 @@
+--- a/main/gfx/coldtbl_tex.c
++++ b/main/gfx/coldtbl_tex.c
+@@ -2807,7 +2807,21 @@
+     if ((rec->flags & (F5_TEX_FLAG_FOG_ENABLE | F5_TEX_FLAG_TEX_ANIM)) == F5_TEX_FLAG_FOG_ENABLE) {
+         EMIT_GFX(cur, F5_G_SETCOMBINE_FOG_HI, F5_G_SETCOMBINE_FOG_LO);
+     } else {
+-        cur->words = pair_table[tbl_idx].words;
++        /* [pc_port] I4 font glyphs (0x20000104/0x20020104) and HUD alpha masks
++         * are pure anti-aliased alpha masks tinted by PRIM. The retail combiner
++         * (RGB = TEX0*PRIM, A = TEX0*PRIM) with non-premultiplied G_RM_XLU_SURF
++         * double-multiplies edge intensity (I^2), producing a dark grey fringe
++         * around white/colored text. Use RGB = PRIM, A = TEX0*PRIM instead. */
++        if ((rec->flags & 7U) == F5_TEX_FMT_I4 &&
++            (rec->flags & 0x20000000U) != 0 &&
++            (rec->flags & 0x00020100U) != 0 &&
++            pair_table[tbl_idx].words.dl_cmd_word == 0xFC119623U &&
++            pair_table[tbl_idx].words.dl_arg_word == 0xFF2FFFFFU) {
++            cur->words.dl_cmd_word = 0xFCFF97FFU;
++            cur->words.dl_arg_word = 0xFF2DFEFFU;
++        } else {
++            cur->words = pair_table[tbl_idx].words;
++        }
+         cur++;
+     }
+     if (rec->flags & F5_TEX_FLAG_FOG_ENABLE) {
