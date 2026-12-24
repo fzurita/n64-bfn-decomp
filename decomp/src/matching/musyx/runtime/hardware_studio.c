@@ -625,7 +625,7 @@ void hwMixerUpdate(void) {
     u16 idx;
 
     if (mixer_pre_update_cb_pp != 0) {
-        ((void (*)(void))(u32)mixer_pre_update_cb_pp)();
+        SAL_CALL_VOID_CB(mixer_pre_update_cb_pp);
     }
     hwIRQEnterCritical();
     mask = os_disable_interrupts();
@@ -638,7 +638,7 @@ void hwMixerUpdate(void) {
         hwWaitRspDone();
         hwResetDmaQueue();
         if (mixer_post_update_cb_pp != 0) {
-            ((void (*)(void))(u32)mixer_post_update_cb_pp)();
+            SAL_CALL_VOID_CB(mixer_post_update_cb_pp);
         }
         hwTickSampleCache();
         hwSelectVoiceBuf(salFrame);
@@ -686,7 +686,7 @@ void hwRegisterMixerUpdate(void) {
     mix_stopped_sentinel_h = 0xFFFF;
     mixer_post_update_cb_pp = 0;
     mixer_pre_update_cb_pp = 0;
-    ((s32 (*)(s32 *)) ((u32)hw_register_mixer_ptr_value))(&hwMixerUpdate);
+    SAL_REGISTER_MIXER(hw_register_mixer_ptr_value, &hwMixerUpdate);
 }
 
 /* --- member 10: hwFrameDone --- */

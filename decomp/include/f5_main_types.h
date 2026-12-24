@@ -850,5 +850,8 @@ typedef struct
   } u5C;
 } HobBuilderModel;
 
+#define F5_CALL_VOID_FN(fn_slot)     ((void (*)(void))(u32)(fn_slot))()
+#define F5_CALL_EVENT_CB(fn_slot, e) ((s32 (*)(s32))(u32)(fn_slot))(e)
+
 #endif
 

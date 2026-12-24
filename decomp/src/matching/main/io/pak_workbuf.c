@@ -275,7 +275,7 @@ retry_top:
             err = PAK_UI_ERR_CORRUPT;
             break;
         case PAK_PFS_ERR_ID_FATAL:
-            cb_ret = (engine_event_cb_pp != 0) ? ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_ID_FATAL) : 0;
+            cb_ret = (engine_event_cb_pp != 0) ? F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_ID_FATAL) : 0;
             switch (cb_ret) {
             case PAK_CB_RETRY:
                 goto retry_top;
@@ -288,11 +288,11 @@ retry_top:
             break;
         case PAK_PFS_ERR_DEVICE:
             if (engine_event_cb_pp != 0) {
-                ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_DEVICE);
+                F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_DEVICE);
             }
             return PAK_UI_ERR_DEVICE;
         }
-        cb_ret = (engine_event_cb_pp != 0) ? ((s32 (*)(s32))(u32)engine_event_cb_pp)(err) : 0;
+        cb_ret = (engine_event_cb_pp != 0) ? F5_CALL_EVENT_CB(engine_event_cb_pp, err) : 0;
         switch (cb_ret) {
         case PAK_CB_RETRY:
         case PAK_CB_REPAIR:
@@ -304,12 +304,12 @@ retry_top:
     }
 err_bad_pak:
     if (engine_event_cb_pp != 0) {
-        ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_BAD_PAK);
+        F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_BAD_PAK);
     }
     return PAK_UI_ERR_BAD_PAK;
 err_unplugged:
     if (engine_event_cb_pp != 0) {
-        ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_UNPLUGGED);
+        F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_UNPLUGGED);
     }
     return PAK_UI_ERR_UNPLUGGED;
 out_err:
@@ -347,7 +347,7 @@ alloc_retry:
         osContGetQuery(((OSContStatus *)F5_PTR_GET(g_pak_pad_status_ptr, void)));
         if (((OSContStatus *)F5_PTR_GET(g_pak_pad_status_ptr, void))[channel].errno == PAK_CONT_NO_RESPONSE_ERR) {
             if (engine_event_cb_pp != 0) {
-                ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_UNPLUGGED);
+                F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_UNPLUGGED);
             }
             return PAK_UI_ERR_UNPLUGGED;
         }
@@ -373,7 +373,7 @@ alloc_retry:
     }
 
     if (err != 0) {
-        cb_ret = (engine_event_cb_pp != 0) ? ((s32 (*)(s32))(u32)engine_event_cb_pp)(err) : 0;
+        cb_ret = (engine_event_cb_pp != 0) ? F5_CALL_EVENT_CB(engine_event_cb_pp, err) : 0;
         switch (err) {
         case PAK_UI_ERR_NOPACK:
         case PAK_UI_ERR_CORRUPT:
@@ -393,7 +393,7 @@ alloc_retry:
                 }
                 err = PAK_UI_ERR_DELETE_FAIL;
                 if (engine_event_cb_pp != 0) {
-                    ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_DELETE_FAIL);
+                    F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_DELETE_FAIL);
                 }
             }
             break;
@@ -415,7 +415,7 @@ alloc_retry:
         c_memcpy(payload, srcData, copyLen);
         hdr->crc = adler32(adler32(0, 0, 0), payload, ((PakCfgMempak *)pak_eeprom_cfg_block)->crc_len);
         if (osPfsReadWriteFile(&pak_pfs_entries[channel], file_no, 1, 0, aligned_len, (u8 *)g_pak_io_workbuf_ptr) != 0) {
-            cb_ret = (engine_event_cb_pp != 0) ? ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_DELETE_FAIL) : 0;
+            cb_ret = (engine_event_cb_pp != 0) ? F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_DELETE_FAIL) : 0;
             if (cb_ret != 0) {
                 goto retry;
             }
@@ -473,7 +473,7 @@ retry:
         return err;
     }
     if (osPfsReadWriteFile(&pak_pfs_entries[channel], file_no, 0, 0, aligned_len, (u8 *)g_pak_io_workbuf_ptr) != 0) {
-        cb_ret = (engine_event_cb_pp != 0) ? ((s32 (*)(s32))(u32)engine_event_cb_pp)(PAK_UI_ERR_BAD_DATA) : 0;
+        cb_ret = (engine_event_cb_pp != 0) ? F5_CALL_EVENT_CB(engine_event_cb_pp, PAK_UI_ERR_BAD_DATA) : 0;
         if (cb_ret != 0) {
             goto retry;
         }
@@ -547,7 +547,7 @@ s32 pak_workbuf_read_gated_dispatch(s32 dispatch_mode, u32 channel, s32 slot_idx
 
 s32 invoke_engine_event_cb_if_set(s32 ev) {
     if (engine_event_cb_pp != 0) {
-        return ((s32 (*)(s32))(u32)engine_event_cb_pp)(ev);
+        return F5_CALL_EVENT_CB(engine_event_cb_pp, ev);
     }
     return 0;
 }

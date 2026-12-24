@@ -91,7 +91,7 @@ void audio_stream_decode_pump(AudStreamU *pAudStream) {
                 }
                 if (n > 0) {
                     pAudStream->a.msg_pending_u8 = 1;
-                    ((void (*)(s32, u32, s32, void *))(u32)pAudStream->a.decode_submit_fn)(pAudStream->a.src_buf_ptr_s32 + pAudStream->a.recv_pos_u32, (u32)pAudStream->a.dst_buf_ptr_u8 + (pAudStream->a.recv_pos_u32 & 0xFF8), n, pAudStream->a.mesg_queue_id_u8);
+                    GSM_DECODE_SUBMIT(pAudStream->a.decode_submit_fn, pAudStream->a.src_buf_ptr_s32 + pAudStream->a.recv_pos_u32, (u32)pAudStream->a.dst_buf_ptr_u8 + (pAudStream->a.recv_pos_u32 & 0xFF8), n, pAudStream->a.mesg_queue_id_u8);
                 }
             }
         }

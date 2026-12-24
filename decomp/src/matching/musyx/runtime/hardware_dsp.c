@@ -150,7 +150,7 @@ void hwFreeMixerBufs(void) {
 
 void hwYieldWait(void) {
     if (msx_hw_task_started != 0) {
-        ((void (*)(void))(u32)hw_yield_ptr_value)();
+        SAL_CALL_VOID_CB(hw_yield_ptr_value);
         osYieldThread();
         msx_hw_task_started = 0;
     }

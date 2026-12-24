@@ -441,7 +441,7 @@ s32 hwTransAddr(s32 sampleAddrWord) {
     translatedAddr = sampleAddrWord;
     addrTopByteWord = translatedAddr & 0xFF000000;
     if ((addrTopByteWord != 0x80000000) & (addrTopByteWord != 0xB0000000)) {
-        translatedAddr = ((s32 (*)(s32, s32)) ((u32)msx_hw_hooks_transAddr))(translatedAddr, translatedAddr);
+        translatedAddr = SAL_TRANS_ADDR2(msx_hw_hooks_transAddr, translatedAddr, translatedAddr);
     }
     return translatedAddr;
 }

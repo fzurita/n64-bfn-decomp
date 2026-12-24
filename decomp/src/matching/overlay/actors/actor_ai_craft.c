@@ -909,7 +909,8 @@ s32 actor_ai_craft_update_state(AiCraftState *state_obj, f32 *event_data) {
     AiCraftAiCtx *ai_ctx = F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx);
 
     if (disabled) {
-        ((void (*)(s32, s32, void *, void *, s32, s32, s32))0)(0, 0, scratch_a, scratch_b, 0, 0, 0);
+        typedef void (*AiCraftDeadStubFn)(s32, s32, void *, void *, s32, s32, s32);
+        ((AiCraftDeadStubFn)0)(0, 0, scratch_a, scratch_b, 0, 0, 0);
     }
 
     switch (state_obj->combat_state) {
