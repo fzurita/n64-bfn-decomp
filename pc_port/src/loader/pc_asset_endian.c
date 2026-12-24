@@ -2258,6 +2258,103 @@ static void swap_hob_bfn(uint8_t *buf, size_t sz)
     free(vis);
 }
 
+/* Targeted HD seam-weld fixups for retail HOB models whose sub-parts have
+ * sub-N64-pixel gaps that were invisible at 240p/300p but open into hairline
+ * cracks at HD/4K resolutions.  Runs after swap_hob_bfn() on native-LE data. */
+static void pc_hob_patch_known_seams(const char *name, uint8_t *buf, size_t sz)
+{
+    size_t nlen;
+    uint16_t count;
+    uint32_t lod0;
+    uint32_t mesh0;
+    uint32_t verts_off;
+    uint16_t vert_cnt;
+    int16_t *verts;
+    size_t i;
+
+    if (!name || !buf || sz < 8 + 0x80) {
+        return;
+    }
+    nlen = strlen(name);
+    if (nlen < 11 || strcmp(name + nlen - 11, "leclogo_HOB") != 0) {
+        return;
+    }
+    memcpy(&count, buf, sizeof(count));
+    if (count < 1 || memcmp(buf + 8, "lec\0", 4) != 0) {
+        return;
+    }
+    memcpy(&lod0, buf + 8 + 0x18, sizeof(lod0));
+    if (lod0 == 0 || (size_t)lod0 + 4 > sz) {
+        return;
+    }
+    mesh0 = 0;
+    {
+        uint16_t group_count = 0;
+        size_t p = (size_t)lod0 + 4;
+        uint16_t g = 0;
+        memcpy(&group_count, buf + lod0, sizeof(group_count));
+        while (g < group_count && p + 4 <= sz && mesh0 == 0) {
+            uint32_t rel = 0;
+            memcpy(&rel, buf + p, sizeof(rel));
+            p += 4;
+            if (rel == 0) {
+                g++;
+            } else {
+                mesh0 = rel;
+            }
+        }
+    }
+    if (mesh0 == 0 || (size_t)mesh0 + 0x48 > sz) {
+        return;
+    }
+    memcpy(&verts_off, buf + mesh0 + 0x24, sizeof(verts_off));
+    memcpy(&vert_cnt, buf + mesh0 + 0x44, sizeof(vert_cnt));
+    if (vert_cnt != 418 || verts_off == 0 || (size_t)verts_off + (size_t)vert_cnt * 6 > sz) {
+        return;
+    }
+    verts = (int16_t *)(buf + verts_off);
+    /* Verify expected knee-gap signature (Y=3599 thigh bottom vs Y=3622 shin top). */
+    if (verts[8 * 3 + 1] != 3599 || verts[2 * 3 + 1] != 3622 ||
+        verts[24 * 3 + 1] != 3599 || verts[18 * 3 + 1] != 3622) {
+        return;
+    }
+    {
+        /* Weld opposing joint caps to their exact pairwise midpoint so the
+         * knees (23-unit gap) and right-arm joints (2.5-6.3-unit gaps) stay
+         * watertight at any HD/4K resolution. */
+        static const uint16_t weld_pairs[][2] = {
+            /* Right knee */
+            { 2, 8 }, { 3, 9 }, { 4, 14 }, { 5, 15 },
+            /* Left knee */
+            { 18, 24 }, { 19, 25 }, { 20, 30 }, { 21, 31 },
+            /* Right elbow */
+            { 106, 116 }, { 107, 117 }, { 112, 118 }, { 113, 119 },
+            /* Right wrist */
+            { 98, 108 }, { 99, 109 }, { 104, 110 }, { 105, 111 }
+        };
+        static const uint16_t shoulder_verts[] = { 114, 115, 120, 121 };
+
+        for (i = 0; i < sizeof(weld_pairs) / sizeof(weld_pairs[0]); i++) {
+            uint16_t a = weld_pairs[i][0];
+            uint16_t b = weld_pairs[i][1];
+            int16_t mx = (int16_t)(((int32_t)verts[a * 3 + 0] + (int32_t)verts[b * 3 + 0]) / 2);
+            int16_t my = (int16_t)(((int32_t)verts[a * 3 + 1] + (int32_t)verts[b * 3 + 1]) / 2);
+            int16_t mz = (int16_t)(((int32_t)verts[a * 3 + 2] + (int32_t)verts[b * 3 + 2]) / 2);
+            verts[a * 3 + 0] = mx;
+            verts[a * 3 + 1] = my;
+            verts[a * 3 + 2] = mz;
+            verts[b * 3 + 0] = mx;
+            verts[b * 3 + 1] = my;
+            verts[b * 3 + 2] = mz;
+        }
+        /* Tuck the right shoulder 12 units inward so its 8-unit torso gap closes cleanly. */
+        for (i = 0; i < sizeof(shoulder_verts) / sizeof(shoulder_verts[0]); i++) {
+            uint16_t idx = shoulder_verts[i];
+            verts[idx * 3 + 0] = (int16_t)(verts[idx * 3 + 0] - 12);
+        }
+    }
+}
+
 /* ---------------- 2b. Sector-engine level asset converters (level/mXX/*) - */
 
 /* level/lXX/wrld (590 B = 0x24E B, verified across all 17 retail levels) */
@@ -2533,6 +2630,7 @@ static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
         swap_hmt(buf, sz);
     } else if (nlen >= 4 && strcmp(name + nlen - 4, "_HOB") == 0) {
         swap_hob_bfn(buf, sz);
+        pc_hob_patch_known_seams(name, buf, sz);
     } else {
         /* Loud diagnostic for any newly encountered asset format so no
          * silent endian mismatch can ever slip past bring-up testing. */
