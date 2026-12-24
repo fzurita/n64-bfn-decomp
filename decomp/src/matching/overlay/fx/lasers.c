@@ -65,8 +65,8 @@ typedef struct {
     f32 life;
     u8 pad44[8];
     u16 slot_idx;
-    u8 pad4E[3];
-    u8 alpha;
+    u16 sector_id;
+    s16 alpha_fade;
     u8 flags;
 } LaserMeshProj;
 typedef struct {
@@ -101,8 +101,7 @@ typedef struct {
     LaserPoseState state;
     u8 pad30[0x14];
     s32 owner_id;
-    u16 dmg_hi;
-    u16 damage;
+    s32 damage;
     u16 slot_idx;
     u16 sector_id;
     u8 pad50[3];
@@ -522,7 +521,7 @@ void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 
         verts[5].y = (s16)(s32)((tmp1.v.y + tmp2.v.y) * 256.0f);
         verts[5].z = (s16)(s32)((tmp1.v.z + tmp2.v.z) * 256.0f);
 
-        alpha = proj->alpha;
+        alpha = F5_U16_LO8(&proj->alpha_fade);
         slot->alpha = alpha;
         if (alpha < 0xFFU) {
             slot->flags |= LASER_SLOT_FLAG_ALPHA_FADE;
@@ -582,7 +581,7 @@ void laser_on_impact(LaserImpactActor *laser_actor, f32 step_time, LaserImpactHi
     msg.actor_id = laser_actor->actor_id;
     msg.owner_id = proj->owner_id;
     msg.wpn_type = proj->wpn_type;
-    msg.damage = proj->damage;
+    msg.damage = F5_U32_LO16(&proj->damage);
     F5_PTR_SET(msg.hit, LaserImpactHit, hit_info);
     msg.vel = proj->state.vel;
     msg.sfx_id = -1;

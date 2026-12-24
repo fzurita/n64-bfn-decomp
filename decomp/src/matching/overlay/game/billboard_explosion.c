@@ -70,8 +70,7 @@ typedef struct {
     f32 scale;
     f32 delay;
     s32 sfx_id;
-    u8 pad10[3];
-    u8 variant;
+    s32 variant;
 } ExploSpawnParams;
 typedef struct {
     f32 dt;
@@ -275,7 +274,7 @@ s32 actor_billboard_explo_handler(ExploActor *actor_obj, u16 msg_id, void *event
             state->frame_acc = 0.0f;
             state->delay = init->delay;
             state->roll_deg = (f32)((fx_rand_int() >> 8) & 3) * 90.0f;
-            state->variant = init->variant;
+            state->variant = F5_U32_B3(&init->variant);
             actor_list_add(g_entity_list_targetable, actor_obj);
         }
         break;
