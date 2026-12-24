@@ -2802,9 +2802,16 @@ void hob_mesh_replace_material(HobColorObj *mesh_obj, u16 material_id, u16 new_m
         SubPoly *poly = (SubPoly *)F5_PTR_GET(mesh->ptr, u8);
         while (cnt > 0) {
             u32 w = poly->mat_word;
+#ifdef PC_PORT
+            /* PC_PORT: runtime SubPoly.mat_word packs u16 mat_idx at byte +0x08 (low 16 bits on little-endian x86-64 via F5_PACK_MAT_ONLY), whereas N64 big-endian packs it in the high 16 bits (w >> 16). */
+            if (material_id == INVALID_IDX_U16 || (w & HOB_MAT_FLAGS_MASK) == material_id) {
+                poly->mat_word = (w & ~HOB_MAT_FLAGS_MASK) | (u32)new_material_id;
+            }
+#else
             if (material_id == INVALID_IDX_U16 || (w >> 16) == material_id) {
                 poly->mat_word = (w & HOB_MAT_FLAGS_MASK) | ((u32)new_material_id << 16);
             }
+#endif
             cnt--;
             poly = (SubPoly *)((u8 *)poly + ((poly->poly_hdr & HOB_FACE_HDR_STRIDE_MASK) >> 22));
         }
