@@ -96,12 +96,32 @@
          }
  
          static uint32_t texrectGenVertexMask(State *state, uint32_t mask, uint32_t limAddr, uint32_t vtxPhys) {
-@@ -1588,12 +1597,15 @@
+@@ -1575,25 +1584,33 @@
+                     const float ndcX = tfPos.x * invWf;
+                     const float ndcY = tfPos.y * invWf;
+                     const float ndcZ = tfPos.z * invWf;
++                    const bool isWide = (state->ext.sharedQueueResources != nullptr) &&
++                        (state->ext.sharedQueueResources->resolutionScale.x > state->ext.sharedQueueResources->resolutionScale.y * 1.01f);
+                     // Retail ov_24:1e48 checks guardband clip bits 0x4343 (2x clip ratio + near/far Z).
+-                    if (ndcX < -2.0f || ndcX > 2.0f || ndcY < -2.0f || ndcY > 2.0f || ndcZ < -1.0f || ndcZ > 1.0f) continue;
++                    // In widescreen/ultrawide, scale the horizontal clip bound by the aspect ratio
++                    // so outer-wing rain/snow/spark/space-dust billboards are not hard-culled.
++                    const float xClip = isWide
++                        ? (2.0f * (float(state->ext.sharedQueueResources->resolutionScale.x) / float(state->ext.sharedQueueResources->resolutionScale.y)))
++                        : 2.0f;
++                    if (ndcX < -xClip || ndcX > xClip || ndcY < -2.0f || ndcY > 2.0f || ndcZ < -1.0f || ndcZ > 1.0f) continue;
+ 
+                     const float screenX = ndcX * vp.scale.x + vp.translate.x;
+                     const float screenY = -ndcY * vp.scale.y + vp.translate.y;
+                     const uint32_t w_i = std::max(1u, static_cast<uint32_t>(tfPos.w));
+                     const uint32_t inv_w = 0xFFFFFFFFu / w_i;
+ 
+                     // DMEM 0x480 holds Rs3dLoUvPair {s16 u, s16 v} (native-LE u16 pair).
+                     const uint32_t sizeAddr = 0x480u + uint32_t(sizeIdx);
+                     if (sizeAddr + 4u > 0x1000u) continue;
                      const uint32_t A = rd16LE(sizeAddr + 0);
                      const uint32_t C = rd16LE(sizeAddr + 2);
  
-+                    const bool isWide = (state->ext.sharedQueueResources != nullptr) &&
-+                        (state->ext.sharedQueueResources->resolutionScale.x > state->ext.sharedQueueResources->resolutionScale.y * 1.01f);
                      uint64_t offset_x_i = (((xScale * inv_w) >> 32) * A) >> 32;
                      offset_x_i = std::clamp(offset_x_i, uint64_t(4), uint64_t(std::max(4u, maxX)));
                      const float offset_x_f = float(offset_x_i) / 4.0f;

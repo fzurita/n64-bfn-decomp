@@ -5,6 +5,16 @@
 typedef struct {
     /* 0x00 */ f32 time_sec;
     /* 0x04 */ u16 enemies;
+#ifdef PC_PORT
+    /* PC_PORT: medal_info stores accuracy/friendlies/bonuses as u16 and lives as u32
+     * (matching MedalLoadReq below). On big-endian N64, GCC optimized narrow loads to
+     * lbu at +0x07/+0x09/+0x0B/+0x0F (low bytes); on little-endian PC those offsets
+     * hold the high bytes (0x00). Read the full swapped u16/u32 fields directly. */
+    /* 0x06 */ u16 accuracy;
+    /* 0x08 */ u16 friendlies;
+    /* 0x0A */ u16 bonuses;
+    /* 0x0C */ u32 lives;
+#else
     /* 0x06 */ u8 pad_06;
     /* 0x07 */ u8 accuracy;
     /* 0x08 */ u8 pad_08;
@@ -13,6 +23,7 @@ typedef struct {
     /* 0x0B */ u8 bonuses;
     /* 0x0C */ u8 pad_0c[3];
     /* 0x0F */ u8 lives;
+#endif
 } MedalEvalReq;
 typedef struct {
     /* 0x00 */ u32 time_frames;

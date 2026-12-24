@@ -822,7 +822,15 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
             vec3_mul_s(&proj->state.vel, &proj->state.fwd, proj->speed);
         }
         ent = actor_get_entry(proj->owner_id);
+#ifdef PC_PORT
+        /* PC_PORT: Guard stale/negative owner_id or missing owner model/pose before spawn raycast
+         * (N64 silently reads VA 0; x86-64 SIGSEGVs). */
+        if ((g_is_indoor_sector_level != 0 || (is_small && g_has_heightmap_terrain != 0)) &&
+            ent != NULL && F5_PTR_GET(ent->model, LaserOwnerModel) != NULL &&
+            (ent->has_model != 0 || F5_PTR_GET(ent->pose, Vec3f) != NULL)) {
+#else
         if (g_is_indoor_sector_level != 0 || (is_small && g_has_heightmap_terrain != 0)) {
+#endif
             if (ent->has_model != 0) {
                 ray.pos = *hob_inst_get_bounds(F5_PTR_GET(ent->model, LaserOwnerModel));
                 vec3_sub(&ray.vel, &proj->state.pos, &ray.pos);

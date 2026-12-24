@@ -353,7 +353,13 @@ s32 weapon_find_autoaim_target(u16 sector_id, WeaponAutoAimBasis *pose, Vec3f *o
             WeaponAutoAimActor *actor = actor_get_entry(actor_id);
             if (!(actor->flags & 0x800)) {
                 WeaponAutoAimModel *model = F5_PTR_GET(actor->model, WeaponAutoAimModel);
+#ifdef PC_PORT
+                /* PC_PORT: Guard model != NULL before dereferencing model->cellIdx on indoor
+                 * levels (the code checks model != NULL immediately below, but N64 ignored VA 0). */
+                if (g_is_indoor_sector_level != 0 && model != NULL) {
+#else
                 if (g_is_indoor_sector_level != 0) {
+#endif
                     s32 cell = model->cellIdx;
                     if ((u16)cell != INVALID_IDX_U16 && !vis_test(vis_bits, cell)) {
                         goto next_obj;

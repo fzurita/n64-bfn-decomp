@@ -4280,12 +4280,14 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
                 idx = (idx < 0) ? (0) : ((idx >= 32) ? (31) : (idx));
             }
             {
-                DrawNode *base = g_dl_xlu_sprite_draw_nodes;
-                DrawNode *dn = &base[stamp_index];
-                DrawNode *prev = F5_PTR(DrawNode, g_dl_seg_buckets[dl_segment_count].xlu[idx]);
-                g_dl_seg_buckets[dl_segment_count].xlu[idx] = (u32)dn;
-                g_dl_xlu_sprite_draw_nodes[stamp_index++].dl = (u32)dl_start;
-                dn->next = (u32)prev;
+                if (stamp_index < 64) {
+                    DrawNode *base = g_dl_xlu_sprite_draw_nodes;
+                    DrawNode *dn = &base[stamp_index];
+                    DrawNode *prev = F5_PTR(DrawNode, g_dl_seg_buckets[dl_segment_count].xlu[idx]);
+                    g_dl_seg_buckets[dl_segment_count].xlu[idx] = (u32)dn;
+                    g_dl_xlu_sprite_draw_nodes[stamp_index++].dl = (u32)dl_start;
+                    dn->next = (u32)prev;
+                }
             }
         }
         for (mat = min_mat; mat <= max_mat; mat++)
@@ -5151,6 +5153,10 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
     }
 
     if (((s32)pChildObj->flags) & F5_OBJ_FLAG_ALPHA_PASS) {
+        /* PC_PORT: Guard against overflowing g_dl_child_link_bufs (expanded to 256 matrices). */
+        if (child_link_ring_count >= 256) {
+            return;
+        }
         s32 cur_c;
         s32 cnt;
         for (i = 0; i < 3; i++) {
@@ -6873,8 +6879,10 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
     g_profiler_rdp_enabled = 0;
     coldtbl_ptr.dc0_retry_flag = 0;
     ushort_tbl_p = 0;
-    g_dl_child_link_bufs[0] = (u32)heap_alloc(F5_DL_STAGE_BUF_SIZE, 0);
-    g_dl_child_link_bufs[1] = (u32)heap_alloc(F5_DL_STAGE_BUF_SIZE, 0);
+    /* PC_PORT: Expand alpha-pass child matrix buffers from 0x800 (32 matrices) to
+     * 0x4000 (256 matrices) so dense widescreen scenes never overflow the heap buffer. */
+    g_dl_child_link_bufs[0] = (u32)heap_alloc(0x4000, 0);
+    g_dl_child_link_bufs[1] = (u32)heap_alloc(0x4000, 0);
     return 1;
 }
 
@@ -7219,6 +7227,10 @@ void *othermode_flag22e_assign_wrapper(void *dlCur, void *meshDesc, F5_PTR_CELL(
 }
 
 void dl_seg_record_append(SegRecordSrc *rec) {
+    /* PC_PORT: Guard g_dl_seg_records[512] so dense widescreen frames cannot overwrite dl_segment_count. */
+    if (frame_seg_counter >= 0x200) {
+        return;
+    }
     g_dl_seg_records[frame_seg_counter].dl_start_addr = rec->dl_start_addr;
     g_dl_seg_records[frame_seg_counter].mtx_a = ring_write_cursor;
     g_dl_seg_records[frame_seg_counter].mtx_b = 0;

@@ -626,6 +626,11 @@ s32 missile_actor_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
         if (g_is_indoor_sector_level != 0 || (is_player_id(&g_player_craft_mgr, init->owner_id) && g_has_heightmap_terrain != 0)) {
             Obj *owner = actor_get_entry(init->owner_id);
             Vec3f *owner_pos;
+#ifdef PC_PORT
+            /* PC_PORT: Cluster sub-missiles spawn 0.2s after launch; if the shooter died in the
+             * meantime or lacks a pose/model, owner/pos/model is NULL (N64 ignored VA 0). */
+            if (owner != NULL && F5_PTR_GET(owner->pos_ptr, Vec3f) != NULL && F5_PTR_GET(owner->model, ModelInst) != NULL) {
+#endif
 
             spawn_ray.m = *(MissileMotion *)&init_state->pos;
             spawn_ray.m.vel = init_state->pos;
@@ -666,6 +671,9 @@ s32 missile_actor_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
                 return 1;
             }
             F5_PTR_GET(init_state->model, ModelInst)->vis_id = spawn_hit.sector;
+#ifdef PC_PORT
+            }
+#endif
         }
 
         switch ((s16)init_state->weap) {
