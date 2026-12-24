@@ -3695,6 +3695,28 @@ static LONG WINAPI win_crash_veh(EXCEPTION_POINTERS *ep)
             (unsigned long long)ep->ContextRecord->Rsi,
             (unsigned long long)ep->ContextRecord->Rdi,
             (unsigned long long)ep->ContextRecord->Rbp);
+    {
+        HMODULE mod = NULL;
+        char mname[512];
+        HMODULE self = GetModuleHandleA(NULL);
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                               (LPCSTR)(uintptr_t)ep->ContextRecord->Rip, &mod) &&
+            GetModuleFileNameA(mod, mname, sizeof(mname))) {
+            fprintf(stderr, "[pc_win_veh] mod=%s base=0x%016llx rva=0x%llx (self=0x%016llx)\n",
+                    mname,
+                    (unsigned long long)(uintptr_t)mod,
+                    (unsigned long long)(ep->ContextRecord->Rip - (uintptr_t)mod),
+                    (unsigned long long)(uintptr_t)self);
+        }
+        const uint64_t *sp = (const uint64_t *)(uintptr_t)ep->ContextRecord->Rsp;
+        if (sp && !IsBadReadPtr(sp, 128)) {
+            fprintf(stderr, "[pc_win_veh] stack:");
+            for (int i = 0; i < 16; i++)
+                fprintf(stderr, " %016llx", (unsigned long long)sp[i]);
+            fprintf(stderr, "\n");
+        }
+    }
     fflush(stderr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
