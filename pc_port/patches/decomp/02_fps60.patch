@@ -1,0 +1,27 @@
+--- a/overlay/sys/level_load.c
++++ b/overlay/sys/level_load.c
+@@ -949,7 +949,9 @@
+         dl_frame_seal();
+         tpool_io_unlock();
+         actor_list_flush_removed();
+-        frame_post_seal_gc(0xFF);
++        /* [60fps] Gameplay runs at 60 FPS (1 VI field) when 60 FPS physics is enabled,
++         * falling back to retail 30 FPS (2 VI fields) when physics_fps == 30. */
++        frame_post_seal_gc(pc_physics_fps_mode() >= 60 ? 1U : 2U);
+         g_frame_count++;
+     }
+ 
+--- a/overlay/ui/ui_boot_logos.c
++++ b/overlay/ui/ui_boot_logos.c
+@@ -154,9 +154,9 @@
+             primary_layer->b = 0xFF;
+             primary_layer->a = 0xFF;
+ 
+-            g_boot_logo_shine_t += 0.033333335f;
++            g_boot_logo_shine_t += (pc_physics_fps_mode() >= 60) ? 0.016666668f : 0.033333335f;
+             shine_cos = __cosf(g_boot_logo_shine_t * PI_F);
+-            g_boot_logo_shine_amp -= 0.0066666673f;
++            g_boot_logo_shine_amp -= (pc_physics_fps_mode() >= 60) ? 0.0033333336f : 0.0066666673f;
+             if (g_boot_logo_shine_amp < 0.0f) {
+                 g_boot_logo_shine_amp = 0.0f;
+             }

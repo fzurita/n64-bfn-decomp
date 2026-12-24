@@ -1,0 +1,10 @@
+build/
+build_*/
+third_party/
+*.o
+*.a
+*.so
+*.png
+*.ppm
+*.log
+__pycache__/

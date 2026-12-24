@@ -1,0 +1,77 @@
+{
+  "game": "BFN64 (NNAE, USA)",
+  "retail_rom_md5": "3cb88b934572e7520f35e5458798775b",
+  "retail_rom_sha1": "e4441a6eeb67861408c2e009baae8aad4df34021",
+  "retail_rom_size": 33554432,
+  "header": {
+    "code": "NNAE",
+    "version": 0,
+    "entry_pc": "0x80000400",
+    "libultra_ver": "0x00001444",
+    "cic_seed": 63
+  },
+  "ipl3": {
+    "rom_off": 64,
+    "size": 4032
+  },
+  "segments": {
+    "main_pre": {
+      "section": ".main.text",
+      "kind": "asm",
+      "vma": "0x40000400",
+      "rom_off": 4096,
+      "size": 238784
+    },
+    "rsp_ucode": {
+      "section": ".main.rsp_ucode",
+      "kind": "asm",
+      "vma": "0x4003a8c0",
+      "rom_off": 242880,
+      "size": 15728
+    },
+    "main_post": {
+      "section": ".main.text",
+      "kind": "asm",
+      "vma": "0x4003e630",
+      "rom_off": 258608,
+      "size": 53408
+    },
+    "main_data": {
+      "section": ".main.data",
+      "kind": "data",
+      "vma": "0x4004b6d0",
+      "rom_off": 312016,
+      "size": 143520
+    },
+    "main_bss": {
+      "vma": "0x4006e770",
+      "size": 232816
+    },
+    "ovl_text": {
+      "section": ".ovl.text",
+      "kind": "asm",
+      "vma": "0x41000000",
+      "rom_off": 455536,
+      "size": 893744
+    },
+    "ovl_data": {
+      "section": ".ovl.data",
+      "kind": "data",
+      "vma": "0x410da330",
+      "rom_off": 1349280,
+      "size": 128
+    }
+  },
+  "game_rom_start": 4096,
+  "game_rom_end": 1349408,
+  "vol1": {
+    "base_off": 1349408,
+    "toc_off": 33242328,
+    "toc_len": 34304
+  },
+  "vol2": {
+    "base_off": 33276632,
+    "toc_off": 33278472,
+    "toc_len": 32
+  }
+}
