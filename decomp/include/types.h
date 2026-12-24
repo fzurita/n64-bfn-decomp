@@ -97,10 +97,10 @@ typedef unsigned long long ulonglong;
 static __inline__ void *_f5_ptr32_load(const void *addr) {
     u32 v;
     __builtin_memcpy(&v, addr, 4);
-    return (void *)(unsigned long)v;
+    return (void *)(unsigned long long)v;
 }
 static __inline__ void *_f5_ptr32_store(void *addr, const void *val) {
-    u32 v = (u32)(unsigned long)val;
+    u32 v = (u32)(unsigned long long)val;
     __builtin_memcpy(addr, &v, 4);
     return (void *)val;
 }
@@ -109,21 +109,21 @@ static __inline__ void *_f5_ptr32_postinc(void *cell, u32 stride) {
     __builtin_memcpy(&old, cell, 4);
     nxt = old + stride;
     __builtin_memcpy(cell, &nxt, 4);
-    return (void *)(unsigned long)old;
+    return (void *)(unsigned long long)old;
 }
 static __inline__ void *_f5_ptr32_add(void *cell, s32 delta) {
     u32 v;
     __builtin_memcpy(&v, cell, 4);
     v = (u32)((s32)v + delta);
     __builtin_memcpy(cell, &v, 4);
-    return (void *)(unsigned long)v;
+    return (void *)(unsigned long long)v;
 }
-#define _F5_ADDR64(x)                   ((sizeof((0, (x))) == 4) ? (unsigned long)(u32)(unsigned long)(x) : (unsigned long)(x))
+#define _F5_ADDR64(x)                   ((sizeof((0, (x))) == 4) ? (unsigned long long)(u32)(unsigned long long)(x) : (unsigned long long)(x))
 #define F5_PTR(T, h)                    ((T *)_F5_ADDR64(h))
-#define F5_PTR_AT(T, base, i)           ((T *)(unsigned long)((const u32 *)_F5_ADDR64(base))[(i)])
+#define F5_PTR_AT(T, base, i)           ((T *)(unsigned long long)((const u32 *)_F5_ADDR64(base))[(i)])
 #define F5_PTR_CELL(T)                  F5Ptr32
-#define F5_PTR_GET(cell, T)             ((T *)(unsigned long)(u32)(cell))
-#define F5_PTR_SET(cell, T, v)          ((T *)(unsigned long)((cell) = (F5Ptr32)(u32)(unsigned long)(v)))
+#define F5_PTR_GET(cell, T)             ((T *)(unsigned long long)(u32)(cell))
+#define F5_PTR_SET(cell, T, v)          ((T *)(unsigned long long)((cell) = (F5Ptr32)(u32)(unsigned long long)(v)))
 #define F5_PTR_POSTINC(cell, T)         ((T *)_f5_ptr32_postinc((void *)&(cell), (u32)sizeof(T)))
 #define F5_PTR_POSTDEC(cell, T)         ((T *)_f5_ptr32_postinc((void *)&(cell), (u32)(-(s32)sizeof(T))))
 #define F5_PTR_ADD(cell, T, n)          ((T *)_f5_ptr32_add((void *)&(cell), (s32)((n) * (s32)sizeof(T))))
@@ -132,12 +132,12 @@ static __inline__ void *_f5_ptr32_add(void *cell, s32 delta) {
 #define F5_PTR_ADD_ADDR(addr, T, n)     ((T *)_f5_ptr32_add((void *)_F5_ADDR64(addr), (s32)((n) * (s32)sizeof(T))))
 #define F5_PTR_LOAD(addr, T)            ((T *)_f5_ptr32_load((const void *)_F5_ADDR64(addr)))
 #define F5_PTR_STORE(addr, T, v)        ((T *)_f5_ptr32_store((void *)_F5_ADDR64(addr), (const void *)_F5_ADDR64(v)))
-#define F5_PTR_IDX_LOAD(base, i, T)     ((T *)_f5_ptr32_load((const u8 *)_F5_ADDR64(base) + (long)(i) * 4L))
-#define F5_PTR_IDX_STORE(base, i, T, v) ((T *)_f5_ptr32_store((u8 *)_F5_ADDR64(base) + (long)(i) * 4L, (const void *)_F5_ADDR64(v)))
-#define F5_FPTR_LOAD(addr, FnPtrT)      ((FnPtrT)(unsigned long)_f5_ptr32_load((const void *)_F5_ADDR64(addr)))
+#define F5_PTR_IDX_LOAD(base, i, T)     ((T *)_f5_ptr32_load((const u8 *)_F5_ADDR64(base) + (long long)(i) * 4LL))
+#define F5_PTR_IDX_STORE(base, i, T, v) ((T *)_f5_ptr32_store((u8 *)_F5_ADDR64(base) + (long long)(i) * 4LL, (const void *)_F5_ADDR64(v)))
+#define F5_FPTR_LOAD(addr, FnPtrT)      ((FnPtrT)(unsigned long long)_f5_ptr32_load((const void *)_F5_ADDR64(addr)))
 #define F5_FPTR_CELL(FnPtrT)            F5Ptr32
-#define F5_FPTR_GET(cell, FnPtrT)       ((FnPtrT)(unsigned long)(u32)(cell))
-#define F5_FPTR_SET(cell, FnPtrT, v)    ((FnPtrT)(unsigned long)((cell) = (F5Ptr32)(u32)(unsigned long)(v)))
+#define F5_FPTR_GET(cell, FnPtrT)       ((FnPtrT)(unsigned long long)(u32)(cell))
+#define F5_FPTR_SET(cell, FnPtrT, v)    ((FnPtrT)(unsigned long long)((cell) = (F5Ptr32)(u32)(unsigned long long)(v)))
 #define F5_U32_HI16(p)                  (((u16 *)(p))[1])
 #define F5_U32_LO16(p)                  (((u16 *)(p))[0])
 #define F5_BE_SUBWORD_U16(w_sym, lo_sym) F5_U32_LO16(&(w_sym))
@@ -179,8 +179,8 @@ static __inline__ void _f5_be32_array_swap(u32 *p, u32 n) {
     }
 }
 #define F5_BE32_ARRAY_SWAP(ptr, n)      _f5_be32_array_swap((u32 *)(ptr), (u32)(n))
-static __inline__ void *_f5_phys0_ptr(unsigned long v) {
-    return (void *)(v ? v : 0x80000000UL);
+static __inline__ void *_f5_phys0_ptr(unsigned long long v) {
+    return (void *)(v ? v : 0x80000000ULL);
 }
 #define F5_PHYS0_PTR(T, p)              ((T *)_f5_phys0_ptr(_F5_ADDR64(p)))
 #define F5_PHYS0_GUARD(T, var)          do { if ((var) == 0) (var) = F5_PTR(T, 0x80000000u); } while (0)
