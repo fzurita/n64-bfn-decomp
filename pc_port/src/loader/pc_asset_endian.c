@@ -973,6 +973,24 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
             /* LEVEL_OBJ_CROWD_PERSON: model_idx (0=bd_cp, 1=th_cp, 2=gg_cp) at +0x80 */
             swap32_at(buf, sz, off + 0x80);
         }
+        if (obj_type == LEVEL_OBJ_MISSION_OBJ && off + 0x8c <= sz) {
+            /* MissionEventArg (static): scale_extra @+0x80, sound_idx @+0x84 */
+            swap32_at(buf, sz, off + 0x80);
+            swap32_at(buf, sz, off + 0x84);
+        }
+        if (obj_type == LEVEL_OBJ_MISSION_OBJ_ALT && off + 0x98 <= sz) {
+            /* MissionEventArg (animated): sound_offset @+0x80, initial_clip @+0x84,
+             * clip_start @+0x8A (u16), clip_end @+0x8E (u16), anim_fps @+0x90,
+             * anim_ref_speed @+0x94 */
+            swap32_at(buf, sz, off + 0x80);
+            swap32_at(buf, sz, off + 0x84);
+            swap16_at(buf, sz, off + 0x88);
+            swap16_at(buf, sz, off + 0x8a);
+            swap16_at(buf, sz, off + 0x8c);
+            swap16_at(buf, sz, off + 0x8e);
+            swap32_at(buf, sz, off + 0x90);
+            swap32_at(buf, sz, off + 0x94);
+        }
         if (obj_type == LEVEL_OBJ_AI_CRAFT && off + 0xac <= sz) {
             /* AiCraftEventArg fields embedded in the map-object extension.
              * Do not swap the overlapping type/dt or cam_pos words here:
@@ -2114,6 +2132,9 @@ static void bfn_hob_anim_bind(bfn_hob_ctx_t *c, uint32_t off)
     uint32_t entries = rd32be(c->raw + off + 0x2c);
     uint32_t event_count = rd32be(c->raw + off + 0x30);
     uint32_t events = rd32be(c->raw + off + 0x34);
+    /* AnimPoseData floats: transScale (+0x14..+0x1F), startFrame (+0x20), endFrame (+0x24) */
+    for (uint32_t p = 0x14; p < 0x28; p += 4)
+        swap32_at(c->buf, c->sz, off + p);
     swap32_at(c->buf, c->sz, off + 0x28); /* count */
     swap32_at(c->buf, c->sz, off + 0x2c); /* entries */
     swap32_at(c->buf, c->sz, off + 0x30); /* event_cnt */
