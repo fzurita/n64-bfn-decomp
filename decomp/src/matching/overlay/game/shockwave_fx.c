@@ -896,7 +896,7 @@ void sfx_model_clone_variants(F5_PTR_CELL(SfxMeshRec) *out_variants, void *model
         p = (u32 *)F5_PTR_GET(sub->polys, void);
         while (cnt > 0) {
             cnt--;
-            p[2] = tex_ids[i] << 16;
+            p[2] = F5_PACK_MAT_ONLY(tex_ids[i]);
             p = (u32 *)((u8 *)p + (((p[1] & SFX_POLY_STRIDE_MASK) >> 24) * 4));
         }
         c_memcpy(F5_PTR_GET(out_variants[i], SfxMeshRec), clone_buf, sizeof(SfxMeshRec));

@@ -657,7 +657,7 @@ void ui_screen_main_render_node(F5_PTR_CELL(UiMainRenderNode) *head_out, s32 *st
         ui_main_vec3_set(&rot.v, 0.0f, 0.0f, math_ease_in_out_quad(!(eased < 1.0f) ? 1.0f : eased) * 720.0f);
         if (g_ui_main_anim_t > 0.5f) {
             u16 *tex_entries = &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_ui_main_string_offset_index];
-            ((UiMainRenderNode *)F5_PTR_GET(g_ui_main_quad, void))->node_render_flags = *((*state_out == MAIN_MENU_BADGE_FLIP_PLAY) ? tex_entries : tex_entries + 1) << 16;
+            ((UiMainRenderNode *)F5_PTR_GET(g_ui_main_quad, void))->node_render_flags = F5_PACK_MAT_ONLY(*((*state_out == MAIN_MENU_BADGE_FLIP_PLAY) ? tex_entries : tex_entries + 1));
         }
         g_ui_main_anim_t += g_ui_delta_time * 2.0f;
         if (g_ui_main_anim_t > 1.0f) {
