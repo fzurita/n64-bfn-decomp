@@ -39,8 +39,8 @@
 #define F5_G_SETCIMG_ZBUF_16B     F5_GBI_CMD(G_SETCIMG, 0x100000U)
 #define F5_G_COORD_10BIT_MASK     0x3FFU
 
-extern void pc_gfx_tag_texrect_stretch(u32 dl_phys, s32 stretch);
-static s32 g_pc_quad_stretch_hint = 0;
+extern void pc_gfx_tag_texrect_mode(u32 dl_phys, s32 mode);
+static s32 g_pc_quad_texrect_mode = 0;
 static u32 g_pc_frame_tick = 1U;
 static u32 g_pc_cam_pass_idx = 0U;
 #define F5_G_RM_FILL_MODE         0x0F0A4000U
@@ -153,8 +153,11 @@ static u32 g_pc_cam_pass_idx = 0U;
 #define F5_LAYER_FLAG_TILE_ALPHA  0x800
 #define F5_LAYER_FLAG_SCISSOR     0x1000
 #define F5_LAYER_FLAG_FLIP_X      0x2000
-#define F5_LAYER_FLAG_FLIP_Y      0x4000
-#define F5_LAYER_FLAG_PC_STRETCH  0x80000000U
+#define F5_LAYER_FLAG_FLIP_Y          0x4000
+#define F5_LAYER_FLAG_PC_MODE_MASK    0xC0000000U
+#define F5_LAYER_FLAG_PC_STRETCH      0x40000000U
+#define F5_LAYER_FLAG_PC_ANCHOR_LEFT  0x80000000U
+#define F5_LAYER_FLAG_PC_ANCHOR_RIGHT 0xC0000000U
 #define F5_RM_FLAG_NO_TLUT        0x8000
 #define F5_RM_FLAG_ZBUF_UPD       0x80000
 #define F5_RM_FLAG_PERSP          0x200000
@@ -2241,6 +2244,8 @@ static void pc_build_cam_view_proj(const f32 *v, const f32 p[4][4], f32 outV[16]
 extern u8 g_water_draw_node[];
 extern s32 g_terrain_cam_grid_x;
 extern s32 g_terrain_cam_grid_z;
+extern F5_PTR_CELL(void) g_hud_craft_radar_obj;
+extern float pc_widescreen_rt64_aspect_scale(void);
 
 /* [pc_port] Per-meshpart world-position discontinuity tracker for 120+ FPS
  * RT64 transform interpolation. Looping actors (e.g. demo spline fighters
@@ -2412,6 +2417,20 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
                 mtx_key ^= ((u32)g_terrain_cam_grid_x * 0x45D9F3BU) ^ ((u32)g_terrain_cam_grid_z * 0x27D4EB2DU);
             }
             math_scalar_util_3(g_pc_world_stack[g_pc_world_depth], part_m, local_world);
+            {
+                /* [widescreen] Anchor the 3D radar disc (CraftRadarObj XformSceneNode at +0x884)
+                 * to the right viewport edge by the exact same pixel shift as G_EX_ORIGIN_RIGHT:
+                 * +((aspect_scale - 1.0) * z / proj[0][0]) in view X keeps the 3D minimap disc
+                 * dead-center inside its 2D right-anchored bezel at any aspect ratio and FOV. */
+                u8 *radar_obj = F5_PTR_GET(g_hud_craft_radar_obj, u8);
+                if (radar_obj != (u8 *)0 && (void *)node == (void *)(radar_obj + 0x884)) {
+                    f32 aspect_scale = pc_widescreen_rt64_aspect_scale();
+                    f32 m0 = matrix_scale_diagonal_block.matrix[0][0];
+                    if (aspect_scale > 1.001f && m0 > 0.01f) {
+                        local_world[9] += (aspect_scale - 1.0f) * local_world[11] / m0;
+                    }
+                }
+            }
             {
                 u32 hist_key = (((u32)dl_segment_count + 1U) << 28) ^ mtx_key;
                 u32 gen = pc_xform_discontinuity_gen(hist_key, local_world[9], local_world[10], local_world[11]);
@@ -4236,7 +4255,7 @@ static s32 pc_try_emit_seamless_16x128_grid(
                 g[6].words.dl_arg_word = 0x00080200U; /* cmt=CLAMP, cms=CLAMP */
                 g[7].words.dl_cmd_word = 0xF2000000U; /* G_SETTILESIZE 0..19 x 0..65 */
                 g[7].words.dl_arg_word = 0x0004C104U;
-                pc_gfx_tag_texrect_stretch((u32)&g[8] & F5_SEG_ADDR_MASK, g_pc_quad_stretch_hint);
+                pc_gfx_tag_texrect_mode((u32)&g[8] & F5_SEG_ADDR_MASK, g_pc_quad_texrect_mode);
                 g[8].words.dl_cmd_word = ((u32)(x1 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y1 & F5_G_COORD_12BIT_MASK)) | G_TEXRECT;
                 g[8].words.dl_arg_word = ((u32)(x0 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y0 & F5_G_COORD_12BIT_MASK));
                 g[9].words.dl_cmd_word = ((u32)texU0 << 16) | ((u32)texV0 & F5_U16_MASK);
@@ -4278,7 +4297,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
     coords_ptr = (void *) 0;
     h = 0.0f;
     w = 0.0f;
-    g_pc_quad_stretch_hint = ((pLayer->flags & F5_LAYER_FLAG_PC_STRETCH) != 0) ? 1 : 0;
+    g_pc_quad_texrect_mode = (s32)((pLayer->flags >> 30) & 3U);
     if (pLayer->flags & F5_LAYER_FLAG_SORT_MAT)
     {
         pLayer->shadow_col.a = (pLayer->colors[0].a * pLayer->alpha) >> 8;
@@ -4937,7 +4956,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
     }
     F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_cmd_word = G_ENDDL;
     F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_arg_word = 0;
-    g_pc_quad_stretch_hint = 0;
+    g_pc_quad_texrect_mode = 0;
 }
 
 void sprite_render_dispatch(SpriteListRec *ctx, u8 is_hi) {
@@ -5060,7 +5079,7 @@ void dl_quad_emit(s16 x0, s16 y0, s16 x1, s16 y1, f32 sx, f32 sy, s32 flags) {
     }
 
     gfx = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
-    pc_gfx_tag_texrect_stretch((u32)gfx & F5_SEG_ADDR_MASK, g_pc_quad_stretch_hint);
+    pc_gfx_tag_texrect_mode((u32)gfx & F5_SEG_ADDR_MASK, g_pc_quad_texrect_mode);
     {
         u32 hi = (x1 & F5_G_COORD_12BIT_MASK) << 12;
         u32 lo = (y1 & F5_G_COORD_12BIT_MASK) | G_TEXRECT;

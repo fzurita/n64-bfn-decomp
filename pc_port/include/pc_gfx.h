@@ -57,6 +57,7 @@ void pc_gfx_apply_fps_config(int physics_fps, int max_fps);
 void pc_gfx_apply_widescreen_config(int mode);
 int pc_widescreen_enabled(void);
 float pc_widescreen_aspect_scale(void);
+float pc_widescreen_rt64_aspect_scale(void);
 uint64_t pc_gfx_presented_count(void);
 unsigned pc_gfx_display_refresh_hz(void);
 /* [60fps/120fps] Sideband matrix identity tagging for Naboo GBI interpolation:
@@ -66,8 +67,9 @@ void pc_gfx_tag_matrix(uint32_t phys, uint32_t matrix_id);
 uint32_t pc_gfx_set_camera_segment(uint32_t cam_id, const float *view16, const float *proj16);
 void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slot,
                              const float *model16, int is_world_offset);
-/* [widescreen] Tag/untag a G_TEXRECT DL address for full-viewport aspect
- * stretch (used for pause/inventory sepia framebuffer snapshot tiles). */
+/* [widescreen] Tag a G_TEXRECT DL address with its 2-bit widescreen mode
+ * (0=normal 4:3, 1=stretch, 2=anchor left edge, 3=anchor right edge). */
+void pc_gfx_tag_texrect_mode(uint32_t dl_phys, int mode);
 void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch);
 
 #ifdef __cplusplus

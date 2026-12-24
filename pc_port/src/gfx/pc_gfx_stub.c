@@ -99,6 +99,9 @@ int pc_widescreen_enabled(void) {
 float pc_widescreen_aspect_scale(void) {
     return 1.0f;
 }
+float pc_widescreen_rt64_aspect_scale(void) {
+    return 1.0f;
+}
 uint64_t pc_gfx_presented_count(void) {
     return g_submitted;
 }
@@ -122,6 +125,10 @@ void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slo
     (void)cam_slot;
     (void)model16;
     (void)is_world_offset;
+}
+void pc_gfx_tag_texrect_mode(uint32_t dl_phys, int mode) {
+    (void)dl_phys;
+    (void)mode;
 }
 void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch) {
     (void)dl_phys;
