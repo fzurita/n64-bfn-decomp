@@ -11,10 +11,10 @@ source-level PC port (**BFN64**, `pc_port/`) compatible with the USA N64 ROM
 > owners.
 >
 > This repository and its releases contain **zero** copyrighted retail ROM
-> bytes, game assets, screenshots, IPL3 binaries, RSP microcode binaries, raw
-> ROM data tables, or retail hand-written assembly dumps. Every build and
-> runtime loads ROM data directly from your own legally obtained retail `.z64`
-> copy (`MD5: 3cb88b934572e7520f35e5458798775b`).
+> bytes, game assets, IPL3 binaries, RSP microcode binaries, raw ROM data
+> tables, or retail hand-written assembly dumps. Every build and runtime loads
+> ROM data directly from your own legally obtained retail `.z64` copy
+> (`MD5: 3cb88b934572e7520f35e5458798775b`).
 
 ---
 
@@ -29,9 +29,18 @@ source-level PC port (**BFN64**, `pc_port/`) compatible with the USA N64 ROM
 
 ---
 
-## Native PC Port (`BFN64`) Features
+## PC Port Showcase & Features
 
-The source-level PC port (`pc_port/`) compiles the matched C decompilation directly to native x86_64 and adds modern enhancements via clean build-time patches (`pc_port/patches/decomp/`) while keeping `decomp/` 100% byte-exact:
+The native source-level PC port (`pc_port/`) compiles the matched C decompilation directly to native x86_64 and enhances gameplay with modern high-frame-rate, widescreen, renderer, input, and quality-of-life features via clean build-time patches (`pc_port/patches/decomp/`) while keeping `decomp/` 100% byte-exact.
+
+![BFN64 PC Port running Level 01 in 16:9 widescreen at 60 FPS with RT64 and Dear ImGui GUI](docs/images/pc_port_widescreen.png)
+*In-game Level 01 running natively in 16:9 widescreen at 60 FPS (`SIM 60.0`, `VI/s 60.0`, `1280x720`) with the Dear ImGui menu bar and live status bar.*
+
+| Frame Rate, Aspect Ratio & Settings Menu | Controls & Gamepad Remapping |
+| :---: | :---: |
+| ![BFN64 PC Port Frame Rate and Game Settings GUI](docs/images/pc_port_gui_framerate.png) | ![BFN64 PC Port Controls and Gamepad Dialog](docs/images/pc_port_gui_controls.png) |
+
+### Key `pc_port` Features
 
 - **60 FPS Gameplay & Up to 120 FPS Interpolation:** Native `dt`-driven **60 FPS** gameplay — switchable live between `60 FPS (Smooth)` and `30 FPS (Retail)` (`--physics-fps=30|60`) — paired with **RT64** frame interpolation up to **120 FPS** using split per-object world transforms and shared camera transforms.
 - **True Native Widescreen & Ultrawide:** Live switching between `Original (4:3)`, `Widescreen (Expand)`, and `Widescreen (16:9)` (`--widescreen` / `--aspect=4:3|expand|16:9`), with widened CPU frustum culling across all three culling paths (outdoor heightfield terrain, indoor portal PVS sectors, and 3D object spheres) so geometry never pops out at 16:9 screen edges.

@@ -375,7 +375,7 @@ typedef struct {
     u8 pad0[0x30];
     F5_PTR_CELL(void) model;
     u8 pad34[0x50];
-    s32 thruster;
+    F5_PTR_CELL(void) thruster;
     u8 emitter[0x88];
     u8 emitter_active;
 } RadarShipSub;
@@ -1771,9 +1771,9 @@ void hud_radar_update(f32 *dt) {
                 char *secondary_wpn_str;
                 s32 level_idx;
 
-                if (F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->thruster != 0) {
-                    craft_thruster_fx_destroy(F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->thruster);
-                    F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->thruster = 0;
+                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->thruster, void) != NULL) {
+                    craft_thruster_fx_destroy(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->thruster, void));
+                    F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->thruster, void, NULL);
                 }
                 if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->model, void) != NULL) {
                     hob_inst_destroy(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, PlayerObj)->sub, RadarShipSub)->model, void));
