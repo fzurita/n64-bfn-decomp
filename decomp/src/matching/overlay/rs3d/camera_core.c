@@ -457,7 +457,7 @@ extern void math_scalar_util_2(Vec3f *, Vec3f *);
 extern void math_scalar_util_5(Mtx44 *, Vec3f *, Vec3f *);
 extern void camera_enter_orbit_mode(s32, s32, void *);
 extern void mtx_inverse_3x3(Mtx34 *, Mtx34 *);
-extern BoundSph *hob_inst_get_bounds(s32);
+extern BoundSph *hob_inst_get_bounds(void *);
 extern Vec3f *actor_get_pose(s32);
 extern void static_obj_get_pose(s32, Mtx34 *);
 extern f32 vec3_length(Vec3f *);
@@ -1613,7 +1613,7 @@ cutscene_vp_done:
             dist = v3_dist(&cam->pos, tp);
             ent = actor_get_entry(cam->target_id);
             if (ent != NULL && ent->vp_y1 != 0) {
-                BoundSph *bs = hob_inst_get_bounds(ent->vp_y1);
+                BoundSph *bs = hob_inst_get_bounds(F5_PTR(void, ent->vp_y1));
                 bounds_center.v = bs->pos;
                 dist -= sqrtf(bs->rad_sq);
                 if (dist < 0.0f) {

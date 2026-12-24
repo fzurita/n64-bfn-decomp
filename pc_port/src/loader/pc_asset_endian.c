@@ -2345,6 +2345,28 @@ static void bfn_hob_anim_bind(bfn_hob_ctx_t *c, uint32_t off)
     }
 }
 
+static void bfn_hob_coll_prims(bfn_hob_ctx_t *c, uint32_t off)
+{
+    while (off && bfn_hob_range(c, off, 4) && !c->vis[off]) {
+        uint8_t type = c->raw[off + 0];
+        uint8_t node_idx = c->raw[off + 1];
+        c->vis[off] = 1;
+        /* CollPrim array terminates at nodeIdx == 0xFF (or unsupported type != 0/1). */
+        if (node_idx == 0xFFu || (type != 0u && type != 1u)) {
+            break;
+        }
+        if (!bfn_hob_range(c, off, 0x1Cu)) {
+            break;
+        }
+        /* CollPrim (0x1C B): u8 type, u8 nodeIdx, u16 pad02, Vec3f min (+0x04), Vec3f max (+0x10). */
+        swap16_at(c->buf, c->sz, off + 2);
+        for (uint32_t p = 4; p < 0x1Cu; p += 4) {
+            swap32_at(c->buf, c->sz, off + p);
+        }
+        off += 0x1Cu;
+    }
+}
+
 static void swap_hob_bfn(uint8_t *buf, size_t sz)
 {
     if (sz < 8) return;
@@ -2370,6 +2392,7 @@ static void swap_hob_bfn(uint8_t *buf, size_t sz)
         uint32_t anim_extra = rd32be(raw + base + 0x40);
         uint32_t tags = rd32be(raw + base + 0x30);
         uint32_t hardpoints = rd32be(raw + base + 0x34);
+        uint32_t coll_prims = rd32be(raw + base + 0x64);
         uint32_t lods[5];
         static const uint8_t ptr_offs[] = {
             0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28,
@@ -2383,8 +2406,8 @@ static void swap_hob_bfn(uint8_t *buf, size_t sz)
         swap16_at(buf, sz, base + 0x46); /* state_idx */
         swap16_at(buf, sz, base + 0x4a); /* ref_count */
         /* Model scale and bounds are big-endian floats in the entry tail.
-         * The +0x64 word is clone_state64, not a float, and was already
-         * relocated with the other pointers above. */
+         * The +0x64 word is CollModelHdr.prims (CollPrim[] offset), already
+         * swapped with the other pointers above and converted below. */
         for (uint32_t p = 0x38; p <= 0x3c; p += 4)
             swap32_at(buf, sz, base + p);
         for (uint32_t p = 0x50; p <= 0x60; p += 4)
@@ -2398,6 +2421,7 @@ static void swap_hob_bfn(uint8_t *buf, size_t sz)
             if (lods[k]) bfn_hob_lod(&c, lods[k], k);
         if (tags) bfn_hob_tags(&c, tags);
         if (hardpoints) bfn_hob_hardpoints(&c, hardpoints);
+        if (coll_prims) bfn_hob_coll_prims(&c, coll_prims);
     }
     free(raw);
     free(vis);

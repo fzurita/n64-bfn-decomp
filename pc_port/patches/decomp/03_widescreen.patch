@@ -5,7 +5,7 @@
          s32 h = g_screen_dim[1] + g_display_cfg.crop_top + g_display_cfg.crop_bottom;
          pSky = &skyRect.r;
 -        g_world_proj_aspect_scale = (f32)num / (((f32)cam->view_width * 1.3333334f) * (f32)h);
-+        g_world_proj_aspect_scale = (f32)num / (((f32)cam->view_width * 1.3333334f * pc_widescreen_aspect_scale()) * (f32)h);
++        g_world_proj_aspect_scale = (f32)num / (((f32)cam->view_width * 1.3333334f * pc_widescreen_aspect_scale() * 1.05f) * (f32)h);
          g_world_portal_slot_mask = 0ULL;
          pSky->minY = 2.0f;
          skyRect.r.minX = 2.0f;

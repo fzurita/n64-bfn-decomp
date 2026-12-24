@@ -161,7 +161,7 @@ typedef struct {
 typedef struct {
     u8 pad0[8];
     F5_PTR_CELL(void) pose;
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
 } AiEntityPoseRef;
 typedef s32 (*AiWeaponBurstCb)(void *, s32);
 typedef struct {
@@ -317,7 +317,7 @@ typedef struct {
 } AiAimSphere;
 typedef struct {
     u8 pad0[0xC];
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
 } AiAimEntity;
 typedef struct {
     u8 pad0[0x1C8];
@@ -532,7 +532,7 @@ extern s32 actor_list_iter_begin(u32, void *);
 extern s32 actor_list_iter_next(void *);
 extern u32 static_obj_get_def_by_id(s32);
 extern void c_memcpy(void *, void *, s32);
-extern Vec3f *hob_inst_get_bounds(s32);
+extern Vec3f *hob_inst_get_bounds(void *);
 extern void vec3_cross(void *, void *, void *);
 extern f32 vec3_normalize(void *);
 extern void drive_trig_pair_step(void *, void *, f32);
@@ -1045,7 +1045,7 @@ void *ai_get_target_pose(AiTargetingActorView *actor, AiTargetPoseBuf *pose) {
                     return F5_PTR_GET(entry->pose, void);
                 }
                 c_memcpy(pose, F5_PTR_GET(entry->pose, void), 0x30);
-                pose->pos = *hob_inst_get_bounds(entry->model_inst);
+                pose->pos = *hob_inst_get_bounds(F5_PTR_GET(entry->model_inst, void));
                 return pose;
             }
             return NULL;
@@ -1575,7 +1575,7 @@ s32 ai_aim_weapon_at_target(AiAimActor *actor, AiAimPose *pose, f32 max_angle, f
             if (actor->targetId >= 0) {
                 AiAimEntity *obj = actor_get_entry(actor->targetId);
                 if (obj != NULL && obj->model_inst != 0) {
-                    AiAimSphere *sph = hob_inst_get_bounds(obj->model_inst);
+                    AiAimSphere *sph = hob_inst_get_bounds(F5_PTR_GET(obj->model_inst, void));
                     f32 r;
                     bounds_center.v = sph->center;
                     r = sqrtf(sph->radiusSq);

@@ -17,7 +17,7 @@ typedef struct {
 } StapDustActor;
 typedef struct {
     u8 pad0[0x30];
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     u8 pad34[0x450];
     f32 dust_timers[3];
 } StapDustState;
@@ -99,7 +99,7 @@ extern f32 g_stap_lean_anim_frame[];
 extern StapPadSlot g_pad_slots[];
 extern u8 g_game_paused;
 
-extern s32 hob_inst_get_hardpoint(s32, char *, s32, StapDustSample *, void *, s32);
+extern s32 hob_inst_get_hardpoint(void *, char *, s32, StapDustSample *, void *, s32);
 extern f32 fx_rand_float(void);
 extern s32 craft_dust_trail_spawn(s32, StapDustSample *, f32, f32, f32, f32, f32, s32, f32, f32);
 extern f32 ground_follow_height(StapDustActor *, StapDustSample *, s32);
@@ -147,7 +147,7 @@ void actor_player_stap_update_dust(StapDustActor *actor_obj, StapDustState *stat
         char *str = "air_X";
 #endif
         str[4] = 'a' + i;
-        hob_inst_get_hardpoint(state_obj->model_inst, str, 0, &dust_sample, 0, 0);
+        hob_inst_get_hardpoint(F5_PTR_GET(state_obj->model_inst, void), str, 0, &dust_sample, 0, 0);
         dust_sample.vel2 = F5_PTR_GET(actor_obj->xform, StapDustVel)->vel;
         dust_sample.vel1 = F5_PTR_GET(actor_obj->xform, StapDustVel)->vel;
         dy = ground_follow_height(actor_obj, &dust_sample, 0) - dust_sample.pos.y;

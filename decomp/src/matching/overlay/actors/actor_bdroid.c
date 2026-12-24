@@ -278,7 +278,7 @@ typedef struct {
     f32 aggro_dist;
 } ObjSpawn;
 typedef struct {
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     F5_PTR_CELL(ObjSpawn) spawn_def;
     F5_PTR_CELL(BdroidUpdAiCtx) ai_ctx;
     s32 anim_flags;
@@ -359,7 +359,7 @@ typedef struct {
     Phys phys;
 } BdroidKillAiCtx;
 typedef struct {
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     u8 pad04[0x04];
     F5_PTR_CELL(BdroidKillAiCtx) ai_ctx;
     s32 anim_flags;
@@ -516,12 +516,12 @@ extern s32 anim_player_get_clip_len(void *, s32);
 extern s32 ai_has_valid_target(BdroidUpdAiCtx *);
 extern void rot_matrix_angle_fill_b(Mat3f *, f32);
 extern void math_scalar_util_4(Mat3f *, void *, void *);
-extern void hob_inst_get_hardpoint_indexed(s32, s32, s32, s32 *, Pose *, void *, s32);
+extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Pose *, void *, s32);
 extern s32 ai_aim_weapon_at_target(BdroidUpdAiCtx *, Pose *, f32, f32, f32);
 extern Vec3f *ai_get_target_pose(BdroidUpdAiCtx *, s32);
 extern f32 vec3_length(Vec3f *);
 extern void weapon_fire_projectile(s32, s32, Pose *, Vec3f *, s32, f32, f32);
-extern Sphere *hob_inst_get_bounds(s32);
+extern Sphere *hob_inst_get_bounds(void *);
 extern void explosion_spawn(BdroidFxVec3f *, f32, s32, f32, s32);
 extern f32 fx_rand_float(void);
 extern void random_cone_dir_offset(void *, s32, f32, s32, s32, s32, s32);
@@ -1056,7 +1056,7 @@ s32 actor_bdroid_update_state(BdroidUpdState *state_obj, f32 *event_data) {
                 state_obj->fire_timer -= *event_data;
                 if (state_obj->fire_timer <= 0.0f) {
                     hp_idx = state_obj->hp_gn1;
-                    hob_inst_get_hardpoint_indexed(state_obj->model_inst, 0, 0, &hp_idx, &hp_pose, 0, 0);
+                    hob_inst_get_hardpoint_indexed(F5_PTR_GET(state_obj->model_inst, void), 0, 0, &hp_idx, &hp_pose, 0, 0);
                     hp_idx = ai_aim_weapon_at_target(F5_PTR_GET(state_obj->ai_ctx, BdroidUpdAiCtx), &hp_pose, 15.0f, state_obj->aim_spread, 0.0f);
                     switch (hp_idx) {
                         case AI_AIM_LOST_TARGET:
@@ -1154,14 +1154,14 @@ s32 actor_bdroid_update_state(BdroidUpdState *state_obj, f32 *event_data) {
                         state_obj->phase_data.death.fall_started = 1;
                         break;
                     } else {
-                        Sphere *s = hob_inst_get_bounds(state_obj->model_inst);
+                        Sphere *s = hob_inst_get_bounds(F5_PTR_GET(state_obj->model_inst, void));
                         hp_pose.x = s->pos;
                         actor_bdroid_spawn_death_fx(0, &hp_pose.x, sqrtf(s->radSq), 4);
                         play_death_sfx(&hp_pose.x);
                         return 0;
                     }
                 } else if (state_obj->phase_data.death.knock_air != 0) {
-                    Sphere *s = hob_inst_get_bounds(state_obj->model_inst);
+                    Sphere *s = hob_inst_get_bounds(F5_PTR_GET(state_obj->model_inst, void));
                     hp_pose.x = s->pos;
                     actor_bdroid_spawn_death_fx(0, &hp_pose.x, sqrtf(s->radSq), 4);
                     play_death_sfx(&hp_pose.x);
@@ -1286,7 +1286,7 @@ void actor_bdroid_on_killed(BdroidKillState *state_obj, BdroidKillActor *actor_o
     ai_movement_set_mode(F5_PTR_GET(state_obj->ai_ctx, BdroidKillAiCtx), 0);
 
     if (state_obj->is_static_pose != 0) {
-        Sphere *s = hob_inst_get_bounds(state_obj->model_inst);
+        Sphere *s = hob_inst_get_bounds(F5_PTR_GET(state_obj->model_inst, void));
         fx_pos = s->pos;
         dot = s->radSq;
         actor_bdroid_spawn_death_fx(actor_obj, &fx_pos, sqrtf(dot), 0);
@@ -1341,7 +1341,7 @@ void actor_bdroid_on_killed(BdroidKillState *state_obj, BdroidKillActor *actor_o
                     state_obj->fly_knock = 1;
                 }
             } else {
-                Sphere *s = hob_inst_get_bounds(state_obj->model_inst);
+                Sphere *s = hob_inst_get_bounds(F5_PTR_GET(state_obj->model_inst, void));
                 fx_pos = s->pos;
                 dot = s->radSq;
                 actor_bdroid_spawn_death_fx(actor_obj, &fx_pos, sqrtf(dot), 1);
@@ -1403,7 +1403,7 @@ void actor_bdroid_on_killed(BdroidKillState *state_obj, BdroidKillActor *actor_o
             anim_player_play_clip(&state_obj->anim_flags, 0xA, 0, 24.0f, 0.0f, 0.0f);
             state_obj->slide_knock = 1;
         } else {
-            Sphere *s = hob_inst_get_bounds(state_obj->model_inst);
+            Sphere *s = hob_inst_get_bounds(F5_PTR_GET(state_obj->model_inst, void));
             fx_pos = s->pos;
             dot = s->radSq;
             actor_bdroid_spawn_death_fx(actor_obj, &fx_pos, sqrtf(dot), 3);

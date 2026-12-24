@@ -413,7 +413,7 @@ typedef struct {
 typedef struct {
     u16 obj_id;
     u16 pad2;
-    s32 hob_inst;
+    F5_PTR_CELL(void) hob_inst;
     u8 pad8[0x10];
 } SysInitLruElem;
 typedef struct {
@@ -765,7 +765,7 @@ extern void explosion_cluster_spawn(Vec3f *, f32, s32, s32, f32, f32);
 extern void pose_set_euler(FxObjPoseBuf *, f32, f32, f32);
 extern void shockwave_spawn_raw(s32, FxObjPoseBuf *, s32, f32, f32, f32);
 extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
-extern s32 hob_inst_set_destroyed_lod(s32);
+extern s32 hob_inst_set_destroyed_lod(void *);
 extern void script_eval_rules(void *, s32, DestructMapObjDef *, s32);
 extern void explosion_spawn_cluster_debris(DestructStaticEnt *, f32, u8, u16, s32, s32);
 extern s32 cutscene_actor_whitelist_has(DestructMapObjDef *);
@@ -2338,7 +2338,7 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
                 ent->flags &= STATIC_ENT_FLAG_UPPER_MASK;
                 if (obj_def->cache_slot != 0) {
                     lru_entry = &((DestructLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
-                    if (hob_inst_set_destroyed_lod(lru_entry->hob_inst) != 0) {
+                    if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, void)) != 0) {
                         ent->flags |= STATIC_ENT_FLAG_VISIBLE;
                         if (obj_def->keep_coll != 0) {
                             ent->flags |= STATIC_ENT_FLAG_COLLIDABLE;
@@ -2385,7 +2385,7 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
             lru_entry->destroy_timer -= event_data->dt;
             if (lru_entry->destroy_timer <= 0.0f) {
                 ent->flags &= STATIC_ENT_FLAG_UPPER_MASK;
-                if (hob_inst_set_destroyed_lod(lru_entry->hob_inst) != 0) {
+                if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, void)) != 0) {
                     ent->flags |= STATIC_ENT_FLAG_VISIBLE;
                     if (obj_def->keep_coll != 0) {
                         ent->flags |= STATIC_ENT_FLAG_COLLIDABLE;

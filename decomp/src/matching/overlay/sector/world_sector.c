@@ -872,10 +872,14 @@ void world_sector_load(s32 level_id) {
     }
 #ifdef PC_PORT
     /* PC_PORT: Widescreen frustums expose more simultaneous sectors than N64 4:3
-     * (Theed caps at 150/192 with no bounds check on g_world_vis_rects or
-     * g_world_vis_sector_ids). Raise capacity to 512 on PC to prevent heap overflow. */
+     * (Theed caps vis sectors at 150/192 and draw nodes at 192 with no bounds check
+     * on g_world_vis_rects / g_world_vis_sector_ids). Raise vis capacity to 512 and
+     * draw nodes to 256 (the full capacity of the 256-bit bitmap[8]) on PC. */
     if (g_world_max_vis_sectors < 0x200) {
         g_world_max_vis_sectors = 0x200;
+    }
+    if (g_world_max_draw_nodes < 0x100) {
+        g_world_max_draw_nodes = 0x100;
     }
 #endif
 

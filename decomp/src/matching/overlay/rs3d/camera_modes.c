@@ -173,7 +173,7 @@ typedef struct {
 
 typedef struct {
     u8 pad_00[0x30];
-    s32 model;                  /* 0x30 */
+    F5_PTR_CELL(void) model;                  /* 0x30 */
     u8 pad_34[0x2D4];
     u8 bone_8;                  /* 0x308 */
     u8 pad_309;                 /* 0x309 */
@@ -390,7 +390,7 @@ extern s32 camera_indoor_ray_clear(CamObj *, Vec3f *);
 extern void sound_listener_snap_to_camera(void);
 extern s32 sector_coll_sphere_sweep(u16, Vec3f *, Vec3f *, f32, HitInfo *, s32);
 extern void math_scalar_util_4(Mtx34 *, Vec3f *, Vec3f *);
-extern void hob_inst_get_hardpoint_indexed(s32, s32, s32, s32 *, Mtx34 *, void *, s32);
+extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Mtx34 *, void *, s32);
 extern s32 world_coll_sphere_sweep(u16, s32, void *, void *, f32, void *, s32);
 extern s32 fx_rand_int(void);
 extern f32 vec3_normalize(Vec3f *);
@@ -1658,7 +1658,7 @@ void camera_mode_turret_update(CamObj *cam, f32 dt, s32 init_flag) {
             bone_idx = data->bone_def;
         }
 
-        hob_inst_get_hardpoint_indexed(data->model, 0, 0, &bone_idx, &bone_mtx.m, 0, 0);
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(data->model, void), 0, 0, &bone_idx, &bone_mtx.m, 0, 0);
 
         cam_mtx.m = cam->mtx;
         apply_offset_v98(&cam_mtx.m, &bone_mtx.m, &cam->base_offset);

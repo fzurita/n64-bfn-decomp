@@ -214,7 +214,7 @@ typedef struct {
     u8 fwd[0x10];
 } DroidekaUpdAiCtx;
 typedef struct {
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     u8 pad04[0x04];
     F5_PTR_CELL(DroidekaUpdAiCtx) ai_ctx;
     s32 anim_flags;
@@ -341,7 +341,7 @@ extern void dsphere_activate(s32);
 extern s32 ai_has_valid_target(DroidekaUpdAiCtx *);
 extern void rot_matrix_angle_fill_b(Mat3f *, f32);
 extern void math_scalar_util_4(Mat3f *, void *, void *);
-extern void hob_inst_get_hardpoint_indexed(s32, s32, s32, s32 *, Pose *, void *, s32);
+extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Pose *, void *, s32);
 extern s32 ai_aim_weapon_at_target(DroidekaUpdAiCtx *, Pose *, f32, f32, f32);
 extern void dsphere_flash_hit(s32, f32);
 extern void weapon_fire_projectile(s32, s32, Pose *, Vec3f *, s32, f32, f32);
@@ -781,7 +781,7 @@ s32 actor_droideka_update_state(DroidekaUpdState *state_obj, f32 *event_data) {
             if (state_obj->fire_timer < 0.0f) {
                 if (state_obj->anim_flags & DROIDEKA_ANIM_FLAG_EVENT) {
                     hp_idx = state_obj->barrel_hps[k_droideka_barrel_order[state_obj->barrel_idx]];
-                    hob_inst_get_hardpoint_indexed(state_obj->model_inst, 0, 0, &hp_idx, &hp_pose, 0, 0);
+                    hob_inst_get_hardpoint_indexed(F5_PTR_GET(state_obj->model_inst, void), 0, 0, &hp_idx, &hp_pose, 0, 0);
                     ai_aim_weapon_at_target(F5_PTR_GET(state_obj->ai_ctx, DroidekaUpdAiCtx), &hp_pose, -15.0f, state_obj->aim_spread, 0.0f);
                     proj_dims.y = 0.15f;
                     proj_dims.x = 0.15f;
@@ -808,7 +808,7 @@ s32 actor_droideka_update_state(DroidekaUpdState *state_obj, f32 *event_data) {
                 state_obj->fire_timer -= *event_data;
                 if (state_obj->fire_timer <= 0.0f) {
                     hp_idx = state_obj->barrel_hps[0];
-                    hob_inst_get_hardpoint_indexed(state_obj->model_inst, 0, 0, &hp_idx, &hp_pose, 0, 0);
+                    hob_inst_get_hardpoint_indexed(F5_PTR_GET(state_obj->model_inst, void), 0, 0, &hp_idx, &hp_pose, 0, 0);
                     hp_idx = ai_aim_weapon_at_target(F5_PTR_GET(state_obj->ai_ctx, DroidekaUpdAiCtx), &hp_pose, 15.0f, state_obj->aim_spread, 0.0f);
                     switch (hp_idx) {
                         case AI_AIM_LOST_TARGET:

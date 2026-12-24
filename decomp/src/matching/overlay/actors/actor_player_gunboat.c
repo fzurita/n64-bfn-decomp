@@ -35,7 +35,7 @@ typedef struct {
 } GunboatModelInst;
 typedef struct {
     u8 pad0[0x30];
-    s32 model_inst;
+    F5_PTR_CELL(void) model_inst;
     u8 pad34[0x448];
     f32 wake_timer;
     f32 smoothed_spd;
@@ -58,7 +58,7 @@ typedef struct {
 
 extern s32 g_player_craft_mgr;
 
-extern void hob_inst_get_hardpoint(s32, char *, s32, GunboatPose *, void *, s32);
+extern void hob_inst_get_hardpoint(void *, char *, s32, GunboatPose *, void *, s32);
 extern f32 fx_rand_float(void);
 extern void craft_wake_spawn(s32, GunboatPose *, f32, f32, f32, f32, f32, s32, f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
@@ -108,7 +108,7 @@ void actor_player_gunboat_update_wake(GunboatWakeActor *actor_obj, GunboatWakeSt
         for (i = 0; i < 2; i++) {
             GunboatPose *craft_pose;
             wk[2] = '1' + i;
-            hob_inst_get_hardpoint(state_obj->model_inst, wk, 0, &hp_pose, 0, 0);
+            hob_inst_get_hardpoint(F5_PTR_GET(state_obj->model_inst, void), wk, 0, &hp_pose, 0, 0);
             hp_pose.dir.x = -hp_pose.dir.x;
             hp_pose.dir.y = -hp_pose.dir.y;
             hp_pose.dir.z = -hp_pose.dir.z;
@@ -129,7 +129,7 @@ void actor_player_gunboat_update_wake(GunboatWakeActor *actor_obj, GunboatWakeSt
         f32 zero;
         state_obj->spray_timer = 0.04f;
         wk[2] = '3';
-        hob_inst_get_hardpoint(state_obj->model_inst, wk, 0, &hp_pose, 0, 0);
+        hob_inst_get_hardpoint(F5_PTR_GET(state_obj->model_inst, void), wk, 0, &hp_pose, 0, 0);
         hp_pose.dir.x = -hp_pose.dir.x;
         hp_pose.dir.y = -hp_pose.dir.y;
         hp_pose.dir.z = -hp_pose.dir.z;
@@ -180,7 +180,7 @@ void actor_player_gunboat_update_wake(GunboatWakeActor *actor_obj, GunboatWakeSt
         f32 jitter_fwd;
         state_obj->splash_timer = 0.001f;
         wk[2] = '3';
-        hob_inst_get_hardpoint(state_obj->model_inst, wk, 0, &hp_pose, 0, 0);
+        hob_inst_get_hardpoint(F5_PTR_GET(state_obj->model_inst, void), wk, 0, &hp_pose, 0, 0);
         splash_vel.x = hp_pose.dir.x * 10.0f * spd;
         splash_vel.y = hp_pose.dir.y * 10.0f * spd;
         splash_vel.z = hp_pose.dir.z * 10.0f * spd;

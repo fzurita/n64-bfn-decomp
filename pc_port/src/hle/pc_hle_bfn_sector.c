@@ -105,17 +105,17 @@ int32_t sector_queue_best_slot_pick(int32_t queueCount)
         uint32_t entry = g_world_portal_queue_keys[i];
         uint32_t slotIdx = entry & SECTOR_PORTAL_INDEX_MASK;
         uint64_t depMask = g_world_portal_mask_a[slotIdx];
-        uint64_t outMask;
+        uint64_t maskB;
         int32_t pop;
         if (depMask == 0)
             return i;
-        outMask = g_world_portal_out_masks[slotIdx];
+        maskB = g_world_portal_mask_b[slotIdx];
         pop = __builtin_popcountll(depMask);
         if (pop < bestAnyPop) {
             bestAnyPop = pop;
             bestAnyIdx = i;
         }
-        if ((outMask & depMask) == 0 && pop < bestDisjointPop) {
+        if ((maskB & depMask) == 0 && pop < bestDisjointPop) {
             bestDisjointPop = pop;
             bestDisjointIdx = i;
         }
@@ -125,58 +125,58 @@ int32_t sector_queue_best_slot_pick(int32_t queueCount)
 
 void sector_queue_link_propagate(uint32_t srcSec, int32_t queueCount, int32_t slot)
 {
-    uint64_t outSrc = g_world_portal_out_masks[slot];
-    uint64_t maskSrc = g_world_portal_mask_a[slot];
-    uint64_t outOnly = ~maskSrc & outSrc;
-    uint64_t outAndMask = maskSrc & outSrc;
+    uint64_t maskBSrc = g_world_portal_mask_b[slot];
+    uint64_t maskASrc = g_world_portal_mask_a[slot];
+    uint64_t bOnly = ~maskASrc & maskBSrc;
+    uint64_t bAndA = maskASrc & maskBSrc;
     uint64_t bitSrc = 1ULL << (slot & 63);
     int32_t i;
     for (i = 0; i < queueCount; i++) {
         uint32_t entry = g_world_portal_queue_keys[i];
         uint32_t slotIdx = entry & SECTOR_PORTAL_INDEX_MASK;
         uint64_t bitEntry = 1ULL << (entry & 63);
-        uint64_t outEntry = g_world_portal_out_masks[slotIdx];
-        uint64_t maskEntry = g_world_portal_mask_a[slotIdx];
+        uint64_t maskBEntry = g_world_portal_mask_b[slotIdx];
+        uint64_t maskAEntry = g_world_portal_mask_a[slotIdx];
         if ((entry >> 16) == srcSec)
             continue;
-        if (outSrc != 0) {
-            if (outOnly & bitEntry) {
-                outEntry |= outAndMask;
-                maskEntry |= outAndMask;
+        if (maskBSrc != 0) {
+            if (bOnly & bitEntry) {
+                maskBEntry |= bAndA;
+                maskAEntry |= bAndA;
             }
-            if (outAndMask & bitEntry) {
-                outEntry |= outOnly;
-                maskEntry &= ~outOnly;
+            if (bAndA & bitEntry) {
+                maskBEntry |= bOnly;
+                maskAEntry &= ~bOnly;
             }
-            g_world_portal_out_masks[slotIdx] = outEntry;
-            g_world_portal_mask_a[slotIdx] = maskEntry;
+            g_world_portal_mask_b[slotIdx] = maskBEntry;
+            g_world_portal_mask_a[slotIdx] = maskAEntry;
         }
-        if ((maskSrc & bitEntry) && (maskEntry & bitSrc)) {
-            if (!(outEntry & bitSrc))
-                maskEntry &= ~bitSrc;
-            if (!(outSrc & bitEntry))
-                maskSrc &= ~bitEntry;
-            if ((maskEntry & bitSrc) && (maskSrc & bitEntry)) {
-                maskSrc &= ~bitEntry;
-                maskEntry &= ~bitSrc;
+        if ((maskASrc & bitEntry) && (maskAEntry & bitSrc)) {
+            if (!(maskBEntry & bitSrc))
+                maskAEntry &= ~bitSrc;
+            if (!(maskBSrc & bitEntry))
+                maskASrc &= ~bitEntry;
+            if ((maskAEntry & bitSrc) && (maskASrc & bitEntry)) {
+                maskASrc &= ~bitEntry;
+                maskAEntry &= ~bitSrc;
             }
-            g_world_portal_mask_a[slotIdx] = maskEntry;
+            g_world_portal_mask_a[slotIdx] = maskAEntry;
         }
     }
-    g_world_portal_mask_a[slot] = maskSrc;
+    g_world_portal_mask_a[slot] = maskASrc;
 }
 
-/* BFN's distance relaxation uses the queue keys, distance table, mask_a and
- * out_masks tables.  The loop count is the packed queue count; entries from
- * the source sector are skipped. */
+/* BFN's distance relaxation uses the queue keys (0x400604f0), distance table
+ * (+0x100), mask_a (+0x200) and mask_b (+0x400).  The loop count is the packed
+ * queue count; entries from the source sector are skipped. */
 void sector_queue_distance_relax(int32_t targetSec, uint32_t packedKey, int32_t isFront)
 {
     uint32_t srcSec = packedKey >> 16;
     uint32_t srcSlot = packedKey & SECTOR_QUEUE_SLOT_MASK;
     int32_t queueCount = (int32_t)((packedKey >> 8) & SECTOR_QUEUE_SLOT_MASK);
     float srcDist = g_world_portal_queue_dist_sq[srcSlot];
-    uint64_t outSrc = g_world_portal_out_masks[srcSlot];
-    uint64_t maskSrc = g_world_portal_mask_a[srcSlot];
+    uint64_t maskBSrc = g_world_portal_mask_b[srcSlot];
+    uint64_t maskASrc = g_world_portal_mask_a[srcSlot];
     uint64_t bitSrc = 1ULL << srcSlot;
     int32_t i;
     for (i = 0; i < queueCount; i++) {
@@ -184,48 +184,48 @@ void sector_queue_distance_relax(int32_t targetSec, uint32_t packedKey, int32_t 
         uint32_t entrySec = entry >> 16;
         uint32_t slotIdx = entry & SECTOR_PORTAL_INDEX_MASK;
         uint64_t bitEntry = 1ULL << (entry & 63);
-        uint64_t outEntry, maskEntry;
+        uint64_t maskBEntry, maskAEntry;
         float entryDist;
         if (entrySec == srcSec)
             continue;
         entryDist = g_world_portal_queue_dist_sq[slotIdx];
-        outEntry = g_world_portal_out_masks[slotIdx];
-        maskEntry = g_world_portal_mask_a[slotIdx];
+        maskBEntry = g_world_portal_mask_b[slotIdx];
+        maskAEntry = g_world_portal_mask_a[slotIdx];
         if (entrySec != (uint32_t)targetSec) {
             if (srcDist < entryDist) {
-                if (!(outEntry & bitSrc))
-                    maskEntry |= bitSrc;
-                if (!(outSrc & bitEntry))
-                    maskSrc &= ~bitEntry;
+                if (!(maskBEntry & bitSrc))
+                    maskAEntry |= bitSrc;
+                if (!(maskBSrc & bitEntry))
+                    maskASrc &= ~bitEntry;
             } else {
-                if (!(outSrc & bitEntry))
-                    maskSrc |= bitEntry;
-                if (outEntry & bitSrc)
-                    maskEntry &= ~bitSrc;
+                if (!(maskBSrc & bitEntry))
+                    maskASrc |= bitEntry;
+                if (!(maskBEntry & bitSrc))
+                    maskAEntry &= ~bitSrc;
             }
-            g_world_portal_mask_a[slotIdx] = maskEntry;
+            g_world_portal_mask_a[slotIdx] = maskAEntry;
         } else if (isFront != 0) {
-            uint64_t maskNew = outEntry | bitSrc;
-            uint64_t outSrcNew = outSrc | bitEntry;
-            uint64_t outNew = outEntry | bitSrc;
-            uint64_t overlap = ~maskNew & outNew & ~outSrcNew;
-            maskSrc = maskSrc & ~bitEntry & ~overlap;
-            outSrc = outSrcNew | overlap;
-            g_world_portal_mask_a[slotIdx] = maskNew;
-            g_world_portal_out_masks[slotIdx] = outNew;
+            uint64_t maskANew = maskAEntry | bitSrc;
+            uint64_t maskBSrcNew = maskBSrc | bitEntry;
+            uint64_t maskBNew = maskBEntry | bitSrc;
+            uint64_t overlap = ~maskANew & maskBNew & ~maskBSrcNew;
+            maskASrc = (maskASrc & ~bitEntry) & ~overlap;
+            maskBSrc = maskBSrcNew | overlap;
+            g_world_portal_mask_a[slotIdx] = maskANew;
+            g_world_portal_mask_b[slotIdx] = maskBNew;
         } else {
-            uint64_t maskNew = outEntry & ~bitSrc;
-            uint64_t outSrcNew = outSrc | bitEntry;
-            uint64_t outNew = outEntry | bitSrc;
-            uint64_t overlap = maskNew & outNew & ~outSrcNew;
-            maskSrc = maskSrc | bitEntry | overlap;
-            outSrc = outSrcNew | overlap;
-            g_world_portal_mask_a[slotIdx] = maskNew;
-            g_world_portal_out_masks[slotIdx] = outNew;
+            uint64_t maskANew = maskAEntry & ~bitSrc;
+            uint64_t maskBSrcNew = maskBSrc | bitEntry;
+            uint64_t maskBNew = maskBEntry | bitSrc;
+            uint64_t overlap = maskANew & maskBNew & ~maskBSrcNew;
+            maskASrc = (maskASrc | bitEntry) | overlap;
+            maskBSrc = maskBSrcNew | overlap;
+            g_world_portal_mask_a[slotIdx] = maskANew;
+            g_world_portal_mask_b[slotIdx] = maskBNew;
         }
     }
-    g_world_portal_mask_a[srcSlot] = maskSrc;
-    g_world_portal_out_masks[srcSlot] = outSrc;
+    g_world_portal_mask_a[srcSlot] = maskASrc;
+    g_world_portal_mask_b[srcSlot] = maskBSrc;
 }
 
 void sector_portal_chain_build(void *portalCtxPtr, uint16_t portalIdx,
