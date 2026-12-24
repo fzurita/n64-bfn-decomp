@@ -166,10 +166,17 @@ typedef struct BfnGameStateLoadView {
     union {
         u32 w;
         struct {
+#if defined(__mips__) || defined(_MIPS_SZPTR)
             u8 b0;
             u8 b1;
             u8 b2;
             u8 b3;
+#else
+            u8 b3;
+            u8 b2;
+            u8 b1;
+            u8 b0;
+#endif
         } bytes;
     } opt_flags;
     u32 opt_flags2;
@@ -192,10 +199,17 @@ typedef struct BfnGameStateCommitView {
     union {
         u32 w;
         struct {
+#if defined(__mips__) || defined(_MIPS_SZPTR)
             u8 b0;
             u8 b1;
             u8 b2;
             u8 b3;
+#else
+            u8 b3;
+            u8 b2;
+            u8 b1;
+            u8 b0;
+#endif
         } bytes;
     } opt_flags;
     u32 opt_flags2;
