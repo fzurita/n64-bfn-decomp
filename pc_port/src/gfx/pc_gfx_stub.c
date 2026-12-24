@@ -71,6 +71,11 @@ int pc_gfx_set_window_size(int w, int h) {
     (void)h;
     return -1;
 }
+int pc_gfx_set_window_pos(int x, int y) {
+    (void)x;
+    (void)y;
+    return -1;
+}
 int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t w, uint16_t h) {
     (void)fb_front_addr;
     (void)fb_back_addr;
