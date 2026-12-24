@@ -862,7 +862,7 @@ void rs3d_overlay_park_dispatch_daemon(void) {
         }
         coldtbl_ptr.park_msg_flag = 0;
         if (scene_bundle_arm_p != 0) {
-            ((void (*)(void))(u32)scene_bundle_arm_p)();
+            F5_CALL_VOID_FN(scene_bundle_arm_p);
         }
     }
 }

@@ -103,13 +103,13 @@ u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8
 #ifdef PC_PORT
     else {
         u32 sz = hwStreamGetBufSize(st->bufLen);
-        st->buf =(u32)( ((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(sz, 0));
+        st->buf = (u32)SAL_GLOBAL_MALLOC(sz, 0);
         os_inval_dcache(F5_PTR(void, st->buf), sz);
     }
 #else
     else {
         u32 sz = hwStreamGetBufSize();
-        st->buf =(u32)( ((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(sz, 0));
+        st->buf = (u32)SAL_GLOBAL_MALLOC(sz, 0);
         os_inval_dcache(F5_PTR(void, st->buf), sz);
     }
 #endif

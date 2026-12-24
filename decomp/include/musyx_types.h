@@ -839,11 +839,17 @@ typedef struct SAL_HOOKS_STRM_N64 {
   F5Ptr32 freeFn;
 } SAL_HOOKS_STRM_N64;
 
-#define SAL_START_TASK(h, a) ((void (*)(void *))(u32)(h).startTask)(a)
-#define SAL_FRAME_CB(h, a)   ((void (*)(void (*)(void)))(u32)(h).frameCb)(a)
-#define SAL_TRANS_ADDR(h, a) ((void *(*)(void *))(u32)(h).transAddr)(a)
-#define SAL_MALLOC(h, a, b)  ((void *(*)(u32, u32))(u32)(h).mallocFn)((a), (b))
-#define SAL_FREE(h, a)       ((void (*)(void *))(u32)(h).freeFn)(a)
+#define SAL_START_TASK(h, a)              ((void (*)(void *))(u32)(h).startTask)(a)
+#define SAL_FRAME_CB(h, a)                ((void (*)(void (*)(void)))(u32)(h).frameCb)(a)
+#define SAL_TRANS_ADDR(h, a)              ((void *(*)(void *))(u32)(h).transAddr)(a)
+#define SAL_MALLOC(h, a, b)               ((void *(*)(u32, u32))(u32)(h).mallocFn)((a), (b))
+#define SAL_FREE(h, a)                    ((void (*)(void *))(u32)(h).freeFn)(a)
+#define SAL_GLOBAL_MALLOC(sz, align)      ((void *(*)(u32, u32))(u32)global_alloc_fptr_w)((sz), (align))
+#define SAL_CALL_VOID_CB(fn_slot)         ((void (*)(void))(u32)(fn_slot))()
+#define SAL_DMA_CB(fn_slot, buf, cnt, mq) ((s32 (*)(s32, u16, s32 *))(u32)(fn_slot))((buf), (cnt), (mq))
+#define SAL_REGISTER_MIXER(fn_slot, cb)   ((s32 (*)(s32 *))(u32)(fn_slot))(cb)
+#define SAL_TRANS_ADDR2(fn_slot, a, b)    ((s32 (*)(s32, s32))(u32)(fn_slot))((a), (b))
+#define GSM_DECODE_SUBMIT(fn, s, d, n, q) ((void (*)(s32, u32, s32, void *))(u32)(fn))((s), (d), (n), (q))
 
 typedef struct SAL_PANINFO {
   u32 pan_i;

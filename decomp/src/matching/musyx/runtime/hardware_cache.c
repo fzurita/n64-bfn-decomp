@@ -69,7 +69,7 @@ void hwDaemonThread(void) {
     if (msx_daem_frq < 0x5623) {
         audio_voice_count_h >>= 1;
     }
-    audio_voice_dma_buffer_ptrs[0] = (u32)((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(audio_voice_count_h * 0x300, 0x80);
+    audio_voice_dma_buffer_ptrs[0] = (u32)SAL_GLOBAL_MALLOC(audio_voice_count_h * 0x300, 0x80);
     for (i = 1; i < audio_voice_count_h; ++i) {
         audio_voice_dma_buffer_ptrs[i] = audio_voice_dma_buffer_ptrs[i - 1] + 0x300;
     }
@@ -132,7 +132,7 @@ void hwInitCaches(u16 unit_scale, u32 norm_input, u8 table_idx) {
     } else {
         msx_hw_sample_cache_num = unit_scale * ((u16)(u32)((((f32)norm_input / 25.0f) * 1.2f) / 192.0f) + 1);
     }
-    voice_rt_tbl_pp = (u32)(((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(msx_hw_sample_cache_num * 0x18, 0));
+    voice_rt_tbl_pp = (u32)SAL_GLOBAL_MALLOC(msx_hw_sample_cache_num * 0x18, 0);
     osCreateMesgQueue(msx_hw_rsp_done_msgq, msx_hw_rsp_done_msgq_buf, 1);
     msx_hw_rsp_busy = 0;
     hwInitSampleCache(msx_hw_sample_cache_num);
@@ -478,7 +478,7 @@ void hwWaitRspDone(void) {
 void hwStartSampleDma(void) {
     if (voice_rec_count_h != 0) {
         msx_hw_rsp_busy = 1;
-        ((s32 (*)(s32, u16, s32 *)) ((u32)msx_hw_hooks_dmaCb))(voice_rt_tbl_pp, voice_rec_count_h, ((s32 *)msx_hw_rsp_done_msgq));
+        SAL_DMA_CB(msx_hw_hooks_dmaCb, voice_rt_tbl_pp, voice_rec_count_h, (s32 *)msx_hw_rsp_done_msgq);
     }
 }
 

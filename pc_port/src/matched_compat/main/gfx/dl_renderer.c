@@ -2135,7 +2135,7 @@ void frame_post_seal_gc(u8 mode) {
     present_head_barrier();
     dl_inflight_batch_freelist_drain();
     if (scene_seal_handle_p != 0) {
-        ((void (*)(void))(u32)scene_seal_handle_p)();
+        F5_CALL_VOID_FN(scene_seal_handle_p);
     }
     msg_b = coldtbl_ptr.park_msg_pending;
     if (g_dl_parity_chunk_heads[coldtbl_ptr.dl_parity] != 0) {
