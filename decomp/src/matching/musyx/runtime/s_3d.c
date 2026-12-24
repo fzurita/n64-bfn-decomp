@@ -1,3 +1,4 @@
+#include "bfn_constants.h"
 #include "musyx_types.h"
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
@@ -397,7 +398,7 @@ void sndUpdateStreamFade(void) {
                 }
                 if ((vol == 0.f) && ((em->flags & 4) != 0)) {
                     synthSendKeyOff(em->vid);
-                    em->vid = 0xffffffff;
+                    em->vid = INVALID_HANDLE_U32;
                     if (em->flags & 2) {
                         em->flags |= 0x80000;
                     } else {
@@ -513,7 +514,7 @@ bool sndCheckEmitter(BfnSndEmitter *em) {
 }
 
 SND_VOICEID sndEmitterVoiceID(BfnSndEmitter *em) {
-    SND_VOICEID ret = 0xffffffff;
+    SND_VOICEID ret = INVALID_HANDLE_U32;
     if (sndActive != 0) {
         hwDisableIrq();
         if ((em->flags & 0x10000) != 0) {

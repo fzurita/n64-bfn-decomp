@@ -952,9 +952,13 @@ static inline void merge_span2(Span16 *dst, Span16 *a, Span16 *b) {
     } else {
         s16 mn = b->min;
         s16 mx = b->max;
-        if (a->min < mn) mn = a->min;
+        if (a->min < mn) {
+            mn = a->min;
+        }
         dst->min = mn;
-        if (mx < a->max) mx = a->max;
+        if (mx < a->max) {
+            mx = a->max;
+        }
         dst->max = mx;
     }
 }
@@ -965,10 +969,14 @@ static inline void merge_span_into(Span16 *dst, Span16 *b) {
     } else if (b->min <= b->max) {
         s32 mn = b->min;
         s32 mx;
-        if (dst->min < mn) mn = dst->min;
+        if (dst->min < mn) {
+            mn = dst->min;
+        }
         dst->min = mn;
         mx = b->max;
-        if (mx < dst->max) mx = dst->max;
+        if (mx < dst->max) {
+            mx = dst->max;
+        }
         dst->max = mx;
     }
 }
@@ -1023,17 +1031,29 @@ void terrain_emit_strip_column(
 
     step_shift = 1 << lod;
     dx = -1;
-    if (forward_x != 0) dx = 1;
+    if (forward_x != 0) {
+        dx = 1;
+    }
     dy = -2;
-    if (forward_y != 0) dy = 2;
+    if (forward_y != 0) {
+        dy = 2;
+    }
     row2_off = -1;
-    if (forward_y != 0) row2_off = 2;
+    if (forward_y != 0) {
+        row2_off = 2;
+    }
     row3_off = -2;
-    if (forward_y != 0) row3_off = 3;
+    if (forward_y != 0) {
+        row3_off = 3;
+    }
     x_dir = -1;
-    if (forward_x != 0) x_dir = 1;
+    if (forward_x != 0) {
+        x_dir = 1;
+    }
     slot_idx = 3;
-    if (forward_y != 0) slot_idx = 0;
+    if (forward_y != 0) {
+        slot_idx = 0;
+    }
     slot_base = slot_idx;
 
     if (forward_y != 0) {
@@ -1078,22 +1098,30 @@ void terrain_emit_strip_column(
             if (forward_y != 0) {
                 s32 mn = spans[1].min;
                 s32 mx;
-                if (spans[0].min < mn) mn = spans[0].min;
+                if (spans[0].min < mn) {
+                    mn = spans[0].min;
+                }
                 b0 = mn & ~1;
                 b2 = total.min;
                 mx = spans[1].max;
-                if (mx < spans[0].max) mx = spans[0].max;
+                if (mx < spans[0].max) {
+                    mx = spans[0].max;
+                }
                 b1 = (mx - b0) + 2;
                 b3 = (total.max - b2) + 1;
             } else {
                 s32 mn = spans[1].min;
                 s32 mx;
                 b0 = total.min;
-                if (spans[0].min < mn) mn = spans[0].min;
+                if (spans[0].min < mn) {
+                    mn = spans[0].min;
+                }
                 b2 = mn & ~1;
                 b1 = (total.max - b0) + 1;
                 mx = spans[1].max;
-                if (mx < spans[0].max) mx = spans[0].max;
+                if (mx < spans[0].max) {
+                    mx = spans[0].max;
+                }
                 b3 = (mx - b2) + 2;
             }
             if (b1 < 2) {
@@ -1338,7 +1366,7 @@ void terrain_emit_frame_uniforms(RenderCfg *cfg, f32 fog_time) {
     }
     g = F5_PTR_GET(g_terrain_dl_cur, GfxCmd);
     g[0].words.w0 = F5_G_TRI_BATCH;
-    g[0].words.w1 = ((((u32)(unsigned long)F5_PTR_GET(g_terrain_tri_lut, void)) & TERRAIN_DL_ADDR24_MASK) << 8) | TERRAIN_DL_CMD_SETUP;
+    g[0].words.w1 = ((F5_PTR_ADDR(F5_PTR_GET(g_terrain_tri_lut, void)) & TERRAIN_DL_ADDR24_MASK) << 8) | TERRAIN_DL_CMD_SETUP;
     w_xy = (((u32)fix_dx) << 16) | (((u32)fix_dy) & TERRAIN_DL_HALF_MASK);
     g[1].words.w0 = w_xy;
     g[1].words.w1 = 0;
@@ -1415,7 +1443,7 @@ void terrain_emit_frame_uniforms(RenderCfg *cfg, f32 fog_time) {
             u32 lo = (((s32)water_base_h) & TERRAIN_DL_HALF_MASK) | F5_G_TRI_BATCH;
             GfxCmd *g2 = F5_PTR_GET(g_terrain_water_dl.cur, GfxCmd);
             g2[0].words.w0 = hi | lo;
-            g2[0].words.w1 = ((((u32)(unsigned long)F5_PTR_GET(g_terrain_tri_lut, void)) & TERRAIN_DL_ADDR24_MASK) << 8) | TERRAIN_DL_CMD_SETUP;
+            g2[0].words.w1 = ((F5_PTR_ADDR(F5_PTR_GET(g_terrain_tri_lut, void)) & TERRAIN_DL_ADDR24_MASK) << 8) | TERRAIN_DL_CMD_SETUP;
             g2[1].words.w0 = w_xy;
             g2[1].words.w1 = g_water_wave_lut & TERRAIN_DL_ADDR24_MASK;
             g2[2].words.w0 = w_fade_sq;

@@ -315,7 +315,7 @@ sndFXStartEx
 {
   u32 guarded_result;
   
-  guarded_result = 0xffffffff;
+  guarded_result = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     guarded_result = synthFXStart(table_entry_key,arg_flag_2,arg_flag_3,entry_option_byte);
@@ -360,7 +360,7 @@ u32 sndFXPanning(u32 voiceIdWord,u8 panByteValue)
 {
   u32 val_u1;
   
-  val_u1 = 0xffffffff;
+  val_u1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     val_u1 = synthFXPanning(voiceIdWord,panByteValue);
@@ -377,7 +377,7 @@ u32 sndFXSurroundPanning(u32 passthru_a,u8 passthru_b)
 {
   u32 calc_val_1;
   
-  calc_val_1 = 0xffffffff;
+  calc_val_1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     calc_val_1 = synthFXSurroundPanning(passthru_a,passthru_b);
@@ -394,7 +394,7 @@ u32 sndFXPitchbend(u32 voiceIdWord,u16 pitchBendWord)
 {
   u32 val_u1;
   
-  val_u1 = 0xffffffff;
+  val_u1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     val_u1 = synthFXPitchbend(voiceIdWord,pitchBendWord);
@@ -426,7 +426,7 @@ u32 sndFXVolume(u32 passthru_a,u8 passthru_b)
 {
   u32 calc_val_1;
   
-  calc_val_1 = 0xffffffff;
+  calc_val_1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     calc_val_1 = synthFXVolume(passthru_a,passthru_b);

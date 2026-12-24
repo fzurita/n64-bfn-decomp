@@ -638,7 +638,9 @@ s32 osEepromLongWrite(OSMesgQueue* mq, u8 address, u8* buffer, int length) {
     s32 ret = 0;
     while (length > 0) {
         ret = osEepromWrite(mq, address, buffer);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         length -= 8;
         address++;
         buffer += 8;

@@ -722,12 +722,24 @@ void heightmap_load_level(void) {
             -F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->origin.y,
             -F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->origin.z);
 
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) != NULL) F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) + hdr_base));
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) != NULL) F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) + hdr_base));
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) != NULL) F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) + hdr_base));
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) != NULL) F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) + hdr_base));
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) != NULL) F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) + hdr_base));
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) != NULL) F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) + hdr_base));
+    }
+    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) + hdr_base));
+    }
+    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) + hdr_base));
+    }
+    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) + hdr_base));
+    }
+    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) + hdr_base));
+    }
+    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) + hdr_base));
+    }
 
     g_has_water = (F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water_count != 0);
     if (F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->scale.x > 10.0f) {

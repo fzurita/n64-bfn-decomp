@@ -282,7 +282,9 @@ int r;
       {
           while(k<(j)){
               {
-                  if(n)r=0;
+                  if(n) {
+                      r=0;
+                  }
                   else {
                       {
                           {
@@ -362,7 +364,9 @@ int r;
       {
           while(k<(j)){
               {
-                  if(n)r=0;
+                  if(n) {
+                      r=0;
+                  }
                   else {
                       {
                           {
@@ -399,7 +403,9 @@ int r;
       {
           while(k<(j)){
               {
-                  if(n)r=0;
+                  if(n) {
+                      r=0;
+                  }
                   else {
                       {
                           {
@@ -466,7 +472,9 @@ int r;
       {
           while(k<(j)){
               {
-                  if(n)r=0;
+                  if(n) {
+                      r=0;
+                  }
                   else {
                       {
                           {

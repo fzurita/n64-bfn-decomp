@@ -71,7 +71,9 @@ uLong adler32(adler, buf, len)
     unsigned long s1 = adler & 0xffff;
     unsigned long s2 = (adler >> 16) & 0xffff;
     int k;
-    if (buf == 0) return 1L;
+    if (buf == 0) {
+        return 1L;
+    }
     while (len > 0) {
         k = len < 5552 ? len : 5552;
         len -= k;

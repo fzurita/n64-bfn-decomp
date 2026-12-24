@@ -656,10 +656,14 @@ s32 osPfsChecker(OSPfs* pfs) {
         return ret;
     }
     ret = corrupted_init(pfs, &cache);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     for (j = 0; j < pfs->dir_size; j++) {
         ret = __osContRamRead(pfs->queue, pfs->channel, pfs->dir_table + j, (u8*)&tmp_dir);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         if (tmp_dir.company_code != 0 && tmp_dir.game_code != 0) {
             next_page = tmp_dir.start_page;
             cl = cc = 0;
@@ -687,11 +691,15 @@ s32 osPfsChecker(OSPfs* pfs) {
                 if (pfs->activebank != 0) {
                     pfs->activebank = 0;
                     ret = __osPfsSelectBank(pfs);
-                    if (ret != 0) return ret;
+                    if (ret != 0) {
+                        return ret;
+                    }
                 }
                 (void)0;
                 ret = __osContRamWrite(pfs->queue, pfs->channel, pfs->dir_table + j, (u8*)&tmp_dir, 0);
-                if (ret != 0) return ret;
+                if (ret != 0) {
+                    return ret;
+                }
                 fixed++;
             }
         } else {
@@ -704,18 +712,24 @@ s32 osPfsChecker(OSPfs* pfs) {
                 if (pfs->activebank != 0) {
                     pfs->activebank = 0;
                     ret = __osPfsSelectBank(pfs);
-                    if (ret != 0) return ret;
+                    if (ret != 0) {
+                        return ret;
+                    }
                 }
                 (void)0;
                 ret = __osContRamWrite(pfs->queue, pfs->channel, pfs->dir_table + j, (u8*)&tmp_dir, 0);
-                if (ret != 0) return ret;
+                if (ret != 0) {
+                    return ret;
+                }
                 fixed++;
             }
         }
     }
     for (j = 0; j < pfs->dir_size; j++) {
         ret = __osContRamRead(pfs->queue, pfs->channel, pfs->dir_table + j, (u8*)&tmp_dir);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         if (tmp_dir.company_code != 0 && tmp_dir.game_code != 0 &&
             tmp_dir.start_page.ipage >= (u16)pfs->inode_start_page) {
             file_next_node[j].ipage = tmp_dir.start_page.ipage;
@@ -742,7 +756,9 @@ s32 osPfsChecker(OSPfs* pfs) {
             }
         }
         ret = __osPfsRWInode(pfs, &checked_inode, 1, bank);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     if (fixed) {
         pfs->status |= 0x2;

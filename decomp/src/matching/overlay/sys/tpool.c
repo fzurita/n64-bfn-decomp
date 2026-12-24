@@ -325,12 +325,12 @@ s32 tpool_load_texture_pages(PageReq *req, TexAssetDesc *tex) {
     page = tpool_page_alloc((req->pages + 1) >> 1);
     if (page == 0) {
         req->slot = TPOOL_SLOT_PENDING;
-        tex_off = ((u32)(unsigned long)F5_PTR_GET(g_tpool_ram_base, void));
+        tex_off = (F5_PTR_ADDR(F5_PTR_GET(g_tpool_ram_base, void)));
         g_tpool_pending_mask[req->idx >> 5] |= 1 << (req->idx & TPOOL_PENDING_BIT_MASK);
     } else {
         req->slot = page;
         g_io_activity_flags |= IO_ACTIVITY_TPOOL_READ;
-        tex_off = ((u32)(unsigned long)F5_PTR_GET(g_tpool_ram_offset_base, void)) + (page << 9);
+        tex_off = (F5_PTR_ADDR(F5_PTR_GET(g_tpool_ram_offset_base, void))) + (page << 9);
         drive_ring_post_read(0, g_tpool_drive_handle, tex->rom_off, req->pages << 8, tex_off);
         g_io_activity_flags &= ~IO_ACTIVITY_TPOOL_READ;
     }

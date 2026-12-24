@@ -621,7 +621,7 @@ void opkg_cache_load_entry(OpkgLoadEntry *actor)
     g_io_activity_flags |= IO_ACT_OPKG_OPEN;
     handle = drive_ring_post_open(0, g_data_drive, F5_PTR_GET(actor->name, char), 0);
     g_io_activity_flags &= ~IO_ACT_OPKG_OPEN;
-    dst = ((u32)(unsigned long)F5_PTR_GET(g_opkg_scratch_buf, void));
+    dst = (F5_PTR_ADDR(F5_PTR_GET(g_opkg_scratch_buf, void)));
     idx = actor->first_chunk;
     end = idx + actor->chunk_count;
     for (; idx < end; idx++)

@@ -100,4 +100,8 @@
 #define PIF_RAM_CTRL_REG 0x1FC007FC
 #define PIF_RAM_END      0x1FC007FF
 
+/* Memory-mapped RCP I/O register access (KSEG1 uncached) */
+#define IO_READ(addr)        (*(vu32 *)((u32)(addr) | KSEG1))
+#define IO_WRITE(addr, data) (*(vu32 *)((u32)(addr) | KSEG1) = (u32)(data))
+
 #endif /* BFN_N64_HW_H */

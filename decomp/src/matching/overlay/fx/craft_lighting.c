@@ -588,9 +588,15 @@ void world_sector_get_lit_rgb(u16 idx, u8 *out_rgb) {
     r = e->r1 + e->r2;
     g = e->g1 + e->g2;
     b = e->b1 + e->b2;
-    if (r > 0xFF) r = 0xFF;
-    if (g > 0xFF) g = 0xFF;
-    if (b > 0xFF) b = 0xFF;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
     out_rgb[0] = clamp_u8_u3(r);
     out_rgb[1] = clamp_u8_u3(g);
     out_rgb[2] = clamp_u8_u3(b);

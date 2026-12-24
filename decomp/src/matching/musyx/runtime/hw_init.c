@@ -130,7 +130,9 @@ static __inline__ void hwInitBody(u32 *frq, u16 numVoices, u16 rate, s8 mode) {
   u8 i;
   u32 nv;
   nv = numVoices;
-  if (nv > 0x20) nv = 0x20;
+  if (nv > 0x20) {
+      nv = 0x20;
+  }
   for (i = 0; i < voice_rate_factor_h; ++i) rates[i] = rate;
   hwInitMixerBufs(*frq);
   hwInitObjTables(nv, *frq);
@@ -148,11 +150,21 @@ void hwInit(u32 *frq, u16 numVoices, u16 rate, u32 flags) {
   hwInitSyncQueue();
   audio_voice_count_is_24_flag = (flags >> 20) & 1;
   hwSpawnDaemon(frq);
-  if (flags & 0x10000) mode = 2;
-  else if (flags & 0x20000) mode = 3;
-  else if (flags & 0x40000) mode = 4;
-  else if (flags & 0x80000) mode = 0;
-  else mode = 1;
+  if (flags & 0x10000) {
+      mode = 2;
+  }
+  else if (flags & 0x20000) {
+      mode = 3;
+  }
+  else if (flags & 0x40000) {
+      mode = 4;
+  }
+  else if (flags & 0x80000) {
+      mode = 0;
+  }
+  else {
+      mode = 1;
+  }
   hwInitBody(frq, numVoices, rate, mode);
 }
 
@@ -164,7 +176,9 @@ static __inline__ void hwInitBody_g1(u32 *frq, u16 numVoices, u16 rate, s8 mode)
   u8 i;
   u32 nv;
   nv = numVoices;
-  if (nv > 0x20) nv = 0x20;
+  if (nv > 0x20) {
+      nv = 0x20;
+  }
   for (i = 0; i < voice_rate_factor_h; ++i) rates[i] = rate;
   hwInitMixerBufs(*frq);
   hwInitObjTables(nv, *frq);
@@ -179,11 +193,21 @@ void hwInitEx(u32 *frq, u16 numVoices, u16 rate, u32 flags) {
   u32 mode;
   hwInitSyncQueue();
   hwSetAiFrequency(frq);
-  if (flags & 0x10000) mode = 2;
-  else if (flags & 0x20000) mode = 3;
-  else if (flags & 0x40000) mode = 4;
-  else if (flags & 0x80000) mode = 0;
-  else mode = 1;
+  if (flags & 0x10000) {
+      mode = 2;
+  }
+  else if (flags & 0x20000) {
+      mode = 3;
+  }
+  else if (flags & 0x40000) {
+      mode = 4;
+  }
+  else if (flags & 0x80000) {
+      mode = 0;
+  }
+  else {
+      mode = 1;
+  }
   hwInitBody_g1(frq, numVoices, rate, mode);
 }
 

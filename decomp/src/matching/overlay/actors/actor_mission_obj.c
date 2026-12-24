@@ -1630,7 +1630,9 @@ s32 actor_mission_obj_update_state(MissionStateObj *state, f32 *delta_time) {
                     } while (0);
                 } while (0);
             }
-            if (vz < zero) avz = -avz;
+            if (vz < zero) {
+                avz = -avz;
+            }
             pose->vel.z = avz;
         }
         pose->vel.y += 2.0f * *delta_time;

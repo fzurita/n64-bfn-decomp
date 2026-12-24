@@ -1039,7 +1039,9 @@ void dl_stream_chunk_copy(void *pChunkData, u32 chunkLenWord, s32 flushModeWord)
 
     s32 len;
     len = (chunkLenWord + 7) & F5_RSP_DMA_ALIGN8_MASK;
-    if (flushModeWord == 4) goto do_flush;
+    if (flushModeWord == 4) {
+        goto do_flush;
+    }
     {
         s32 flag = 0;
         if (flushModeWord == 1 || dl_chunk_cursor_p.mode == 1 || (dl_chunk_cursor_p.mode == 3 && flushModeWord == 2)) {
@@ -1048,7 +1050,9 @@ void dl_stream_chunk_copy(void *pChunkData, u32 chunkLenWord, s32 flushModeWord)
         {
             s32 m = (dl_chunk_cursor_p.mode == 1) & (flushModeWord == 1);
             s32 inv = (m == 0);
-            if (flag & -inv) goto do_flush;
+            if (flag & -inv) {
+                goto do_flush;
+            }
         }
         if (dl_chunk_cursor_p.stage_buf == 0) {
             dl_chunk_cursor_p.stage_buf = (u32)heap_alloc(F5_DL_STAGE_BUF_SIZE, 0);
@@ -1163,7 +1167,7 @@ Gfx *dl_group_open_vertex_hash_reserve(Gfx *pGfxCur, HobNode *pDispObj, F5_PTR_C
     pGfxCur++;
     if (pDispObj->render_flags & F5_RFLAG_LIT_STAMP_MASK) {
         DL_CHECK_WM(pGfxCur, ppGfxWatermark);
-        dl_cmd_cursor_b_pp.tail_gfx =(u32)( pGfxCur);
+        dl_cmd_cursor_b_pp.tail_gfx = (u32)pGfxCur;
         pGfxCur++;
         dl_cmd_cursor_b_pp.vtx_slot_mask = 0;
         dl_cmd_cursor_b_pp.has_tail = 1;
@@ -1171,7 +1175,7 @@ Gfx *dl_group_open_vertex_hash_reserve(Gfx *pGfxCur, HobNode *pDispObj, F5_PTR_C
         dl_cmd_cursor_b_pp.has_tail = 0;
     }
     dl_cmd_cursor_b_pp.vtx_count = 0;
-    dl_cmd_cursor_b_pp.vtx_base =(u32)( dl_cmd_cursor_b_pp.vtx_buf);
+    dl_cmd_cursor_b_pp.vtx_base = (u32)dl_cmd_cursor_b_pp.vtx_buf;
     return pGfxCur;
 }
 
@@ -1303,7 +1307,7 @@ Gfx *dl_group_open_both_ctx(Gfx *pGfxCur) {
     chunk->next = (F5Ptr32)0;
     {
         Gfx *p = chunk->cmds;
-        dl_cmd_cursor_b_pp.vtx_base =(u32)( p);
+        dl_cmd_cursor_b_pp.vtx_base = (u32)p;
     }
     F5_PTR_STORE(slot, DisplayListChunk, chunk);
     return pGfxCur;
@@ -2197,7 +2201,7 @@ void matrix_invert_scale_rsp_pack(XformPart *part, Mtx4x3 *parent_mtx, void *par
     scaled.matrix[1][3] = local_mtx->matrix[3][1] * matrix_scale_diagonal_block.matrix[1][1];
     scaled.matrix[2][3] = local_mtx->matrix[3][2] * matrix_scale_diagonal_block.matrix[2][2] + matrix_scale_diagonal_block.matrix[2][3];
     scaled.matrix[3][3] = local_mtx->matrix[3][2];
-    rsp_matrix_pack( (Mtx4x4 *)ring_write_cursor, &scaled);
+    rsp_matrix_pack((Mtx4x4 *)ring_write_cursor, &scaled);
 }
 
 Gfx *dl_scissor_state_cmd_emit(Gfx *cur, f32 *rect) {
@@ -2549,9 +2553,9 @@ Gfx *cblift_guarded_assign_site(Gfx *cur, MeshDesc *desc, F5_PTR_CELL(Gfx) *wm, 
             F5_PTR_STORE(g_dl_lane_tail_ptr_slots[lane], DisplayListChunk, chunk);
             cur = chunk->cmds;
         }
-        dl_cmd_state_block.dl_start =(u32)( cur);
+        dl_cmd_state_block.dl_start = (u32)cur;
         cur += n;
-        dl_cmd_state_block.cmd_buf_ptr =(u32)( dl_cmd_state_block.attr_buf);
+        dl_cmd_state_block.cmd_buf_ptr = (u32)dl_cmd_state_block.attr_buf;
     } else {
         if (cur >= F5_PTR_LOAD(wm, Gfx)) {
             s32 lane;
@@ -2573,9 +2577,9 @@ Gfx *cblift_guarded_assign_site(Gfx *cur, MeshDesc *desc, F5_PTR_CELL(Gfx) *wm, 
             F5_PTR_STORE(g_dl_lane_tail_ptr_slots[lane], DisplayListChunk, chunk);
             cur = chunk->cmds;
         }
-        dl_cmd_state_block.dl_start =(u32)( cur);
+        dl_cmd_state_block.dl_start = (u32)cur;
         cur++;
-        dl_cmd_state_block.cmd_buf_ptr =(u32)( 0);
+        dl_cmd_state_block.cmd_buf_ptr = 0;
     }
     return cur;
 }
@@ -4545,9 +4549,9 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
         if (flags & 8)
         {
             s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
-            obj->xlu_chunk_head =(u32)( 0);
+            obj->xlu_chunk_head = 0;
             obj->flags = flags | F5_OBJ_FLAG_CACHED_DL;
-            obj->opaque_chunk_head =(u32)( 0);
+            obj->opaque_chunk_head = 0;
             g_dl_lane_head_ptr_slots[lane] = (u32)&obj->opaque_chunk_head;
             g_dl_lane_tail_ptr_slots[lane] = (u32)((Gfx **)&dl_renderer_table_second[lane]);
             dl_lane_a_chunk_head_ptrs[lane] = (u32)&obj->xlu_chunk_head;
@@ -4871,7 +4875,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
                     role = g_dl_parent_rsp_mtx_ptr;
                 }
                 entry->mtx_b = role;
-                entry->desc =(u32)F5_PTR(SegDesc, entryFieldCWord);
+                entry->desc = (u32)F5_PTR(SegDesc, entryFieldCWord);
             }
         } else {
             return;
@@ -4896,7 +4900,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
             role = g_dl_parent_rsp_mtx_ptr;
         }
         entry->mtx_b = role;
-        entry->desc =(u32)F5_PTR(SegDesc, entryFieldCWord);
+        entry->desc = (u32)F5_PTR(SegDesc, entryFieldCWord);
     } else {
         return;
     }
@@ -6529,7 +6533,7 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
     rect_supply_tbl_pp = 0;
     coldtbl_ptr.texmat_count = texMatCountWord;
     texmat_table = (u32)(heap_alloc(coldtbl_ptr.texmat_count * 0x14, 0));
-    mem_zero_dcache( (void *)texmat_table, coldtbl_ptr.texmat_count * 0x14);
+    mem_zero_dcache((void *)texmat_table, coldtbl_ptr.texmat_count * 0x14);
     relay.flags &= ~1;
     {
         static const TexChan default_ch = { { 0x6d61745fU, 0x64656661U, 0x756c7400U } };
@@ -6590,10 +6594,10 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
     dl_free_chunk_count_w = 0;
     for (; cur < end; cur++)
     {
-        cur->prev =(u32)( prev);
+        cur->prev = (u32)prev;
         prev = cur;
         dl_free_chunk_count_w++;
-        cur->next =(u32)( cur + 1);
+        cur->next = (u32)(cur + 1);
     }
     cur[-1].next = 0;
     F5_PTR_STORE((&dl_arena_freelist_pp), ArenaNode, pArenaNodes);

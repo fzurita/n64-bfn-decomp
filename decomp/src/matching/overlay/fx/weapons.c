@@ -141,7 +141,7 @@ void weapons_init(void) {
     g_weapon_bomb_texmat = tex_load_single(&k_str_weapon_spr_tie_bomb, 0, 0);
     F5_PTR_SET(g_weapon_lights_pal, void, (void *)(heap_alloc(0x400, 0)));
     fd = drive_ring_post_open(0, g_data_drive, &k_str_lights_pal, 1);
-    drive_ring_post_read(0, fd, 0, 0x400, (void *)((u32)(unsigned long)F5_PTR_GET(g_weapon_lights_pal, void)));
+    drive_ring_post_read(0, fd, 0, 0x400, (void *)(F5_PTR_ADDR(F5_PTR_GET(g_weapon_lights_pal, void))));
     drive_ring_post_close(fd);
     F5_PTR_SET(g_weapon_info_table, void, (void *)(asset_load_file(&k_str_weapon_info, 0)));
     laser_pool_init();

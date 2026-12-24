@@ -656,9 +656,13 @@ s32 osPfsInitPak(OSMesgQueue* queue, OSPfs* pfs, int channel) {
     pfs->channel = channel;
     pfs->status = 0;
     ret = (pfs->activebank = (0), __osPfsSelectBank((pfs)));
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     ret = __osContRamRead(pfs->queue, pfs->channel, 1, temp);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     __osIdCheckSum((u16*)temp, &sum, &isum);
     id = (__OSPackId*)temp;
     if ((id->checksum != sum) || (id->inverted_checksum != isum)) {
@@ -691,7 +695,9 @@ s32 osPfsInitPak(OSMesgQueue* queue, OSPfs* pfs, int channel) {
     pfs->minode_table = (1 + pfs->banks) * 8;
     pfs->dir_table = pfs->minode_table + (pfs->banks * 8);
     ret = __osContRamRead(pfs->queue, pfs->channel, 7, pfs->label);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     ret = osPfsChecker(pfs);
     pfs->status |= 0x1;
     return ret;

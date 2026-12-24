@@ -637,7 +637,9 @@ static s32 __osPfsGetNextPage(OSPfs* pfs, u8* bank, __OSInode* inode, __OSInodeU
     if (page->inode_t.bank != *bank) {
         *bank = page->inode_t.bank;
         ret = __osPfsRWInode(pfs, inode, 0, *bank);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     *page = inode->inode_page[page->inode_t.page];
     if (!(((*page).ipage >= pfs->inode_start_page) && ((*page).inode_t.bank < pfs->banks) && ((*page).inode_t.page >= 0x01) && ((*page).inode_t.page < 0x80))) {
@@ -667,16 +669,24 @@ s32 osPfsReadWriteFile(OSPfs* pfs, s32 file_no, u8 flag, int offset, int size_in
     if ((offset < 0) || ((offset % 32) != 0)) {
         return 5;
     }
-    if ((pfs->status & 0x1) == 0) return 5;
-    if (__osCheckId(pfs) == 2) return 2;
+    if ((pfs->status & 0x1) == 0) {
+        return 5;
+    }
+    if (__osCheckId(pfs) == 2) {
+        return 2;
+    }
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         ret = __osPfsSelectBank(pfs);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     (void)0;
     ret = __osContRamRead(pfs->queue, pfs->channel, pfs->dir_table + file_no, (u8*)&dir);
-    if (ret != 0) return ret;
+    if (ret != 0) {
+        return ret;
+    }
     if (dir.company_code == 0 || dir.game_code == 0) {
         return 5;
     }
@@ -694,7 +704,9 @@ s32 osPfsReadWriteFile(OSPfs* pfs, s32 file_no, u8 flag, int offset, int size_in
     cur_page = dir.start_page;
     while (cur_block >= 8) {
         ret = __osPfsGetNextPage(pfs, &bank, &inode, &cur_page);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         cur_block -= 8;
     }
     siz_block = size_in_bytes / 32;
@@ -702,12 +714,16 @@ s32 osPfsReadWriteFile(OSPfs* pfs, s32 file_no, u8 flag, int offset, int size_in
     while (siz_block > 0) {
         if (cur_block == 8) {
             ret = __osPfsGetNextPage(pfs, &bank, &inode, &cur_page);
-            if (ret != 0) return ret;
+            if (ret != 0) {
+                return ret;
+            }
             cur_block = 0;
         }
         if (pfs->activebank != cur_page.inode_t.bank) {
             ret = (pfs->activebank = (cur_page.inode_t.bank), __osPfsSelectBank((pfs)));
-            if (ret != 0) return ret;
+            if (ret != 0) {
+                return ret;
+            }
         }
         blockno = cur_page.inode_t.page * 8 + cur_block;
         if (flag == 0) {
@@ -725,9 +741,13 @@ s32 osPfsReadWriteFile(OSPfs* pfs, s32 file_no, u8 flag, int offset, int size_in
     if (flag == 1 && (dir.status & 2) == 0) {
         dir.status |= 2;
         ret = (pfs->activebank = (0), __osPfsSelectBank((pfs)));
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
         ret = __osContRamWrite(pfs->queue, pfs->channel, pfs->dir_table + file_no, (u8*)&dir, 0);
-        if (ret != 0) return ret;
+        if (ret != 0) {
+            return ret;
+        }
     }
     return 0;
 }

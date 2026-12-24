@@ -222,9 +222,15 @@ void explosion_spawn_cluster_debris(Vec3f *origin, f32 radius, u8 style, u16 deb
         f32 dist_factor;
         {
             s32 style_shockwave = EXPL_STYLE_DUAL_SHOCK;
-            if (style == EXPL_STYLE_FLAT_SHOCK) goto L_style_flat_shock;
-            if (style == EXPL_STYLE_SMALL) goto L_style_dense_puff;
-            if (style == style_shockwave) goto L_style_dual_shock;
+            if (style == EXPL_STYLE_FLAT_SHOCK) {
+                goto L_style_flat_shock;
+            }
+            if (style == EXPL_STYLE_SMALL) {
+                goto L_style_dense_puff;
+            }
+            if (style == style_shockwave) {
+                goto L_style_dual_shock;
+            }
             goto L_style_default;
         L_style_dense_puff:
             spawn_puff_loop(origin, 10, radius, 0.1f, 0.05f, 0.1f, -1);
