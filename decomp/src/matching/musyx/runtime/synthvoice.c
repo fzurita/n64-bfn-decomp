@@ -412,6 +412,7 @@ void voiceFree(u8 *svoice) {
     SYNTH_VOICELIST *slot;
     voiceRemovePriority(svoice);
 #ifdef PC_PORT
+    /* PC_PORT: read low byte of 32-bit id cleanly on little-endian hosts (offset +0x27 is the LSB only on big-endian MIPS). */
     idx = (u8)(((SYNTH_VOICE *)svoice)->id & 0xFF);
 #else
     idx = svoice[0x27];
