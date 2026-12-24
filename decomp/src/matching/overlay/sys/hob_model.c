@@ -2801,16 +2801,10 @@ void hob_mesh_replace_material(HobColorObj *mesh_obj, u16 material_id, u16 new_m
         s32 cnt = mesh->cnt;
         SubPoly *poly = (SubPoly *)F5_PTR_GET(mesh->ptr, u8);
         while (cnt > 0) {
-#ifdef F5_HOST_PORT
-            if (material_id == INVALID_IDX_U16 || F5_U32_HI16(&poly->mat_word) == material_id) {
-                F5_U32_HI16(&poly->mat_word) = new_material_id;
-            }
-#else
             u32 w = poly->mat_word;
             if (material_id == INVALID_IDX_U16 || (w >> 16) == material_id) {
                 poly->mat_word = (w & HOB_MAT_FLAGS_MASK) | ((u32)new_material_id << 16);
             }
-#endif
             cnt--;
             poly = (SubPoly *)((u8 *)poly + ((poly->poly_hdr & HOB_FACE_HDR_STRIDE_MASK) >> 22));
         }

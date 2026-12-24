@@ -418,6 +418,7 @@ void backdrop_gradient_tex_init(f32 max_alpha) {
     u8 buf1[64][8];
     u8 buf2[8][64];
 #ifdef F5_HOST_LP64
+    /* F5_HOST_LP64: retail N64 uses 32-bit pointers and big-endian {0, 1} raw bytes; 64-bit little-endian PC uses 4-byte F5_PTR_CELL slots and host-endian u16 id = 1. */
     struct {
         u16 id;
         u8 pad[2];
@@ -509,6 +510,7 @@ void backdrop_gradient_tex_init(f32 max_alpha) {
     F5_PTR_SET(info0.buf0, u8, &buf0[0][0]);
     F5_PTR_SET(info0.buf1, u8, &buf2[0][0]);
 #ifdef F5_HOST_LP64
+    /* F5_HOST_LP64: populate 4-byte F5_PTR_CELL name fields at runtime (cannot statically initialize F5Ptr32 from a 64-bit string pointer). */
     F5_PTR_SET(info0.name, const char, "GRAD1A");
     F5_PTR_SET(info1.name, const char, "GRAD2A");
     g_grad_tex_h = tex_desc_relay(&desc0_raw, &info0);

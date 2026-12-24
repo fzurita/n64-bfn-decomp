@@ -62,6 +62,7 @@ void actor_player_swamp_speeder_update_wake(SwampWakeActor *actor_obj, SwampWake
     state_obj->wake_timer -= delta_time;
     if (state_obj->wake_timer <= 0.0f) {
 #ifdef F5_HOST_PORT
+        /* F5_HOST_PORT: loop below mutates str[3] in-place; N64 RDRAM allows writes to .rodata string literals, whereas Linux/Windows map .rodata read-only (SIGSEGV). */
         char str[] = "wk_X";
 #else
         char *str = "wk_X";
