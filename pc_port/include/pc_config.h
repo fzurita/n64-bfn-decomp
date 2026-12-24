@@ -49,7 +49,7 @@ enum {
 typedef struct {
     int width, height;        /* host window px; 0 = RT64 default */
     int fullscreen;           /* 0/1 intent (IJIM_PC_FULLSCREEN tier) */
-    int widescreen;           /* 0/1 host-window 16:9 preference */
+    int widescreen;           /* 0=4:3, 1=Expand (default), 2=16:9 */
     int ram_mb;               /* 4 or 8 (PC_BOOT_MEMSIZE tier) */
     int volume;               /* 0..150 (IJIM_AUDIO_GAIN tier) */
     int mute;                 /* 0/1 */

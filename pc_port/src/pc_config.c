@@ -49,6 +49,7 @@ static pthread_once_t g_once = PTHREAD_ONCE_INIT;
 static void cfg_defaults(pc_config_t *c)
 {
     memset(c, 0, sizeof(*c));
+    c->widescreen = 1;
     c->ram_mb = 8;
     c->volume = 100;
     c->show_stats = 1;
