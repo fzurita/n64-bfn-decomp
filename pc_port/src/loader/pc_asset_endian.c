@@ -2079,17 +2079,17 @@ static void bfn_hob_lod(bfn_hob_ctx_t *c, uint32_t off, uint32_t lod_idx)
 
 static void bfn_hob_anim(bfn_hob_ctx_t *c, uint32_t off)
 {
-    if (!bfn_hob_range(c, off, 8) || c->vis[off]) return;
+    if (!bfn_hob_range(c, off, 4) || c->vis[off]) return;
     c->vis[off] = 1;
     uint16_t count0 = rd16be(c->raw + off);
-    swap16_at(c->buf, c->sz, off + 0);
-    swap16_at(c->buf, c->sz, off + 2); /* count2 */
-    swap32_at(c->buf, c->sz, off + 4); /* pad */
-    for (uint32_t j = 0; j < count0 && bfn_hob_range(c, off + 8 + j * 8, 8); j++) {
-        size_t p = (size_t)off + 8 + (size_t)j * 8;
-        /* Only ptrs[j * 2] is relocated by hob_model_load.  The intervening
-         * words can be LOD headers or other records, not animation flags. */
-        swap32_at(c->buf, c->sz, p);
+    swap16_at(c->buf, c->sz, off + 0); /* nodeCount */
+    swap16_at(c->buf, c->sz, off + 2); /* subCount */
+    /* HobModelGeom entries start at +0x04: { u32 links; HobBoneSrcData *data; }[nodeCount].
+     * links packs (parent<<24)|(child<<8)|next (1-based bone indices) read in hob_inst_create(). */
+    for (uint32_t j = 0; j < count0 && bfn_hob_range(c, off + 4 + j * 8, 8); j++) {
+        size_t p = (size_t)off + 4 + (size_t)j * 8;
+        swap32_at(c->buf, c->sz, p + 0); /* links */
+        swap32_at(c->buf, c->sz, p + 4); /* data */
     }
 }
 
