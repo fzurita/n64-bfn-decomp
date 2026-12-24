@@ -752,6 +752,7 @@ int pc_gfx_init(void)
  * captures match the titleRaster baseline family). */
 static std::atomic<int> g_widescreen_mode{0};
 static std::atomic<float> g_widescreen_aspect_scale{1.0f};
+static std::atomic<float> g_rt64_aspect_scale{1.0f};
 
 static void refresh_widescreen_aspect_scale_locked()
 {
@@ -773,6 +774,15 @@ static void refresh_widescreen_aspect_scale_locked()
         if (scale > 3.0f) scale = 3.0f;
     }
     g_widescreen_aspect_scale.store(scale, std::memory_order_relaxed);
+    float rt64_scale = (mode == 0) ? 1.0f : scale;
+    if (mode != 0 && g_app && g_app->sharedQueueResources) {
+        const float rx = float(g_app->sharedQueueResources->resolutionScale.x);
+        const float ry = float(g_app->sharedQueueResources->resolutionScale.y);
+        if (ry > 1e-4f && rx > 1e-4f) {
+            rt64_scale = rx / ry;
+        }
+    }
+    g_rt64_aspect_scale.store(rt64_scale, std::memory_order_relaxed);
 }
 
 static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
@@ -1485,6 +1495,11 @@ float pc_widescreen_aspect_scale(void)
     return g_widescreen_aspect_scale.load(std::memory_order_relaxed);
 }
 
+float pc_widescreen_rt64_aspect_scale(void)
+{
+    return g_rt64_aspect_scale.load(std::memory_order_relaxed);
+}
+
 uint64_t pc_gfx_presented_count(void)
 {
     if (g_gfx_closing.load() || !g_app) return 0ull;
@@ -1511,6 +1526,11 @@ void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slo
                              const float *model16, int is_world_offset)
 {
     RT64::GBI_F5NABOO::setMatrixSplit(phys, matrix_id, cam_slot, model16, is_world_offset != 0);
+}
+
+void pc_gfx_tag_texrect_mode(uint32_t dl_phys, int mode)
+{
+    RT64::GBI_F5NABOO::setTexRectMode(dl_phys, (uint8_t)(mode & 3));
 }
 
 void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch)

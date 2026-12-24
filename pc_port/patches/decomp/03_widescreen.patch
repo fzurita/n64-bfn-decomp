@@ -22,11 +22,35 @@
      tmp = s / __cosf(tmp);
 --- a/overlay/hud/hud_craft_overlay.c
 +++ b/overlay/hud/hud_craft_overlay.c
-@@ -1893,6 +1893,7 @@
+@@ -1870,10 +1870,23 @@
+                 if (idx >= 0) {
+                     RenderView *v;
+                     void *old;
++                    u32 ws_anchor;
++                    switch (idx) {
++                    case HUD_SPRITE_RADAR_HALO:
++                    case HUD_SPRITE_RADAR_L:
++                    case HUD_SPRITE_PLAYER_ID:
++                    case HUD_SPRITE_RADAR_R:
++                        ws_anchor = 0xC0000000U;
++                        break;
++                    default:
++                        ws_anchor = 0x80000000U;
++                        break;
++                    }
+                     hud->sprites[no_scale].color.r = hud->colors[no_scale].r;
+                     hud->sprites[no_scale].color.g = hud->colors[no_scale].g;
+                     hud->sprites[no_scale].color.b = hud->colors[no_scale].b;
+                     hud->sprites[no_scale].color.a = (u8)(u32)((f32)hud->colors[no_scale].a * g_hud_craft_fade);
++                    hud->sprites[idx].flags = (hud->sprites[idx].flags & 0x3FFFFFFFU) | ws_anchor;
+                     v = F5_PTR_GET(draw_ctx->view, RenderView);
+                     old = F5_PTR_GET(v->listHead, void);
+                     F5_PTR_SET(v->listHead, void, &hud->sprites[idx]);
+@@ -1893,6 +1906,7 @@
              f32 hw;
              f32 x;
              hud->sprites[0].color = (*(Rgba *)g_hud_craft_fade_color);
-+            hud->sprites[0].flags |= 0x80000000U;
++            hud->sprites[0].flags = (hud->sprites[0].flags & 0x3FFFFFFFU) | 0x40000000U;
              hud->sprites[0].color.a = 0xFF;
              v = F5_PTR_GET(draw_ctx->view, RenderView);
              w = *(u16 *)&v->w;
