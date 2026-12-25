@@ -291,7 +291,7 @@ extern void ui_sfx_move(void);
 extern s32 sprintf(u8 *, const char *, ...);
 extern void medal_info_load(void);
 extern u8 medal_eval_level_tier(u8, MissionStats *);
-extern s32 medal_calc_accuracy_pct(MissionStats *);
+extern F5_RET_ABI(u8, s32) medal_calc_accuracy_pct(MissionStats *);
 extern void save_highscore_submit(u8);
 extern s32 medal_calc_rank_from_levels(u8 *);
 extern MedalReq *medal_load_tier_threshold(u8, u8);

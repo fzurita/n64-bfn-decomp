@@ -313,7 +313,7 @@ extern void *heap_alloc(u32, s32);
 extern void heap_free(void *);
 extern f32 math_scalar_util_1(f32, f32);
 extern void c_memcpy(void *, void *, u32);
-extern s32 level_config_get_sky_skirt_height(void);
+extern F5_RET_ABI(s16, s32) level_config_get_sky_skirt_height(void);
 extern void node_pending_pair_clear(SkyMesh *);
 extern void sprintf(char *, const char *, ...);
 extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
@@ -333,7 +333,12 @@ extern void basis_orthonormalize(SkyBasis *);
 extern void pose_to_mtx34_scaled(Mtx4x4 *, SkyBasis *, f32);
 extern void vec3_add_inplace(Mtx4x4 *, f32, f32, f32);
 extern s32 sndFXStartEx(u16, u8, s32, s32);
-extern u32 sound_reverb_get(void);
+extern F5_RET_ABI(u8, u32) sound_reverb_get(void);
+#ifdef PC_PORT
+/* PC_PORT: Explicit float prototype required on x86-64 ABI so callers read
+ * %xmm0 instead of defaulting to implicit int (%eax). Not compiled on N64. */
+extern float pc_widescreen_aspect_scale(void);
+#endif
 extern void sndFXVolume(s32, u8);
 extern void sndFXSurroundPanning(s32, s32);
 extern void sndFXKeyOff(s32, void *);

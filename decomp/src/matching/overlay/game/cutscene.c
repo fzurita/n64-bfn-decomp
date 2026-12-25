@@ -583,8 +583,8 @@ extern f32 g_cutscene_fov_time;
 extern u8 g_pending_cutscene_id;
 extern f32 g_pending_cutscene_delay;
 
-extern void camera_enter_death_view(s32, s32, s32, s32);
-extern s32 screen_get_height(void);
+extern void camera_enter_death_view(s32, s32, s32, F5_RET_ABI(void *, s32));
+extern F5_RET_ABI(u16, s32) screen_get_height(void);
 extern void canvas_scale_word_store(u32);
 extern void save_unlock_flag_set(s32);
 extern s32 save_unlock_flag_get(s32);

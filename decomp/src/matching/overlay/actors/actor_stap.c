@@ -168,7 +168,7 @@ extern void actor_list_remove(s32, StapActor *);
 extern void ai_crash_spiral_start(StapAiCtx *, StapEventArg *, s32);
 extern void sound_play_3d_weapon_sfx(void *, s32);
 extern void actor_list_add();
-extern s32 ai_get_faction();
+extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 extern s32 spatial_find_nearby_same_class(s32 *, s32, void *, f32, s32);
 extern void *actor_get_entry(s32);

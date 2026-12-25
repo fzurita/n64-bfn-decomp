@@ -7189,7 +7189,7 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
     mem_zero_dcache( (void *)texmat_table, coldtbl_ptr.texmat_count * 0x14);
     relay.flags &= ~1;
     {
-        static const TexChan default_ch = { { 0x6d61745fU, 0x64656661U, 0x756c7400U } };
+        static const TexChan default_ch = { { F5_BE_BYTES32(0x6d61745fU), F5_BE_BYTES32(0x64656661U), F5_BE_BYTES32(0x756c7400U) } };
         relay.ch = default_ch;
     }
     tex_desc_relay(&relay, 0);

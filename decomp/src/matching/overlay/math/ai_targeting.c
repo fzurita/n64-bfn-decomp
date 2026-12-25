@@ -523,7 +523,7 @@ extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern void ai_path_trigger_evade(void *, void *);
 extern void actor_ai_on_death(void *);
 extern AiScriptWeaponDef *level_obj_get_extra_data(s32);
-extern void weapon_fire_projectile(s32, s32, s32, s32, s32, f32, f32);
+extern F5_RET_ABI(s32, void) weapon_fire_projectile(s32, s32, s32, s32, s32, f32, f32);
 extern void quat_multiply(SpreadQuat *, SpreadQuat *, SpreadQuat *);
 extern void quat_from_unit_axis_angle(SpreadQuat *, SpreadVec3 *, f32);
 extern f32 actor_mine_calc_yaw_to_target(void *, void *);
@@ -2065,9 +2065,18 @@ void ai_update_weapon(AiTargetingActorView *actor, f32 dt, f32 rate_scale, s32 s
     ai_weapon_burst_update(actor, (slot_idx == 0) ? (AiWeaponBurst *)&actor->weapon_slots[0] : (AiWeaponBurst *)&actor->weapon_slots[1], dt, rate_scale);
 }
 
+#ifdef PC_PORT
+/* PC_PORT: Callers (e.g. actor_turret.c) read the projectile actor ID returned
+ * by weapon_fire_projectile(). On N64 MIPS, a void wrapper still leaves $v0
+ * intact from the jal; on x86-64, a void function has no return value guarantee. */
+s32 ai_fire_projectile(AiTargetingActorView *actor, s32 weapon_type, s32 pose_ptr, s32 damage_val, s32 unused_arg, f32 proj_speed) {
+    return weapon_fire_projectile(weapon_type, actor->actor_id, pose_ptr, damage_val, 0, proj_speed, 1.0f);
+}
+#else
 void ai_fire_projectile(AiTargetingActorView *actor, s32 weapon_type, s32 pose_ptr, s32 damage_val, s32 unused_arg, f32 proj_speed) {
     weapon_fire_projectile(weapon_type, actor->actor_id, pose_ptr, damage_val, 0, proj_speed, 1.0f);
 }
+#endif
 
 void ai_weapon_slot_set_sub_delay(AiWeaponSlotCfg *weapon, f32 delay) {
     if (weapon->fire_cb != 0 && weapon->burst_active != 0) {

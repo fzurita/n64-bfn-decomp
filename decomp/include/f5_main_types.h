@@ -691,8 +691,16 @@ typedef struct ColdTblChainEntry {
 
 /* SyncQueueGate (0x30 B): queue sync acquire/release gate object */
 typedef struct SyncQueueGate {
+#ifdef PC_PORT
+    /* PC_PORT: SyncQueueGate aliases EngineTaskRec whose +0x00 is s32 id.
+     * On big-endian N64, byte +0x03 is the low byte of EngineTaskRec.id;
+     * on little-endian x86-64, the low byte lives at byte +0x00. */
+    /* 0x00 */ u8 prio;
+    /* 0x01 */ u8 pad_01[3];
+#else
     /* 0x00 */ u8 pad_00[3];
     /* 0x03 */ u8 prio;
+#endif
     /* 0x04 */ u8 pad_04[0x24];
     /* 0x28 */ s32 val;
     /* 0x2C */ s32 mq;

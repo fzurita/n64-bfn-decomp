@@ -320,8 +320,8 @@ extern s16 g_font_align_width;
 extern s16 g_font_wrap_width;
 extern u8 g_is_low_ram_4mb;
 
-extern s32 font_atlas_get_char_width(FontAtlasData *, u8);
-extern s32 font_atlas_get_char_tile_id(FontAtlasData *, u8);
+extern F5_RET_ABI(s8, s32) font_atlas_get_char_width(FontAtlasData *, u8);
+extern F5_RET_ABI(u16, s32) font_atlas_get_char_tile_id(FontAtlasData *, u8);
 extern void mem_zero_dcache(void *, s32);
 extern s32 font_atlas_load(s32, u8, s32);
 extern void font_atlas_set_spacing(s32, s8, s8);

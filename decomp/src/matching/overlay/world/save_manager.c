@@ -278,7 +278,7 @@ extern void mem_zero_dcache(void *, s32);
 extern s32 pak_workbuf_write_gated_dispatch();
 extern s32 name_table_entry_walk();
 extern void c_memcpy(void *, const void *, s32);
-extern s32 get_disk_complete_flag(void);
+extern F5_RET_ABI(u8, s32) get_disk_complete_flag(void);
 extern void pad_records_pump(void);
 extern void ring_cursor_zeroer(void);
 extern void dc0_retry_wait(void);

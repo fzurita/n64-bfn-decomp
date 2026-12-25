@@ -428,7 +428,7 @@ typedef union CameraSlotsUnion {
 extern CameraSlotsUnion g_camera_slots;
 
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
-extern void basis_orthonormalize(s32);
+extern void basis_orthonormalize(F5_RET_ABI(void *, s32));
 extern void quat_rotate_vector(void *, void *, void *);
 extern u8 g_pad_slots[];
 extern u32 g_player_craft_mgr[];

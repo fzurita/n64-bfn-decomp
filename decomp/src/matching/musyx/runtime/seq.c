@@ -966,6 +966,12 @@ static __inline__ void _sndSeqMute(u32 seqId, u32 mask1, u32 mask2) {
   }
 }
 
+#ifdef PC_PORT
+/* PC_PORT: Forward-declare seqSpeed before _sndSeqSpeed so x86-64 does not
+ * warn/error on implicit declaration before its definition later in this TU.
+ * N64 GCC 2.95.1 accepts the implicit call and matches the retail binary. */
+void seqSpeed(u32 seqId, u16 speedScale);
+#endif
 static __inline__ void _sndSeqSpeed(u32 seqId, u16 speedScale) {
   if (cast_walk_enable_latch) {
     hwDisableIrq();

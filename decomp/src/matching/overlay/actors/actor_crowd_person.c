@@ -124,7 +124,7 @@ extern s32 model_asset_load_by_name();
 extern CrowdShadow *shadow_mesh_alloc(f32, f32, s32);
 extern s32 shadow_mesh_submit();
 extern void actor_list_add();
-extern s32 ai_get_faction();
+extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 extern s32 ai_acquire_target(void *, u32, u32, f32);
 extern s32 ai_is_target_in_alt_cone();

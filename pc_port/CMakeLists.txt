@@ -314,6 +314,7 @@ if(PC_PORT_MATCHED_SOURCES)
   add_executable(pc_port_boot
     src/boot_main.c
     src/loader/pc_asset_endian.c
+    src/pc_audit_hooks.c
   )
   target_link_libraries(pc_port_boot PRIVATE
     pc_substrate pc_gfx
@@ -355,6 +356,11 @@ if(PC_PORT_MATCHED_SOURCES)
     -Wl,--wrap=jpeg_decode_tile
     -Wl,--wrap=record_emit_driver
     -Wl,-u,__wrap_record_emit_driver
+    -Wl,--wrap=ui_legal_screen_run
+    -Wl,--wrap=ui_boot_logos_init
+    -Wl,--wrap=ui_screen_main_run
+    -Wl,--wrap=level_obj_get_by_index
+    -Wl,--wrap=hob_inst_create
     ${_FN_ALIASES_LD})
   if(WIN32)
     target_link_options(pc_port_boot PRIVATE

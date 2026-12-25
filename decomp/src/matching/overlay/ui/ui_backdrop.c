@@ -205,7 +205,7 @@ extern f32 math_ease_in_out_quad(f32);
 extern void jpeg_decode_tile(void *jpeg_ctx, void *tile_buf, s32 mode);
 extern s32 jpeg_destroy_context(void *jpeg_ctx);
 extern void ui_layer_list_insert_sorted(s32, BfLayerRec *, u8);
-extern s32 ui_layer_list_is_visible(s32, BfLayerRec *);
+extern F5_RET_ABI(u8, s32) ui_layer_list_is_visible(s32, BfLayerRec *);
 extern void ui_layer_list_set_visible(s32, BfLayerRec *, s32);
 void backdrop_jpeg_decode_tiles(BfTextPageObj *owner, BfTextPageTileRec *tile_rec, u16 count);
 void backdrop_jpeg_close(BfTextPageTileRec *tile_rec);
