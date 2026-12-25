@@ -1878,7 +1878,15 @@ s32 model_flares_attach(FlareModelInst *model_inst) {
         entry = &((FlareGroupEntry *)g_flare_groups)[g_flare_group_count];
         do {
             s32 type_idx = 0;
+#ifdef PC_PORT
+            /* PC_PORT: hob_hardpoint_iter_begin()/next() writes raw ASCII ("glwX") into name.bytes.
+             * On big-endian N64, name.word places bytes[0..2] in bits 31..8 (FLARE_TAG_GLW_PREFIX =
+             * 0x676C7700). On little-endian x86-64, name.word reverses the bytes, so byte-swap with
+             * F5_BE_BYTES32() before masking so lens-flare/glow hardpoints attach properly. */
+            if ((F5_BE_BYTES32(name.word) & FLARE_TAG_PREFIX_MASK) != FLARE_TAG_GLW_PREFIX) {
+#else
             if ((name.word & FLARE_TAG_PREFIX_MASK) != FLARE_TAG_GLW_PREFIX) {
+#endif
                 hp_idx++;
             } else {
                 while (((FlareTypeDef *)k_flare_types)[type_idx].tag != 0 && ((FlareTypeDef *)k_flare_types)[type_idx].tag != name.bytes[3]) {

@@ -1690,6 +1690,13 @@ void pc_hle_token_on_mesg_posted(void *mq, int is_send)
         tok_yield_point(self);
 }
 
+void pc_hle_token_note_io(void)
+{
+    reg_t *self = g_in_fiber_loop ? g_tok_owner : tok_self_reg();
+    if (self)
+        self->noblock_misses = 0;
+}
+
 /* Non-blocking osRecvMesg(..., OS_MESG_NOBLOCK) empty-queue poll hook:
  * prevents low-priority non-blocking polling workers (e.g. title_tile_streamer
  * polling tile_stream_obj when ctx==0) from spinning with virtual tick frozen. */
@@ -1710,9 +1717,14 @@ void pc_hle_token_on_noblock_miss(void)
         pthread_mutex_unlock(&g_tok_mu);
         pthread_exit(NULL);
     }
+    /* Threshold 128 (~10 us host wall time for an idle spinner) avoids
+     * falsely teleporting virtual time to the next AI/VI tick while
+     * drive_task_ring_worker_loop polls queue_sync_acquire_gate() between
+     * active PI reads and zlib inflate() chunks. Due events still fire
+     * immediately via pc_virtual_service_due(). */
     if (g_in_fiber_loop) {
         g_virt_tick += 8ull;
-        if (++self->noblock_misses >= 4 ||
+        if (++self->noblock_misses >= 128u ||
             (pc_virtual_service_due && pc_virtual_service_due())) {
             self->noblock_misses = 0;
             pc_hle_token_yield_for_event();
@@ -1720,7 +1732,7 @@ void pc_hle_token_on_noblock_miss(void)
         return;
     }
     __sync_fetch_and_add((volatile uint64_t *)&g_virt_tick, 8ull);
-    if (++self->noblock_misses >= 4 ||
+    if (++self->noblock_misses >= 128u ||
         (pc_virtual_service_due && pc_virtual_service_due())) {
         self->noblock_misses = 0;
         pc_hle_token_yield_for_event();
@@ -1803,8 +1815,13 @@ void pc_hle_token_maybe_quantum(void)
             return;
         }
         if (!ready_other && pc_virtual_advance_next_event) {
+            /* Use 256 (not 8) for pri<=6 background workers: opkg_worker_thread
+             * (pri=4) performs 15-30 mutex/irq ops per sector load in
+             * world_sector_stream_load(); 8 falsely teleported virtual time by
+             * 4-16 ms per sector during opkg_cache_flush_sync(), causing 40-60
+             * frame freezes. Truly idle loops still hit 256 in ~15 us host time. */
             if ((pc_virtual_service_due && pc_virtual_service_due()) ||
-                ++self->noblock_misses >= (self->pri <= 6 ? 8 : 1024)) {
+                ++self->noblock_misses >= (self->pri <= 6 ? 256u : 1024u)) {
                 self->noblock_misses = 0;
                 pc_hle_token_yield_for_event();
                 return;
@@ -2391,6 +2408,7 @@ int pc_hle_token_park(void *queue_head)
     if (!g_in_fiber_loop)
         pthread_mutex_lock(&g_tok_mu);
     self->tok_state = 3;
+    self->noblock_misses = 0;
     self->ready_seq = ++g_ready_seq_ctr;
     self->park_mq = (void *)mq;
     self->park_kind = kind;

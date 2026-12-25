@@ -231,6 +231,11 @@ fi
 if [ -f "$ROOT/patches/rt64_widescreen_hud_anchor.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_hud_anchor.patch"
 fi
+# Apply the BFN Win32 high-resolution timer patch (CreateWaitableTimerExW in
+# Timer::preciseSleepUntil to avoid 15.625 ms sleep_for overshoot on Windows).
+if [ -f "$ROOT/patches/rt64_win32_timer.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_win32_timer.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

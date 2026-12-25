@@ -58,8 +58,18 @@ typedef struct {
     u8 pad2C[0x4C];
     union {
         struct {
+#ifdef PC_PORT
+            /* PC_PORT: LEVEL_OBJ_DSPHERE stores max_health as a 32-bit s32 at +0x78 (swapped to
+             * host little-endian by pc_asset_endian.c). N64 R4300 is big-endian, so GCC 2.95.1
+             * folded (s16)s32_hp into lh at +0x7A. On little-endian x86-64, +0x7A is the upper
+             * 16 bits (0), spawning level shields with 0 HP; reverse the halfwords so hp reads
+             * the low 16 bits at +0x78. */
+            s16 hp;
+            u16 pad7A;
+#else
             u16 pad78;
             s16 hp;
+#endif
         } s;
         f32 _alias_f;
     } u78;
@@ -67,8 +77,17 @@ typedef struct {
     s32 link_word;
 } InitMsg27;
 typedef struct {
+#ifdef PC_PORT
+    /* PC_PORT: link_word at +0x80 is a 32-bit s32 in LEVEL_OBJ_DSPHERE records (swapped to
+     * host little-endian by pc_asset_endian.c). N64 R4300 is big-endian, so GCC 2.95.1 folded
+     * (u16)link_word into lhu at +0x82. On little-endian x86-64, +0x82 is the upper 16 bits
+     * (always 0); read the low 16 bits at +0x80. */
+    u8 pad0[0x80];
+    u16 link_idx;
+#else
     u8 pad0[0x82];
     u16 link_idx;
+#endif
 } InitMsg27Lo;
 typedef struct {
     u8 pad0[0xA];

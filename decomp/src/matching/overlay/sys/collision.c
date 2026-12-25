@@ -232,8 +232,18 @@ typedef struct {
     union {
         u32 word;
         struct {
+#ifdef PC_PORT
+            /* PC_PORT: HOB polygon headers store layout at +0x04 as a 32-bit word swapped to
+             * host little-endian by pc_asset_endian.c. N64 R4300 is big-endian, so the upper
+             * 16 bits (vertex-index offset) sit at +0x04 before pad06 at +0x06. On little-endian
+             * x86-64 the upper 16 bits sit at +0x06, so reverse the halfword order; otherwise
+             * coll_mesh_build() reads the lower 16 bits as idx_off and indexes garbage vertices. */
+            u16 pad06;
+            u16 idx_off;
+#else
             u16 idx_off;
             u16 pad06;
+#endif
         } half;
     } layout;
 } MeshPolyHdr;

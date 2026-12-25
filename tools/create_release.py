@@ -203,6 +203,11 @@ def render_release_notes(version: str, archive_name: str, archive_size_mb: float
 Bring your own legally obtained big-endian **USA `.z64` ROM** (`NNAE`, 32 MiB, MD5 `3cb88b934572e7520f35e5458798775b`). All game data is loaded directly from your ROM at runtime.
 
 ### Highlights (`{archive_name}`, {archive_size_mb:.1f} MiB)
+- **What's New in {version}**
+  - **Explosions & Billboard Particles:** Fixed little-endian sprite/particle descriptor packing so vehicle hit explosions and billboard VFX render properly.
+  - **Smooth 60/120 FPS Frame Pacing:** Eliminated 43–62 frame streaming stalls on host threads and patched RT64's Win32 sleep timer to use high-resolution waitable timers (`CreateWaitableTimerExW`), eliminating 15.625 ms Windows frame-pacing stutters.
+  - **Gameplay & AI Movement Fixes:** Fixed 12+ sub-word endianness bugs across secondary weapons/ammo (restoring torpedoes/missiles/bombs against heavy armored targets), HOB model glow/thruster tags, mesh collision headers, camera mode save/restore, AI targeting flags, and DAT object/spline `path_id` headers so range-despawning allies and enemies no longer freeze off-path across all 21 levels.
+  - **Refreshed Screenshots:** Updated README screenshots with corrected graphics and edge-anchored widescreen HUD.
 - **GUI Launcher (`BFN64.exe`)** — DPI-aware launcher with ROM file picker, drag-and-drop support, MD5 verification, and one-click Play.
 - **Native Source-Level PC Port (`pc_port/pc_port_boot.exe`)**
   - Built directly from the 100% byte-exact Pure-C decompilation (all 2,344 functions across 263 reconstructed retail translation units)

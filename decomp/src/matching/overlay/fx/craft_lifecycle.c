@@ -625,8 +625,18 @@ typedef struct {
     u32 actor_id;
     u8 pad330[0x10];
     f32 model_scale;
+#ifdef PC_PORT
+    /* PC_PORT: cam_mode_flags is stored as a 32-bit s32 at +0x374 (same struct as CraftState).
+     * N64 R4300 is big-endian, so GCC 2.95.1 folded (u8)cam_mode_flags into lbu at +0x377.
+     * On little-endian x86-64, +0x377 is the MSB (0), passing CAM_MODE_FREE on player death
+     * respawn; read the LSB at +0x374. */
+    u8 pad344[0x30];
+    u8 cam_mode_byte;
+    u8 pad375[3];
+#else
     u8 pad344[0x33];
     u8 cam_mode_byte;
+#endif
     u8 pad378[0x50];
     u8 death_kind;
     u8 pad3C9[0x9F];

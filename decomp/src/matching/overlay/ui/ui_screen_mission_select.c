@@ -76,8 +76,16 @@ typedef struct {
 typedef union {
     u32 w;
     struct {
+#ifdef PC_PORT
+        /* PC_PORT: g_mission_level is written as a 32-bit u32 (level index 1..18) and read via
+         * h.lo to fetch the selected mission's medal tier. On big-endian N64 the low 16 bits
+         * sit at +2 after hi; on little-endian x86-64 they sit at +0, so reverse hi/lo. */
+        u16 lo;
+        u16 hi;
+#else
         u16 hi;
         u16 lo;
+#endif
     } h;
 } MissionWordHalf;
 typedef struct {

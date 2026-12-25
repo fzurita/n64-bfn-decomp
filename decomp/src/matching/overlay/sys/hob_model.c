@@ -2331,7 +2331,16 @@ void hob_model_mark_glow_meshes(HobGlowModelDef *model_def) {
     HobGlowNodeList *list;
 
     for (entry = F5_PTR_GET(model_def->entries, HobGlowTagEntry); F5_PTR_GET(entry->node, HobGlowMeshNode) != NULL; entry++) {
+#ifdef PC_PORT
+        /* PC_PORT: HOB tag entries store raw ASCII bytes ("eng_a", "glw_a", ...) at +0x04..+0x0A
+         * followed by u8 node_idx at +0x0B (left unswapped by pc_asset_endian.c so string lookups
+         * and node_idx stay intact). On big-endian N64, loading +0x04 as u32 places the first 3
+         * ASCII bytes in bits 31..8 (0x656E6700 / 0x676C7700); on little-endian x86-64, byte-swap
+         * entry->tag with F5_BE_BYTES32() before masking against the big-endian prefix constants. */
+        u32 tag = F5_BE_BYTES32(entry->tag) & ~HOB_TAG_SUFFIX_MASK;
+#else
         u32 tag = entry->tag & ~HOB_TAG_SUFFIX_MASK;
+#endif
         if (tag == HOB_TAG_ENGINE_PREFIX || tag == HOB_TAG_GLOW_PREFIX) {
             idx = 0;
             list = F5_PTR_GET(model_def->lists[0], HobGlowNodeList);

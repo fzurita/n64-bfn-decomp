@@ -441,6 +441,22 @@ typedef struct
     u8 height;
     u8 pad6[0x22];
 } HobTexInstRec;
+#ifdef PC_PORT
+/* PC_PORT: rsp_matrix_pack() packs (hi16<<16)|lo16 words in host little-endian
+ * order, placing m00_int/m00_frac at +0x02/+0x22 and m11_int/m11_frac at
+ * +0x08/+0x28; big-endian N64 reads them directly at +0x00/+0x0A/+0x20/+0x2A. */
+typedef struct 
+{
+    u16 pad0;
+    u16 m00_int;
+    u8 pad4[4];
+    u16 m11_int;
+    u8 padA[0x18];
+    u16 m00_frac;
+    u8 pad24[4];
+    u16 m11_frac;
+} HobProjMtx;
+#else
 typedef struct 
 {
     u16 m00_int;
@@ -451,6 +467,7 @@ typedef struct
     u8 pad22[8];
     u16 m11_frac;
 } HobProjMtx;
+#endif
 typedef struct HobTriNode
 {
     u32 prim_flags;

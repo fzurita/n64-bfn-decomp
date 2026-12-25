@@ -95,6 +95,22 @@ typedef struct MeshChunk {
     u32 prim_count;
 } MeshChunk;
 
+#ifdef PC_PORT
+/* PC_PORT: rsp_matrix_pack() stores 32-bit word pairs (hi16<<16)|lo16 in host
+ * little-endian order, so within each 4-byte word the upper halfword (m00)
+ * sits at +0x02/+0x22 and the lower halfword (m11) sits at +0x08/+0x28;
+ * big-endian N64 stores them directly at +0x00/+0x0A/+0x20/+0x2A. */
+typedef struct ProjMtx {
+  u16 pad0;
+  u16 pair1_hi;
+  u8 pad4[4];
+  u16 pair1_lo;
+  u8 padA[0x18];
+  u16 pair2_hi;
+  u8 pad24[4];
+  u16 pair2_lo;
+} ProjMtx;
+#else
 typedef struct ProjMtx {
   u16 pair1_hi;
   u8 pad2[8];
@@ -104,6 +120,7 @@ typedef struct ProjMtx {
   u8 pad22[8];
   u16 pair2_lo;
 } ProjMtx;
+#endif
 
 typedef struct ColdTblSpriteRec {
     u8 pad0[0xC];
