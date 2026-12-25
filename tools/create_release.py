@@ -242,6 +242,7 @@ def build_win64(args: argparse.Namespace) -> tuple[Path, Path, Path, Path]:
                 "-DPC_PORT_INTERACTIVE=ON",
                 "-DPC_PORT_MATCHED_SOURCES=ON",
                 "-DPC_PORT_HLE_THREADS=ON",
+                "-DPC_PORT_HLE_ZLIB=OFF",
                 "-DPC_PORT_EMBED_ELF=ON",
             ])
         run([
