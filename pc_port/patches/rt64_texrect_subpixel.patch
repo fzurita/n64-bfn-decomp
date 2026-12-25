@@ -8,7 +8,7 @@
 #    of shearing by up to 0.75 N64 pixels via FixedRect::left(true) ceil().
 --- a/src/hle/rt64_rdp.cpp
 +++ b/src/hle/rt64_rdp.cpp
-@@ -1363,16 +1363,22 @@
+@@ -1363,16 +1363,25 @@
          triPosFloats.insert(triPosFloats.end(), rectPosFloats, rectPosFloats + std::size(rectPosFloats));
          triColorFloats.insert(triColorFloats.end(), rectColorFloats, rectColorFloats + std::size(rectColorFloats));
  
