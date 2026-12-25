@@ -76,18 +76,20 @@
                          if ((px > -1.0f) & (px < 1.0f)) {
 --- a/overlay/rs3d/ai_flight_path.c
 +++ b/overlay/rs3d/ai_flight_path.c
-@@ -1626,6 +1626,70 @@
+@@ -1626,6 +1626,98 @@
      dst->z = a->x * b->y - b->x * a->y;
  }
  
-+static f32 pc_widescreen_open_loop_ext(SplineCursor *spl, UpdatePathDef *curPath) {
++static f32 pc_widescreen_open_loop_ext(SplineCursor *spl, UpdatePathDef *curPath, s32 *outIsSelfLoop) {
 +    extern float pc_widescreen_aspect_scale(void);
 +    extern u8 g_current_level_id;
 +    extern u8 g_is_cutscene_active;
 +    PathBranchDef *bdef;
 +    f32 aspect;
 +    f32 endLen;
++    f32 worldPerKnot;
 +    s32 i;
++    s32 hasExtTgt = 0;
 +    struct {
 +        SplineCursor c;
 +        s32 prevSeg;
@@ -96,6 +98,7 @@
 +    Vec3f p1;
 +    f32 dx, dy, dz, distSq, ext;
 +
++    *outIsSelfLoop = 0;
 +    if (g_is_cutscene_active == 0 && g_current_level_id != 21) {
 +        return 0.0f;
 +    }
@@ -110,32 +113,57 @@
 +    if (bdef->no_branch_flag != 0) {
 +        return 0.0f;
 +    }
-+    for (i = 0; i < 4; i++) {
-+        s32 raw = bdef->rules[i].target.raw;
-+        if (raw != 0 && (raw & INVALID_IDX_U16) != INVALID_IDX_U16) {
-+            void *tgt = level_obj_get_by_index(bdef->rules[i].target.id.entry_id);
-+            if (tgt != NULL && tgt != (void *)curPath) {
-+                return 0.0f;
-+            }
-+        }
-+    }
++    worldPerKnot = (g_is_indoor_sector_level != 0) ? 1.0f : 10.0f;
 +    endLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[spl->numKnots - 3];
-+    if (endLen < 40.0f) {
++    if (endLen * worldPerKnot < 40.0f) {
 +        return 0.0f;
 +    }
 +    tmp.c = *spl;
 +    tmp.c.curSeg = 0;
 +    tmp.prevSeg = -1;
 +    spline_eval_bspline(&tmp.c, &tmp.c.pos, 0.0f);
-+    p0 = tmp.c.pos;
++    p0.x = tmp.c.pos.x + curPath->origin.x;
++    p0.y = tmp.c.pos.y + curPath->origin.y;
++    p0.z = tmp.c.pos.z + curPath->origin.z;
 +    spline_eval_bspline(&tmp.c, &tmp.c.pos, endLen);
-+    p1 = tmp.c.pos;
-+    dx = p1.x - p0.x;
-+    dy = p1.y - p0.y;
-+    dz = p1.z - p0.z;
-+    distSq = dx * dx + dy * dy + dz * dz;
-+    if (distSq < (40.0f * 40.0f)) {
-+        return 0.0f;
++    p1.x = tmp.c.pos.x + curPath->origin.x;
++    p1.y = tmp.c.pos.y + curPath->origin.y;
++    p1.z = tmp.c.pos.z + curPath->origin.z;
++
++    for (i = 0; i < 4; i++) {
++        s32 raw = bdef->rules[i].target.raw;
++        if (raw != 0 && (raw & INVALID_IDX_U16) != INVALID_IDX_U16) {
++            UpdatePathDef *tgt = (UpdatePathDef *)level_obj_get_by_index(bdef->rules[i].target.id.entry_id);
++            if (tgt != NULL && tgt != curPath) {
++                hasExtTgt = 1;
++                if (tgt->numKnots < 4) {
++                    return 0.0f;
++                }
++                tmp.c.numKnots = tgt->numKnots;
++                tmp.c.knots = tgt->knots;
++                tmp.c.endVal = F5_PTR_GET(tgt->knots, s32)[tgt->numKnots - 2];
++                tmp.c.curSeg = 0;
++                tmp.prevSeg = -1;
++                spline_eval_bspline(&tmp.c, &tmp.c.pos, 0.0f);
++                dx = (tmp.c.pos.x + tgt->origin.x) - p1.x;
++                dy = (tmp.c.pos.y + tgt->origin.y) - p1.y;
++                dz = (tmp.c.pos.z + tgt->origin.z) - p1.z;
++                if ((dx * dx + dy * dy + dz * dz) < (40.0f * 40.0f)) {
++                    /* Continuous multi-segment spline: never extend. */
++                    return 0.0f;
++                }
++            }
++        }
++    }
++    if (!hasExtTgt) {
++        dx = p1.x - p0.x;
++        dy = p1.y - p0.y;
++        dz = p1.z - p0.z;
++        distSq = dx * dx + dy * dy + dz * dz;
++        if (distSq < (40.0f * 40.0f)) {
++            return 0.0f;
++        }
++        *outIsSelfLoop = 1;
 +    }
 +    ext = (aspect - 1.0f) * 0.65f * endLen;
 +    if (ext > endLen * 0.75f) {
@@ -147,7 +175,7 @@
  s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
  
      VecBuf oldPos;
-@@ -1713,8 +1777,11 @@
+@@ -1713,8 +1805,12 @@
          } while (ctrl->nextEventPos <= ctrl->curPos + step);
      }
  
@@ -155,13 +183,14 @@
 -    if (ctrl->curPos > ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3]) {
 +    {
 +        f32 wsEndLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3];
-+        f32 wsExt = pc_widescreen_open_loop_ext(spl, F5_PTR_GET(ctrl->curPath, UpdatePathDef));
++        s32 wsSelfLoop = 0;
++        f32 wsExt = pc_widescreen_open_loop_ext(spl, F5_PTR_GET(ctrl->curPath, UpdatePathDef), &wsSelfLoop);
 +        ctrl->curPos += step;
 +        if (ctrl->curPos > wsEndLen + wsExt) {
          UpdatePathDef *p = F5_PTR_GET(ctrl->curPath, UpdatePathDef);
          s32 cid = p->counterId;
          s32 fid;
-@@ -1758,6 +1825,7 @@
+@@ -1758,6 +1854,7 @@
          }
          ai_path_occupant_remove((PathOccupantList *)F5_PTR_GET(ctrl->curPath, UpdatePathDef), (PathAddActor *)ai_state);
          if (F5_PTR_GET(ctrl->nextPath, UpdatePathDef) != NULL || ai_path_select_next_branch(ai_state, (PathBranchCtrl *)ctrl) != 0) {
@@ -169,12 +198,12 @@
              UpdatePathDef *np = F5_PTR_GET(ctrl->nextPath, UpdatePathDef);
              f32 oldLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3];
              s32 n = np->numKnots;
-@@ -1767,11 +1835,20 @@
+@@ -1767,11 +1864,20 @@
              ctrl->spline.curSeg = 0;
              F5_PTR_SET(ctrl->nextPath, UpdatePathDef, NULL);
              F5_PTR_SET(ctrl->curPath, UpdatePathDef, np);
 -            ctrl->curPos -= oldLen;
-+            if (wsExt > 0.0f && np == oldPath) {
++            if (wsExt > 0.0f && wsSelfLoop && np == oldPath) {
 +                ctrl->curPos -= (oldLen + 2.0f * wsExt);
 +            } else if (wsExt > 0.0f) {
 +                ctrl->curPos -= (oldLen + wsExt);
@@ -185,13 +214,13 @@
                  PathHobInst *sub = F5_PTR_GET(actor_get_entry(ai_state->objId)->sub0C, PathHobInst);
                  if (sub != NULL) {
                      sub->flags08 &= AI_PATH_HOB_CLEAR_MASK;
-+                    if (wsExt > 0.0f && np == oldPath) {
++                    if (wsExt > 0.0f) {
 +                        ((SectorHobInst *)sub)->sector_id = INVALID_IDX_U16;
 +                    }
                  }
              }
              ai_path_occupant_add((PathAddList *)F5_PTR_GET(ctrl->curPath, UpdatePathDef), (PathAddActor *)ai_state);
-@@ -1785,9 +1862,25 @@
+@@ -1785,9 +1891,27 @@
              ctrl->curEventIdx = 0;
              ctrl->nextEventPos = (cnt != 0) ? F5_PTR_GET(cp->events, UpdateWaypoint)[0].pos : 1e7f;
          }
@@ -201,17 +230,19 @@
 +        }
 +        {
 +            f32 curEndLen = ((f32 *)F5_PTR_GET(spl->knots, s32))[ctrl->spline.numKnots - 3];
++            f32 worldPerKnot = (g_is_indoor_sector_level != 0) ? 1.0f : 10.0f;
 +            if (wsExt > 0.0f && ctrl->curPos < 0.0f) {
++                f32 worldOff = ctrl->curPos * worldPerKnot;
 +                spline_eval_bspline(spl, &ctrl->spline.pos, 0.0f);
-+                ctrl->spline.pos.x += ctrl->spline.fwd.x * ctrl->curPos;
-+                ctrl->spline.pos.y += ctrl->spline.fwd.y * ctrl->curPos;
-+                ctrl->spline.pos.z += ctrl->spline.fwd.z * ctrl->curPos;
++                ctrl->spline.pos.x += ctrl->spline.fwd.x * worldOff;
++                ctrl->spline.pos.y += ctrl->spline.fwd.y * worldOff;
++                ctrl->spline.pos.z += ctrl->spline.fwd.z * worldOff;
 +            } else if (wsExt > 0.0f && ctrl->curPos > curEndLen) {
-+                f32 extra = ctrl->curPos - curEndLen;
++                f32 worldOff = (ctrl->curPos - curEndLen) * worldPerKnot;
 +                spline_eval_bspline(spl, &ctrl->spline.pos, curEndLen);
-+                ctrl->spline.pos.x += ctrl->spline.fwd.x * extra;
-+                ctrl->spline.pos.y += ctrl->spline.fwd.y * extra;
-+                ctrl->spline.pos.z += ctrl->spline.fwd.z * extra;
++                ctrl->spline.pos.x += ctrl->spline.fwd.x * worldOff;
++                ctrl->spline.pos.y += ctrl->spline.fwd.y * worldOff;
++                ctrl->spline.pos.z += ctrl->spline.fwd.z * worldOff;
 +            } else {
 +                spline_eval_bspline(spl, &ctrl->spline.pos, ctrl->curPos);
 +            }
