@@ -894,6 +894,7 @@ extern void pc_hle_set_virtual_inject(int enabled);
 extern void pc_hle_token_service_enter(void);
 extern void pc_hle_token_service_leave(void);
 extern void pc_hle_token_yield_for_event(void);
+extern void pc_hle_token_note_io(void);
 extern void pc_hle_token_shutdown_wake(void);
 extern uint64_t pc_hle_ticks_per_field(void);
 extern uint64_t pc_hle_virtual_tick(void);
@@ -1302,6 +1303,7 @@ static void service_pi_dma_locked(void)
         uint32_t dram_raw = REG32(PI_DRAM_ADDR);
         uint32_t cart = REG32(PI_CART_ADDR);
         uint32_t len = (lenreg & PI_DMA_LEN_MASK) + 1;
+        pc_hle_token_note_io();
         if (s_trace_pi)
             if (pc_verbose()) fprintf(stderr,
                     "[boot] PI-DMA-TRACE #%u dir=%d cart=0x%08x dram=0x%08x len=%u\n",

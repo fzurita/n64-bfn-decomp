@@ -642,7 +642,15 @@ void seqRewindMTrack(s32 deltaTime) {
     while (F5_PTR(MTRACK_DATA_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time != INVALID_HANDLE_U32 &&
            (u32)(((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackHigh + ((SEQ_INST_N64 *)unseeded_ptr_cell)->halfTick) >= ((MTRACK_DATA_N64 *)((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time) {
       ((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm = ((MTRACK_DATA_N64 *)((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->bpm;
+#ifdef PC_PORT
+      /* PC_PORT: msx_seq_cur_idx (0x40089743) is byte +3 of u32 msx_seq_cur_id (0x40089740).
+       * On big-endian N64 byte +3 is the LSB (active sequence slot index); on little-endian
+       * x86-64 byte +3 is the MSB (always 0), overwriting slot 0's BPM on every tempo change.
+       * Read the host LSB via F5_U32_B3(&msx_seq_cur_id). */
+      synthSetBpm(((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm, F5_U32_B3(&msx_seq_cur_id));
+#else
       synthSetBpm(((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm, msx_seq_cur_idx);
+#endif
       ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr += sizeof(MTRACK_DATA_N64);
     }
     tickDelta = ((((((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm * 384 * 8) / 60) * ((s32)(mix_tscale_num_w << 16) / mix_tscale_den_w)) >> 3);

@@ -83,8 +83,19 @@ typedef struct {
 typedef struct {
     u8 pad0[0x7C];
     f32 timer;
+#ifdef PC_PORT
+    /* PC_PORT: SecondaryFireState/CraftPilotState stores secondary ammo as a 32-bit s32 at
+     * +0x148 (see craft_controls.c, craft_lifecycle.c, player_craft_mgr.c). N64 R4300 is
+     * big-endian, so GCC 2.95.1 folded (u8)pilot->ammo into a single byte load at +0x14B.
+     * On little-endian x86-64, +0x14B is the MSB (always 0 for ammo 0..255), causing every
+     * vehicle's secondary weapon to read ammo == 0 and refuse to fire; read the LSB at +0x148. */
+    u8 pad80[0x148 - 0x80];
+    u8 ammo;
+    u8 pad149[3];
+#else
     u8 pad80[0x14B - 0x80];
     u8 ammo;
+#endif
 } TargetCraftPilotState;
 typedef struct {
     u8 pad0[0x6C];

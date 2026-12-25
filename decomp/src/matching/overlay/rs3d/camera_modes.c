@@ -163,8 +163,18 @@ typedef struct {
     s32 orbit_craft_id;         /* 0x32C */
     u8 pad330[0x38];
     f32 max_pitch_angle;        /* 0x368 */
+#ifdef PC_PORT
+    /* PC_PORT: cam_mode_flags / saved_cam_mode is stored as a 32-bit s32 at +0x374 (see
+     * camera_core.c and craft_lifecycle.c). N64 R4300 is big-endian, so GCC 2.95.1 folded
+     * (u8)saved_cam_mode into lbu at +0x377. On little-endian x86-64, +0x377 is the MSB (0),
+     * restoring CAM_MODE_FREE (0) on camera transitions; read the LSB at +0x374. */
+    u8 pad36C[0x08];
+    u8 saved_mode_byte;         /* 0x374 */
+    u8 pad375[0x03];
+#else
     u8 pad36C[0x0B];
     u8 saved_mode_byte;         /* 0x377 */
+#endif
     u8 pad378[0x04];
     Mtx34 orbit_mtx;            /* 0x37C */
     u8 pad3AC[0x2C];

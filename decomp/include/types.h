@@ -147,7 +147,7 @@ static __inline__ void *_f5_ptr32_add(void *cell, s32 delta) {
 #define F5_U32_B1(p)                    (((u8 *)(p))[2])
 #define F5_U32_B2(p)                    (((u8 *)(p))[1])
 #define F5_U32_B3(p)                    (((u8 *)(p))[0])
-#define F5_U32_B3_MASK(p, m)            (((u8 *)(p))[3] & (m))
+#define F5_U32_B3_MASK(p, m)            (((u8 *)(p))[0] & (m))
 #define F5_BE_U32_HI16_MASK(w, m16)     ((u32)(w) & (u32)(u16)(m16))
 #define F5_BE_U32_HI16_CONST(v16)       ((u32)(u16)(v16))
 #define F5_BE_U32_HI16_CLEAR(val, m16)  ((u32)(val) & ~(u32)(u16)(m16))

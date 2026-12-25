@@ -464,8 +464,16 @@ typedef struct {
     u16 damage;
 } AiDamageEventView;
 typedef struct {
+#ifdef PC_PORT
+    /* PC_PORT: AiScriptWeaponDef.forced_target_word at +0x00 is a 32-bit s32 (swapped as u32
+     * by pc_asset_endian.c). N64 R4300 is big-endian, so GCC 2.95.1 folded (u16)forced_target_word
+     * into lhu at +0x02. On little-endian x86-64 the low 16 bits sit at +0x00, so swap order. */
+    u16 flags;
+    u16 pad2;
+#else
     u8 pad0[2];
     u16 flags;
+#endif
 } AiScriptWeaponHighView;
 typedef struct {
     u8 pad0[8];

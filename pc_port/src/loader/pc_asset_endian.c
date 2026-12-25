@@ -711,11 +711,10 @@ static void swap_ai_script_weapon(uint8_t *buf, size_t sz, uint32_t off,
     if (extra_off > sz - off || sz - off - extra_off < 0x28)
         return;
     uint32_t p = off + extra_off;
-    /* AiScriptWeaponDef.primary_val and AiScriptWeaponHighView.flags
-     * overlap at +2.  Convert only the flags half; this preserves the
-     * zero and low-word tests in ai_weapon_init_from_script while making
-     * the forced-target u16 host-endian. */
-    swap16_at(buf, sz, p + 0x02);
+    /* AiScriptWeaponDef.forced_target_word (+0x00) is a 32-bit word also read via
+     * AiScriptWeaponHighView.flags (low 16 bits, fixed under #ifdef PC_PORT in ai_targeting.c).
+     * Swap all 4 bytes as a normal u32 so 0x0000FFFF tests match N64 semantics. */
+    swap32_at(buf, sz, p + 0x00);
     for (uint32_t q = 0x04; q < 0x28; q += 4)
         swap32_at(buf, sz, p + q);
 }
@@ -753,6 +752,7 @@ static void swap_trigger_region_body(uint8_t *buf, const uint8_t *raw, size_t sz
     }
     if (!header_already_swapped) {
         swap16_at(buf, sz, off + 0x00);
+        swap16_at(buf, sz, off + 0x04); /* obj_id (1-based list6 index) */
         swap16_at(buf, sz, off + 0x06);
         swap32_at(buf, sz, off + 0x0c);
     }
@@ -870,6 +870,7 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
     case PC_DAT_LIST_MAP_OBJ: /* LevelMapObj */
         if (off + 0x64 > sz) return;
         swap16_at(buf, sz, off + 0x00);
+        swap16_at(buf, sz, off + 0x04); /* obj_id (1-based list6 index) */
         swap32_at(buf, sz, off + 0x0c); /* name_ptr */
         for (uint32_t p = 0x10; p < 0x1c; p += 4)
             swap32_at(buf, sz, off + p); /* pos */
@@ -948,6 +949,9 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
                 swap32_at(buf, sz, off + 0x80);
                 swap32_at(buf, sz, off + 0x84);
                 swap32_at(buf, sz, off + 0x88);
+            } else if (obj_type == LEVEL_OBJ_DSPHERE && off + 0x84 <= sz) {
+                /* InitMsg27 (LEVEL_OBJ_DSPHERE): link_word @+0x80 */
+                swap32_at(buf, sz, off + 0x80);
             }
             break;
         case PC_LEVEL_OBJ_PATH_EVT_SCRIPT:
@@ -1194,6 +1198,8 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
         break;
     case PC_DAT_LIST_POINT_OBJ: /* LevelPointObj */
         if (off + 0x1c > sz) return;
+        swap16_at(buf, sz, off + 0x00);
+        swap16_at(buf, sz, off + 0x04); /* obj_id (1-based list6 index) */
         swap32_at(buf, sz, off + 0x0c);
         for (uint32_t p = 0x10; p < 0x1c; p += 4)
             swap32_at(buf, sz, off + p);
@@ -1201,6 +1207,7 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
     case PC_DAT_LIST_SPLINE_OBJ: /* LevelSplineObj / UpdatePathDef */
         if (off + 0x34 > sz) return;
         swap16_at(buf, sz, off + 0x00); /* type; persist/script flags stay bytes */
+        swap16_at(buf, sz, off + 0x04); /* path_id / obj_id (1-based list6 index; saved by actor_ai_destroy) */
         swap32_at(buf, sz, off + 0x0c); /* name_ptr */
         for (uint32_t p = 0x10; p < 0x1c; p += 4)
             swap32_at(buf, sz, off + p); /* pos */
@@ -1245,6 +1252,7 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
     case PC_DAT_LIST_TRIGGER_B: /* LevelTriggerObj */
         if (off + 0x10 > sz) return;
         swap16_at(buf, sz, off + 0x00);
+        swap16_at(buf, sz, off + 0x04); /* obj_id (1-based list6 index) */
         swap16_at(buf, sz, off + 0x06);
         swap32_at(buf, sz, off + 0x0c);
         if (obj_type == PC_LEVEL_OBJ_PATH_EVT_SCRIPT ||
@@ -1290,6 +1298,7 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
     case PC_DAT_LIST_PATH_REGION: /* LevelPathObj / TriggerRegionObj (BSP triggers) */
         if (off + 0x28 > sz) return;
         swap16_at(buf, sz, off + 0x00);
+        swap16_at(buf, sz, off + 0x04); /* obj_id (1-based list6 index) */
         swap32_at(buf, sz, off + 0x0c);
         swap32_at(buf, sz, off + 0x1c);
         swap32_at(buf, sz, off + 0x24);
@@ -2281,8 +2290,10 @@ static void bfn_hob_tags(bfn_hob_ctx_t *c, uint32_t off)
         if (!rel) break;
         c->vis[off] = 1;
         swap32_at(c->buf, c->sz, off + 0); /* ptr */
-        swap32_at(c->buf, c->sz, off + 4); /* tag_id */
-        swap32_at(c->buf, c->sz, off + 8); /* child_or_tag */
+        /* +0x04..+0x0A is a 7-byte ASCII tag name ("eng_a", "glw_a", "chrome", "wnd_a", ...)
+         * and +0x0B is u8 node_idx (see hob_model.c / engine_exhaust.c / craft_thruster_fx.c).
+         * Keep +0x04..+0x0B in raw byte order; hob_model_mark_glow_meshes() decodes the 3-char
+         * prefix endian-safely via F5_BE_BYTES32(). */
         off += 0x0c;
     }
 }

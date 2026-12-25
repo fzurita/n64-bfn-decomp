@@ -155,8 +155,18 @@ typedef struct {
                F5_PTR_CELL(Vec3f) camPos;
     /* 0x08 */ u8 pad8[4];
                F5_PTR_CELL(BombSpawnMotion) src;
+#ifdef PC_PORT
+    /* PC_PORT: weapon_fire_projectile() writes WeaponSpawnArg.type as a 32-bit u32 at +0x14
+     * (weapons.c). N64 R4300 is big-endian, so GCC 2.95.1 folded (u8)type into lbu at +0x17.
+     * On little-endian x86-64, +0x17 is the MSB (always 0), causing every bomb to spawn with
+     * weapon_type == 0 instead of PROJ_PROTON_BOMB/PROJ_CLUSTER_BOMB; read the LSB at +0x14. */
+    /* 0x10 */ u8 pad10[4];
+    /* 0x14 */ u8 weapon_type;
+    /* 0x15 */ u8 pad15[3];
+#else
     /* 0x10 */ u8 pad10[7];
     /* 0x17 */ u8 weapon_type;
+#endif
     /* 0x18 */ s32 ownerId;
     /* 0x1C */ u16 pad1C;
     /* 0x1E */ u16 damage;
