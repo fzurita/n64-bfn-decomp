@@ -34,7 +34,7 @@ source-level PC port (**BFN64**, `pc_port/`) compatible with the USA N64 ROM
 The native source-level PC port (`pc_port/`) compiles the matched C decompilation directly to native x86_64 and enhances gameplay with modern high-frame-rate, widescreen, renderer, input, and quality-of-life features via clean build-time patches (`pc_port/patches/decomp/`) while keeping `decomp/` 100% byte-exact.
 
 ![BFN64 PC Port running Level 01 in 16:9 widescreen at 60 FPS with RT64 and Dear ImGui GUI](docs/images/pc_port_widescreen.png)
-*In-game Level 01 running natively in 16:9 widescreen at 60 FPS (`SIM 60.0`, `VI/s 60.0`, `1280x720`) with the Dear ImGui menu bar and live status bar.*
+*In-game Level 01 running natively in 16:9 widescreen at 60 FPS (`SIM 60.0`, `VI/s 60.0`, `1280x720`) with edge-anchored widescreen HUD, Dear ImGui menu bar, and live status bar.*
 
 | Frame Rate, Aspect Ratio & Settings Menu | Controls & Gamepad Remapping |
 | :---: | :---: |
@@ -43,7 +43,7 @@ The native source-level PC port (`pc_port/`) compiles the matched C decompilatio
 ### Key `pc_port` Features
 
 - **60 FPS Gameplay & Up to 120 FPS Interpolation:** Native `dt`-driven **60 FPS** gameplay — switchable live between `60 FPS (Smooth)` and `30 FPS (Retail)` (`--physics-fps=30|60`) — paired with **RT64** frame interpolation up to **120 FPS** using split per-object world transforms and shared camera transforms.
-- **True Native Widescreen & Ultrawide:** Live switching between `Original (4:3)`, `Widescreen (Expand)`, and `Widescreen (16:9)` (`--widescreen` / `--aspect=4:3|expand|16:9`), with widened CPU frustum culling across all three culling paths (outdoor heightfield terrain, indoor portal PVS sectors, and 3D object spheres) so geometry never pops out at 16:9 screen edges.
+- **True Native Widescreen & Ultrawide:** Enabled by default (`16:9`), with live switching between `Original (4:3)`, `Widescreen (Expand)`, and `Widescreen (16:9)` (`--widescreen` / `--aspect=4:3|expand|16:9`), edge-anchored HUD & 3D radar alignment, and widened CPU frustum culling across all three culling paths (outdoor heightfield terrain, indoor portal PVS sectors, and 3D object spheres) so geometry never pops out at 16:9 screen edges.
 - **Modern RT64 Graphics (Vulkan & D3D12):** Custom 3D/2D + heightfield terrain + animated two-layer sine-wave water microcode HLE ([`fzurita/rt64` `ijim` branch](https://github.com/fzurita/rt64/tree/ijim)), **8 MiB Expansion Pak Hi-Res mode enabled by default** (`--ram=4` for 4 MiB), and crisp HD anti-aliased I4 font/HUD combiner rendering without dark edge fringes.
 - **Interactive SDL3 + Dear ImGui Front-End & Launcher (`bfn_launcher`):** DPI-aware launcher with ROM picker, drag-and-drop, and MD5 verification; single-window in-game menu bar (`Game`, `States`, `Help`), live status bar (`FPS`, `SIM`, `VI/s`, frame counter, resolution, speed, renderer, input, audio), fullscreen (`F11`), pause (`P`), speed presets (`1x`/`2x`/`4x`/`Unlimited`), volume (`0–150%`) & mute, and persisted settings (`bfn_pc.cfg`).
 - **Full Keyboard + Gamepad Remapping:** Simultaneous keyboard and SDL3 controller input with an in-app **Controls & Gamepad** dialog covering all buttons, analog stick, and C-buttons.
