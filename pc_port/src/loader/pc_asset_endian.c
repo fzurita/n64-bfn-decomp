@@ -408,7 +408,7 @@ static void swap_backdrop(uint8_t *buf, size_t sz)
     swap32_at(buf, sz, 0x04); /* unk / pad */
     swap16_at(buf, sz, 0x08); /* w */
     swap16_at(buf, sz, 0x0A); /* h */
-    swap32_at(buf, sz, 0x0C); /* pal / pad */
+    /* +0x0C..+0x0F: TexRmFileHdr stores raw { u8 r, g, b, padF }; keep in byte order. */
 }
 
 /* sound/sdir: SDIR_DATA[n] (28 B each) terminated by id == 0xFFFF */
@@ -1750,7 +1750,9 @@ static void swap_hmp(uint8_t *buf, size_t sz)
                 swap32_at(buf, sz, w + o);
             uint32_t max_spans = 0;
             if (row_offs != 0 && (size_t)row_offs < sz) {
-                size_t nrows = (size_t)height + 2u;
+                /* row_offs has (height + 1) entries (prefix-sum endpoints for rows 0..height-1);
+                 * using height + 2 overran by 2 bytes into spans_off[0].minX and double-swapped it. */
+                size_t nrows = (size_t)height + 1u;
                 for (size_t r = 0; r < nrows; r++) {
                     size_t ro = (size_t)row_offs + r * 2u;
                     if (ro + 2u > sz) break;
@@ -2049,6 +2051,7 @@ static void swap_opkg_hob_chunk(const char *path, uint8_t *buf, size_t sz, int32
     const uint32_t *entry_pages = (const uint32_t *)((const uint8_t *)g_opkg_cache + 0x80);
     /* First search chunks belonging specifically to the entry whose name matches path. */
     const uint8_t *matched = NULL;
+    const uint8_t *matched_ent = NULL;
     for (uint32_t e = 0; e < num_entries && !matched; e++) {
         uint32_t ep = entry_pages[e >> 6];
         if (!ep) break;
@@ -2066,6 +2069,7 @@ static void swap_opkg_hob_chunk(const char *path, uint8_t *buf, size_t sz, int32
             int32_t ch_off = *(const int32_t *)(ch + 4);
             if (ch_off == file_offset && (size_t)ch_sz == sz) {
                 matched = ch;
+                matched_ent = ent;
                 break;
             }
         }
@@ -2078,6 +2082,17 @@ static void swap_opkg_hob_chunk(const char *path, uint8_t *buf, size_t sz, int32
         int32_t ch_off = *(const int32_t *)(ch + 4);
         if (ch_off == file_offset && (size_t)ch_sz == sz) {
             matched = ch;
+            for (uint32_t e = 0; e < num_entries; e++) {
+                uint32_t ep = entry_pages[e >> 6];
+                if (!ep) break;
+                const uint8_t *ent = (const uint8_t *)(uintptr_t)ep + (e & 63u) * 20u;
+                uint16_t first = *(const uint16_t *)(ent + 12);
+                uint16_t cnt   = *(const uint16_t *)(ent + 14);
+                if (idx >= first && idx < (uint32_t)first + cnt) {
+                    matched_ent = ent;
+                    break;
+                }
+            }
             break;
         }
     }
@@ -2089,6 +2104,48 @@ static void swap_opkg_hob_chunk(const char *path, uint8_t *buf, size_t sz, int32
     uint8_t flags = matched[0];
     uint8_t pad1  = matched[1];
     if (flags & 0x3Fu) {
+        /* opkg_stream.c registers BOTH node->verts_off (s16[3]) and node->extra_verts_off
+         * (raw s8[3] normals when flagsC & 0x80, f32[3] when flags8 & 2, else s16[3]) with
+         * OPKG_CHUNK_TYPE_VERTS (1). Check chunk->ptr against &node->extra_verts_off so
+         * s8[3] normal arrays are never scrambled by swap16_span. */
+        uint32_t target_va = *(const uint32_t *)(matched + 8);
+        if (matched_ent != NULL && target_va != 0) {
+            uint32_t model_va = *(const uint32_t *)(matched_ent + 8);
+            if (model_va != 0) {
+                for (uint32_t lod = 0; lod < 5u; lod++) {
+                    uint32_t list_va = *(const uint32_t *)(uintptr_t)(model_va + 0x18u + lod * 4u);
+                    if (!list_va) continue;
+                    uint16_t gcnt = *(const uint16_t *)(uintptr_t)list_va;
+                    uint32_t grp = 0;
+                    uint32_t ni = 0;
+                    while (grp < gcnt) {
+                        uint32_t node_va;
+                        while ((node_va = *(const uint32_t *)(uintptr_t)(list_va + 4u + ni * 4u)) != 0) {
+                            if (node_va + 0x28u == target_va) {
+                                uint32_t flags8 = *(const uint32_t *)(uintptr_t)(node_va + 0x08u);
+                                uint32_t flagsC = *(const uint32_t *)(uintptr_t)(node_va + 0x0Cu);
+                                if (flagsC & 0x80u) {
+                                    /* Raw s8[3] normals: leave byte order untouched. */
+                                    return;
+                                }
+                                if (flags8 & 2u) {
+                                    if (pad1 < sz)
+                                        swap32_span(buf, sz, pad1, (sz - pad1) / 4);
+                                    return;
+                                }
+                                if (pad1 < sz)
+                                    swap16_span(buf, sz, pad1, (sz - pad1) / 2);
+                                return;
+                            }
+                            ni++;
+                        }
+                        if (lod == 4u) break;
+                        grp++;
+                        ni++;
+                    }
+                }
+            }
+        }
         /* Vertex / normal s16 triples starting at pad1 */
         if (pad1 < sz)
             swap16_span(buf, sz, pad1, (sz - pad1) / 2);
@@ -2564,9 +2621,7 @@ static void swap_level_sect(uint8_t *buf, size_t sz)
         swap16_at(buf, sz, off + 0x02);       /* faceStart */
         /* +0x04..+0x0B: faceCount (u8), ambient RGB, tint RGBA raw */
         swap16_span(buf, sz, off + 0x0C, 22); /* +0x0C..+0x37: vertStart, portalStart, vidx, bbox, center */
-        swap32_at(buf, sz, off + 0x38);       /* ptr/flags38 */
-        swap16_at(buf, sz, off + 0x3C);       /* idx3C */
-        /* +0x3E..+0x3F: raw bytes */
+        swap16_span(buf, sz, off + 0x38, 4);  /* +0x38..+0x3F: pad + Vec3s (+0x3A/+0x3C/+0x3E) */
         swap32_at(buf, sz, off + 0x40);       /* extra_flags (BFN +4B) */
     }
 }
@@ -2602,20 +2657,15 @@ static void swap_level_port(uint8_t *buf, size_t sz)
 
 extern void *pc_hle_current_thread_va(void);
 
-/* Fiber-local res_load_by_name nesting depth (all fibers share one host pthread,
- * so a host __thread counter would leak across fiber switches and across
- * osDestroyThread() while a fiber is yielded inside res_load_by_name). */
+/* Fiber-local res_load_by_name / asset_load_file nesting depth (keyed by
+ * guest OSThread VA so concurrent cooperative fibers performing direct
+ * drive_ring_post_read() never skip conversion while another fiber is yielded
+ * inside asset_load_file()). */
 #define PC_RESLOAD_SLOTS 64
 static struct {
     uintptr_t tid;
     int depth;
 } s_resload_depth[PC_RESLOAD_SLOTS];
-
-/* Cooperative fibers share a host pthread, so the fiber-local depth above is
- * not a reliable nesting guard across a context switch.  This process-wide
- * counter is used only to suppress duplicate conversion at the direct-read
- * boundary; the outermost asset wrapper performs the actual conversion. */
-static int s_resload_depth_global;
 
 static int resload_get_depth(void)
 {
@@ -2774,6 +2824,10 @@ static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
     size_t nlen = strlen(name);
     if (strcmp(name, "gamesave") == 0) {
         swap_gamesave(buf, sz);
+    } else if (strcmp(name, "fonts/starwars50") == 0) {
+        /* fonts/starwars50 has a 16-byte TextPageDim header + 4-bit glyph bitmaps,
+         * not a 256-entry GlyphDesc font table. */
+        swap_backdrop(buf, sz);
     } else if (strncmp(name, "fonts/", 6) == 0) {
         swap_font(buf, sz);
     } else if (strncmp(name, "backdrop/", 9) == 0) {
@@ -2876,26 +2930,24 @@ extern void *__real_res_load_by_name(char *name, int32_t flags);
 void *__wrap_res_load_by_name(char *name, int32_t flags)
 {
     resload_add_depth(+1);
-    s_resload_depth_global++;
     void *buf = __real_res_load_by_name(name, flags);
-    s_resload_depth_global--;
     resload_add_depth(-1);
-    if (s_resload_depth_global == 0)
+    if (resload_get_depth() == 0)
         pc_asset_convert_loaded(name, buf);
     return buf;
 }
 
 /* asset_load_file and res_load_by_name are aliases in the retail link map,
  * but the linker wrap facility does not rewrite calls through the other
- * alias.  Wrap both entry points so every outer asset load converts exactly
- * once; the direct drive read wrapper deliberately leaves these buffers alone. */
+ * alias.  Wrap both entry points with per-fiber nesting depth so every outer
+ * asset load converts exactly once without suppressing concurrent fibers. */
 extern void *__real_asset_load_file(char *name, int32_t flags);
 void *__wrap_asset_load_file(char *name, int32_t flags)
 {
-    s_resload_depth_global++;
+    resload_add_depth(+1);
     void *buf = __real_asset_load_file(name, flags);
-    s_resload_depth_global--;
-    if (s_resload_depth_global == 0)
+    resload_add_depth(-1);
+    if (resload_get_depth() == 0)
         pc_asset_convert_loaded(name, buf);
     return buf;
 }
@@ -3057,7 +3109,7 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
     }
     int direct = 1;
 #ifndef _WIN32
-    if (!async_reply && offset == 0 && s_resload_depth_global == 0)
+    if (!async_reply && offset == 0 && resload_get_depth() == 0)
         direct = pc_drive_compressed_read_sync(fd, size, buf);
 #endif
     uint8_t ret;
@@ -3075,7 +3127,7 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
     /* BFN's debug-font volume is read directly rather than through
      * res_load_by_name.  Its header is big-endian in the ROM; convert the
      * scalar fields consumed by debug_font_init after a synchronous read. */
-    if (!async_reply && buf && size > 0 && s_resload_depth_global == 0) {
+    if (!async_reply && buf && size > 0 && resload_get_depth() == 0) {
         char path[96] = "?";
         if (fd_resolve_path(fd, path, sizeof(path))) {
             size_t n = strlen(path);
@@ -3197,6 +3249,12 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
         return;
     }
     if (ends_with(path, "/gsrf")) {
+        swap32_span(b, sz, 0, sz / 4);
+        return;
+    }
+    if (ends_with(path, "/spl")) {
+        /* 4MB mode spline_fetch_segment() streams 0x6C-byte SplineSegment records
+         * (27 big-endian f32s each) directly via rom_block_read_wait(). */
         swap32_span(b, sz, 0, sz / 4);
         return;
     }
@@ -3565,6 +3623,8 @@ int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len)
             g_dma_slots[i].buf = (uint8_t *)(uintptr_t)w.slots[i].buf;
         }
         memset(s_fd_cache, 0, sizeof(s_fd_cache));
+        memset(s_converted, 0, sizeof(s_converted));
+        s_converted_next = 0;
     }
     pthread_mutex_unlock(&g_dma_mu);
     *io_len = need;

@@ -351,7 +351,7 @@ extern void desc_chunk_list_append(void *);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
-extern s32 drive_ring_post_read(void *, s32, s32, u16, void *);
+extern F5_RET_ABI(u8, s32) drive_ring_post_read(void *, s32, s32, u16, void *);
 extern void drive_ring_post_close(s32);
 extern void record_emit_driver(OpkgLoadNode *);
 extern u32 coldtbl_record_bytes_total(void);

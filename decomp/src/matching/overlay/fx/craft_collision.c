@@ -353,7 +353,7 @@ extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern s32 actor_send_msg(s32, s32, CraftDamageMsg *);
 extern CollActorEntry *actor_get_entry(s32);
-extern s32 ai_get_hp(s32);
+extern s32 ai_get_hp(F5_RET_ABI(u32, s32));
 extern void sound_play_3d_weapon_sfx(void *, s32);
 extern void static_obj_apply_hit_from_coll(CraftDamageMsg *);
 extern f32 terrain_get_height_with_water(f32, f32, CraftSurfHit *);

@@ -944,7 +944,7 @@ extern void audio_options_apply(void);
 extern f32 __sinf(f32);
 extern char *string_table_get(s32);
 extern void ui_text_layout(s32, char *, f32, s32);
-extern s32 screen_get_width(void);
+extern F5_RET_ABI(u16, s32) screen_get_width(void);
 extern void *ui_text_slots_build_list(void);
 extern f32 vec3_normalize(Vec3f *);
 extern void matrix_scale_init(void *, f32, f32, f32);

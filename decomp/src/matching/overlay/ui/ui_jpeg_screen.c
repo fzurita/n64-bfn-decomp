@@ -53,7 +53,7 @@ extern s32 g_jpeg_stream_done_seq;
 
 extern s32 engine_task_alloc(s32, s32, u8, void *);
 extern void engine_task_start(s32);
-extern void drive_completion_release(s32, s32, void *, s32);
+extern void drive_completion_release(F5_RET_ABI(u32, s32), F5_RET_ABI(u32, s32), void *, s32);
 extern s32 drive_sync_wait_result(s32);
 extern void engine_task_destroy(s32);
 extern void *queue_sync_acquire_gate(s32);

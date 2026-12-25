@@ -49,7 +49,7 @@ extern void speech_shutdown(void);
 extern void tpool_init(void);
 extern void tpool_shutdown(void);
 extern void actor_list_init(void);
-extern s32 actor_list_alloc_node(s32);
+extern s32 actor_list_alloc_node(F5_RET_ABI(void *, s32));
 extern void actor_pool_init(void);
 extern void sound_bank_init(void);
 extern void level_config_apply_display(s32);

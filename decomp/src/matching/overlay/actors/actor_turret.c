@@ -411,7 +411,7 @@ extern s32 ai_get_target_id(void *);
 extern void actor_send_msg(s32, s32, void *);
 extern s32 ai_check_line_of_fire(TurretFireAiCtx *, void *, s32, f32 *);
 extern s32 ai_get_hp();
-extern s32 ai_get_faction();
+extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 extern s32 sound_emitter_start_actor(void *, void *, void *, s32);
 extern void ai_acquire_target(void *, s32, s32, f32);

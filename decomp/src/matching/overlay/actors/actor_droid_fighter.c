@@ -334,7 +334,7 @@ extern void sndFXPitchbend(s32, u16);
 extern s32 *hob_inst_get_bounds(void *);
 extern void actor_integrate_vel(void *, f32);
 extern void ai_acquire_target(void *, s32, s32, f32);
-extern s32 ai_is_target_in_alt_cone(void *, s32);
+extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
 extern f32 world_get_ground_height(void *, u16, void *);
 extern s32 sndEmitterVoiceID(void *);
@@ -495,7 +495,7 @@ static __inline__ s32 fighter_is_player(FighterCraftMgr *craft_mgr, s32 actor_id
 }
 
 s32 actor_droid_fighter_handler(FighterActor *actor, u16 msg_id, void *event_data) {
-    extern s32 ai_get_faction(FighterAiCtx *);
+    extern F5_RET_ABI(s16, s32) ai_get_faction(FighterAiCtx *);
 
     FighterState *state = F5_PTR_GET(actor->state, FighterState);
 
@@ -740,7 +740,7 @@ s32 actor_droid_fighter_fire_laser(FighterActor *actor) {
 const u32 k_ro_droid_fighter_scale_vec[3] = { 0x3BD844D0U, 0x3BD844D0U, 0x3BD844D0U };
 
 void actor_droid_fighter_ai_init(FighterActor *actor) {
-    extern s32 ai_get_faction();
+    extern F5_RET_ABI(s16, s32) ai_get_faction();
 
     FighterState *state;
     FighterAiCtx *ai_ctx;

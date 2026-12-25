@@ -1643,7 +1643,7 @@ extern f32 vec3_length(void *);
 extern f32 vec3_normalize(void *);
 extern void drive_trig_pair_step(void *, void *, f32);
 extern void quat_rotate_vector(void *, void *, void *);
-extern void basis_orthonormalize(s32);
+extern void basis_orthonormalize(F5_RET_ABI(void *, s32));
 extern void smoke_column_spawn_burst(void *, f32, void *, f32, void *, s32);
 extern void ion_flash_spawn(void *, f32, f32, void *);
 extern ColorRGBA k_spray_color_ramp[];

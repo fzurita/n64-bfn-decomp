@@ -419,6 +419,19 @@ extern f32 __sinf(f32);
 extern s32 actor_send_msg(s32, s32, void *);
 extern void sound_play_3d_weapon_sfx(TargetPose *, s32);
 extern s32 weapon_fire_projectile(u32, void *, TargetPose *, void *, s32, f32, f32);
+#ifdef PC_PORT
+/* PC_PORT: Explicit prototypes required on x86-64 ABI; without a prototype
+ * GCC defaults pc_widescreen_aspect_scale() to int (reading garbage %eax
+ * instead of %xmm0) and may mis-pass narrow/pointer args on Win64/SysV.
+ * N64 MIPS GCC 2.95.1 accepts implicit int prototypes for the non-float helpers
+ * and does not compile the PC_PORT widescreen path. */
+extern float pc_widescreen_aspect_scale(void);
+extern void camera_enter_alt_chase_mode(s32, s32);
+extern void sound_play_2d_weapon_sfx(u8, s32);
+extern void sound_emitter_start_actor(u32, void *, void *, s32);
+extern void sound_emitter_update_actor(u32, void *, void *, s32);
+extern u32 sndEmitterVoiceID(u32);
+#endif
 
 typedef union HudTargetEntries {
     TargetEntry init_slots[1];

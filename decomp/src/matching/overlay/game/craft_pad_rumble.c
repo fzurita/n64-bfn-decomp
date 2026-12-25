@@ -38,7 +38,7 @@ extern void pad_controllers_reset_all(void);
 extern void pad_record_flags_clear_by_channel(u8);
 extern s32 pad_press_record_author();
 extern s32 sync_acquire_release_cycle();
-extern s32 get_pad_record_active_flag();
+extern F5_RET_ABI(u8, s32) get_pad_record_active_flag();
 
 extern RumblePattern g_rumble_patterns[13];
 
