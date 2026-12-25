@@ -10,7 +10,7 @@
  };
 --- a/src/gbi/rt64_gbi_naboo.cpp
 +++ b/src/gbi/rt64_gbi_naboo.cpp
-@@ -2714,32 +2714,41 @@
+@@ -2714,30 +2714,39 @@
              }
          }
  

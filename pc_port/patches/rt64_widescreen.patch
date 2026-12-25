@@ -96,7 +96,7 @@
          }
  
          static uint32_t texrectGenVertexMask(State *state, uint32_t mask, uint32_t limAddr, uint32_t vtxPhys) {
-@@ -1575,25 +1584,33 @@
+@@ -1575,26 +1584,34 @@
                      const float ndcX = tfPos.x * invWf;
                      const float ndcY = tfPos.y * invWf;
                      const float ndcZ = tfPos.z * invWf;

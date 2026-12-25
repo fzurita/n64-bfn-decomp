@@ -226,6 +226,11 @@ fi
 if [ -f "$ROOT/patches/rt64_bfn_gbi.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_bfn_gbi.patch"
 fi
+# Apply the BFN widescreen HUD edge-anchor patch (2-bit G_TEXRECT mode table
+# for stretch / left-anchor / right-anchor HUD elements in rt64_gbi_naboo).
+if [ -f "$ROOT/patches/rt64_widescreen_hud_anchor.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_hud_anchor.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
