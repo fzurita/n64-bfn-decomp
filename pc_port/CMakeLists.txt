@@ -25,7 +25,7 @@ option(PC_PORT_MATCHED_SOURCES "Compile unified retail matched TUs" ON)
 option(PC_PORT_EMBED_ELF "Embed bfn_game.elf metadata at build time (ROM-only runtime)" ON)
 set(PC_PORT_ELF_PATH "" CACHE FILEPATH "bfn_game.elf to embed (empty = auto-search ../decomp/build)")
 option(PC_PORT_HLE_THREADS "Host-thread HLE for guest OS threads (boot)" ON)
-option(PC_PORT_HLE_ZLIB "HLE zlib shim replaces guest zlib TUs" ON)
+option(PC_PORT_HLE_ZLIB "HLE zlib shim replaces guest zlib TUs (prototype)" OFF)
 
 if(PC_PORT_RT64)
   if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/rt64/CMakeLists.txt)
