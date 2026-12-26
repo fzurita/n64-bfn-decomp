@@ -80,13 +80,12 @@ void engine_task_roster_and_id_counter_zero(void)
 
 /* --- member 2: engine_task_alloc_thunk --- */
 
-void engine_task_alloc_thunk
+EngineTaskRec *engine_task_alloc_thunk
                (u32 queue_count_arg,u32 data_size_arg,u8 alloc_flags,
                u32 entry_cb)
 
 {
-  engine_task_alloc(queue_count_arg & 0xffff,data_size_arg,alloc_flags,entry_cb);
-  return;
+  return engine_task_alloc(queue_count_arg & 0xffff,data_size_arg,alloc_flags,entry_cb);
 }
 
 /* --- member 3: engine_task_start --- */

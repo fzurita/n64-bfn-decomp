@@ -83,7 +83,12 @@ void actor_player_gunboat_update_wake(GunboatWakeActor *actor_obj, GunboatWakeSt
     Vec3f cross;
     GunboatSprayParams spray_cfg;
     Vec3f splash_vel;
+#ifdef F5_HOST_PORT
+    /* F5_HOST_PORT: loops below mutate wk[2] in-place; N64 RDRAM allows writes to .rodata string literals, whereas Linux/Windows map .rodata read-only (SIGSEGV). */
+    char wk[] = "wkX";
+#else
     char *wk = "wkX";
+#endif
     GunboatPose *pose = F5_PTR_GET(actor_obj->xform, GunboatPose);
     f32 vx = pose->vel.x;
     f32 vz = pose->vel.z;

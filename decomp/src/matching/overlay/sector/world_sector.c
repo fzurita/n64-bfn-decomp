@@ -2385,9 +2385,9 @@ void world_pvs_cache_shutdown(WorldPvsCache *cache) {
     drive_ring_post_close(cache->pvs_file);
 }
 
-void world_pvs_prefetch_sector(u16 sector_idx) {
+void *world_pvs_prefetch_sector(u16 sector_idx) {
 
-    world_pvs_cache_fetch(F5_PTR_GET(g_world_sector, WorldLoadState), F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldLoadState)->pvs_cache, WorldPvsCache), sector_idx);
+    return world_pvs_cache_fetch(F5_PTR_GET(g_world_sector, WorldLoadState), F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldLoadState)->pvs_cache, WorldPvsCache), sector_idx);
 }
 
 void world_sector_stream_init(WorldLoadState *world, u8 level_id, s32 unused_param) {

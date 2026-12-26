@@ -673,7 +673,7 @@ void ion_spark_spawn(s32 pos_ptr, f32 scale, s32 rgb_ptr) {
     actor_create(&ion_spark_actor_handler, &init_data, 1, 0xA);
 }
 
-void ion_flash_spawn(s32 pos_ptr, f32 start_scale, f32 end_scale, s32 rgb_ptr) {
+s32 ion_flash_spawn(s32 pos_ptr, f32 start_scale, f32 end_scale, s32 rgb_ptr) {
 
     IonFlashSpawnArgs init_data;
 
@@ -682,7 +682,7 @@ void ion_flash_spawn(s32 pos_ptr, f32 start_scale, f32 end_scale, s32 rgb_ptr) {
     init_data.scale1 = end_scale;
     init_data.rgb_ptr = rgb_ptr;
     init_data.is_flash = 1;
-    actor_create(&ion_spark_actor_handler, &init_data, 1, 0xA);
+    return actor_create(&ion_spark_actor_handler, &init_data, 1, 0xA);
 }
 
 void smoke_puff_spawn(s32 pos_ptr, f32 scale, s32 rgba_ptr, f32 delay) {

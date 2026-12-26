@@ -383,91 +383,82 @@ void inpInit(SYNTH_VOICE *svoice) {
 /* --- member 11: inpGetVolume --- */
 /* musyx: snd_midictrl.c (inpGetVolume) */
 
-void inpGetVolume(int record_base)
+u16 inpGetVolume(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0xec));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0xec));
 }
 
 /* --- member 12: inpGetPanning --- */
 /* musyx: snd_midictrl.c (inpGetPanning) */
 
-void inpGetPanning(int record_base)
+u16 inpGetPanning(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0xfe));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0xfe));
 }
 
 /* --- member 13: inpGetSurPanning --- */
 /* musyx: snd_midictrl.c (inpGetSurPanning) */
 
-void inpGetSurPanning(int record_base)
+u16 inpGetSurPanning(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x110));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x110));
 }
 
 /* --- member 14: inpGetPitchBend --- */
 /* musyx: snd_midictrl.c (inpGetPitchBend) */
 
-void inpGetPitchBend(int record_base)
+u16 inpGetPitchBend(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x122));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x122));
 }
 
 /* --- member 15: inpGetDoppler --- */
 /* musyx: snd_midictrl.c (inpGetDoppler) */
 
-void inpGetDoppler(int record_base)
+u16 inpGetDoppler(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x134));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x134));
 }
 
 /* --- member 16: inpGetModulation --- */
 /* musyx: snd_midictrl.c (inpGetModulation) */
 
-void inpGetModulation(int record_base)
+u16 inpGetModulation(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x146));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x146));
 }
 
 /* --- member 17: inpGetPedal --- */
 /* musyx: snd_midictrl.c (inpGetPedal) */
 
-void inpGetPedal(int record_base)
+u16 inpGetPedal(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x158));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x158));
 }
 
 /* --- member 18: inpGetPortamento --- */
 /* musyx: snd_midictrl.c (inpGetPortamento) */
 
-void inpGetPortamento(int record_base)
+u16 inpGetPortamento(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x16a));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x16a));
 }
 
 /* --- member 19: inpGetPreAuxA --- */
 /* musyx: snd_midictrl.c (inpGetPreAuxA) */
 
-void inpGetPreAuxA(int record_base)
+u16 inpGetPreAuxA(int record_base)
 
 {
-  _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x17c));
-  return;
+  return _GetInputValue(F5_PTR(void, record_base),F5_PTR(void, record_base + 0x17c));
 }
 
 /* --- member 20: inpTranslateExCtrl --- */

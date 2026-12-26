@@ -917,10 +917,10 @@ void particles_shutdown(void) {
     heap_free(((void *)F5_PTR_GET(g_particle_palettes, void)));
 }
 
-void particle_emitter_create(s32 init_data) {
+s32 particle_emitter_create(s32 init_data) {
     extern s32 actor_create();
 
-    actor_create(&actor_particle_emitter_handler, init_data, 4, 0xF);
+    return actor_create(&actor_particle_emitter_handler, init_data, 4, 0xF);
 }
 
 void particle_emitter_destroy(void) {

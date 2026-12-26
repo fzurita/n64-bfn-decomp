@@ -206,12 +206,30 @@ void water_update_scroll(f32 dt) {
     scroll_v = g_water_scroll_v + (water->scroll_v_speed * 30.0f * dt);
     g_water_scroll_u = scroll_u;
     g_water_scroll_v = scroll_v;
+#ifdef PC_PORT
+    /* PC_PORT: Wrap water scroll UVs with while loops and guard non-finite values; N64's
+     * single-if subtraction assumes small fixed-cadence dt, whereas a PC hitch could leave
+     * scroll_u/scroll_v outside [0, 256). */
+    if (!(g_water_scroll_u >= 0.0f && g_water_scroll_u < 256000.0f)) {
+        g_water_scroll_u = 0.0f;
+    }
+    while (g_water_scroll_u >= 256.0f) {
+        g_water_scroll_u -= 256.0f;
+    }
+    if (!(g_water_scroll_v >= 0.0f && g_water_scroll_v < 256000.0f)) {
+        g_water_scroll_v = 0.0f;
+    }
+    while (g_water_scroll_v >= 256.0f) {
+        g_water_scroll_v -= 256.0f;
+    }
+#else
     if (scroll_u >= 256.0f) {
         g_water_scroll_u = scroll_u - 256.0f;
     }
     if (scroll_v >= 256.0f) {
         g_water_scroll_v = scroll_v - 256.0f;
     }
+#endif
 }
 
 void water_init(void) {
