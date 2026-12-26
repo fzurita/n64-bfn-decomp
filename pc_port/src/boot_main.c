@@ -1216,8 +1216,13 @@ static int pc_pi_timing_on(void)
 {
     static int v = -1;
     if (v < 0) {
+        /* Default OFF on PC: emulating slow retail N64 ROM PI DMA latency
+         * stalls indoor sector flushes (opkg_cache_flush_sync, 80-280 DMAs)
+         * by 2-4 VI fields, spiking dt 3-5x and causing camera jerks at
+         * sector boundaries. Set IJIM_PI_TIMING=1 for cycle-accurate oracle
+         * comparison against N64/Ares. */
         const char *e = getenv("IJIM_PI_TIMING");
-        v = (e && e[0] == '0') ? 0 : 1;
+        v = (e && e[0] == '1') ? 1 : 0;
     }
     return v && g_virtual_mode;
 }

@@ -1,6 +1,21 @@
 --- a/overlay/sys/level_load.c
 +++ b/overlay/sys/level_load.c
-@@ -949,7 +949,9 @@
+@@ -616,7 +616,13 @@
+             dt = 0.0001f;
+         } else if (g_is_indoor_sector_level != 0 && g_world_unstreamed_vis_count != 0) {
+             opkg_cache_flush_sync(0);
+-            dt += frame_times[0];
++            /* [60fps] Retail N64 added +1 VI field (frame_times[0] = 1/60s)
++             * to estimate slow cartridge ROM stall time during synchronous
++             * indoor sector loads. On PC, opkg_cache_flush_sync() finishes
++             * within the current VI field (and any real VI delta is already
++             * measured on the next frame by sample_frame_time_ratios); adding
++             * frame_times[0] artificially doubles dt for 1 frame and causes a
++             * forward-lurch / lag-back camera jerk at every sector boundary. */
+         }
+ 
+         orig_dt = dt;
+@@ -949,7 +955,9 @@
          dl_frame_seal();
          tpool_io_unlock();
          actor_list_flush_removed();

@@ -234,12 +234,21 @@ void os_thread_suspend_park(void *queue_head)
      * recv/send loop re-tests under pc_queue_lock as before. */
     if (pc_hle_token_enabled && pc_hle_token_park &&
         pc_hle_token_enabled() && pc_hle_current_thread_va()) {
-        if (pc_hle_token_park(queue_head))
-            pthread_exit(NULL); /* destroyed while parked (B30) */
+        extern void pc_hle_pthread_exit(void) __attribute__((weak));
+        if (pc_hle_token_park(queue_head)) {
+            if (pc_hle_pthread_exit)
+                pc_hle_pthread_exit();
+            else
+                pthread_exit(NULL); /* destroyed while parked (B30) */
+        }
         {
             extern int pc_hle_self_destroyed(void) __attribute__((weak));
-            if (pc_hle_self_destroyed && pc_hle_self_destroyed())
-                pthread_exit(NULL);
+            if (pc_hle_self_destroyed && pc_hle_self_destroyed()) {
+                if (pc_hle_pthread_exit)
+                    pc_hle_pthread_exit();
+                else
+                    pthread_exit(NULL);
+            }
         }
         return;
     }
@@ -254,8 +263,13 @@ void os_thread_suspend_park(void *queue_head)
     {
         /* weak: pc_hle_thread.c is only linked under PC_PORT_HLE_THREADS */
         extern int pc_hle_self_destroyed(void) __attribute__((weak));
-        if (pc_hle_self_destroyed && pc_hle_self_destroyed())
-            pthread_exit(NULL);
+        extern void pc_hle_pthread_exit(void) __attribute__((weak));
+        if (pc_hle_self_destroyed && pc_hle_self_destroyed()) {
+            if (pc_hle_pthread_exit)
+                pc_hle_pthread_exit();
+            else
+                pthread_exit(NULL);
+        }
     }
 }
 
