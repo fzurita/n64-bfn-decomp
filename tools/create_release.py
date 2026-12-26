@@ -204,10 +204,11 @@ Bring your own legally obtained big-endian **USA `.z64` ROM** (`NNAE`, 32 MiB, M
 
 ### Highlights (`{archive_name}`, {archive_size_mb:.1f} MiB)
 - **What's New in {version}**
-  - **Explosions & Billboard Particles:** Fixed little-endian sprite/particle descriptor packing so vehicle hit explosions and billboard VFX render properly.
-  - **Smooth 60/120 FPS Frame Pacing:** Eliminated 43–62 frame streaming stalls on host threads and patched RT64's Win32 sleep timer to use high-resolution waitable timers (`CreateWaitableTimerExW`), eliminating 15.625 ms Windows frame-pacing stutters.
-  - **Gameplay & AI Movement Fixes:** Fixed 12+ sub-word endianness bugs across secondary weapons/ammo (restoring torpedoes/missiles/bombs against heavy armored targets), HOB model glow/thruster tags, mesh collision headers, camera mode save/restore, AI targeting flags, and DAT object/spline `path_id` headers so range-despawning allies and enemies no longer freeze off-path across all 21 levels.
-  - **Refreshed Screenshots:** Updated README screenshots with corrected graphics and edge-anchored widescreen HUD.
+  - **21-Level Live-Gameplay Stability:** Fixed crash bugs across every level, including animated water timer overflow and material bounds guards (Level 2), read-only string mutation in gunboat wake FX (Levels 8–9), and a missing return value in `medal_load_tier_threshold()` (Medals screen crash across all levels), plus 13 additional cross-TU `void`-return ABI bugs across PVS queries, particle/FX spawns, task creation, and MusyX MIDI controllers.
+  - **Asset Endianness & Sub-Word ABI Audit:** Fixed remaining big-endian/little-endian asset and sub-word layout bugs uncovered by full-level audits and differential state verification.
+  - **Smooth Indoor Streaming & Camera Pacing:** Eliminated sector-boundary camera jerks on indoor levels by defaulting to instant host PI DMA (removing 2–4 frame streaming micro-stalls), removing the artificial single-frame `dt` doubling after `opkg_cache_flush_sync()`, and raising the background worker idle-quantum threshold.
+  - **UI Rendering Polish:** Fixed 1-pixel vertical/horizontal float rounding seams on tiled 2D UI sprite grids (such as the Select Game backdrop).
+  - **Win64 Thread Stack Hardening:** Hardened Win64 MinGW low-stack switching and clean thread exit unwinding (`pc_hle_pthread_exit`) across both fiber and pthread fallback modes so guest thread stacks always stay strictly within `[0x20000000, 0x30000000)`.
 - **GUI Launcher (`BFN64.exe`)** — DPI-aware launcher with ROM file picker, drag-and-drop support, MD5 verification, and one-click Play.
 - **Native Source-Level PC Port (`pc_port/pc_port_boot.exe`)**
   - Built directly from the 100% byte-exact Pure-C decompilation (all 2,344 functions across 263 reconstructed retail translation units)
