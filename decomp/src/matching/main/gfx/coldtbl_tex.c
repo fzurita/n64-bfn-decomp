@@ -1947,6 +1947,15 @@ void free_list_pair_push(u32 count) {
 }
 
 InstNode *coldtbl_find_instance(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pin) {
+#ifdef PC_PORT
+    /* PC_PORT: Reject out-of-bounds rec_idx (e.g. 0xFFFF sentinel) before indexing
+     * inst_entry_ptrs[rec_idx]. N64 has no MMU fault if KSEG0 memory past inst_entry_ptrs
+     * happens to read zero, whereas x86-64 immediately SIGSEGVs dereferencing garbage words
+     * loaded from 256 KB past inst_entry_ptrs. */
+    if (rec_idx >= inst_rec_count) {
+        return 0;
+    }
+#endif
     InstNode *cur = (InstNode *)((F5Ptr32 *)inst_entry_ptrs)[rec_idx];
     while (cur != 0) {
         if (cur->mode_bits == (mode & 3)) {
@@ -2096,6 +2105,14 @@ InstNode *inst_bucket_insert(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pi
 Gfx *dl_instance_material_state_emit(Gfx *pGfxCur, u16 instIdxWord, s32 instKeyBWord, s32 instKeyCWord, F5Ptr32 *ppGfxLimit, u8 stateModeWord) {
     InstNode *inst;
 
+#ifdef PC_PORT
+    /* PC_PORT: Reject out-of-bounds instIdxWord (e.g. 0xFFFF) before acquiring the gate and
+     * indexing inst_entry_ptrs / inst_rec_tbl. N64 has no MMU protection on KSEG0 reads, whereas
+     * x86-64 immediately faults dereferencing unmapped addresses loaded from OOB table slots. */
+    if (instIdxWord >= inst_rec_count) {
+        return pGfxCur;
+    }
+#endif
     coldtbl_sync_acquire_gate();
     inst = coldtbl_find_instance(instIdxWord, instKeyBWord, F5_PTR(u16, instKeyCWord), 0);
     if (inst == 0) {

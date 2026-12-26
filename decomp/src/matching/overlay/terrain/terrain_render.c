@@ -660,7 +660,17 @@ void terrain_dl_begin(TerrainDlDrawNode *draw_node) {
             g->words.w0 = F5_GBI_CMD(G_MOVEWORD, 0x000590);
             g->words.w1 = 0x1010;
         }
+#ifdef PC_PORT
+        /* PC_PORT: Clamp g_terrain_water_anim_frame to the 12-frame water animation cycle before
+         * indexing g_water_texmat_id[0..15]. N64 runs at a fixed hardware frame cadence so single-
+         * frame dt never spikes past 1.2s; on PC, any unexpected dt spike or out-of-range frame
+         * reads past g_water_texmat_id into k_weather_color_table (0xFFFF/0xDFE7), which indexes
+         * texmat_table out of bounds into unused inst_rec_tbl (0xFFFFFFFF) and faults in
+         * coldtbl_find_instance(0xFFFF) on x86-64. */
+        F5_PTR_SET(g_terrain_water_dl.cur, GfxCmd, material_stamp_pair_emit(F5_PTR_GET(g_terrain_water_dl.cur, GfxCmd), g_water_texmat_id[(g_terrain_water_anim_frame < 12) ? g_terrain_water_anim_frame : 0], g_terrain_water_rsp_flags, 0, &rsp_state_b, 0, &water_dl_end, 0));
+#else
         F5_PTR_SET(g_terrain_water_dl.cur, GfxCmd, material_stamp_pair_emit(F5_PTR_GET(g_terrain_water_dl.cur, GfxCmd), g_water_texmat_id[g_terrain_water_anim_frame], g_terrain_water_rsp_flags, 0, &rsp_state_b, 0, &water_dl_end, 0));
+#endif
         {
             GfxCmd *g = F5_PTR_POSTINC(g_terrain_water_dl.cur, GfxCmd);
             g->words.w0 = G_SETENVCOLOR;
@@ -2264,10 +2274,28 @@ void terrain_render_frame(TerrainFrameInit *frame) {
     void *prev_node;
 
     g_terrain_water_anim_timer += frame->water_anim * 10.0f;
+#ifdef PC_PORT
+    /* PC_PORT: Wrap g_terrain_water_anim_timer cleanly into [0, 12) with a loop and guard
+     * against non-finite/negative/huge values. N64's single-if subtraction assumes dt < 1.2s,
+     * which holds under fixed console cadence; on PC, a stall or timing jump can leave
+     * g_terrain_water_anim_timer >= 16.0f after one subtraction, causing g_terrain_water_anim_frame
+     * to read OOB past g_water_texmat_id[0..15] into k_weather_color_table (0xFFFF). */
+    if (!(g_terrain_water_anim_timer >= 0.0f && g_terrain_water_anim_timer < 12000.0f)) {
+        g_terrain_water_anim_timer = 0.0f;
+    }
+    while (g_terrain_water_anim_timer >= 12.0f) {
+        g_terrain_water_anim_timer -= 12.0f;
+    }
+    g_terrain_water_anim_frame = (u8)(u32)g_terrain_water_anim_timer;
+    if (g_terrain_water_anim_frame >= 12) {
+        g_terrain_water_anim_frame = 0;
+    }
+#else
     if (g_terrain_water_anim_timer >= 12.0f) {
         g_terrain_water_anim_timer -= 12.0f;
     }
     g_terrain_water_anim_frame = (u8)(u32)g_terrain_water_anim_timer;
+#endif
     if (g_render_opt_flags & TERRAIN_RENDER_OPT_MORPH) {
         g_terrain_morph_pulse = sinf(g_terrain_water_anim_timer * 0.5f) * 0.5f + 0.5f;
     }

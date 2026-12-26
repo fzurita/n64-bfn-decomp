@@ -94,6 +94,21 @@ extern F5_PTR_CELL(u8) g_medal_req_table;
 
 static inline void load_thresh(u8 level, u8 medal) {
 
+#ifdef PC_PORT
+    /* PC_PORT: medal_info in ROM is 0x4C0 bytes (76 entries = 19 levels x 4 tiers).
+     * N64 RDRAM tolerates out-of-range reads (e.g. level 19 / LEVEL_SPECIAL_DARK)
+     * into adjacent heap bytes, whereas host bounds/unmapped pages risk UB or crash. */
+    s32 idx = (s32)level * 4 + (s32)medal - 1;
+    if (F5_PTR_GET(g_medal_req_table, void) == 0 || idx < 0 || idx >= 76) {
+        ((MedalEvalThresh *)g_medal_cur_thresh)->time_frames = 0;
+        ((MedalEvalThresh *)g_medal_cur_thresh)->enemies = 0;
+        ((MedalEvalThresh *)g_medal_cur_thresh)->accuracy = 0;
+        ((MedalEvalThresh *)g_medal_cur_thresh)->friendlies = 0;
+        ((MedalEvalThresh *)g_medal_cur_thresh)->bonuses = 0;
+        ((MedalEvalThresh *)g_medal_cur_thresh)->lives = 0;
+        return;
+    }
+#endif
     MedalEvalReq *req = &((MedalEvalReq *)F5_PTR_GET(g_medal_req_table, void))[level * 4 + medal - 1];
     ((MedalEvalThresh *)g_medal_cur_thresh)->time_frames = (u32)(req->time_sec * 60.0f);
     ((MedalEvalThresh *)g_medal_cur_thresh)->enemies = req->enemies;
@@ -144,8 +159,24 @@ void medal_info_load(void) {
     F5_PTR_SET(g_medal_req_table, void, (void *)(asset_load_file(&k_str_medal_info, 0)));
 }
 
-void medal_load_tier_threshold(u8 level, u8 medal) {
+MedalLoadThresh *medal_load_tier_threshold(u8 level, u8 medal) {
 
+#ifdef PC_PORT
+    /* PC_PORT: medal_info in ROM is 0x4C0 bytes (76 entries = 19 levels x 4 tiers).
+     * Guard against out-of-range level/medal indices (such as LEVEL_SPECIAL_DARK)
+     * reading past the end of the loaded medal_info heap buffer on host. */
+    s32 idx = (s32)level * 4 + (s32)medal - 1;
+    if (F5_PTR_GET(g_medal_req_table, void) == 0 || idx < 0 || idx >= 76) {
+        MedalLoadThresh *zero_dst = (MedalLoadThresh *)g_medal_cur_thresh;
+        zero_dst->time_frames.u = 0;
+        zero_dst->enemies = 0;
+        zero_dst->accuracy = 0;
+        zero_dst->friendlies = 0;
+        zero_dst->bonuses = 0;
+        zero_dst->lives = 0;
+        return zero_dst;
+    }
+#endif
     MedalLoadReq *req = &((MedalLoadReq *)F5_PTR_GET(g_medal_req_table, void))[level * 4 + medal - 1];
     MedalLoadThresh *dst;
     u16 enemies;
@@ -161,6 +192,7 @@ void medal_load_tier_threshold(u8 level, u8 medal) {
     dst->friendlies = req->friendlies;
     dst->bonuses = req->bonuses;
     dst->lives = req->lives;
+    return dst;
 }
 
 u32 medal_eval_criteria_mask(BfnMedalReq *req, BfnLevelStats *stats) {
