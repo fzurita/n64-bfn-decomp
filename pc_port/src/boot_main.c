@@ -2440,6 +2440,12 @@ static void poller_service_pass(void)
                         g_vi_ticks++;
                     }
                     capture_due_shot_vi(g_vi_ticks);
+                    {
+                        extern void pc_audit_on_vi_tick(unsigned)
+                            __attribute__((weak));
+                        if (pc_audit_on_vi_tick)
+                            pc_audit_on_vi_tick(g_vi_ticks);
+                    }
                     if (g_cli_save_vi && g_vi_ticks == g_cli_save_vi && g_cli_save_path[0]) {
                         g_cli_save_vi = 0;
                         pc_state_request_save(g_cli_save_path, -1);
