@@ -727,9 +727,24 @@ void save_medals_unpack(u32 *src, u8 *dst, u8 *counts) {
             medal_tier |= (src[word_idx + 1] << (0x20 - bit_off)) & SAVE_MEDAL_BITS_MASK;
         }
         dst[i] = medal_tier;
+#ifdef PC_PORT
+        /* PC_PORT: Only tally earned medals (medal_tier != 0; tiers 1..4 map to counts[0..3]).
+         * Original retail code omitted the != 0 guard (unlike save_highscore_submit() above)
+         * and incremented counts[-1] for every unmedaled level. On N64 MIPS, active_slot in
+         * ui_screen_level_select_saves_load() stays in a callee-saved register ($s4) and
+         * medals[-1] is harmless unused stack padding (0x17($sp)); on x86-64 GCC/MinGW,
+         * active_slot is spilled at 0x0c(%rsp) directly below medals[0] at 0x10(%rsp), so
+         * counts[-1]++ corrupts the MSB of active_slot whenever a non-active slot 0 is
+         * unpacked (as soon as a 2nd save exists), leaving scores[1].bg_str empty ("")
+         * and hanging ui_screen_begin() on a black screen with a refused PI DMA. */
+        if (counts != NULL && medal_tier != 0) {
+            counts[medal_tier - 1]++;
+        }
+#else
         if (counts != NULL) {
             counts[medal_tier - 1]++;
         }
+#endif
         i++;
         bit_off += 3;
     } while (i < 0x14);

@@ -3550,12 +3550,26 @@ int pc_virtual_advance_next_event(void)
  * Serialized with the driver thread by g_svc_mu; each pass pushes
  * its deadline past the current tick (loop capped defensively). */
 /* [tickWatch] pass-class tag for the lease watchdog: driver-forced
- * passes (below) vs claimant passes (tok_acquire_wait). Thread-local:
- * passes are serialized by g_svc_mu but the tag must name the CALLING
- * thread's class even if the driver is descheduled mid-call. */
-static __thread int g_svc_driver_ctx;
+ * passes (below) vs claimant passes (tok_acquire_wait).
+ * Plain static in fiber mode + noinline TLS helpers in pthread mode so
+ * MinGW emutls never hoists heap pointers into fiber-reachable frames. */
+static int g_fiber_svc_driver_ctx;
+static __thread int g_pthread_svc_driver_ctx;
+
+static __attribute__((noinline)) int pc_pthread_svc_driver_ctx_get(void)
+{
+    return g_pthread_svc_driver_ctx;
+}
+
+static __attribute__((noinline)) void pc_pthread_svc_driver_ctx_set(int v)
+{
+    g_pthread_svc_driver_ctx = v;
+}
+
 int pc_virtual_service_from_driver(void) {
-    return g_svc_driver_ctx;
+    if (g_fiber_mode)
+        return g_fiber_svc_driver_ctx;
+    return pc_pthread_svc_driver_ctx_get();
 }
 
 void pc_virtual_service_if_due(void)
@@ -3594,9 +3608,11 @@ static void pc_virtual_service_if_due_driver(void)
      * sequence under g_svc_mu); no grant can interleave a pass.
      * IJIM_TOK_HOLD_SVC=0 restores unlock-during-pass legacy. */
     if (pc_hle_token_lock) pc_hle_token_lock();
-    g_svc_driver_ctx = 1;
+    if (g_fiber_mode) g_fiber_svc_driver_ctx = 1;
+    else pc_pthread_svc_driver_ctx_set(1);
     pc_virtual_service_if_due();
-    g_svc_driver_ctx = 0;
+    if (g_fiber_mode) g_fiber_svc_driver_ctx = 0;
+    else pc_pthread_svc_driver_ctx_set(0);
     if (pc_hle_token_unlock) pc_hle_token_unlock();
 }
 
@@ -4132,6 +4148,7 @@ static int boot_state_load(const uint8_t *buf, size_t len)
     __osViIntrCount = w.os_vi_intr_count;
     osClockRate = w.os_clock_rate;
     __osCurrentTime = w.os_current_time;
+    g_fiber_svc_driver_ctx = 0;
     pc_state_heap_rw(0, &w.heap_tertiary_base, &w.heap_tertiary_size);
     return 0;
 }

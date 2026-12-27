@@ -236,6 +236,12 @@ fi
 if [ -f "$ROOT/patches/rt64_win32_timer.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_win32_timer.patch"
 fi
+# Apply the BFN camera-pose interpolation patch (invert affine camera view
+# matrices to world camera-pose space before RigidBody SLERP/LERP decomposition
+# so 120 FPS hard turns far from the world origin do not double/oscillate).
+if [ -f "$ROOT/patches/rt64_cam_interp.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_cam_interp.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

@@ -4115,18 +4115,48 @@ Gfx *material_stamp_pair_emit(Gfx *cur, u16 mat_idx, u32 mode_flags, u32 emit_op
     return cur;
 }
 
-#define PC_SEAMLESS_BG_PHYS_BASE  0x00A00000U
-#define PC_SEAMLESS_BG_VA_BASE    0x80A00000U
-#define PC_SEAMLESS_BG_MAX_TILES  128
-#define PC_SEAMLESS_BG_SUB_W      20
-#define PC_SEAMLESS_BG_SUB_H      66
-#define PC_SEAMLESS_BG_SUB_BYTES  (PC_SEAMLESS_BG_SUB_W * PC_SEAMLESS_BG_SUB_H * 2) /* 2640 B (16B aligned) */
+extern F5Ptr32 palette_table;
 
-static s32 g_pc_seamless_bg_cols = 0;
-static s32 g_pc_seamless_bg_rows = 0;
-static u32 g_pc_seamless_bg_first_tex = 0;
-static u32 g_pc_seamless_bg_last_tex = 0;
-static u32 g_pc_seamless_bg_hash = 0;
+#define PC_SEAMLESS_POOL_PHYS_BASE  0x00A00000U
+#define PC_SEAMLESS_POOL_VA_BASE    0x80A00000U
+#define PC_SEAMLESS_POOL_SIZE       0x00600000U /* 6 MiB scratch RDRAM above 8 MiB guest heap */
+#define PC_SEAMLESS_MAX_TILES       128
+#define PC_SEAMLESS_MAX_CACHE       32
+#define PC_SEAMLESS_CHUNK_W_16      44          /* pad_w<=48, pad_h<=42 -> <=2016 texels (4032 B <= 4096 B TMEM) */
+#define PC_SEAMLESS_CHUNK_H_16      40
+#define PC_SEAMLESS_CHUNK_W_32      28          /* pad_w<=32, pad_h<=30 -> <=960 texels (3840 B <= 4096 B TMEM) */
+#define PC_SEAMLESS_CHUNK_H_32      28
+#define PC_SEAMLESS_CHUNK_W_DUAL    28          /* tile0 RGBA16 <=1920 B (tmem 0..239) + tile1 I8 <=960 B (tmem 256..375) */
+#define PC_SEAMLESS_CHUNK_H_DUAL    28
+
+typedef struct {
+    u8  valid;
+    u8  fmt;
+    u8  aux_fmt;    /* 0=none, 4=MIP_FMT4 (I4), 5=MIP_FMT5 (I8) */
+    u8  flip_x;
+    u8  flip_y;
+    u8  is_rgba32;
+    s16 cols;
+    s16 rows;
+    u16 tw;
+    u16 th;
+    u32 first_tex;
+    u32 last_tex;
+    u32 hash;
+    u32 pool_off;
+    u32 pool_bytes;
+    u32 last_use;
+} PcSeamlessCacheEntry;
+
+static PcSeamlessCacheEntry g_pc_seamless_cache[PC_SEAMLESS_MAX_CACHE];
+static u32 g_pc_seamless_bump_off = 0;
+static u32 g_pc_seamless_use_seq = 0;
+
+static s32 pc_round_f32(f32 v) {
+    f32 x = v + 0.5f;
+    s32 i = (s32)x;
+    return (x < (f32)i) ? (i - 1) : i;
+}
 
 static void pc_dl_ensure_space(s32 needed) {
     Gfx *cur = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
@@ -4153,153 +4183,551 @@ static void pc_dl_ensure_space(s32 needed) {
     }
 }
 
-static s32 pc_try_emit_seamless_16x128_grid(
+static u16 pc_seamless_sample_16(
+    u32 fmt, const u32 *tex_offs, const u32 *pal_offs,
+    s32 cols, s32 tw, s32 th, s32 stride_px, s32 gx, s32 gy)
+{
+    s32 scol = gx / tw;
+    s32 srow = gy / th;
+    s32 lx = gx - scol * tw;
+    s32 ly = gy - srow * th;
+    s32 tidx = srow * cols + scol;
+    const u8 *src8 = F5_PTR(const u8, tex_offs[tidx]);
+    if (fmt == F5_TEX_FMT_RGBA16) {
+        s32 swiz = (ly & 1) ? 2 : 0;
+        const u16 *src16 = (const u16 *)src8;
+        return src16[ly * stride_px + (lx ^ swiz)];
+    } else if (fmt == F5_TEX_FMT_CI8) {
+        s32 swiz = (ly & 1) ? 4 : 0;
+        u8 ci = src8[ly * stride_px + (lx ^ swiz)];
+        const u16 *pal = F5_PTR(const u16, pal_offs[tidx]);
+        return pal[ci];
+    } else { /* F5_TEX_FMT_CI4 */
+        s32 swiz = (ly & 1) ? 4 : 0;
+        s32 stride_b = stride_px >> 1;
+        u8 b = src8[ly * stride_b + ((lx >> 1) ^ swiz)];
+        u8 ci = (lx & 1) ? (b & 0x0FU) : (b >> 4);
+        const u16 *pal = F5_PTR(const u16, pal_offs[tidx]);
+        return pal[ci];
+    }
+}
+
+static u32 pc_seamless_sample_32(
+    const u32 *tex_offs, s32 cols, s32 tw, s32 th, s32 stride_px, s32 gx, s32 gy)
+{
+    s32 scol = gx / tw;
+    s32 srow = gy / th;
+    s32 lx = gx - scol * tw;
+    s32 ly = gy - srow * th;
+    s32 tidx = srow * cols + scol;
+    s32 swiz = (ly & 1) ? 2 : 0;
+    const u32 *src32 = F5_PTR(const u32, tex_offs[tidx]);
+    return src32[ly * stride_px + (lx ^ swiz)];
+}
+
+static u8 pc_seamless_sample_aux_i8(
+    u32 aux_fmt, const u32 *tex_offs, u32 aux_offset,
+    s32 cols, s32 tw, s32 th, s32 aux_stride_px, s32 gx, s32 gy)
+{
+    s32 scol = gx / tw;
+    s32 srow = gy / th;
+    s32 lx = gx - scol * tw;
+    s32 ly = gy - srow * th;
+    s32 tidx = srow * cols + scol;
+    s32 swiz = (ly & 1) ? 4 : 0;
+    const u8 *src8 = F5_PTR(const u8, tex_offs[tidx] + aux_offset);
+    if (aux_fmt == F5_TEX_FMT_I4) {
+        s32 stride_b = aux_stride_px >> 1;
+        u8 b = src8[ly * stride_b + ((lx >> 1) ^ swiz)];
+        u8 n = (lx & 1) ? (b & 0x0FU) : (b >> 4);
+        return (u8)((n << 4) | n);
+    }
+    return src8[ly * aux_stride_px + (lx ^ swiz)];
+}
+
+static u32 pc_seamless_hash_u32_samples(u32 hash, u32 va, u32 byte_len) {
+    u32 nwords = byte_len >> 2;
+    const u32 *p = F5_PTR(const u32, va);
+    if (nwords == 0) return hash;
+    for (u32 k = 0; k < 8; k++) {
+        u32 idx = (nwords <= 8) ? (k % nwords) : ((k * (nwords - 1)) / 7);
+        hash = (hash ^ p[idx]) * 16777619U;
+    }
+    return hash;
+}
+
+static s32 pc_try_emit_seamless_grid(
     SpriteLayerRec *pLayer,
-    f32 base_x, f32 base_y, f32 w, f32 h,
-    u32 state_mode, u8 *tail_ptr, u16 *out_bytes_ptr)
+    f32 orig_base_x, f32 orig_base_y,
+    u32 state_mode, u8 *tail_ptr, u16 *out_bytes_ptr, s32 is_xlu)
 {
     s32 cols = pLayer->w;
     s32 rows = pLayer->h;
     s32 ntiles = cols * rows;
     u16 *tiles = F5_PTR(u16, pLayer->tiles);
-    u32 tex_offs[PC_SEAMLESS_BG_MAX_TILES];
-    s32 i, col, row, half;
+    u32 tex_offs[PC_SEAMLESS_MAX_TILES];
+    u32 pal_offs[PC_SEAMLESS_MAX_TILES];
+    u32 fmt = 0;
+    u32 aux_fmt = 0;
+    s32 tw = 0, th = 0;
+    s32 i;
+    s32 flip_x, flip_y;
+    s32 is_rgba32;
+    s32 max_cw, max_ch;
+    s32 total_w, total_h;
+    s32 stride_px;
+    s32 aux_stride_px = 0;
+    u32 tile_bytes;
+    u32 aux_bytes = 0;
     u32 hash = 2166136261U;
+    u32 needed_bytes = 0;
+    s32 cache_idx = -1;
+    s32 gx0, gy0;
     s16 clip_w, clip_h;
     u16 first_tile_id;
+    f32 sx = pLayer->scale_x;
+    f32 sy = pLayer->scale_y;
+    s32 dsdx, dtdy;
 
-    if ((pLayer->flags & (1 | F5_LAYER_FLAG_TILE_PAL | F5_LAYER_FLAG_FLIP_X | F5_LAYER_FLAG_FLIP_Y)) != 0) {
+    if ((pLayer->flags & (F5_LAYER_FLAG_TILE_PAL | F5_LAYER_FLAG_PRIM_COLOR | F5_LAYER_FLAG_ALPHA_MOD | F5_LAYER_FLAG_SUBTILE)) != 0) {
         return 0;
     }
-    if (cols <= 1 || rows <= 1 || ntiles > PC_SEAMLESS_BG_MAX_TILES) {
+    if (cols < 1 || rows < 1 || ntiles <= 1 || ntiles > PC_SEAMLESS_MAX_TILES) {
         return 0;
     }
+    if (sx <= 1e-4f || sy <= 1e-4f) {
+        return 0;
+    }
+
     for (i = 0; i < ntiles; i++) {
         u16 tid = tiles[i];
+        u16 tid_idx = tid & MASK_14BIT;
         u16 mat_id;
         InstRec *rec;
-        if (tid == INVALID_IDX_U16) {
+        u32 rfmt;
+        u32 raux = 0;
+        if (tid == INVALID_IDX_U16 || tid_idx >= coldtbl_ptr.texmat_count) {
             return 0;
         }
-        mat_id = ((TexMatEntryThreadEntryLoop6 *)texmat_table)[tid & MASK_14BIT].mat_id;
+        if (!(((TexMatEntryThreadEntryLoop6 *)texmat_table)[tid_idx].flags & 1)) {
+            return 0;
+        }
+        mat_id = ((TexMatEntryThreadEntryLoop6 *)texmat_table)[tid_idx].mat_id;
         rec = &((InstRec *)inst_rec_tbl)[mat_id];
-        if ((rec->flags & 7U) != 2U || rec->w != 16 || rec->h != 128 || rec->tex_off == 0) {
+        rfmt = rec->flags & 7U;
+        if (rfmt != F5_TEX_FMT_RGBA16 && rfmt != F5_TEX_FMT_RGBA32 &&
+            rfmt != F5_TEX_FMT_CI4 && rfmt != F5_TEX_FMT_CI8) {
+            return 0;
+        }
+        if ((rec->flags & (F5_TEX_FLAG_TINT | F5_TEX_FLAG_ENV_MAP | F5_TEX_FLAG_ALPHA_BLEND | F5_TEX_FLAG_NO_MIP1)) != 0) {
+            return 0;
+        }
+        if (rec->flags & F5_TEX_FLAG_MIP_FMT4) {
+            raux = F5_TEX_FMT_I4;
+        } else if (rec->flags & F5_TEX_FLAG_MIP_FMT5) {
+            raux = F5_TEX_FMT_I8;
+        }
+        if (raux != 0 && (rfmt != F5_TEX_FMT_RGBA16 || rec->levels != 0)) {
+            return 0;
+        }
+        if (rec->w == 0 || rec->h == 0 || rec->tex_off == 0) {
+            return 0;
+        }
+        if (i == 0) {
+            fmt = rfmt;
+            aux_fmt = raux;
+            tw = (s32)rec->w;
+            th = (s32)rec->h;
+        } else if (rfmt != fmt || raux != aux_fmt || (s32)rec->w != tw || (s32)rec->h != th) {
             return 0;
         }
         tex_offs[i] = rec->tex_off;
-    }
-    {
-        const u32 *p0 = F5_PTR(const u32, tex_offs[0]);
-        const u32 *p1 = F5_PTR(const u32, tex_offs[ntiles - 1]);
-        for (i = 0; i < 16; i++) {
-            hash = (hash ^ p0[i * 64]) * 16777619U;
-            hash = (hash ^ p1[i * 64]) * 16777619U;
+        if (rfmt == F5_TEX_FMT_CI4 || rfmt == F5_TEX_FMT_CI8) {
+            u32 pal_va;
+            if (palette_table == 0) return 0;
+            pal_va = ((const u32 *)F5_PTR(const u32, palette_table))[rec->pal_id];
+            if (pal_va == 0) return 0;
+            pal_offs[i] = pal_va;
+        } else {
+            pal_offs[i] = 0;
         }
     }
-    if (g_pc_seamless_bg_cols != cols ||
-        g_pc_seamless_bg_rows != rows ||
-        g_pc_seamless_bg_first_tex != tex_offs[0] ||
-        g_pc_seamless_bg_last_tex != tex_offs[ntiles - 1] ||
-        g_pc_seamless_bg_hash != hash) {
-        s32 total_w = cols * 16;
-        s32 total_h = rows * 128;
-        for (row = 0; row < rows; row++) {
-            for (col = 0; col < cols; col++) {
-                s32 tidx = row * cols + col;
-                for (half = 0; half < 2; half++) {
-                    u16 *dst = F5_PTR(u16, PC_SEAMLESS_BG_VA_BASE + (u32)(tidx * 2 + half) * PC_SEAMLESS_BG_SUB_BYTES);
-                    s32 y_base = row * 128 + half * 64;
-                    s32 ty, tx;
-                    for (ty = 0; ty < PC_SEAMLESS_BG_SUB_H; ty++) {
-                        s32 gy = y_base + ty - 1;
-                        s32 srow, ly, src_swiz, dst_swiz;
-                        if (gy < 0) gy = 0;
-                        if (gy >= total_h) gy = total_h - 1;
-                        srow = gy >> 7;
-                        ly = gy & 127;
-                        src_swiz = (ly & 1) ? 2 : 0;
+
+    flip_x = (pLayer->flags & F5_LAYER_FLAG_FLIP_X) ? 1 : 0;
+    flip_y = (pLayer->flags & F5_LAYER_FLAG_FLIP_Y) ? 1 : 0;
+    is_rgba32 = (fmt == F5_TEX_FMT_RGBA32) ? 1 : 0;
+    total_w = cols * tw;
+    total_h = rows * th;
+    if (aux_fmt != 0) {
+        max_cw = PC_SEAMLESS_CHUNK_W_DUAL;
+        max_ch = PC_SEAMLESS_CHUNK_H_DUAL;
+    } else if (is_rgba32) {
+        max_cw = PC_SEAMLESS_CHUNK_W_32;
+        max_ch = PC_SEAMLESS_CHUNK_H_32;
+    } else {
+        max_cw = PC_SEAMLESS_CHUNK_W_16;
+        max_ch = PC_SEAMLESS_CHUNK_H_16;
+    }
+
+    if (fmt == F5_TEX_FMT_CI4) {
+        stride_px = (tw + 15) & ~15;
+        tile_bytes = (u32)(stride_px >> 1) * (u32)th;
+    } else if (fmt == F5_TEX_FMT_CI8) {
+        stride_px = (tw + 7) & ~7;
+        tile_bytes = (u32)stride_px * (u32)th;
+    } else if (fmt == F5_TEX_FMT_RGBA16) {
+        stride_px = (tw + 3) & ~3;
+        tile_bytes = (u32)stride_px * (u32)th * 2U;
+    } else {
+        stride_px = (tw + 3) & ~3;
+        tile_bytes = (u32)stride_px * (u32)th * 4U;
+    }
+    if (aux_fmt == F5_TEX_FMT_I4) {
+        aux_stride_px = (tw + 15) & ~15;
+        aux_bytes = (u32)(aux_stride_px >> 1) * (u32)th;
+    } else if (aux_fmt == F5_TEX_FMT_I8) {
+        aux_stride_px = (tw + 7) & ~7;
+        aux_bytes = (u32)aux_stride_px * (u32)th;
+    }
+
+    /* Compute total 16-byte aligned scratch pool footprint for all padded chunks. */
+    for (gy0 = 0; gy0 < total_h; gy0 += max_ch) {
+        s32 ch = total_h - gy0;
+        s32 pad_h;
+        if (ch > max_ch) ch = max_ch;
+        pad_h = ch + 2;
+        for (gx0 = 0; gx0 < total_w; gx0 += max_cw) {
+            s32 cw = total_w - gx0;
+            s32 pad_w;
+            u32 sub_b;
+            if (cw > max_cw) cw = max_cw;
+            pad_w = ((cw + 2) + 3) & ~3;
+            sub_b = (u32)pad_w * (u32)pad_h * (is_rgba32 ? 4U : 2U);
+            sub_b = (sub_b + 15U) & ~15U;
+            needed_bytes += sub_b;
+            if (aux_fmt != 0) {
+                s32 pad_w1 = ((cw + 2) + 7) & ~7;
+                u32 aux_b = ((u32)pad_w1 * (u32)pad_h + 15U) & ~15U;
+                needed_bytes += aux_b;
+            }
+        }
+    }
+    if (needed_bytes == 0 || needed_bytes > PC_SEAMLESS_POOL_SIZE) {
+        return 0;
+    }
+
+    /* Content hash across first, middle, and last tiles (+ palettes and aux alpha masks). */
+    hash = pc_seamless_hash_u32_samples(hash, tex_offs[0], tile_bytes);
+    hash = pc_seamless_hash_u32_samples(hash, tex_offs[ntiles >> 1], tile_bytes);
+    hash = pc_seamless_hash_u32_samples(hash, tex_offs[ntiles - 1], tile_bytes);
+    if (aux_fmt != 0) {
+        hash = pc_seamless_hash_u32_samples(hash, tex_offs[0] + tile_bytes, aux_bytes);
+        hash = pc_seamless_hash_u32_samples(hash, tex_offs[ntiles >> 1] + tile_bytes, aux_bytes);
+        hash = pc_seamless_hash_u32_samples(hash, tex_offs[ntiles - 1] + tile_bytes, aux_bytes);
+    }
+    if (fmt == F5_TEX_FMT_CI4 || fmt == F5_TEX_FMT_CI8) {
+        u32 pal_bytes = (fmt == F5_TEX_FMT_CI4) ? 32U : 512U;
+        hash = (hash ^ pal_offs[0]) * 16777619U;
+        hash = (hash ^ pal_offs[ntiles - 1]) * 16777619U;
+        hash = pc_seamless_hash_u32_samples(hash, pal_offs[0], pal_bytes);
+        hash = pc_seamless_hash_u32_samples(hash, pal_offs[ntiles - 1], pal_bytes);
+    }
+
+    for (i = 0; i < PC_SEAMLESS_MAX_CACHE; i++) {
+        PcSeamlessCacheEntry *e = &g_pc_seamless_cache[i];
+        if (e->valid &&
+            e->cols == cols && e->rows == rows &&
+            e->tw == (u16)tw && e->th == (u16)th &&
+            e->fmt == (u8)fmt && e->aux_fmt == (u8)aux_fmt &&
+            e->flip_x == (u8)flip_x && e->flip_y == (u8)flip_y &&
+            e->first_tex == tex_offs[0] && e->last_tex == tex_offs[ntiles - 1] &&
+            e->hash == hash && e->pool_bytes == needed_bytes) {
+            cache_idx = i;
+            e->last_use = ++g_pc_seamless_use_seq;
+            break;
+        }
+    }
+
+    if (cache_idx < 0) {
+        u32 alloc_off;
+        u32 cur_off;
+        s32 lru_idx = 0;
+        u32 lru_use = 0xFFFFFFFFU;
+        if (g_pc_seamless_bump_off + needed_bytes > PC_SEAMLESS_POOL_SIZE) {
+            g_pc_seamless_bump_off = 0;
+        }
+        alloc_off = g_pc_seamless_bump_off;
+        g_pc_seamless_bump_off += needed_bytes;
+
+        /* Evict any cached entry overlapping [alloc_off, alloc_off + needed_bytes) and find a free/LRU slot. */
+        for (i = 0; i < PC_SEAMLESS_MAX_CACHE; i++) {
+            PcSeamlessCacheEntry *e = &g_pc_seamless_cache[i];
+            if (e->valid) {
+                if (e->pool_off < alloc_off + needed_bytes &&
+                    alloc_off < e->pool_off + e->pool_bytes) {
+                    e->valid = 0;
+                }
+            }
+            if (!e->valid && cache_idx < 0) {
+                cache_idx = i;
+            } else if (e->valid && e->last_use < lru_use) {
+                lru_use = e->last_use;
+                lru_idx = i;
+            }
+        }
+        if (cache_idx < 0) {
+            cache_idx = lru_idx;
+        }
+
+        cur_off = alloc_off;
+        for (gy0 = 0; gy0 < total_h; gy0 += max_ch) {
+            s32 ch = total_h - gy0;
+            s32 pad_h;
+            if (ch > max_ch) ch = max_ch;
+            pad_h = ch + 2;
+            for (gx0 = 0; gx0 < total_w; gx0 += max_cw) {
+                s32 cw = total_w - gx0;
+                s32 pad_w, ty, tx;
+                u32 sub_b;
+                if (cw > max_cw) cw = max_cw;
+                pad_w = ((cw + 2) + 3) & ~3;
+                sub_b = (u32)pad_w * (u32)pad_h * (is_rgba32 ? 4U : 2U);
+                sub_b = (sub_b + 15U) & ~15U;
+                if (is_rgba32) {
+                    u32 *dst32 = F5_PTR(u32, PC_SEAMLESS_POOL_VA_BASE + cur_off);
+                    for (ty = 0; ty < pad_h; ty++) {
+                        s32 gy_scr = gy0 + ty - 1;
+                        s32 gy, dst_swiz;
+                        if (gy_scr < 0) gy_scr = 0;
+                        if (gy_scr >= total_h) gy_scr = total_h - 1;
+                        gy = flip_y ? (total_h - 1 - gy_scr) : gy_scr;
                         dst_swiz = (ty & 1) ? 2 : 0;
-                        for (tx = 0; tx < PC_SEAMLESS_BG_SUB_W; tx++) {
-                            s32 gx = col * 16 + tx - 1;
-                            s32 scol, lx;
-                            const u16 *src;
-                            if (gx < 0) gx = 0;
-                            if (gx >= total_w) gx = total_w - 1;
-                            scol = gx >> 4;
-                            lx = gx & 15;
-                            src = F5_PTR(const u16, tex_offs[srow * cols + scol]);
-                            dst[ty * PC_SEAMLESS_BG_SUB_W + (tx ^ dst_swiz)] = src[ly * 16 + (lx ^ src_swiz)];
+                        for (tx = 0; tx < pad_w; tx++) {
+                            s32 gx_scr = gx0 + tx - 1;
+                            s32 gx;
+                            if (gx_scr < 0) gx_scr = 0;
+                            if (gx_scr >= total_w) gx_scr = total_w - 1;
+                            gx = flip_x ? (total_w - 1 - gx_scr) : gx_scr;
+                            dst32[ty * pad_w + (tx ^ dst_swiz)] =
+                                pc_seamless_sample_32(tex_offs, cols, tw, th, stride_px, gx, gy);
+                        }
+                    }
+                } else {
+                    u16 *dst16 = F5_PTR(u16, PC_SEAMLESS_POOL_VA_BASE + cur_off);
+                    for (ty = 0; ty < pad_h; ty++) {
+                        s32 gy_scr = gy0 + ty - 1;
+                        s32 gy, dst_swiz;
+                        if (gy_scr < 0) gy_scr = 0;
+                        if (gy_scr >= total_h) gy_scr = total_h - 1;
+                        gy = flip_y ? (total_h - 1 - gy_scr) : gy_scr;
+                        dst_swiz = (ty & 1) ? 2 : 0;
+                        for (tx = 0; tx < pad_w; tx++) {
+                            s32 gx_scr = gx0 + tx - 1;
+                            s32 gx;
+                            if (gx_scr < 0) gx_scr = 0;
+                            if (gx_scr >= total_w) gx_scr = total_w - 1;
+                            gx = flip_x ? (total_w - 1 - gx_scr) : gx_scr;
+                            dst16[ty * pad_w + (tx ^ dst_swiz)] =
+                                pc_seamless_sample_16(fmt, tex_offs, pal_offs, cols, tw, th, stride_px, gx, gy);
                         }
                     }
                 }
+                cur_off += sub_b;
+
+                if (aux_fmt != 0) {
+                    s32 pad_w1 = ((cw + 2) + 7) & ~7;
+                    u32 aux_b = ((u32)pad_w1 * (u32)pad_h + 15U) & ~15U;
+                    u8 *dst8 = F5_PTR(u8, PC_SEAMLESS_POOL_VA_BASE + cur_off);
+                    for (ty = 0; ty < pad_h; ty++) {
+                        s32 gy_scr = gy0 + ty - 1;
+                        s32 gy, dst_swiz;
+                        if (gy_scr < 0) gy_scr = 0;
+                        if (gy_scr >= total_h) gy_scr = total_h - 1;
+                        gy = flip_y ? (total_h - 1 - gy_scr) : gy_scr;
+                        dst_swiz = (ty & 1) ? 4 : 0;
+                        for (tx = 0; tx < pad_w1; tx++) {
+                            s32 gx_scr = gx0 + tx - 1;
+                            s32 gx;
+                            if (gx_scr < 0) gx_scr = 0;
+                            if (gx_scr >= total_w) gx_scr = total_w - 1;
+                            gx = flip_x ? (total_w - 1 - gx_scr) : gx_scr;
+                            dst8[ty * pad_w1 + (tx ^ dst_swiz)] =
+                                pc_seamless_sample_aux_i8(aux_fmt, tex_offs, tile_bytes, cols, tw, th, aux_stride_px, gx, gy);
+                        }
+                    }
+                    cur_off += aux_b;
+                }
             }
         }
-        g_pc_seamless_bg_cols = cols;
-        g_pc_seamless_bg_rows = rows;
-        g_pc_seamless_bg_first_tex = tex_offs[0];
-        g_pc_seamless_bg_last_tex = tex_offs[ntiles - 1];
-        g_pc_seamless_bg_hash = hash;
+
+        {
+            PcSeamlessCacheEntry *e = &g_pc_seamless_cache[cache_idx];
+            e->valid = 1;
+            e->fmt = (u8)fmt;
+            e->aux_fmt = (u8)aux_fmt;
+            e->flip_x = (u8)flip_x;
+            e->flip_y = (u8)flip_y;
+            e->is_rgba32 = (u8)is_rgba32;
+            e->cols = (s16)cols;
+            e->rows = (s16)rows;
+            e->tw = (u16)tw;
+            e->th = (u16)th;
+            e->first_tex = tex_offs[0];
+            e->last_tex = tex_offs[ntiles - 1];
+            e->hash = hash;
+            e->pool_off = alloc_off;
+            e->pool_bytes = needed_bytes;
+            e->last_use = ++g_pc_seamless_use_seq;
+        }
     }
 
     first_tile_id = tiles[0] & MASK_14BIT;
-    F5_PTR_SET(dl_write_cursor_ptr, Gfx, bucket_dl_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), first_tile_id, state_mode, 2, tail_ptr, (u8 *)out_bytes_ptr, 0, &dl_capacity_watermark, 0));
+    if (is_xlu) {
+        F5_PTR_SET(dl_write_cursor_ptr, Gfx, material_stamp_pair_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), first_tile_id, state_mode, 2, tail_ptr, 0, &dl_capacity_watermark, 0));
+    } else {
+        F5_PTR_SET(dl_write_cursor_ptr, Gfx, bucket_dl_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), first_tile_id, state_mode, 2, tail_ptr, (u8 *)out_bytes_ptr, 0, &dl_capacity_watermark, 0));
+    }
+
+    /* Flush tile 0's pending material sub-DL (combiner/othermode setup) via a
+     * zero-area G_TEXRECT so our first padded chunk's TMEM load is never clobbered
+     * by pendingCall, then disable TLUT mode if CI4/CI8 was expanded to RGBA16. */
+    {
+        Gfx *g;
+        pc_dl_ensure_space(3);
+        g = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
+        g[0].words.dl_cmd_word = G_TEXRECT;
+        g[0].words.dl_arg_word = 0;
+        g[1].words.dl_cmd_word = 0;
+        g[1].words.dl_arg_word = 0;
+        F5_PTR_ADD(dl_write_cursor_ptr, Gfx, 2);
+        if (fmt == F5_TEX_FMT_CI4 || fmt == F5_TEX_FMT_CI8) {
+            g = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+            g->words.dl_cmd_word = F5_G_OTHERMODE_TEXFILT;
+            g->words.dl_arg_word = 0; /* G_TT_NONE */
+        }
+    }
 
     clip_w = (s16)(coldtbl_ptr.w << 2);
     clip_h = (s16)(coldtbl_ptr.h << 2);
-    for (row = 0; row < rows; row++) {
-        for (col = 0; col < cols; col++) {
-            s32 tidx = row * cols + col;
-            f32 qx = base_x + w * (f32)col;
-            f32 qy0 = base_y + h * (f32)row;
-            f32 qh = h * 0.5f;
-            for (half = 0; half < 2; half++) {
-                f32 qy = qy0 + (half ? qh : 0.0f);
-                s16 x0 = (s16)((s32)qx);
-                s16 y0 = (s16)((s32)qy);
-                s16 x1 = (s16)((s32)(base_x + w * (f32)(col + 1)));
-                s16 y1 = (s16)((s32)(half ? (base_y + h * (f32)(row + 1)) : (qy0 + qh)));
-                s32 texU0 = 32; /* 1.0 texel into padded 20x66 border */
-                s32 texV0 = 32;
-                u32 sub_phys;
+    dsdx = pc_round_f32(1024.0f / sx);
+    dtdy = pc_round_f32(1024.0f / sy);
+    if (dsdx < 1) dsdx = 1;
+    if (dsdx > 32767) dsdx = 32767;
+    if (dtdy < 1) dtdy = 1;
+    if (dtdy > 32767) dtdy = 32767;
+
+    {
+        u32 cur_off = g_pc_seamless_cache[cache_idx].pool_off;
+        u32 settile_base = is_rgba32 ? 0xF5180000U : 0xF5100000U;
+        u32 settimg_cmd  = is_rgba32 ? 0xFD180000U : 0xFD100000U;
+        for (gy0 = 0; gy0 < total_h; gy0 += max_ch) {
+            s32 ch = total_h - gy0;
+            s32 pad_h;
+            f32 qy0, qy1;
+            if (ch > max_ch) ch = max_ch;
+            pad_h = ch + 2;
+            qy0 = orig_base_y + ((f32)(gy0 << 2)) * sy;
+            qy1 = orig_base_y + ((f32)((gy0 + ch) << 2)) * sy;
+            for (gx0 = 0; gx0 < total_w; gx0 += max_cw) {
+                s32 cw = total_w - gx0;
+                s32 pad_w, pad_w1 = 0;
+                u32 sub_b, sub_phys, aux_phys = 0, lb_cnt, line_w;
+                f32 qx0, qx1;
+                s16 x0, y0, x1, y1;
+                s32 texU0, texV0;
+                u32 tsize_w1;
                 Gfx *g;
-                if (x1 <= 0 || y1 <= 0 || x0 >= clip_w || y0 >= clip_h) {
+                if (cw > max_cw) cw = max_cw;
+                pad_w = ((cw + 2) + 3) & ~3;
+                sub_b = (u32)pad_w * (u32)pad_h * (is_rgba32 ? 4U : 2U);
+                sub_b = (sub_b + 15U) & ~15U;
+                sub_phys = PC_SEAMLESS_POOL_PHYS_BASE + cur_off;
+                cur_off += sub_b;
+                if (aux_fmt != 0) {
+                    u32 aux_b;
+                    pad_w1 = ((cw + 2) + 7) & ~7;
+                    aux_b = ((u32)pad_w1 * (u32)pad_h + 15U) & ~15U;
+                    aux_phys = PC_SEAMLESS_POOL_PHYS_BASE + cur_off;
+                    cur_off += aux_b;
+                }
+
+                qx0 = orig_base_x + ((f32)(gx0 << 2)) * sx;
+                qx1 = orig_base_x + ((f32)((gx0 + cw) << 2)) * sx;
+                x0 = (s16)pc_round_f32(qx0);
+                y0 = (s16)pc_round_f32(qy0);
+                x1 = (s16)pc_round_f32(qx1);
+                y1 = (s16)pc_round_f32(qy1);
+                if (x1 <= x0 || y1 <= y0 || x1 <= 0 || y1 <= 0 || x0 >= clip_w || y0 >= clip_h) {
                     continue;
                 }
-                if (x0 < 0) {
-                    texU0 += (s16)((-x0 * 8) / pLayer->scale_x);
-                    x0 = 0;
-                }
-                if (y0 < 0) {
-                    texV0 += (s16)((-y0 * 8) / pLayer->scale_y);
-                    y0 = 0;
-                }
+                if (x0 < 0) x0 = 0;
+                if (y0 < 0) y0 = 0;
                 if (x1 > clip_w) x1 = clip_w;
                 if (y1 > clip_h) y1 = clip_h;
-                sub_phys = PC_SEAMLESS_BG_PHYS_BASE + (u32)(tidx * 2 + half) * PC_SEAMLESS_BG_SUB_BYTES;
-                pc_dl_ensure_space(10);
+                if (x1 <= x0 || y1 <= y0) {
+                    continue;
+                }
+
+                texU0 = pc_round_f32((1.0f + (((f32)x0 - qx0) * 0.25f) / sx) * 32.0f);
+                texV0 = pc_round_f32((1.0f + (((f32)y0 - qy0) * 0.25f) / sy) * 32.0f);
+                if (texU0 < 0) texU0 = 0;
+                if (texV0 < 0) texV0 = 0;
+
+                lb_cnt = (u32)(pad_w * pad_h - 1);
+                line_w = (u32)(pad_w >> 2);
+                tsize_w1 = ((((u32)(cw + 1) << 2) & F5_G_COORD_12BIT_MASK) << 12) | (((u32)(ch + 1) << 2) & F5_G_COORD_12BIT_MASK);
+
+                pc_dl_ensure_space(aux_fmt != 0 ? 18 : 10);
                 g = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
                 g[0].words.dl_cmd_word = 0xE7000000U; /* G_RDPPIPESYNC */
                 g[0].words.dl_arg_word = 0;
-                g[1].words.dl_cmd_word = 0xF5100000U; /* G_SETTILE tile 7 RGBA16 */
+                g[1].words.dl_cmd_word = settile_base; /* G_SETTILE tile 7 at tmem=0 */
                 g[1].words.dl_arg_word = 0x07000000U;
-                g[2].words.dl_cmd_word = 0xFD100000U; /* G_SETTIMG RGBA16 w=1 */
+                g[2].words.dl_cmd_word = settimg_cmd;  /* G_SETTIMG w=1 */
                 g[2].words.dl_arg_word = sub_phys;
                 g[3].words.dl_cmd_word = 0xE6000000U; /* G_RDPLOADSYNC */
                 g[3].words.dl_arg_word = 0;
-                g[4].words.dl_cmd_word = 0xF3000000U; /* G_LOADBLOCK tile 7, 1320-1=0x527, dxt=0 */
-                g[4].words.dl_arg_word = 0x07527000U;
+                g[4].words.dl_cmd_word = 0xF3000000U; /* G_LOADBLOCK tile 7, dxt=0 */
+                g[4].words.dl_arg_word = 0x07000000U | ((lb_cnt & F5_G_COORD_12BIT_MASK) << 12);
                 g[5].words.dl_cmd_word = 0xE7000000U; /* G_RDPPIPESYNC */
                 g[5].words.dl_arg_word = 0;
-                g[6].words.dl_cmd_word = 0xF5100A00U; /* G_SETTILE tile 0 RGBA16 line=5 */
+                g[6].words.dl_cmd_word = settile_base | ((line_w & 0x1FFU) << 9); /* G_SETTILE tile 0 at tmem=0 */
                 g[6].words.dl_arg_word = 0x00080200U; /* cmt=CLAMP, cms=CLAMP */
-                g[7].words.dl_cmd_word = 0xF2000000U; /* G_SETTILESIZE 0..19 x 0..65 */
-                g[7].words.dl_arg_word = 0x0004C104U;
-                pc_gfx_tag_texrect_mode((u32)&g[8] & F5_SEG_ADDR_MASK, g_pc_quad_texrect_mode);
-                g[8].words.dl_cmd_word = ((u32)(x1 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y1 & F5_G_COORD_12BIT_MASK)) | G_TEXRECT;
-                g[8].words.dl_arg_word = ((u32)(x0 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y0 & F5_G_COORD_12BIT_MASK));
-                g[9].words.dl_cmd_word = ((u32)texU0 << 16) | ((u32)texV0 & F5_U16_MASK);
-                g[9].words.dl_arg_word = ((u32)(1024.0f / pLayer->scale_x) << 16) | ((u32)(1024.0f / pLayer->scale_y) & F5_U16_MASK);
-                F5_PTR_ADD(dl_write_cursor_ptr, Gfx, 10);
+                g[7].words.dl_cmd_word = 0xF2000000U; /* G_SETTILESIZE tile 0 */
+                g[7].words.dl_arg_word = tsize_w1;
+                if (aux_fmt != 0) {
+                    u32 lb_cnt1 = (u32)(((pad_w1 * pad_h) >> 1) - 1);
+                    u32 line_w1 = (u32)(pad_w1 >> 3);
+                    g[8].words.dl_cmd_word = 0xE7000000U; /* G_RDPPIPESYNC */
+                    g[8].words.dl_arg_word = 0;
+                    g[9].words.dl_cmd_word = 0xF5900100U; /* G_SETTILE tile 7 I16 at tmem=0x100 */
+                    g[9].words.dl_arg_word = 0x07000000U;
+                    g[10].words.dl_cmd_word = 0xFD900000U; /* G_SETTIMG I16 */
+                    g[10].words.dl_arg_word = aux_phys;
+                    g[11].words.dl_cmd_word = 0xE6000000U; /* G_RDPLOADSYNC */
+                    g[11].words.dl_arg_word = 0;
+                    g[12].words.dl_cmd_word = 0xF3000000U; /* G_LOADBLOCK tile 7, dxt=0 */
+                    g[12].words.dl_arg_word = 0x07000000U | ((lb_cnt1 & F5_G_COORD_12BIT_MASK) << 12);
+                    g[13].words.dl_cmd_word = 0xE7000000U; /* G_RDPPIPESYNC */
+                    g[13].words.dl_arg_word = 0;
+                    g[14].words.dl_cmd_word = 0xF5880100U | ((line_w1 & 0x1FFU) << 9); /* G_SETTILE tile 1 I8 at tmem=0x100 */
+                    g[14].words.dl_arg_word = 0x01080200U; /* tile=1, cmt=CLAMP, cms=CLAMP */
+                    g[15].words.dl_cmd_word = 0xF2000000U; /* G_SETTILESIZE tile 1 */
+                    g[15].words.dl_arg_word = 0x01000000U | tsize_w1;
+                    pc_gfx_tag_texrect_mode((u32)&g[16] & F5_SEG_ADDR_MASK, g_pc_quad_texrect_mode);
+                    g[16].words.dl_cmd_word = ((u32)(x1 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y1 & F5_G_COORD_12BIT_MASK)) | G_TEXRECT;
+                    g[16].words.dl_arg_word = ((u32)(x0 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y0 & F5_G_COORD_12BIT_MASK));
+                    g[17].words.dl_cmd_word = ((u32)(texU0 & 0xFFFF) << 16) | ((u32)(texV0 & 0xFFFF));
+                    g[17].words.dl_arg_word = ((u32)(dsdx & 0xFFFF) << 16) | ((u32)(dtdy & 0xFFFF));
+                    F5_PTR_ADD(dl_write_cursor_ptr, Gfx, 18);
+                } else {
+                    pc_gfx_tag_texrect_mode((u32)&g[8] & F5_SEG_ADDR_MASK, g_pc_quad_texrect_mode);
+                    g[8].words.dl_cmd_word = ((u32)(x1 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y1 & F5_G_COORD_12BIT_MASK)) | G_TEXRECT;
+                    g[8].words.dl_arg_word = ((u32)(x0 & F5_G_COORD_12BIT_MASK) << 12) | ((u32)(y0 & F5_G_COORD_12BIT_MASK));
+                    g[9].words.dl_cmd_word = ((u32)(texU0 & 0xFFFF) << 16) | ((u32)(texV0 & 0xFFFF));
+                    g[9].words.dl_arg_word = ((u32)(dsdx & 0xFFFF) << 16) | ((u32)(dtdy & 0xFFFF));
+                    F5_PTR_ADD(dl_write_cursor_ptr, Gfx, 10);
+                }
             }
         }
     }
@@ -4565,7 +4993,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             p->words.dl_arg_word = 1;
         }
         dl_renderer_table[(s16) (g_dl_renderer_table_cursor++)] = (u32)dl_start;
-        if (!pc_try_emit_seamless_16x128_grid(pLayer, base_x, base_y, w, h, state_mode, tail_ptr, &out_bytes))
+        if (!pc_try_emit_seamless_grid(pLayer, (pLayer->pos_x + ((f32) pSpriteCtx->origin_x)) * 4.0f, (pLayer->pos_y + ((f32) pSpriteCtx->origin_y)) * 4.0f, state_mode, tail_ptr, &out_bytes, 0))
         for (mat = min_mat; mat <= max_mat; mat++)
         {
             next_mat = mat + 1;
@@ -4725,6 +5153,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
                 }
             }
         }
+        if (!pc_try_emit_seamless_grid(pLayer, (pLayer->pos_x + ((f32) pSpriteCtx->origin_x)) * 4.0f, (pLayer->pos_y + ((f32) pSpriteCtx->origin_y)) * 4.0f, state_mode, tail_ptr, &out_bytes, 1))
         for (mat = min_mat; mat <= max_mat; mat++)
         {
             next_mat = mat + 1;

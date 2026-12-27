@@ -204,11 +204,10 @@ Bring your own legally obtained big-endian **USA `.z64` ROM** (`NNAE`, 32 MiB, M
 
 ### Highlights (`{archive_name}`, {archive_size_mb:.1f} MiB)
 - **What's New in {version}**
-  - **21-Level Live-Gameplay Stability:** Fixed crash bugs across every level, including animated water timer overflow and material bounds guards (Level 2), read-only string mutation in gunboat wake FX (Levels 8–9), and a missing return value in `medal_load_tier_threshold()` (Medals screen crash across all levels), plus 13 additional cross-TU `void`-return ABI bugs across PVS queries, particle/FX spawns, task creation, and MusyX MIDI controllers.
-  - **Asset Endianness & Sub-Word ABI Audit:** Fixed remaining big-endian/little-endian asset and sub-word layout bugs uncovered by full-level audits and differential state verification.
-  - **Smooth Indoor Streaming & Camera Pacing:** Eliminated sector-boundary camera jerks on indoor levels by defaulting to instant host PI DMA (removing 2–4 frame streaming micro-stalls), removing the artificial single-frame `dt` doubling after `opkg_cache_flush_sync()`, and raising the background worker idle-quantum threshold.
-  - **UI Rendering Polish:** Fixed 1-pixel vertical/horizontal float rounding seams on tiled 2D UI sprite grids (such as the Select Game backdrop).
-  - **Win64 Thread Stack Hardening:** Hardened Win64 MinGW low-stack switching and clean thread exit unwinding (`pc_hle_pthread_exit`) across both fiber and pthread fallback modes so guest thread stacks always stay strictly within `[0x20000000, 0x30000000)`.
+  - **120 FPS Camera-Pose Interpolation Fix:** Eliminated double-model / ghosting artifacts during hard turns at 120 FPS by interpolating invertible affine camera view matrices in world camera-pose space (`C = V^-1`) before SLERP/LERP decomposition.
+  - **Seamless Multi-Tile UI Sprites:** Generalized 1-texel neighbor-border seamless tile repacking across opaque and translucent UI grids—including dual-tile `RGBA16 + I4/I8` alpha-masked Select Game carousel orbs, Mission Select preview orbs and backdrops, CI4 frame borders, and RGBA32 arrows—eliminating square tile grid seams at HD resolutions.
+  - **Multi-Slot Save Select Fix:** Fixed a save-slot handling bug in `save_manager.c` that caused a black screen when entering Select Game after creating a second save slot (preserving 100% byte-exact retail ROM verification).
+  - **Win64 Save State Stability:** Fixed MinGW `__emutls_get_address()` hoisting across fiber context switches so loading save states across sessions works reliably on Windows.
 - **GUI Launcher (`BFN64.exe`)** — DPI-aware launcher with ROM file picker, drag-and-drop support, MD5 verification, and one-click Play.
 - **Native Source-Level PC Port (`pc_port/pc_port_boot.exe`)**
   - Built directly from the 100% byte-exact Pure-C decompilation (all 2,344 functions across 263 reconstructed retail translation units)

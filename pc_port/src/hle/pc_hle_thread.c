@@ -342,15 +342,35 @@ extern void pc_fiber_trampoline_asm(void);
 extern void pc_fiber_run_on_stack_asm(void (*fn)(void), void *sp_top);
 extern uint32_t pc_hle_status_get(void);
 extern void pc_hle_status_set(uint32_t value);
+extern void pc_hle_os_savestate_reset(void) __attribute__((weak));
 int pc_hle_fiber_mode_active(void);
 void pc_hle_pthread_exit(void);
 
 #ifdef _WIN32
 /* Per-pthread Win64 low-stack trampoline state (used when running in
  * non-fiber pthread mode so guest code runs on its <2 GiB low_stack_base
- * slot instead of winpthreads' ASLR OS stack). */
+ * slot instead of winpthreads' ASLR OS stack). Kept behind noinline
+ * helpers so MinGW GCC never hoists __emutls_get_address() into
+ * pc_fiber_entry_c() or pc_hle_pthread_exit(). */
 static __thread uint64_t *g_tls_win_parent_ctx = NULL;
 static __thread int g_tls_win_exited_early = 0;
+
+static __attribute__((noinline)) uint64_t *pc_win_parent_ctx_get(void)
+{
+    return g_tls_win_parent_ctx;
+}
+static __attribute__((noinline)) void pc_win_parent_ctx_set(uint64_t *ctx)
+{
+    g_tls_win_parent_ctx = ctx;
+}
+static __attribute__((noinline)) int pc_win_exited_early_get(void)
+{
+    return g_tls_win_exited_early;
+}
+static __attribute__((noinline)) void pc_win_exited_early_set(int v)
+{
+    g_tls_win_exited_early = v;
+}
 #endif
 
 /* Run a synchronous boot/init function on a dedicated <2 GiB host stack so
@@ -443,7 +463,34 @@ static uint64_t g_dead_ctx[8];
 #endif
 static void *g_dead_stack_base;
 static int g_dead_stack_slot = -1;
-static __thread reg_t *g_tls_self_reg;
+/* Cooperative fiber mode runs all fibers on one OS thread; use a fixed-address
+ * static global instead of __thread so MinGW emutls heap pointers can never be
+ * hoisted into fiber registers across pc_fiber_switch() / save-state loads. */
+static reg_t *g_fiber_self_reg;
+static __thread reg_t *g_pthread_self_reg;
+
+static __attribute__((noinline)) reg_t *pc_pthread_self_reg_get(void)
+{
+    return g_pthread_self_reg;
+}
+static __attribute__((noinline)) void pc_pthread_self_reg_set(reg_t *r)
+{
+    g_pthread_self_reg = r;
+}
+static inline reg_t *pc_self_reg_get(void)
+{
+    if (pc_hle_fiber_mode_active())
+        return g_fiber_self_reg;
+    return pc_pthread_self_reg_get();
+}
+static inline void pc_self_reg_set(reg_t *r)
+{
+    if (pc_hle_fiber_mode_active()) {
+        g_fiber_self_reg = r;
+        return;
+    }
+    pc_pthread_self_reg_set(r);
+}
 
 int pc_hle_token_enabled(void);
 /* [tickBurst] driver-side service atomicity helpers (boot_main.c
@@ -560,7 +607,7 @@ static reg_t *tok_self_reg(void)
     reg_t *r;
     if (!t)
         return NULL;
-    r = g_tls_self_reg;
+    r = pc_self_reg_get();
     if (r && r->thread == t)
         return r;
     pthread_mutex_lock(&g_lock);
@@ -578,7 +625,7 @@ static reg_t *tok_self_reg(void)
             r->host_tid = syscall(186 /* SYS_gettid on x86-64 */);
 #endif
         }
-        g_tls_self_reg = r;
+        pc_self_reg_set(r);
     }
     return r;
 }
@@ -1118,11 +1165,37 @@ static void tok_wake_all_locked(void)
 /* [tick-stage2] set while this thread runs a claimant-side device
  * service pass or synchronous IO hook. Suppresses quantum/yield
  * re-arbitration re-entry into service from matched bodies the
- * pass invokes (sync_release's __osDisableInt quantum hook). */
-static __thread int tok_tls_in_service;
+ * pass invokes (sync_release's __osDisableInt quantum hook).
+ * Plain static in fiber mode + noinline TLS helpers in pthread mode so
+ * MinGW emutls never hoists heap pointers into fiber call frames. */
+static int tok_fiber_in_service;
+static __thread int tok_pthread_in_service;
+
+static __attribute__((noinline)) int tok_pthread_in_service_get(void)
+{
+    return tok_pthread_in_service;
+}
+static __attribute__((noinline)) void tok_pthread_in_service_add(int delta)
+{
+    tok_pthread_in_service += delta;
+}
+static inline int tok_in_service_get(void)
+{
+    if (pc_hle_fiber_mode_active())
+        return tok_fiber_in_service;
+    return tok_pthread_in_service_get();
+}
+static inline void tok_in_service_add(int delta)
+{
+    if (pc_hle_fiber_mode_active()) {
+        tok_fiber_in_service += delta;
+        return;
+    }
+    tok_pthread_in_service_add(delta);
+}
 
 void pc_hle_token_service_enter(void) {
-    tok_tls_in_service++;
+    tok_in_service_add(1);
 }
 
 /* [spdmaTiming] Spin-door advancement: a guest fiber pure-spinning on
@@ -1132,14 +1205,14 @@ void pc_hle_token_service_enter(void) {
  * to drive one advance step (same protocol as tok_acquire_wait). */
 void pc_hle_token_spin_advance(void)
 {
-    if (!g_in_fiber_loop || tok_tls_in_service) return;
-    tok_tls_in_service++;
+    if (!g_in_fiber_loop || tok_fiber_in_service) return;
+    tok_fiber_in_service++;
     if (pc_virtual_advance_next_event)
         (void)pc_virtual_advance_next_event();
-    tok_tls_in_service--;
+    tok_fiber_in_service--;
 }
 void pc_hle_token_service_leave(void) {
-    if (tok_tls_in_service > 0) tok_tls_in_service--;
+    if (tok_in_service_get() > 0) tok_in_service_add(-1);
 }
 
 /* [cpucharge] Boot-phase guest-CPU duration charge. rc bills
@@ -1257,7 +1330,7 @@ static int tok_acquire_locked(reg_t *self)
         if (self->destroyed)
             return 1;
         if (!g_tok_owner) {
-            if (!tok_tls_in_service && pc_virtual_service_due &&
+            if (!tok_in_service_get() && pc_virtual_service_due &&
                 pc_virtual_service_due() && svc_tries < 8) {
                 svc_tries++;
                 static int hold_svc = -1;
@@ -1267,9 +1340,9 @@ static int tok_acquire_locked(reg_t *self)
                 }
                 if (!hold_svc)
                     pthread_mutex_unlock(&g_tok_mu);
-                tok_tls_in_service++;
+                tok_in_service_add(1);
                 pc_virtual_service_if_due();
-                tok_tls_in_service--;
+                tok_in_service_add(-1);
                 if (!hold_svc)
                     pthread_mutex_lock(&g_tok_mu);
                 continue;
@@ -1279,10 +1352,10 @@ static int tok_acquire_locked(reg_t *self)
                 /* Quiescent (all active non-idle threads parked): jump
                  * virtual clock straight to the earliest hardware deadline
                  * and fire it immediately with zero wall sleep! */
-                if (virt && !tok_tls_in_service && pc_virtual_advance_next_event) {
-                    tok_tls_in_service++;
+                if (virt && !tok_in_service_get() && pc_virtual_advance_next_event) {
+                    tok_in_service_add(1);
                     int cont = pc_virtual_advance_next_event();
-                    tok_tls_in_service--;
+                    tok_in_service_add(-1);
                     if (cont) {
                         svc_tries = 0;
                         continue;
@@ -1382,26 +1455,26 @@ static void fiber_dispatch_from(reg_t *from)
             fiber_reap_dead_stack();
             return;
         }
-        if (!tok_tls_in_service && pc_state_request_pending &&
+        if (!tok_fiber_in_service && pc_state_request_pending &&
             pc_state_request_pending()) {
             pc_fiber_switch(from ? from->fiber_ctx : g_dead_ctx, g_sched_ctx);
             fiber_reap_dead_stack();
             return;
         }
-        if (!tok_tls_in_service && pc_virtual_service_due &&
+        if (!tok_fiber_in_service && pc_virtual_service_due &&
             pc_virtual_service_due() && svc_tries < 8) {
             svc_tries++;
-            tok_tls_in_service++;
+            tok_fiber_in_service++;
             pc_virtual_service_if_due();
-            tok_tls_in_service--;
+            tok_fiber_in_service--;
             continue;
         }
         reg_t *winner = tok_pick_locked();
         if (!winner) {
-            if (!tok_tls_in_service && pc_virtual_advance_next_event) {
-                tok_tls_in_service++;
+            if (!tok_fiber_in_service && pc_virtual_advance_next_event) {
+                tok_fiber_in_service++;
                 int cont = pc_virtual_advance_next_event();
-                tok_tls_in_service--;
+                tok_fiber_in_service--;
                 if (cont) {
                     svc_tries = 0;
                     continue;
@@ -1441,7 +1514,7 @@ static void fiber_dispatch_from(reg_t *from)
             return;
         }
         pc_hle_set_current_thread(winner->thread);
-        g_tls_self_reg = winner;
+        g_fiber_self_reg = winner;
         pc_hle_status_set(winner->saved_sr);
         pc_fiber_switch(from ? from->fiber_ctx : g_dead_ctx, winner->fiber_ctx);
         fiber_reap_dead_stack();
@@ -1466,14 +1539,16 @@ static void fiber_exit_self(reg_t *r)
 void pc_hle_pthread_exit(void)
 {
 #ifdef _WIN32
-    if (!g_in_fiber_loop && g_tls_win_parent_ctx) {
-        /* Restore original Win64 OS stack and TEB StackBase/StackLimit before
-         * unwinding out of thread_main(), avoiding RtlUnwindEx /
-         * STATUS_BAD_STACK inside winpthreads' pthread_exit(). */
-        uint64_t dummy_ctx[32];
-        uint64_t *parent = g_tls_win_parent_ctx;
-        g_tls_win_exited_early = 1;
-        pc_fiber_switch(dummy_ctx, parent);
+    if (!g_in_fiber_loop) {
+        uint64_t *parent = pc_win_parent_ctx_get();
+        if (parent) {
+            /* Restore original Win64 OS stack and TEB StackBase/StackLimit before
+             * unwinding out of thread_main(), avoiding RtlUnwindEx /
+             * STATUS_BAD_STACK inside winpthreads' pthread_exit(). */
+            uint64_t dummy_ctx[32];
+            pc_win_exited_early_set(1);
+            pc_fiber_switch(dummy_ctx, parent);
+        }
     }
 #endif
     pthread_exit(NULL);
@@ -1482,10 +1557,13 @@ void pc_hle_pthread_exit(void)
 void pc_fiber_entry_c(reg_t *r)
 {
 #ifdef _WIN32
-    if (!g_in_fiber_loop && g_tls_win_parent_ctx) {
-        uint64_t exit_ctx[32];
-        r->entry(r->arg);
-        pc_fiber_switch(exit_ctx, g_tls_win_parent_ctx);
+    if (!g_in_fiber_loop) {
+        uint64_t *parent = pc_win_parent_ctx_get();
+        if (parent) {
+            uint64_t exit_ctx[32];
+            r->entry(r->arg);
+            pc_fiber_switch(exit_ctx, parent);
+        }
     }
 #endif
     fiber_reap_dead_stack();
@@ -1507,17 +1585,17 @@ void pc_hle_fiber_run(void)
             break;
         if (pc_virtual_service_due && pc_virtual_service_due() && svc_tries < 8) {
             svc_tries++;
-            tok_tls_in_service++;
+            tok_fiber_in_service++;
             pc_virtual_service_if_due();
-            tok_tls_in_service--;
+            tok_fiber_in_service--;
             continue;
         }
         reg_t *winner = tok_pick_locked();
         if (!winner) {
             if (pc_virtual_advance_next_event) {
-                tok_tls_in_service++;
+                tok_fiber_in_service++;
                 int cont = pc_virtual_advance_next_event();
-                tok_tls_in_service--;
+                tok_fiber_in_service--;
                 if (cont) {
                     svc_tries = 0;
                     continue;
@@ -1551,13 +1629,13 @@ void pc_hle_fiber_run(void)
         g_tok_switches++;
         g_quantum_epoch++;
         pc_hle_set_current_thread(winner->thread);
-        g_tls_self_reg = winner;
+        g_fiber_self_reg = winner;
         pc_hle_status_set(winner->saved_sr);
         pc_fiber_switch(g_sched_ctx, winner->fiber_ctx);
         if (pc_state_request_pending && pc_state_request_pending()) {
             fiber_reap_dead_stack();
             g_tok_owner = NULL;
-            g_tls_self_reg = NULL;
+            g_fiber_self_reg = NULL;
             pc_hle_set_current_thread(NULL);
             if (pc_state_service_pending)
                 pc_state_service_pending();
@@ -1568,7 +1646,7 @@ void pc_hle_fiber_run(void)
     }
     fiber_reap_dead_stack();
     g_tok_owner = NULL;
-    g_tls_self_reg = NULL;
+    g_fiber_self_reg = NULL;
     pc_hle_set_current_thread(NULL);
     g_in_fiber_loop = 0;
 }
@@ -1576,7 +1654,7 @@ void pc_hle_fiber_run(void)
 /* Release the token (if held) and re-acquire as READY (yield). */
 static void tok_yield_point(reg_t *self)
 {
-    if (tok_tls_in_service)
+    if (tok_in_service_get())
         return; /* mid-service: outer pass completes; no re-arbitration */
     tok_cpu_end(self); /* [cpucharge] bill slice host cycles */
     if (g_in_fiber_loop) {
@@ -1636,7 +1714,7 @@ void pc_hle_token_yield_for_event(void)
         pc_hle_pthread_exit();
     }
     if (g_in_fiber_loop) {
-        if (tok_tls_in_service)
+        if (tok_fiber_in_service)
             return;
         self->tok_state = 1;
         self->ready_seq = ++g_ready_seq_ctr;
@@ -1648,14 +1726,14 @@ void pc_hle_token_yield_for_event(void)
         reg_t *other = tok_pick_locked_ex(self);
         if ((!other || other->pri < self->pri) && pc_virtual_advance_next_event) {
             g_tok_owner = NULL;
-            tok_tls_in_service++;
+            tok_fiber_in_service++;
             pc_virtual_advance_next_event();
-            tok_tls_in_service--;
+            tok_fiber_in_service--;
         }
         fiber_dispatch_from(self);
         return;
     }
-    if (!pc_hle_virtual_inject_enabled() || tok_tls_in_service) {
+    if (!pc_hle_virtual_inject_enabled() || tok_in_service_get()) {
         tok_yield_point(self);
         return;
     }
@@ -1671,9 +1749,9 @@ void pc_hle_token_yield_for_event(void)
     {
         reg_t *other = tok_pick_locked_ex(self);
         if ((!other || other->pri < self->pri) && pc_virtual_advance_next_event) {
-            tok_tls_in_service++;
+            tok_in_service_add(1);
             pc_virtual_advance_next_event();
-            tok_tls_in_service--;
+            tok_in_service_add(-1);
         }
     }
     int dead = tok_acquire_locked(self);
@@ -1709,7 +1787,7 @@ void pc_hle_token_on_mesg_posted(void *mq, int is_send)
         }
         if (any_waiter && self)
             self->noblock_misses = 0;
-        if (any_waiter && !tok_tls_in_service && self && g_tok_owner == self &&
+        if (any_waiter && !tok_fiber_in_service && self && g_tok_owner == self &&
             max_pri > self->pri)
             tok_yield_point(self);
         return;
@@ -1730,7 +1808,7 @@ void pc_hle_token_on_mesg_posted(void *mq, int is_send)
     if (any_waiter)
         tok_wake_winner_locked();
     int do_preempt = any_waiter && pc_hle_virtual_inject_enabled() &&
-                     !tok_tls_in_service && self && g_tok_owner == self &&
+                     !tok_in_service_get() && self && g_tok_owner == self &&
                      max_pri > self->pri;
     pthread_mutex_unlock(&g_tok_mu);
     if (do_preempt)
@@ -1749,7 +1827,7 @@ void pc_hle_token_note_io(void)
  * polling tile_stream_obj when ctx==0) from spinning with virtual tick frozen. */
 void pc_hle_token_on_noblock_miss(void)
 {
-    if (!pc_hle_virtual_inject_enabled() || tok_tls_in_service)
+    if (!pc_hle_virtual_inject_enabled() || tok_in_service_get())
         return;
     reg_t *self = tok_self_reg();
     if (!self)
@@ -1823,11 +1901,11 @@ void pc_hle_idle_forever(void)
     tok_release_locked(self);
     while (!self->destroyed) {
         if (!g_tok_owner && tok_pick_locked() == NULL &&
-            pc_hle_virtual_inject_enabled() && !tok_tls_in_service &&
+            pc_hle_virtual_inject_enabled() && !tok_in_service_get() &&
             pc_virtual_advance_next_event) {
-            tok_tls_in_service++;
+            tok_in_service_add(1);
             int cont = pc_virtual_advance_next_event();
-            tok_tls_in_service--;
+            tok_in_service_add(-1);
             tok_wake_winner_locked();
             if (cont)
                 continue;
@@ -1847,7 +1925,7 @@ void pc_hle_token_maybe_quantum(void)
     reg_t *self;
     reg_t *ready_other;
     if (g_in_fiber_loop) {
-        if (tok_tls_in_service)
+        if (tok_fiber_in_service)
             return;
         self = g_tok_owner;
         if (!self)
@@ -1998,7 +2076,7 @@ void pc_hle_token_maybe_quantum(void)
     }
     if (g_tok_field == self->grant_field &&
         !(pc_virtual_service_due && pc_virtual_service_due())) {
-        if (!tok_tls_in_service && !tok_pick_locked_ex(self) &&
+        if (!tok_in_service_get() && !tok_pick_locked_ex(self) &&
             pc_virtual_advance_next_event) {
             pthread_mutex_unlock(&g_tok_mu);
             pc_hle_token_yield_for_event();
@@ -2715,7 +2793,7 @@ static void *thread_main(void *p)
      * the single guest cell above cannot name the caller once
      * several host threads exist. */
     pc_hle_set_current_thread(r->thread);
-    g_tls_self_reg = r;
+    pc_self_reg_set(r);
     if (pc_hle_token_enabled()) {
         /* [tick-token] first execution needs the token; a thread
          * destroyed before its first slice exits here (B30 join). */
@@ -2727,7 +2805,7 @@ static void *thread_main(void *p)
         pthread_mutex_unlock(&g_tok_mu);
         if (tok_acquire_wait(r)) {
             r->exited = 1;
-            g_tls_self_reg = NULL;
+            pc_self_reg_set(NULL);
             if (pc_verbose()) fprintf(stderr, "[pc_hle_thread] guest thread %p exited "
                             "before first slice (destroyed)\n", r->thread);
             return NULL;
@@ -2747,14 +2825,14 @@ static void *thread_main(void *p)
         child_ctx[9]  = (uint64_t)(uintptr_t)&pc_fiber_trampoline_asm;
         child_ctx[10] = (uint64_t)((uintptr_t)r->low_stack_base + PC_LOW_STACK_SIZE);  /* TEB StackBase */
         child_ctx[11] = (uint64_t)((uintptr_t)r->low_stack_base + PC_LOW_STACK_GUARD); /* TEB StackLimit */
-        g_tls_win_exited_early = 0;
-        g_tls_win_parent_ctx = parent_ctx;
+        pc_win_exited_early_set(0);
+        pc_win_parent_ctx_set(parent_ctx);
         pc_fiber_switch(parent_ctx, child_ctx);
-        g_tls_win_parent_ctx = NULL;
-        if (g_tls_win_exited_early) {
-            g_tls_win_exited_early = 0;
+        pc_win_parent_ctx_set(NULL);
+        if (pc_win_exited_early_get()) {
+            pc_win_exited_early_set(0);
             r->exited = 1;
-            g_tls_self_reg = NULL;
+            pc_self_reg_set(NULL);
             return NULL;
         }
     } else {
@@ -2772,7 +2850,7 @@ static void *thread_main(void *p)
     } else {
         r->exited = 1;
     }
-    g_tls_self_reg = NULL;
+    pc_self_reg_set(NULL);
     if (pc_verbose()) fprintf(stderr, "[pc_hle_thread] guest thread exit %p entry=%p\n",
             r->thread, (void *)r->entry);
     return NULL;
@@ -2903,7 +2981,7 @@ void os_start_thread(void *t)
         pc_hle_thread_started_count = g_started;
         if (pc_verbose()) fprintf(stderr, "[pc_hle_thread] os_start_thread %p fiber stack=%p (total %u)\n",
                 t, sbase, g_started);
-        if (g_in_fiber_loop && !tok_tls_in_service) {
+        if (g_in_fiber_loop && !tok_fiber_in_service) {
             reg_t *caller = g_tok_owner;
             if (caller && r->pri > caller->pri)
                 tok_yield_point(caller);
@@ -2975,7 +3053,7 @@ void os_start_thread(void *t)
         tok_broadcast(); /* [tick-token] new/woken thread is pickable */
     if (pc_verbose()) fprintf(stderr, "[pc_hle_thread] os_start_thread %p spawned stack=%p (total %u)\n",
             t, sbase, g_started);
-    if (pc_hle_virtual_inject_enabled() && !tok_tls_in_service) {
+    if (pc_hle_virtual_inject_enabled() && !tok_in_service_get()) {
         /* Retail libultra osStartThread immediately preempts when the
          * started thread has higher priority than the caller. */
         reg_t *caller = tok_self_reg();
@@ -3243,7 +3321,7 @@ void os_set_thread_pri(void *t, int pri)
         if (r)
             r->pri = pri;
         g_quantum_epoch++;
-        if (!tok_tls_in_service && g_tok_owner) {
+        if (!tok_fiber_in_service && g_tok_owner) {
             reg_t *caller = g_tok_owner;
             reg_t *best = tok_pick_locked_ex(caller);
             if (best && best->pri > caller->pri)
@@ -3258,7 +3336,7 @@ void os_set_thread_pri(void *t, int pri)
     pthread_mutex_unlock(&g_lock);
     if (pc_hle_token_enabled())
         tok_broadcast(); /* [tick-token] arbitration order may change */
-    if (pc_hle_virtual_inject_enabled() && !tok_tls_in_service) {
+    if (pc_hle_virtual_inject_enabled() && !tok_in_service_get()) {
         reg_t *caller = tok_self_reg();
         if (caller) {
             int preempt = 0;
@@ -3761,8 +3839,12 @@ int pc_hle_thread_state_load(const uint8_t *buf, size_t len)
     }
 
     g_tok_owner = NULL;
-    g_tls_self_reg = NULL;
+    g_fiber_self_reg = NULL;
+    tok_fiber_in_service = 0;
+    pc_self_reg_set(NULL);
     pc_hle_set_current_thread(NULL);
+    if (pc_hle_os_savestate_reset)
+        pc_hle_os_savestate_reset();
     return 0;
 }
 

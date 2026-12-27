@@ -53,25 +53,54 @@ void __attribute__((weak)) pc_hle_idle_forever(void) {
 }
 /* Per-thread pc_queue_lock depth: the token quantum may only yield
  * at depth 0 (never while holding the queue lock — a woken guest
- * would block on the lock while owning the token). */
-static __thread int pc_queue_depth;
+ * would block on the lock while owning the token).
+ *
+ * Cross-process save-state safety (MinGW Win64 emutls): in cooperative
+ * fiber mode all guest fibers execute on one OS thread, so we use a
+ * fixed-address static global instead of __thread. On MinGW-w64 GCC,
+ * __thread calls __emutls_get_address(), whose process-specific heap
+ * pointer gets hoisted into callee-saved registers across pc_fiber_switch()
+ * and faults on cross-process IJPCSTAT loads. Pthread-mode __thread
+ * accesses stay isolated in noinline helpers. */
+static int pc_fiber_queue_depth;
+static __thread int pc_pthread_queue_depth;
+
+static __attribute__((noinline)) int pc_pthread_queue_depth_get(void)
+{
+    return pc_pthread_queue_depth;
+}
+
+static __attribute__((noinline)) void pc_pthread_queue_depth_add(int delta)
+{
+    pc_pthread_queue_depth += delta;
+}
+
+static inline int pc_queue_depth_get(void)
+{
+    if (pc_hle_fiber_mode_active && pc_hle_fiber_mode_active())
+        return pc_fiber_queue_depth;
+    return pc_pthread_queue_depth_get();
+}
+
 void pc_queue_lock(void)
 {
-    if (pc_queue_depth == 0 && pc_hle_token_maybe_quantum)
+    if (pc_queue_depth_get() == 0 && pc_hle_token_maybe_quantum)
         pc_hle_token_maybe_quantum(); /* [tick-token] coarse quantum */
     if (pc_hle_fiber_mode_active && pc_hle_fiber_mode_active()) {
-        pc_queue_depth++;
+        pc_fiber_queue_depth++;
         return;
     }
     pthread_once(&pc_queue_once, pc_queue_init);
     pthread_mutex_lock(&pc_queue_mutex);
-    pc_queue_depth++;
+    pc_pthread_queue_depth_add(1);
 }
 void pc_queue_unlock(void)
 {
-    pc_queue_depth--;
-    if (pc_hle_fiber_mode_active && pc_hle_fiber_mode_active())
+    if (pc_hle_fiber_mode_active && pc_hle_fiber_mode_active()) {
+        pc_fiber_queue_depth--;
         return;
+    }
+    pc_pthread_queue_depth_add(-1);
     pthread_mutex_unlock(&pc_queue_mutex);
 }
 
@@ -104,7 +133,7 @@ uint32_t os_disable_interrupts(void)
 {
     /* [tick-token] second quantum chokepoint (sync bodies call this
      * before pc_queue_lock, at depth 0); depth-gated like pc_queue_lock. */
-    if (pc_queue_depth == 0 && pc_hle_token_maybe_quantum)
+    if (pc_queue_depth_get() == 0 && pc_hle_token_maybe_quantum)
         pc_hle_token_maybe_quantum();
     uint32_t old = pc_hle_status_get();
     pc_hle_status_set(old & ~COP0_SR_EXL_BIT);
@@ -414,7 +443,7 @@ int32_t osRecvMesg(void *mq_in, void *msg_out, int32_t flags)
         if (flags == 0) {
             pc_queue_unlock();
             os_enable_interrupts(saveMask);
-            if (pc_queue_depth == 0 && pc_hle_token_on_noblock_miss)
+            if (pc_queue_depth_get() == 0 && pc_hle_token_on_noblock_miss)
                 pc_hle_token_on_noblock_miss();
             return -1;
         }
@@ -450,7 +479,7 @@ int32_t osRecvMesg(void *mq_in, void *msg_out, int32_t flags)
     }
     pc_queue_unlock();
     os_enable_interrupts(saveMask);
-    if (pc_queue_depth == 0 && pc_hle_token_on_mesg_posted)
+    if (pc_queue_depth_get() == 0 && pc_hle_token_on_mesg_posted)
         pc_hle_token_on_mesg_posted(mq, 0);
     return 0;
 }
@@ -487,7 +516,7 @@ int32_t osSendMesg(void *mq_in, void *msg_in, int32_t flags)
     }
     pc_queue_unlock();
     os_enable_interrupts(saveMask);
-    if (pc_queue_depth == 0 && pc_hle_token_on_mesg_posted)
+    if (pc_queue_depth_get() == 0 && pc_hle_token_on_mesg_posted)
         pc_hle_token_on_mesg_posted(mq, 1);
     return 0;
 }
@@ -522,7 +551,7 @@ int32_t osJamMesg(void *mq_in, void *msg_in, int32_t flags)
     }
     pc_queue_unlock();
     os_enable_interrupts(saveMask);
-    if (pc_queue_depth == 0 && pc_hle_token_on_mesg_posted)
+    if (pc_queue_depth_get() == 0 && pc_hle_token_on_mesg_posted)
         pc_hle_token_on_mesg_posted(mq, 1);
     return 0;
 }
@@ -582,13 +611,38 @@ uint32_t __osCleanupThread(void) __attribute__((alias("os_thread_cleanup")));
  * CPU so the os_running_thread cell always names the caller; host
  * threads need a TLS identity for engine_task_self's roster match.
  * Set by pc_hle_thread.c thread_main; NULL on the main thread and in
- * non-HLE-thread builds (fallback to the guest cell there). */
-static __thread void *pc_tls_cur_thread;
+ * non-HLE-thread builds (fallback to the guest cell there).
+ * Uses a plain static in cooperative fiber mode + noinline TLS helpers
+ * in pthread mode so MinGW emutls never hoists heap pointers into fibers. */
+static void *pc_fiber_cur_thread;
+static __thread void *pc_pthread_cur_thread;
+
+static __attribute__((noinline)) void *pc_pthread_cur_thread_get(void)
+{
+    return pc_pthread_cur_thread;
+}
+
+static __attribute__((noinline)) void pc_pthread_cur_thread_set(void *t)
+{
+    pc_pthread_cur_thread = t;
+}
+
 void pc_hle_set_current_thread(void *t) {
-    pc_tls_cur_thread = t;
+    if (pc_hle_fiber_mode_active && pc_hle_fiber_mode_active()) {
+        pc_fiber_cur_thread = t;
+        return;
+    }
+    pc_pthread_cur_thread_set(t);
 }
 void *pc_hle_current_thread_va(void) {
-    return pc_tls_cur_thread;
+    if (pc_hle_fiber_mode_active && pc_hle_fiber_mode_active())
+        return pc_fiber_cur_thread;
+    return pc_pthread_cur_thread_get();
+}
+
+void pc_hle_os_savestate_reset(void) {
+    pc_fiber_queue_depth = 0;
+    pc_fiber_cur_thread = NULL;
 }
 
 /* Per-thread os_running_thread value for guest reads (phase2m T83):
@@ -598,7 +652,7 @@ void *pc_hle_current_thread_va(void) {
  * NULL). Return this host thread's guest VA, falling back to the
  * cell on the main thread / non-HLE-thread builds. */
 uint32_t pc_hle_running_thread(void) {
-    void *t = pc_tls_cur_thread;
+    void *t = pc_hle_current_thread_va();
     return t ? (uint32_t)(uintptr_t)t : os_running_thread;
 }
 
