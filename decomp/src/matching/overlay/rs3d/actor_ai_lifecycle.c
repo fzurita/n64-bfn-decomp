@@ -287,7 +287,7 @@ extern s32 script_eval_rules();
 extern s32 actor_entry_mark_dead();
 extern s32 cutscene_start_death_cam();
 extern s32 cutscene_actor_whitelist_has();
-extern void math_scalar_util_5();
+extern void mtx34_rotate_vec3();
 extern s32 world_find_sector();
 extern s32 actor_destroy();
 extern void script_register_deferred(void *, s32, ActorSpawnerInitDef *);
@@ -760,7 +760,7 @@ void actor_ai_update_sector(AiSectorState *sector_state) {
         if (actor_entry != NULL) {
             model_inst = F5_PTR_GET(actor_entry->model_inst, SectorModelInst);
             if (model_inst != NULL) {
-                math_scalar_util_5(model_inst->world_mtx, &F5_PTR_GET(model_inst->model_def, SectorModelDef)->bounds_center, world_offset);
+                mtx34_rotate_vec3(model_inst->world_mtx, &F5_PTR_GET(model_inst->model_def, SectorModelDef)->bounds_center, world_offset);
                 sector = F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSectorHolder)->origin, WorldSectorOrigin);
                 sector_coords[0] = ((sector_state->pos_x + world_offset[0]) / 10.0f) + sector->origin_x;
                 sector_coords[1] = ((sector_state->pos_z + world_offset[2]) / 10.0f) + sector->origin_y;

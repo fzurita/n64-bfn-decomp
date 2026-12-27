@@ -448,28 +448,28 @@ extern void camera_mode_free_init(CamModeState *);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern f32 sinf(f32);
 extern f32 __cosf(f32);
-extern void math_scalar_util_4(Mtx34 *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(Mtx34 *, Vec3f *, Vec3f *);
 extern f32 world_get_ground_height(Vec3f *, s32, HitInfo *);
 extern void coll_clip_velocity(void *, Vec3f *, Vec3f *, f32);
 extern f32 terrain_get_height_raw(f32, f32, s32);
 extern s32 sphere_coll_slide_move(CamMoveReq *, u16 *, f32, f32, f32);
-extern void math_scalar_util_2(Vec3f *, Vec3f *);
-extern void math_scalar_util_5(Mtx44 *, Vec3f *, Vec3f *);
+extern void vec3_normalize_copy(Vec3f *, Vec3f *);
+extern void mtx34_rotate_vec3(Mtx44 *, Vec3f *, Vec3f *);
 extern void camera_enter_orbit_mode(s32, s32, void *);
 extern void mtx_inverse_3x3(Mtx34 *, Mtx34 *);
 extern BoundSph *hob_inst_get_bounds(void *);
 extern Vec3f *actor_get_pose(s32);
 extern void static_obj_get_pose(s32, Mtx34 *);
 extern f32 vec3_length(Vec3f *);
-extern f32 math_scalar_util(f32);
-extern f32 math_scalar_util_1(f32, f32);
+extern f32 math_asinf(f32);
+extern f32 math_atan2_pos(f32, f32);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern void rot_matrix_angle_fill(void *, f32);
 extern void quat_rotate_vector(QuatPad *, Vec3f *, Vec3f *);
 extern f32 math_acos_via_asin_complement(f32);
 extern void drive_trig_pair_step(QuatPad *, Vec3f *, f32);
-extern void math_scalar_util_3(Mat3x3Pad *, Mat3x3Pad *, Mat3x3Pad *);
+extern void mtx34_mul(Mat3x3Pad *, Mat3x3Pad *, Mat3x3Pad *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern s32 sector_coll_sphere_sweep(u16, CamObj *, Vec3f *, f32, CamRayHit *, s32);
 
@@ -1080,13 +1080,13 @@ void camera_avoid_terrain_vel(s32 viewport_idx, CamObj *cam, f32 dt) {
                 v3_scale(&frustum_ray.v, dist);
 
                 pose_to_mtx34_scaled(&mtx.m, cam, 1.0f);
-                math_scalar_util_4(&mtx.m, &frustum_ray.v, &corners[0]);
+                mtx34_transform_point(&mtx.m, &frustum_ray.v, &corners[0]);
                 frustum_ray.v.x = -frustum_ray.v.x;
-                math_scalar_util_4(&mtx.m, &frustum_ray.v, &corners[1]);
+                mtx34_transform_point(&mtx.m, &frustum_ray.v, &corners[1]);
                 frustum_ray.v.y = -frustum_ray.v.y;
-                math_scalar_util_4(&mtx.m, &frustum_ray.v, &corners[2]);
+                mtx34_transform_point(&mtx.m, &frustum_ray.v, &corners[2]);
                 frustum_ray.v.x = -frustum_ray.v.x;
-                math_scalar_util_4(&mtx.m, &frustum_ray.v, &corners[3]);
+                mtx34_transform_point(&mtx.m, &frustum_ray.v, &corners[3]);
 
                 hp = &hit;
                 rp = &ray.v;
@@ -1166,7 +1166,7 @@ void camera_clamp_above_terrain(s32 viewport_idx, CamObj *cam) {
     Vec3Pad ray;
     Mtx44 mtx;
     ViewCfg *vp;
-    f32 tmp;
+    f32 clip_val;
     f32 dist;
     f32 s;
     f64 scale;
@@ -1178,9 +1178,9 @@ void camera_clamp_above_terrain(s32 viewport_idx, CamObj *cam) {
     }
 
     vp = &((ViewCfg *)g_viewports)[viewport_idx];
-    tmp = terrain_get_height_raw(cam->pos.x, cam->pos.z, 0);
-    if (tmp < cam->pos.y + 2.0f) {
-        cam->pos.y = tmp - 2.0f;
+    clip_val = terrain_get_height_raw(cam->pos.x, cam->pos.z, 0);
+    if (clip_val < cam->pos.y + 2.0f) {
+        cam->pos.y = clip_val - 2.0f;
     }
 
     if (vp->fov == 0.0f) {
@@ -1190,10 +1190,10 @@ void camera_clamp_above_terrain(s32 viewport_idx, CamObj *cam) {
     scale = 240.0 / (f64)vp->h;
     ray.v.x = (f32)((f64)(f32)(-vp->w) * 0.5 * scale);
     ray.v.y = (f32)((f64)(f32)(-vp->h) * 0.5 * scale);
-    tmp = ((f64)((vp->fov + 2.0f) * 0.5f) * 3.141592653589793) / 180.0;
-    s = sinf(tmp);
-    tmp = s / __cosf(tmp);
-    ray.v.z = 120.0f / tmp;
+    clip_val = ((f64)((vp->fov + 2.0f) * 0.5f) * 3.141592653589793) / 180.0;
+    s = sinf(clip_val);
+    clip_val = s / __cosf(clip_val);
+    ray.v.z = 120.0f / clip_val;
     dist = 2.0f * vp->near_z * g_target_fps;
 
     vec3_normalize(&ray.v);
@@ -1203,13 +1203,13 @@ void camera_clamp_above_terrain(s32 viewport_idx, CamObj *cam) {
     ray.v.z *= dist;
 
     pose_to_mtx34_scaled(&mtx, cam, 1.0f);
-    math_scalar_util_4(&mtx, &ray.v, &corners.c[0]);
+    mtx34_transform_point(&mtx, &ray.v, &corners.c[0]);
     ray.v.x = -ray.v.x;
-    math_scalar_util_4(&mtx, &ray.v, &corners.c[1]);
+    mtx34_transform_point(&mtx, &ray.v, &corners.c[1]);
     ray.v.y = -ray.v.y;
-    math_scalar_util_4(&mtx, &ray.v, &corners.c[2]);
+    mtx34_transform_point(&mtx, &ray.v, &corners.c[2]);
     ray.v.x = -ray.v.x;
-    math_scalar_util_4(&mtx, &ray.v, &corners.c[3]);
+    mtx34_transform_point(&mtx, &ray.v, &corners.c[3]);
 
     for (i = 0; i < 4; i++) {
         corners.c[i].y += y_off;
@@ -1334,14 +1334,14 @@ void camera_build_frustum(CamFrustumState *cam, f32 dt) {
     Vec3Pad corner_a;
     Vec3Pad corner_b;
     f32 dist;
-    f32 tmp;
+    f32 frustum_t;
     f32 h;
     f32 s;
 
     dist = g_view_far_clip * g_target_fps;
     pose_to_mtx34_scaled(&mtx, cam, 1.0f);
 
-    tmp = cam->fov * 0.5f * DEG2RAD_F;
+    frustum_t = cam->fov * 0.5f * DEG2RAD_F;
     cam->planes[4].n.x = -cam->fwd.x;
     cam->planes[4].n.y = -cam->fwd.y;
     cam->planes[4].n.z = -cam->fwd.z;
@@ -1355,28 +1355,28 @@ void camera_build_frustum(CamFrustumState *cam, f32 dt) {
     h = 0.7f;
     corner_a.v.x = -1.0f;
     corner_a.v.y = -h;
-    s = sinf(tmp);
-    tmp = s / __cosf(tmp);
-    corner_a.v.z = h / tmp;
+    s = sinf(frustum_t);
+    frustum_t = s / __cosf(frustum_t);
+    corner_a.v.z = h / frustum_t;
 
-    math_scalar_util_2(&corner_b.v, &corner_a.v);
-    math_scalar_util_5(&mtx, &corner_b.v, &corner_a.v);
+    vec3_normalize_copy(&corner_b.v, &corner_a.v);
+    mtx34_rotate_vec3(&mtx, &corner_b.v, &corner_a.v);
 
-    tmp = cam->planes[4].d + (cam->planes[4].n.x * cam->pos.x + cam->planes[4].n.y * cam->pos.y + cam->planes[4].n.z * cam->pos.z);
-    tmp /= (cam->planes[4].n.x * corner_a.v.x + cam->planes[4].n.y * corner_a.v.y + cam->planes[4].n.z * corner_a.v.z);
+    frustum_t = cam->planes[4].d + (cam->planes[4].n.x * cam->pos.x + cam->planes[4].n.y * cam->pos.y + cam->planes[4].n.z * cam->pos.z);
+    frustum_t /= (cam->planes[4].n.x * corner_a.v.x + cam->planes[4].n.y * corner_a.v.y + cam->planes[4].n.z * corner_a.v.z);
 
-    cam->corners[0].x = cam->pos.x - corner_a.v.x * tmp;
-    cam->corners[0].y = cam->pos.y - corner_a.v.y * tmp;
-    cam->corners[0].z = cam->pos.z - corner_a.v.z * tmp;
+    cam->corners[0].x = cam->pos.x - corner_a.v.x * frustum_t;
+    cam->corners[0].y = cam->pos.y - corner_a.v.y * frustum_t;
+    cam->corners[0].z = cam->pos.z - corner_a.v.z * frustum_t;
 
-    corner_b.v.x *= tmp;
-    corner_b.v.y *= -tmp;
-    corner_b.v.z *= -tmp;
-    math_scalar_util_4(&mtx, &corner_b.v, &cam->corners[1]);
+    corner_b.v.x *= frustum_t;
+    corner_b.v.y *= -frustum_t;
+    corner_b.v.z *= -frustum_t;
+    mtx34_transform_point(&mtx, &corner_b.v, &cam->corners[1]);
     corner_b.v.y = -corner_b.v.y;
-    math_scalar_util_4(&mtx, &corner_b.v, &cam->corners[2]);
+    mtx34_transform_point(&mtx, &corner_b.v, &cam->corners[2]);
     corner_b.v.x = -corner_b.v.x;
-    math_scalar_util_4(&mtx, &corner_b.v, &cam->corners[3]);
+    mtx34_transform_point(&mtx, &corner_b.v, &cam->corners[3]);
 
     corner_a.v.x = cam->pos.x - cam->corners[0].x;
     corner_a.v.y = cam->pos.y - cam->corners[0].y;
@@ -1437,7 +1437,7 @@ void camera_update_all(f32 dt) {
 
     Vec3Pad old_pos;
     Vec3Pad new_pos;
-    Vec3Pad tmp_pos;
+    Vec3Pad flat_pos;
     s32 switched = 0;
 
     if (g_cam_free_mode_flag != 0) {
@@ -1503,10 +1503,10 @@ void camera_update_all(f32 dt) {
                 }
             }
         }
-        tmp_pos.v = new_pos.v;
-        tmp_pos.v.y = 0.0f;
+        flat_pos.v = new_pos.v;
+        flat_pos.v.y = 0.0f;
         old_pos.v.y = 0.0f;
-        if (vec3_dist(&old_pos.v, &tmp_pos.v) > thresh) {
+        if (vec3_dist(&old_pos.v, &flat_pos.v) > thresh) {
             heightmap_alloc_vtx_buffers(&new_pos.v);
         }
     }
@@ -1961,8 +1961,8 @@ void camera_look_at_with_roll(CamPose *cam, Vec3f *target_pos, f32 roll_deg) {
     look_dir.y = target_pos->y - cam->pos.y;
     look_dir.z = target_pos->z - cam->pos.z;
     vec3_normalize(&look_dir);
-    rx = -(math_scalar_util(look_dir.y) * RAD2DEG_F);
-    ry = math_scalar_util_1(look_dir.x, look_dir.z) * RAD2DEG_F;
+    rx = -(math_asinf(look_dir.y) * RAD2DEG_F);
+    ry = math_atan2_pos(look_dir.x, look_dir.z) * RAD2DEG_F;
     rot_matrix_angle_fill(mtx, roll_deg);
     sincos_rotate_buffer_scaled(mtx, rx);
     rot_matrix_angle_neg_call(mtx, ry);
@@ -1990,7 +1990,7 @@ void camera_align_to_pose_quat(CamPose *cam, CamPose *target, void *out_quat) {
     Mat3x3Pad m1;
     Vec3Pad fwd;
     Vec3Pad up;
-    Vec3Pad tmp_up;
+    Vec3Pad src_up;
     f32 angle;
 
     pose_to_mtx34_scaled(&m0, cam, 1.0f);
@@ -2004,7 +2004,7 @@ void camera_align_to_pose_quat(CamPose *cam, CamPose *target, void *out_quat) {
     if (fabsf(angle) > 0.001f) {
         drive_trig_pair_step(&q, &axis.v, angle);
         quat_to_matrix_convert(&q, &m1);
-        math_scalar_util_3(&m1, &m0, &m0);
+        mtx34_mul(&m1, &m0, &m0);
     }
 
     fwd.v.x = m0.m[0][2];
@@ -2015,10 +2015,10 @@ void camera_align_to_pose_quat(CamPose *cam, CamPose *target, void *out_quat) {
     angle = math_acos_via_asin_complement(three_component_dot_product(&fwd.v, &target->fwd)) * RAD2DEG_F;
     if (fabsf(angle) > 0.001f) {
         drive_trig_pair_step(&q, &axis.v, -angle);
-        tmp_up.v.x = m0.m[0][1];
-        tmp_up.v.y = m0.m[1][1];
-        tmp_up.v.z = m0.m[2][1];
-        quat_rotate_vector(&q, &tmp_up.v, &up.v);
+        src_up.v.x = m0.m[0][1];
+        src_up.v.y = m0.m[1][1];
+        src_up.v.z = m0.m[2][1];
+        quat_rotate_vector(&q, &src_up.v, &up.v);
         vec3_normalize(&up.v);
     } else {
         up.v.x = m0.m[0][1];
@@ -2035,7 +2035,7 @@ void camera_align_to_pose_quat(CamPose *cam, CamPose *target, void *out_quat) {
         vec3_normalize(&fwd.v);
         drive_trig_pair_step(&q, &fwd.v, angle);
         quat_to_matrix_convert(&q, &m1);
-        math_scalar_util_3(&m1, &m0, &m0);
+        mtx34_mul(&m1, &m0, &m0);
     }
 
     cam->fwd.x = m0.m[0][2];
@@ -2230,7 +2230,7 @@ void camera_track_pose_roll_damped(CamBlendSlot *cam, CamBlendSlot *target, s32 
         rot_mtx.m.ty = 0;
         rot_mtx.m.tz = 0;
         cur_vec.v = cam->pos;
-        math_scalar_util_3((Mtx43 *)&rot_mtx.m, &cam_mtx.m, &cam_mtx.m);
+        mtx34_mul((Mtx43 *)&rot_mtx.m, &cam_mtx.m, &cam_mtx.m);
         cam_mtx.m.m[3][0] = cur_vec.v.x;
         cam_mtx.m.m[3][1] = cur_vec.v.y;
         cam_mtx.m.m[3][2] = cur_vec.v.z;
@@ -2277,7 +2277,7 @@ void camera_track_pose_roll_damped(CamBlendSlot *cam, CamBlendSlot *target, s32 
                 cur_vec.v.y = cam_mtx.m.m[3][1];
                 cur_vec.v.z = cam_mtx.m.m[3][2];
                 matrix_to_quat(&cam_mtx.m, &pre_roll_q.q);
-                math_scalar_util_3(&target_mtx.m, &cam_mtx.m, &cam_mtx.m);
+                mtx34_mul(&target_mtx.m, &cam_mtx.m, &cam_mtx.m);
                 matrix_to_quat(&cam_mtx.m, &post_roll_q.q);
                 quat_slerp_step(&pre_roll_q.q, &post_roll_q.q, 0.99f, &step_q.q);
                 quat_to_matrix_convert(&step_q.q, &cam_mtx.m);

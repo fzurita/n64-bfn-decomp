@@ -1420,7 +1420,7 @@ SpawnCraftSlot *player_craft_spawn(SpawnCraftMgr *mgr, u32 player_idx, s32 craft
     return F5_PTR_GET(mgr->ships[player_idx], SpawnCraftSlot);
 }
 
-static inline void update_ground_64e40(HpCraftState *sub) {
+static inline void hp_update_ground(HpCraftState *sub) {
 
     HpGroundInfo ground;
     sub->ground_y = craft_sample_ground_surface(sub, &ground);
@@ -1542,7 +1542,7 @@ void player_craft_bind_hardpoints(HpCraftMgr *mgr, s32 player_idx) {
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
     }
 
-    update_ground_64e40(sub);
+    hp_update_ground(sub);
 }
 
 static inline UpgCraftSlot *get_ship_u2(UpgCraftMgr *mgr, u32 idx) {
@@ -1623,7 +1623,7 @@ void player_craft_resume(ResumeCraftMgr *mgr, u32 player_idx) {
     ResumeCraftSlot *sub;
     ResumeCraftSlot *sub2;
     ResumeCraftState *inner;
-    u32 tmp;
+    u32 actor_entry;
     s32 i;
     f32 scale;
     Vec3f *v;
@@ -1661,9 +1661,9 @@ void player_craft_resume(ResumeCraftMgr *mgr, u32 player_idx) {
             }
         }
         pad_record_flags_clear_by_channel(player_idx);
-        tmp = actor_get_entry(inner->actor_id);
-        actor_list_add(((s32 *)g_entity_type_lists)[0], tmp);
-        actor_list_add(((s32 *)g_entity_type_lists)[0x11], tmp);
+        actor_entry = actor_get_entry(inner->actor_id);
+        actor_list_add(((s32 *)g_entity_type_lists)[0], actor_entry);
+        actor_list_add(((s32 *)g_entity_type_lists)[0x11], actor_entry);
         v = &inner->vel;
         if (inner->model != 0) {
             i = 0;

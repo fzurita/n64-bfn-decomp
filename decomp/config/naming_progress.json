@@ -27,16 +27,16 @@
     "ovl_tus_complete": 130,
     "ovl_tus_funcs_done": 0,
     "ovl_tus_pending": 0,
-    "source_files_scanned": 284,
+    "source_files_scanned": 285,
     "source_undefined_type_tokens": 0,
     "source_generic_typedef_aliases": 0,
     "source_address_based_identifiers": 0,
     "source_address_based_identifier_names": 0,
     "source_address_based_identifier_files": 0,
     "source_raw_int_switch_cases": 0,
-    "source_named_switch_cases": 1796,
+    "source_named_switch_cases": 1801,
     "source_char_switch_cases": 44,
-    "source_expression_switch_cases": 8,
+    "source_expression_switch_cases": 3,
     "source_raw_int_switch_case_files": 0,
     "source_switch_cases_total": 1848
   },
@@ -1868,18 +1868,18 @@
       "files_scanned": 263,
       "patterns": {
         "undefined_types": 0,
-        "pad_field_access": 13,
-        "goto_block_n": 6,
+        "pad_field_access": 0,
+        "goto_block_n": 0,
         "untyped_ptr_index": 0,
-        "tbaa_field_cast": 47,
-        "midfile_externs": 3052
+        "tbaa_field_cast": 41,
+        "midfile_externs": 164
       },
       "switches": {
         "cases_total": 1848,
         "cases_raw_int": 0,
-        "cases_named": 1796,
+        "cases_named": 1801,
         "cases_char": 44,
-        "cases_expression": 8
+        "cases_expression": 3
       },
       "naming": {
         "generic_typedef_aliases": 0,
@@ -1888,47 +1888,17 @@
       },
       "top_files": {
         "undefined_types": [],
-        "pad_field_access": [
-          [
-            "overlay/ui/ui_screen_main.c",
-            12
-          ],
-          [
-            "overlay/ui/ui_screen_options.c",
-            1
-          ]
-        ],
-        "goto_block_n": [
-          [
-            "overlay/actors/actor_crowd_person.c",
-            1
-          ],
-          [
-            "overlay/actors/actor_mine.c",
-            1
-          ],
-          [
-            "overlay/actors/actor_player_royal_starfighter.c",
-            1
-          ],
-          [
-            "overlay/fx/poly_collision.c",
-            1
-          ],
-          [
-            "overlay/hud/hud_radar_arrow.c",
-            1
-          ]
-        ],
+        "pad_field_access": [],
+        "goto_block_n": [],
         "untyped_ptr_index": [],
         "tbaa_field_cast": [
           [
-            "overlay/sys/collision.c",
-            12
-          ],
-          [
             "overlay/fx/craft_collision.c",
             9
+          ],
+          [
+            "overlay/sys/collision.c",
+            8
           ],
           [
             "main/gfx/dl_renderer.c",
@@ -1945,30 +1915,30 @@
         ],
         "midfile_externs": [
           [
-            "overlay/game/water_spray_fx.c",
-            191
+            "main/io/drive_mount.c",
+            52
           ],
           [
-            "overlay/hud/hud_radar_arrow.c",
-            125
+            "main/gfx/vi_fb_mode.c",
+            16
           ],
           [
-            "overlay/fx/craft_lifecycle.c",
-            120
+            "overlay/sector/world_sector.c",
+            15
           ],
           [
-            "overlay/actors/static_objects.c",
-            112
+            "main/io/pak_workbuf.c",
+            10
           ],
           [
-            "overlay/rs3d/camera_modes.c",
-            110
+            "overlay/sys/hob_model.c",
+            10
           ]
         ]
       }
     },
     "include": {
-      "files_scanned": 21,
+      "files_scanned": 22,
       "patterns": {
         "undefined_types": 0,
         "pad_field_access": 0,

@@ -392,7 +392,7 @@ void level_load_init(void) {
 
     char buf[64];
     u8 default_craft;
-    s32 tmp;
+    s32 player_actor_id;
 
     g_boot_logo_pass0_enabled = 0;
     g_boot_logo_pass1_enabled = 0;
@@ -491,9 +491,9 @@ void level_load_init(void) {
         }
         player_craft_spawn(p, 0, default_craft);
     }
-    tmp = ((PlayerCraftMgrInit *)g_player_craft_mgr)->player_actor_id;
-    level_obj_find_by_name("player_StartPosition")->start_actor_id = tmp;
-    camera_force_player_mode(0, 1, tmp);
+    player_actor_id = ((PlayerCraftMgrInit *)g_player_craft_mgr)->player_actor_id;
+    level_obj_find_by_name("player_StartPosition")->start_actor_id = player_actor_id;
+    camera_force_player_mode(0, 1, player_actor_id);
     sound_listener_init();
     sound_loop_sfx_reset();
     string_table_load("txt_game");
@@ -792,12 +792,12 @@ void level_run_main_loop(void) {
         }
 
         if (g_mission_flags & MISSION_FLAG_HANGAR_ACTIVE) {
-            u32 had_2000 = (u32)g_mission_flags >> 13;
+            u32 was_hangar_interior = (u32)g_mission_flags >> 13;
             hud_radar_update(&update_ctx);
             music_update(dt);
-            had_2000 &= 1;
+            was_hangar_interior &= 1;
             if (!(g_mission_flags & MISSION_FLAG_HANGAR_ACTIVE)) {
-                if (had_2000) {
+                if (was_hangar_interior) {
                     if (level_is_exiting() != 0) {
                         break;
                     }

@@ -514,8 +514,8 @@ extern void model_apply_lighting(ModelInst *, s32 *, Phys *, BdroidSpawnLight *)
 extern void anim_player_play_clip(void *, s32, s32, f32, f32, f32);
 extern s32 anim_player_get_clip_len(void *, s32);
 extern s32 ai_has_valid_target(BdroidUpdAiCtx *);
-extern void rot_matrix_angle_fill_b(Mat3f *, f32);
-extern void math_scalar_util_4(Mat3f *, void *, void *);
+extern void rot_matrix_y_deg(Mat3f *, f32);
+extern void mtx34_transform_point(Mat3f *, void *, void *);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Pose *, void *, s32);
 extern s32 ai_aim_weapon_at_target(BdroidUpdAiCtx *, Pose *, f32, f32, f32);
 extern Vec3f *ai_get_target_pose(BdroidUpdAiCtx *, s32);
@@ -553,11 +553,11 @@ extern s32 ai_movement_set_mode(void *, u8);
 extern s32 ai_acquire_target(void *, u32, u32, f32);
 extern f32 ai_get_dist_to_target(void *, void *);
 extern s32 sound_play_3d_weapon_sfx(s32, s32);
-extern f32 math_scalar_util_2(void *, void *);
+extern f32 vec3_normalize_copy(void *, void *);
 extern void *actor_get_entry(u32);
 extern s32 spatial_find_nearby_same_class(void *, s32, void *, f32, s32);
 extern s32 actor_send_msg(u32, s32, s32);
-extern void math_scalar_util_5(void *, void *, void *);
+extern void mtx34_rotate_vec3(void *, void *, void *);
 extern s32 sector_coll_raycast(u16, void *, void *, void *, u16);
 
 static inline s32 vec3_is_zero(Vec3f *v) {
@@ -1047,11 +1047,11 @@ s32 actor_bdroid_update_state(BdroidUpdState *state_obj, f32 *event_data) {
                     state_obj->turn_t = 0.0f;
                 }
                 if (state_obj->turn_delta == 0.0f) {
-                    rot_matrix_angle_fill_b(&mtx, state_obj->turn_angle - state_obj->turn_angle * state_obj->turn_t);
+                    rot_matrix_y_deg(&mtx, state_obj->turn_angle - state_obj->turn_angle * state_obj->turn_t);
                 } else {
-                    rot_matrix_angle_fill_b(&mtx, state_obj->turn_angle + (state_obj->turn_delta - state_obj->turn_delta * state_obj->turn_t));
+                    rot_matrix_y_deg(&mtx, state_obj->turn_angle + (state_obj->turn_delta - state_obj->turn_delta * state_obj->turn_t));
                 }
-                math_scalar_util_4(&mtx, &state_obj->phase_data.base_dir, &F5_PTR_GET(state_obj->ai_ctx, BdroidUpdAiCtx)->phys.dir);
+                mtx34_transform_point(&mtx, &state_obj->phase_data.base_dir, &F5_PTR_GET(state_obj->ai_ctx, BdroidUpdAiCtx)->phys.dir);
             } else if (g_inactivity_timer > 1.0f) {
                 state_obj->fire_timer -= *event_data;
                 if (state_obj->fire_timer <= 0.0f) {
@@ -1111,8 +1111,8 @@ s32 actor_bdroid_update_state(BdroidUpdState *state_obj, f32 *event_data) {
             if (state_obj->turn_t <= 0.0f) {
                 state_obj->turn_t = 0.0f;
             }
-            rot_matrix_angle_fill_b(&mtx, state_obj->turn_angle * state_obj->turn_t);
-            math_scalar_util_4(&mtx, &state_obj->phase_data.base_dir, &F5_PTR_GET(state_obj->ai_ctx, BdroidUpdAiCtx)->phys.dir);
+            rot_matrix_y_deg(&mtx, state_obj->turn_angle * state_obj->turn_t);
+            mtx34_transform_point(&mtx, &state_obj->phase_data.base_dir, &F5_PTR_GET(state_obj->ai_ctx, BdroidUpdAiCtx)->phys.dir);
             if (state_obj->turn_t <= 0.0f && (state_obj->anim_flags & BDROID_ANIM_FLAG_DONE)) {
                 actor_bdroid_set_state(state_obj, state_obj->next_state);
             }
@@ -1135,7 +1135,7 @@ s32 actor_bdroid_update_state(BdroidUpdState *state_obj, f32 *event_data) {
                     }
                 }
             } else if (state_obj->phase_data.death.knock_slide != 0) {
-                math_scalar_util_2(&hp_pose.pos, &phys->vel);
+                vec3_normalize_copy(&hp_pose.pos, &phys->vel);
                 vec3_msub(&phys->vel, &hp_pose.pos, *event_data * 15.0f);
                 if (vec3_sqlen(&phys->vel) < 0.01f && (state_obj->anim_flags & BDROID_ANIM_FLAG_DONE)) {
                     actor_bdroid_set_state(state_obj, 9);
@@ -1307,14 +1307,14 @@ void actor_bdroid_on_killed(BdroidKillState *state_obj, BdroidKillActor *actor_o
     } else {
         f32 scale = 0.1f;
         f32 val;
-        dot = val = math_scalar_util_2(&phys->vel, &event_data->knock) * scale;
+        dot = val = vec3_normalize_copy(&phys->vel, &event_data->knock) * scale;
         if (event_data->weapon_type == BDROID_DMG_COLLISION || event_data->weapon_type == PROJ_ENEMY_BOMB || event_data->weapon_type == PROJ_PROTON_BOMB) {
             if (val > 0.01f) {
                 if (val > 20.0f && g_is_indoor_sector_level != 0) {
                     BdroidKillModel *sub;
                     vec3_scale(&ray_dir, &phys->vel, 10.0f);
                     sub = F5_PTR_GET(actor_obj->model_inst, BdroidKillModel);
-                    math_scalar_util_5(sub->world_mtx, &F5_PTR_GET(sub->model_def, NodeInner)->bound_center, &fx_pos);
+                    mtx34_rotate_vec3(sub->world_mtx, &F5_PTR_GET(sub->model_def, NodeInner)->bound_center, &fx_pos);
                     vec3_add(&fx_pos, &fx_pos, &phys->pos);
                     if (sector_coll_raycast(F5_PTR_GET(actor_obj->model_inst, BdroidKillModel)->sector_id, &fx_pos, &ray_dir, 0, 0xFF) != 0) {
                         dot = 19.0f;
@@ -1445,7 +1445,7 @@ s32 actor_bdroid_step_knockback(BdroidStepState *state_obj, f32 delta_time) {
                 if ((step_delta.x * step_delta.x) + (step_delta.y * step_delta.y) + (step_delta.z * step_delta.z) < 0.0001f) {
                     return 0;
                 }
-                math_scalar_util_5(model_inst->world_mtx, &F5_PTR_GET(model_inst->model_def, NodeInner)->bound_center, &center_off);
+                mtx34_rotate_vec3(model_inst->world_mtx, &F5_PTR_GET(model_inst->model_def, NodeInner)->bound_center, &center_off);
                 cur_center.x = pose->x + center_off.x;
                 cur_center.y = pose->y + center_off.y;
                 cur_center.z = pose->z + center_off.z;

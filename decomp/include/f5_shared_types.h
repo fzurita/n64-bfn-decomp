@@ -7,7 +7,7 @@
 /* EngineGameState (0x88 B): main+overlay global engine state at g_engine_game_state */
 typedef struct EngineGameState {
     /* 0x00 */ union {
-        s32 f00;
+        s32 raw_word;
         u8 mode_byte0;
         struct {
             u8 b0;

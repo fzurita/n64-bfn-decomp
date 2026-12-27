@@ -314,15 +314,15 @@ u32 streamSetTable(void *dir, void *samples) {
       SAL_FREE(msx_hw_hooks, (u32 *)seek_entry_tbl_pp);
     }
     if (((u32)dir & 0xF0000000) != 0x80000000) {
-      u32 *tmp;
+      u32 *count_buf;
       msx_strm_dir_rom = (u32)(SAL_TRANS_ADDR(msx_hw_hooks, dir));
       seek_payload_base_w = (u32)(msx_strm_dir_rom);
-      if ((tmp = (u32 *)SAL_MALLOC(msx_hw_hooks, 4, 0)) == NULL) {
+      if ((count_buf = (u32 *)SAL_MALLOC(msx_hw_hooks, 4, 0)) == NULL) {
           return 0;
       }
-      msx_strm_dma(tmp, (void *)msx_strm_dir_rom, 4);
-      seek_entry_count_w = F5_BE32(*tmp);
-      SAL_FREE(msx_hw_hooks, tmp);
+      msx_strm_dma(count_buf, (void *)msx_strm_dir_rom, 4);
+      seek_entry_count_w = F5_BE32(*count_buf);
+      SAL_FREE(msx_hw_hooks, count_buf);
       if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) {
           return 0;
       }

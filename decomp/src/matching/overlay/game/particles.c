@@ -353,7 +353,7 @@ extern s32 tex_load_pack(void *, s32, s32, s32, s32);
 extern void node_pending_pair_clear(void *);
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
 extern void c_memcpy(void *, void *, s32);
-extern void math_scalar_util_4(void *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(void *, Vec3f *, Vec3f *);
 extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
 extern void actor_list_add(s32, ParticleEmitterActor *);
 extern void actor_destroy();
@@ -455,7 +455,7 @@ s32 actor_particle_emitter_handler(ParticleEmitterActor *actor_obj, u16 msg_id, 
             EmitterAttachPose *tgt = actor_get_pose(state->attach_actor_id);
             if (tgt != NULL) {
                 pose_to_mtx34_scaled(&attach_mtx, tgt, 1.0f);
-                math_scalar_util_4(&attach_mtx, &state->attach_offset, &delta_pos.v);
+                mtx34_transform_point(&attach_mtx, &state->attach_offset, &delta_pos.v);
                 delta_pos.v.x -= state->pos.x;
                 state->pos.x += delta_pos.v.x;
                 delta_pos.v.y -= state->pos.y;

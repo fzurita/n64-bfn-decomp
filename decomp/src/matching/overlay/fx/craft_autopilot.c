@@ -766,7 +766,7 @@ s32 craft_update_bounds_and_return(ReturnCraftMgr *mgr, u32 idx, f32 dt) {
     return !has_flag(get_ship_u1(mgr, idx)->flags, CRAFT_FLAG_AUTOPILOT);
 }
 
-static __inline__ s32 has_flag_6f8ec(LevelCraftSlot *p, u32 mask) {
+static __inline__ s32 level_craft_has_flag(LevelCraftSlot *p, u32 mask) {
     return (p->flags & mask) == mask;
 }
 
@@ -776,7 +776,7 @@ static __inline__ void vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->z = z;
 }
 
-static __inline__ void vec3_sub_u1(Vec3f *dst, Vec3f *src) {
+static __inline__ void level_vec3_sub(Vec3f *dst, Vec3f *src) {
     dst->x -= src->x;
     dst->y -= src->y;
     dst->z -= src->z;
@@ -921,7 +921,7 @@ static __inline__ f32 read_roll_axis(BfPadSlotRec *pad, LevelCtrlCfg *cfg) {
     }
 }
 
-static __inline__ void apply_quat_6f8ec(LevelCraftState *ship, Quat *q) {
+static __inline__ void level_apply_quat(LevelCraftState *ship, Quat *q) {
 
     LevelMtx33Pad mtx;
     f32 inv;
@@ -959,7 +959,7 @@ void craft_update_auto_level(LevelCraftMgr *mgr, s32 idx, f32 dt) {
     LevelCraftSlot *player = F5_PTR_GET(mgr->players[idx], LevelCraftSlot);
     LevelCraftState *ship = F5_PTR_GET(player->ship, LevelCraftState);
 
-    if (!has_flag_6f8ec(player, CRAFT_FLAG_AUTOPILOT) && !(ship->slerp_timer > 0.0f)) {
+    if (!level_craft_has_flag(player, CRAFT_FLAG_AUTOPILOT) && !(ship->slerp_timer > 0.0f)) {
         PaddedVec3 surf_up;
         f32 ground_y;
         f32 ground_dist;
@@ -975,8 +975,8 @@ void craft_update_auto_level(LevelCraftMgr *mgr, s32 idx, f32 dt) {
         }
         ship->surf_norm = surf_up.v;
 
-        do_pitch = has_flag_6f8ec(player, CRAFT_FLAG_AUTO_PITCH_ACTIVE);
-        if ((player->flags & CRAFT_FLAG_AUTO_LEVEL_PITCH) && !has_flag_6f8ec(player, CRAFT_FLAG_SUPPRESS_AUTOLEVEL)) {
+        do_pitch = level_craft_has_flag(player, CRAFT_FLAG_AUTO_PITCH_ACTIVE);
+        if ((player->flags & CRAFT_FLAG_AUTO_LEVEL_PITCH) && !level_craft_has_flag(player, CRAFT_FLAG_SUPPRESS_AUTOLEVEL)) {
             if (player->flags & CRAFT_FLAG_GROUND_HOVER) {
                 f32 p = read_pitch_axis(&g_pad_slots[idx], &mgr->ctrl[idx]);
                 do_pitch = 0;
@@ -1008,7 +1008,7 @@ void craft_update_auto_level(LevelCraftMgr *mgr, s32 idx, f32 dt) {
 
         if (read_roll_axis(&g_pad_slots[idx], &mgr->ctrl[idx]) == 0.0f) {
             if (player->flags & CRAFT_FLAG_AUTO_LEVEL_ROLL) {
-                if ((has_flag_6f8ec(player, CRAFT_FLAG_GROUND_HOVER) && !has_flag_6f8ec(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
+                if ((level_craft_has_flag(player, CRAFT_FLAG_GROUND_HOVER) && !level_craft_has_flag(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
                     if (fabsf(math_acos_via_asin_complement(three_component_dot_product(&ship->up, &surf_up.v))) > DEG2RAD_F) {
                         do_roll = 1;
                     }
@@ -1029,7 +1029,7 @@ void craft_update_auto_level(LevelCraftMgr *mgr, s32 idx, f32 dt) {
             if (!do_pitch) {
                 PaddedVec3 level_right;
                 PaddedVec3 ref_up;
-                if ((has_flag_6f8ec(player, CRAFT_FLAG_GROUND_HOVER) && !has_flag_6f8ec(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
+                if ((level_craft_has_flag(player, CRAFT_FLAG_GROUND_HOVER) && !level_craft_has_flag(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
                     ref_up.v = surf_up.v;
                 } else {
                     vec3_set(&ref_up.v, 0.0f, 1.0f, 0.0f);
@@ -1039,8 +1039,8 @@ void craft_update_auto_level(LevelCraftMgr *mgr, s32 idx, f32 dt) {
                 level_basis.up = ref_up.v;
                 level_basis.fwd = ship->fwd;
             } else {
-                if ((has_flag_6f8ec(player, CRAFT_FLAG_GROUND_HOVER) && !has_flag_6f8ec(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
-                    if (has_flag_6f8ec(player, CRAFT_FLAG_AUTOPILOT)) {
+                if ((level_craft_has_flag(player, CRAFT_FLAG_GROUND_HOVER) && !level_craft_has_flag(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
+                    if (level_craft_has_flag(player, CRAFT_FLAG_AUTOPILOT)) {
                         vec3_set(&level_basis.up, 0.0f, 1.0f, 0.0f);
                     } else {
                         if (player->type == CRAFT_STAP && fabsf(ship->right.y) < 0.95f) {
@@ -1069,7 +1069,7 @@ void craft_update_auto_level(LevelCraftMgr *mgr, s32 idx, f32 dt) {
                                     t = 1.0f;
                                 }
                                 vec3_set(&blended_up.v, 0.0f, 1.0f, 0.0f);
-                                vec3_sub_u1(&blended_up.v, &surf_up.v);
+                                level_vec3_sub(&blended_up.v, &surf_up.v);
                                 vec3_scale(&blended_up.v, t);
                                 vec3_add(&blended_up.v, &surf_up.v);
                                 is_zero = 0;
@@ -1155,7 +1155,7 @@ void craft_update_auto_level(LevelCraftMgr *mgr, s32 idx, f32 dt) {
                     slerp_t = angle / orig_angle;
                 }
                 quat_slerp_step(&ship->quat, &target_q.q, slerp_t, &slerp_q.q);
-                apply_quat_6f8ec(ship, &slerp_q.q);
+                level_apply_quat(ship, &slerp_q.q);
             }
         }
     }
@@ -1165,7 +1165,7 @@ static __inline__ f32 vec3_dot_u2(AlignVec3 *a, AlignVec3 *b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-static __inline__ void vec3_sub_u2(AlignVec3 *a, AlignVec3 *b) {
+static __inline__ void align_vec3_sub(AlignVec3 *a, AlignVec3 *b) {
     a->x -= b->x;
     a->y -= b->y;
     a->z -= b->z;
@@ -1187,7 +1187,7 @@ s32 craft_is_aligned_with_hangar(HangarAlignMgr *mgr, u32 idx, HangarAlignPose *
     inner = F5_PTR_GET(sub->craft, HangarAlignPose);
     diff = inner->pos;
     pdiff = &diff;
-    vec3_sub_u2(pdiff, &pose->pos);
+    align_vec3_sub(pdiff, &pose->pos);
     if (vec3_normalize(pdiff) > 100.0f) {
         return 0;
     }
@@ -1212,7 +1212,7 @@ static inline DockCraftSlot *get_sub(DockCraftMgr *mgr, u32 idx) {
     return F5_PTR_GET(mgr->subs[idx], DockCraftSlot);
 }
 
-static inline void vec3_sub_u3(Vec3f *dst, Vec3f *a, Vec3f *b) {
+static inline void dock_vec3_sub(Vec3f *dst, Vec3f *a, Vec3f *b) {
     *dst = *a;
     dst->x -= b->x;
     dst->y -= b->y;

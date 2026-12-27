@@ -343,7 +343,7 @@ extern s32 g_craft_shore_blocked;
 extern const f64 k_clip_floor_normal_y;
 
 extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern void math_scalar_util_4(Mtx34 *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(Mtx34 *, Vec3f *, Vec3f *);
 extern f32 math_acos_via_asin_complement(f32);
 extern void quat_to_matrix_convert(Quat *, CraftMtx33Pad *);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
@@ -399,7 +399,7 @@ void craft_coll_noop_frame(void) {
 
 static inline void get_sphere(SweepCraftSlot *obj, u32 idx, Mtx34 *mtx, Vec3f *outPos, f32 *outRad) {
     if (idx < obj->count) {
-        math_scalar_util_4(mtx, &obj->hover_pts[idx], outPos);
+        mtx34_transform_point(mtx, &obj->hover_pts[idx], outPos);
         *outRad = obj->hover_radii[idx];
     }
 }
@@ -1154,10 +1154,10 @@ s32 craft_coll_slide_move(CraftCollMgr *craft, u32 idx_2, f32 dt) {
             }
             clipVel.v = st.savedVel.v;
             if (vec3_dot(&clipVel.v, &st.planes.p[i]) < 0.0f) {
-                PaddedVec3 tmp720;
+                PaddedVec3 saved_vel_copy;
                 u16 dmg;
 
-                tmp720.v = st.savedVel.v;
+                saved_vel_copy.v = st.savedVel.v;
                 dmg = calc_collision_damage(player, &st.vel.v, &hit.h);
 
                 if (dmg != 0 && skipDmg == 0) {

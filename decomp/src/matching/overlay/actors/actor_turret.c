@@ -383,8 +383,8 @@ extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, void *, void *, voi
 extern s32 ai_is_target_in_cone(void *, void *);
 extern void *ai_get_target_pose(void *, void *);
 extern void ai_predict_target_pos(void *, void *, f32, Vec3 *);
-extern void math_scalar_util_3(void *, void *, void *);
-extern void math_scalar_util_4(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
+extern void mtx34_transform_point(void *, void *, void *);
 extern f32 actor_turret_calc_pitch_to_target(TurretPitchPose *, TurretPitchPose *);
 extern void model_asset_load_by_name(const char *);
 extern TurretModelInst *hob_inst_create(const char *, s32);
@@ -431,7 +431,7 @@ extern u8 g_entity_type_lists[];
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void matrix_scale_mul(void *, f32, f32, f32);
-extern void quat_to_matrix_convert_b(void *, void *);
+extern void mtx34_apply_quat(void *, void *);
 extern s32 actor_list_remove(u32, void *);
 extern u32 actor_list_add(u32, void *);
 extern s32 sound_play_3d_weapon_sfx(void *, s32);
@@ -477,7 +477,7 @@ f32 actor_turret_calc_pitch_to_target(TurretPitchPose *current_pose, TurretPitch
 }
 
 static inline void get_node_mtx(BoneNode *node, Mtx3x4 *outMtx) {
-    Mtx3x4 tmp[2];
+    Mtx3x4 work_mtx[2];
     s32 idx = 0;
 
     if (F5_PTR_GET(node->parent, struct BoneNode) == NULL) {
@@ -489,9 +489,9 @@ static inline void get_node_mtx(BoneNode *node, Mtx3x4 *outMtx) {
             Mtx3x4 *dst = outMtx;
             if (F5_PTR_GET(node->parent, struct BoneNode) != NULL) {
                 idx++;
-                dst = &tmp[idx & 1];
+                dst = &work_mtx[idx & 1];
             }
-            math_scalar_util_3(&node->mtx, src, dst);
+            mtx34_mul(&node->mtx, src, dst);
             src = dst;
             node = F5_PTR_GET(node->parent, struct BoneNode);
         } while (node != NULL);
@@ -503,7 +503,7 @@ static inline void compute_bone_pos(BoneNode *node, BoneAttach *attach, Vec3 *ou
 
     get_node_mtx(node, &mtx);
     if (attach->flags & 1) {
-        math_scalar_util_4(&mtx, &attach->offset, outPos);
+        mtx34_transform_point(&mtx, &attach->offset, outPos);
     } else {
         outPos->x = mtx.pos.x;
         outPos->y = mtx.pos.y;
@@ -747,7 +747,7 @@ s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
                     matrix_scale_mul(mtx, node->scale.x, node->scale.y, node->scale.z);
                 }
                 if (node->flags & 4) {
-                    quat_to_matrix_convert_b(mtx, node->rot);
+                    mtx34_apply_quat(mtx, node->rot);
                 }
                 vec3_add_inplace(mtx, recoil_ofs.x, ofs_ptr->y, ofs_ptr->z);
                 switch (node->flags & 9) {
@@ -967,7 +967,7 @@ static inline void build_dag_mtx(DagXform *node, void *mtx, f32 rx, f32 ry, f32 
         matrix_scale_mul(mtx, node->scale.x, node->scale.y, node->scale.z);
     }
     if (node->flags & 4) {
-        quat_to_matrix_convert_b(mtx, node->rot);
+        mtx34_apply_quat(mtx, node->rot);
     }
     if (rx != 0.0f) {
         sincos_rotate_buffer_scaled(mtx, rx);
@@ -1078,7 +1078,7 @@ void hob_node_build_xform_mtx(void *dst_mtx, TurretDagNode *dag_node, f32 *trans
         matrix_scale_mul(dst_mtx, dag_node->scale.x, dag_node->scale.y, dag_node->scale.z);
     }
     if (dag_node->flags & 4) {
-        quat_to_matrix_convert_b(dst_mtx, dag_node->rot);
+        mtx34_apply_quat(dst_mtx, dag_node->rot);
     }
     if (rot_x != 0.0f) {
         sincos_rotate_buffer_scaled(dst_mtx, rot_x);
@@ -1112,7 +1112,7 @@ void hob_node_build_xform_mtx(void *dst_mtx, TurretDagNode *dag_node, f32 *trans
 }
 
 void hob_node_eval_world_mtx(Mtx34 *out_mtx, HobDagNode *dag_node) {
-    Mtx34 tmp[2];
+    Mtx34 work_mtx[2];
     s32 idx;
     Mtx34 *src;
     Mtx34 *dst;
@@ -1127,18 +1127,18 @@ void hob_node_eval_world_mtx(Mtx34 *out_mtx, HobDagNode *dag_node) {
     do {
         if (F5_PTR_GET(dag_node->parent, struct HobDagNode) != NULL) {
             idx++;
-            dst = &tmp[idx & 1];
+            dst = &work_mtx[idx & 1];
         } else {
             dst = out_mtx;
         }
-        math_scalar_util_3(&dag_node->mtx, src, dst);
+        mtx34_mul(&dag_node->mtx, src, dst);
         dag_node = F5_PTR_GET(dag_node->parent, struct HobDagNode);
         src = dst;
     } while (dag_node != NULL);
 }
 
 static __inline__ void eval_chain(HobDagNode *dag_node, HobDagMtx34 *out_mtx) {
-    HobDagMtx34 tmp_mtx[2];
+    HobDagMtx34 work_mtx[2];
     s32 buf_idx = 0;
 
     if (F5_PTR_GET(dag_node->parent, struct HobDagNode) == NULL) {
@@ -1150,11 +1150,11 @@ static __inline__ void eval_chain(HobDagNode *dag_node, HobDagMtx34 *out_mtx) {
             HobDagMtx34 *dst;
             if (F5_PTR_GET(dag_node->parent, struct HobDagNode) != NULL) {
                 buf_idx++;
-                dst = &tmp_mtx[buf_idx & 1];
+                dst = &work_mtx[buf_idx & 1];
             } else {
                 dst = out_mtx;
             }
-            math_scalar_util_3(&dag_node->mtx, src_mtx, dst);
+            mtx34_mul(&dag_node->mtx, src_mtx, dst);
             dag_node = F5_PTR_GET(dag_node->parent, struct HobDagNode);
             src_mtx = dst;
         } while (dag_node != NULL);
@@ -1166,7 +1166,7 @@ void hob_node_compute_pivot_world_pos(f32 *out_pos, HobDagNode *dag_node, Turret
 
     eval_chain(dag_node, &world_mtx);
     if (xform_node->flags & 1) {
-        math_scalar_util_4(&world_mtx, &xform_node->piv, out_pos);
+        mtx34_transform_point(&world_mtx, &xform_node->piv, out_pos);
     } else {
         out_pos[0] = world_mtx.x;
         out_pos[1] = world_mtx.y;

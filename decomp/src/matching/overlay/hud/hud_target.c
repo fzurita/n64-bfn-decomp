@@ -413,7 +413,7 @@ extern f32 three_component_dot_product(TargetVec3f *, TargetVec3f *);
 extern s32 terrain_raycast(TargetAimRay *, TargetVec3f *, void *, s32);
 extern void sndFXPitchbend(s32, u16);
 extern void camera_exit_alt_chase_mode(s32);
-extern void math_scalar_util_4(void *, TargetVec3f *, TargetVec3f *);
+extern void mtx34_transform_point(void *, TargetVec3f *, TargetVec3f *);
 extern f32 __cosf(f32);
 extern f32 __sinf(f32);
 extern s32 actor_send_msg(s32, s32, void *);
@@ -1302,7 +1302,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
             ang = F5_PTR_GET(*cam_ptr, Camera)->fov * TARGET_HALF_DEG2RAD;
             cot = __cosf(ang) / __sinf(ang);
             for (pt_idx = 0; pt_idx < 2; pt_idx++) {
-                math_scalar_util_4(&F5_PTR_GET(*cam_ptr, Camera)->mat, &pts[pt_idx], &view_pos.v);
+                mtx34_transform_point(&F5_PTR_GET(*cam_ptr, Camera)->mat, &pts[pt_idx], &view_pos.v);
                 pts[pt_idx].x = ((view_pos.v.x * cot) / view_pos.v.z) * 0.75f;
                 pts[pt_idx].y = (view_pos.v.y * cot) / view_pos.v.z;
                 pts[pt_idx].z = view_pos.v.z;
@@ -1421,7 +1421,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                 ang = F5_PTR_GET(*cam_ptr, Camera)->fov * TARGET_HALF_DEG2RAD;
                 cot = __cosf(ang) / __sinf(ang);
                 for (pt_idx = 0; pt_idx < 2; pt_idx++) {
-                    math_scalar_util_4(&F5_PTR_GET(*cam_ptr, Camera)->mat, &pts[pt_idx], &view_pos.v);
+                    mtx34_transform_point(&F5_PTR_GET(*cam_ptr, Camera)->mat, &pts[pt_idx], &view_pos.v);
                     pts[pt_idx].x = ((view_pos.v.x * cot) / view_pos.v.z) * 0.75f;
                     pts[pt_idx].y = (view_pos.v.y * cot) / view_pos.v.z;
                     pts[pt_idx].z = view_pos.v.z;
@@ -1458,7 +1458,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                         pts[0] = entry->target_pos;
                         ang = F5_PTR_GET(*cam_ptr, Camera)->fov * TARGET_HALF_DEG2RAD;
                         cot = __cosf(ang) / __sinf(ang);
-                        math_scalar_util_4(&F5_PTR_GET(*cam_ptr, Camera)->mat, &pts[0], &view_pos.v);
+                        mtx34_transform_point(&F5_PTR_GET(*cam_ptr, Camera)->mat, &pts[0], &view_pos.v);
                         if (view_pos.v.z < 0.1f) {
                             entry->flags_a = 0;
                             entry->actor_id = INVALID_IDX_U16;
@@ -1509,7 +1509,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                 ang = F5_PTR_GET(*cam_ptr, Camera)->fov * TARGET_HALF_DEG2RAD;
                 cot = __cosf(ang) / __sinf(ang);
 
-                math_scalar_util_4(&F5_PTR_GET(*cam_ptr, Camera)->mat, &entry->target_pos, &pts[0]);
+                mtx34_transform_point(&F5_PTR_GET(*cam_ptr, Camera)->mat, &entry->target_pos, &pts[0]);
                 cam = F5_PTR_GET(*cam_ptr, Camera);
                 if (cam->near_z < pts[0].z && pts[0].z < cam->far_z) {
                     f32 px = ((pts[0].x * cot) / pts[0].z) * 0.75f;

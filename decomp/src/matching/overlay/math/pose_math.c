@@ -36,9 +36,9 @@ extern void drive_trig_pair_step(void *, s32, f32);
 extern void sincos_rotate_buffer_apply(void *, f32);
 extern void rot_matrix_angle_neg_call(f32 (*)[3], f32);
 extern void rot_matrix_angle_scaled_call(f32 (*)[3], f32);
-extern f32 math_scalar_util_1(f32, f32);
-extern void rot_matrix_angle_fill_b(RotMat3f *, f32);
-extern void math_scalar_util_4(RotMat3f *, Vec3f *, Vec3f *);
+extern f32 math_atan2_pos(f32, f32);
+extern void rot_matrix_y_deg(RotMat3f *, f32);
+extern void mtx34_transform_point(RotMat3f *, Vec3f *, Vec3f *);
 void basis_orthonormalize(ActorPose *pose);
 
 extern f32 vec3_normalize(void *);
@@ -221,16 +221,16 @@ void pose_to_euler(ActorPose *pose, Vec3f *euler_out) {
     f32 yaw;
     f32 pitch;
 
-    yaw = math_scalar_util_1(pose->fwd.x, pose->fwd.z) * RAD2DEG_F;
+    yaw = math_atan2_pos(pose->fwd.x, pose->fwd.z) * RAD2DEG_F;
     euler_out->y = yaw;
-    rot_matrix_angle_fill_b(&inv_rot, -yaw);
-    math_scalar_util_4(&inv_rot, &pose->fwd, &rot_fwd);
-    math_scalar_util_4(&inv_rot, &pose->up, &rot_up);
+    rot_matrix_y_deg(&inv_rot, -yaw);
+    mtx34_transform_point(&inv_rot, &pose->fwd, &rot_fwd);
+    mtx34_transform_point(&inv_rot, &pose->up, &rot_up);
     rot_fwd.x = 0.0f;
-    pitch = math_scalar_util_1(rot_fwd.y, rot_fwd.z) * RAD2DEG_F;
+    pitch = math_atan2_pos(rot_fwd.y, rot_fwd.z) * RAD2DEG_F;
     euler_out->x = -pitch;
     sincos_rotate_buffer_apply(&inv_rot, pitch);
-    math_scalar_util_4(&inv_rot, &rot_up, &rot_fwd);
+    mtx34_transform_point(&inv_rot, &rot_up, &rot_fwd);
     if (rot_fwd.y >= 0.0f) {
         euler_out->z = 0.0f;
     } else {

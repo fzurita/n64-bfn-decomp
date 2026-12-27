@@ -531,7 +531,7 @@ s32 poly_coll_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius,
     Vec3f vert_b;
     Vec3f perp;
     Vec3f to_origin;
-    Vec3f tmp;
+    Vec3f sweep_vec;
     Vec3f edge_pt;
     Vec3f edge;
     s32 hit_type = POLY_HIT_NONE;
@@ -590,12 +590,12 @@ s32 poly_coll_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius,
 
                     edge_len = vec3_normalize(&edge);
 
-                    tmp.x = edge.y * perp.z - edge.z * perp.y;
-                    tmp.y = edge.z * perp.x - edge.x * perp.z;
-                    tmp.z = edge.x * perp.y - edge.y * perp.x;
+                    sweep_vec.x = edge.y * perp.z - edge.z * perp.y;
+                    sweep_vec.y = edge.z * perp.x - edge.x * perp.z;
+                    sweep_vec.z = edge.x * perp.y - edge.y * perp.x;
 
-                    denom = -(tmp.x * dir->x + tmp.y * dir->y + tmp.z * dir->z);
-                    t = (tmp.x * to_origin.x + tmp.y * to_origin.y + tmp.z * to_origin.z) / denom;
+                    denom = -(sweep_vec.x * dir->x + sweep_vec.y * dir->y + sweep_vec.z * dir->z);
+                    t = (sweep_vec.x * to_origin.x + sweep_vec.y * to_origin.y + sweep_vec.z * to_origin.z) / denom;
                     s = r2 - dist2;
                     s = sqrtf(s);
                     s /= denom;
@@ -608,11 +608,11 @@ s32 poly_coll_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius,
                     if (!(t > max_t) && !(t < 0.0f)) {
                         Vec3f *vert = NULL;
 
-                        tmp.x = (origin->x + dir->x * t) - vert_a.x;
-                        tmp.y = (origin->y + dir->y * t) - vert_a.y;
-                        tmp.z = (origin->z + dir->z * t) - vert_a.z;
+                        sweep_vec.x = (origin->x + dir->x * t) - vert_a.x;
+                        sweep_vec.y = (origin->y + dir->y * t) - vert_a.y;
+                        sweep_vec.z = (origin->z + dir->z * t) - vert_a.z;
 
-                        s = edge.x * tmp.x + edge.y * tmp.y + edge.z * tmp.z;
+                        s = edge.x * sweep_vec.x + edge.y * sweep_vec.y + edge.z * sweep_vec.z;
                         if (s < 0.0f) {
                             vert = &vert_a;
                         } else if (s > edge_len) {
@@ -620,19 +620,19 @@ s32 poly_coll_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius,
                         }
 
                         if (vert != NULL) {
-                            tmp.x = vert->x - origin->x;
-                            tmp.y = vert->y - origin->y;
-                            tmp.z = vert->z - origin->z;
-                            dist = dir->x * tmp.x + dir->y * tmp.y + dir->z * tmp.z;
+                            sweep_vec.x = vert->x - origin->x;
+                            sweep_vec.y = vert->y - origin->y;
+                            sweep_vec.z = vert->z - origin->z;
+                            dist = dir->x * sweep_vec.x + dir->y * sweep_vec.y + dir->z * sweep_vec.z;
                             if (!(dist < 0.0f) && !(dist > max_t)) {
                                 f32 dx, dy, dz;
 
-                                tmp.x = origin->x + dir->x * dist;
-                                tmp.y = origin->y + dir->y * dist;
-                                tmp.z = origin->z + dir->z * dist;
-                                dx = tmp.x - vert->x;
-                                dy = tmp.y - vert->y;
-                                dz = tmp.z - vert->z;
+                                sweep_vec.x = origin->x + dir->x * dist;
+                                sweep_vec.y = origin->y + dir->y * dist;
+                                sweep_vec.z = origin->z + dir->z * dist;
+                                dx = sweep_vec.x - vert->x;
+                                dy = sweep_vec.y - vert->y;
+                                dz = sweep_vec.z - vert->z;
                                 dist2 = dx * dx + dy * dy + dz * dz;
                                 if (dist2 < r2) {
                                     s = r2 - dist2;
@@ -645,16 +645,16 @@ s32 poly_coll_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius,
                                         best_t = t;
                                         hit_type = POLY_HIT_VERT;
                                         if (out_norm != NULL) {
-                                            tmp.x = origin->x + dir->x * best_t;
-                                            tmp.y = origin->y + dir->y * best_t;
-                                            tmp.z = origin->z + dir->z * best_t;
-                                            out_norm->x = tmp.x - vert->x;
-                                            out_norm->y = tmp.y - vert->y;
-                                            out_norm->z = tmp.z - vert->z;
+                                            sweep_vec.x = origin->x + dir->x * best_t;
+                                            sweep_vec.y = origin->y + dir->y * best_t;
+                                            sweep_vec.z = origin->z + dir->z * best_t;
+                                            out_norm->x = sweep_vec.x - vert->x;
+                                            out_norm->y = sweep_vec.y - vert->y;
+                                            out_norm->z = sweep_vec.z - vert->z;
                                             vec3_normalize(out_norm);
-                                            ((Vec3f *)g_poly_coll_hit_pos)->x = tmp.x;
-                                            ((Vec3f *)g_poly_coll_hit_pos)->y = tmp.y;
-                                            ((Vec3f *)g_poly_coll_hit_pos)->z = tmp.z;
+                                            ((Vec3f *)g_poly_coll_hit_pos)->x = sweep_vec.x;
+                                            ((Vec3f *)g_poly_coll_hit_pos)->y = sweep_vec.y;
+                                            ((Vec3f *)g_poly_coll_hit_pos)->z = sweep_vec.z;
                                         }
                                     }
                                 }
@@ -663,19 +663,19 @@ s32 poly_coll_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius,
                             best_t = t;
                             hit_type = POLY_HIT_EDGE;
                             if (out_norm != NULL) {
-                                tmp.x = origin->x + dir->x * best_t;
-                                tmp.y = origin->y + dir->y * best_t;
-                                tmp.z = origin->z + dir->z * best_t;
+                                sweep_vec.x = origin->x + dir->x * best_t;
+                                sweep_vec.y = origin->y + dir->y * best_t;
+                                sweep_vec.z = origin->z + dir->z * best_t;
                                 edge_pt.x = vert_a.x + edge.x * s;
                                 edge_pt.y = vert_a.y + edge.y * s;
                                 edge_pt.z = vert_a.z + edge.z * s;
-                                out_norm->x = tmp.x - edge_pt.x;
-                                out_norm->y = tmp.y - edge_pt.y;
-                                out_norm->z = tmp.z - edge_pt.z;
+                                out_norm->x = sweep_vec.x - edge_pt.x;
+                                out_norm->y = sweep_vec.y - edge_pt.y;
+                                out_norm->z = sweep_vec.z - edge_pt.z;
                                 vec3_normalize(out_norm);
-                                ((Vec3f *)g_poly_coll_hit_pos)->x = tmp.x;
-                                ((Vec3f *)g_poly_coll_hit_pos)->y = tmp.y;
-                                ((Vec3f *)g_poly_coll_hit_pos)->z = tmp.z;
+                                ((Vec3f *)g_poly_coll_hit_pos)->x = sweep_vec.x;
+                                ((Vec3f *)g_poly_coll_hit_pos)->y = sweep_vec.y;
+                                ((Vec3f *)g_poly_coll_hit_pos)->z = sweep_vec.z;
                             }
                         }
                     }

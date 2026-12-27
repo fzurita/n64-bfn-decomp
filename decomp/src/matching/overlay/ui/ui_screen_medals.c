@@ -303,11 +303,11 @@ extern void rot_matrix_angle_neg_call(MedalMtx44 *, f32);
 extern void rot_matrix_angle_scaled_call(MedalMtx44 *, f32);
 extern void sincos_rotate_buffer_apply(MedalMtx44 *, f32);
 extern void rot_matrix_angle_fill(MedalMtx44 *, f32);
-extern void math_scalar_util_4(MedalMtx44 *, MedalVec3 *, MedalVec3 *);
+extern void mtx34_transform_point(MedalMtx44 *, MedalVec3 *, MedalVec3 *);
 extern void logo_float_table_fill(Vec3f *, f32);
 extern void matrix_identity_init(void *);
 extern void matrix_scale_init(void *, f32, f32, f32);
-extern void math_scalar_util_3(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
 extern f32 __cosf(f32);
 extern f32 sinf(f32);
 extern void ui_sfx_back();
@@ -842,10 +842,10 @@ void ui_screen_medals_lighting_update(void) {
     sincos_rotate_buffer_apply(&mtx, g_frame_dt * 10.56f);
     rot_matrix_angle_neg_call(&mtx, g_frame_dt * 20.7f);
     rot_matrix_angle_scaled_call(&mtx, g_frame_dt * -30.2f);
-    math_scalar_util_4(&mtx, &base.v, &rot_vec_a.v);
+    mtx34_transform_point(&mtx, &base.v, &rot_vec_a.v);
 
     rot_matrix_angle_fill(&mtx, g_frame_dt * 10.0f);
-    math_scalar_util_4(&mtx, &base.v, &rot_vec_b.v);
+    mtx34_transform_point(&mtx, &base.v, &rot_vec_b.v);
 
     ui_medals_vec3_set(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].dir0, rot_vec_b.v.x, rot_vec_b.v.y, rot_vec_a.v.z * 0.4f * rot_vec_a.v.z + 1.0f);
     ui_medals_vec3_set(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].dir0, rot_vec_b.v.x, rot_vec_b.v.y, rot_vec_a.v.z * 0.4f * rot_vec_a.v.z + 1.0f);
@@ -900,7 +900,7 @@ void ui_screen_medals_model_update(s32 mode) {
         c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_platinum2, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
         matrix_scale_init(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_platinum3, void))->mtx_node, MedalMtxNode)->mtx, 0.2f, 0.2f, 0.2f);
         rot_matrix_angle_fill(&m2, (g_frame_dt * 10.0f) + 135.0f);
-        math_scalar_util_3(&m1, &m2, &m1);
+        mtx34_mul(&m1, &m2, &m1);
         c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_2p, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
     }
 }

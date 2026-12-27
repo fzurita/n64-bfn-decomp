@@ -301,8 +301,8 @@ s32 fb_mode_cursor_reserve(u32 *pOutAvailPair, u32 *pOutAvail, s16 fbWidth, s16 
         cur = 0;
         rem = 0;
     } else {
-        u32 tmp = sz + 0x100000;
-        fb0_base_w.fb_bases[0] = end - tmp;
+        u32 fb0_offset = sz + 0x100000;
+        fb0_base_w.fb_bases[0] = end - fb0_offset;
         cur = 0x100000 - sz2;
         rem = end - 0x100000;
     }

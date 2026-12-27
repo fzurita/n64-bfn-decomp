@@ -440,8 +440,8 @@ static inline void vec3_scale(Vec3f *v, f32 s) {
 
 void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 queue_only) {
 
-    LaserVec3Pad tmp1;
-    LaserVec3Pad tmp2;
+    LaserVec3Pad beam_vec;
+    LaserVec3Pad side_vec;
     Vec3f *cam = F5_PTR_GET(draw_ctx->cam_pos, Vec3f);
     s32 idx;
     LaserMeshSlot *slot;
@@ -469,23 +469,23 @@ void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 
         u8 alpha;
         Vec3s *verts;
 
-        vec3_sub(&tmp1.v, &proj->pos, cam);
-        vec3_cross(&tmp2.v, &proj->fwd, &tmp1.v);
-        vec3_normalize(&tmp2.v);
+        vec3_sub(&beam_vec.v, &proj->pos, cam);
+        vec3_cross(&side_vec.v, &proj->fwd, &beam_vec.v);
+        vec3_normalize(&side_vec.v);
 
         scale = proj->width;
-        if (tmp2.v.x > 0.0f) {
+        if (side_vec.v.x > 0.0f) {
             scale = -scale;
         }
-        vec3_scale(&tmp2.v, scale);
+        vec3_scale(&side_vec.v, scale);
 
         verts = slot->verts;
-        verts[0].x = (s16)(s32)(-tmp2.v.x * 256.0f);
-        verts[0].y = (s16)(s32)(-tmp2.v.y * 256.0f);
-        verts[0].z = (s16)(s32)(-tmp2.v.z * 256.0f);
-        verts[1].x = (s16)(s32)(tmp2.v.x * 256.0f);
-        verts[1].y = (s16)(s32)(tmp2.v.y * 256.0f);
-        verts[1].z = (s16)(s32)(tmp2.v.z * 256.0f);
+        verts[0].x = (s16)(s32)(-side_vec.v.x * 256.0f);
+        verts[0].y = (s16)(s32)(-side_vec.v.y * 256.0f);
+        verts[0].z = (s16)(s32)(-side_vec.v.z * 256.0f);
+        verts[1].x = (s16)(s32)(side_vec.v.x * 256.0f);
+        verts[1].y = (s16)(s32)(side_vec.v.y * 256.0f);
+        verts[1].z = (s16)(s32)(side_vec.v.z * 256.0f);
 
         if (proj->life > 0.0f) {
             a = proj->max_len * 0.5f;
@@ -505,21 +505,21 @@ void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 
             }
         }
 
-        vec3_mul_s(&tmp1.v, &proj->fwd, -a);
-        verts[2].x = (s16)(s32)((tmp1.v.x - tmp2.v.x) * 256.0f);
-        verts[2].y = (s16)(s32)((tmp1.v.y - tmp2.v.y) * 256.0f);
-        verts[2].z = (s16)(s32)((tmp1.v.z - tmp2.v.z) * 256.0f);
-        verts[3].x = (s16)(s32)((tmp1.v.x + tmp2.v.x) * 256.0f);
-        verts[3].y = (s16)(s32)((tmp1.v.y + tmp2.v.y) * 256.0f);
-        verts[3].z = (s16)(s32)((tmp1.v.z + tmp2.v.z) * 256.0f);
+        vec3_mul_s(&beam_vec.v, &proj->fwd, -a);
+        verts[2].x = (s16)(s32)((beam_vec.v.x - side_vec.v.x) * 256.0f);
+        verts[2].y = (s16)(s32)((beam_vec.v.y - side_vec.v.y) * 256.0f);
+        verts[2].z = (s16)(s32)((beam_vec.v.z - side_vec.v.z) * 256.0f);
+        verts[3].x = (s16)(s32)((beam_vec.v.x + side_vec.v.x) * 256.0f);
+        verts[3].y = (s16)(s32)((beam_vec.v.y + side_vec.v.y) * 256.0f);
+        verts[3].z = (s16)(s32)((beam_vec.v.z + side_vec.v.z) * 256.0f);
 
-        vec3_mul_s(&tmp1.v, &proj->fwd, -b);
-        verts[4].x = (s16)(s32)((tmp1.v.x - tmp2.v.x) * 256.0f);
-        verts[4].y = (s16)(s32)((tmp1.v.y - tmp2.v.y) * 256.0f);
-        verts[4].z = (s16)(s32)((tmp1.v.z - tmp2.v.z) * 256.0f);
-        verts[5].x = (s16)(s32)((tmp1.v.x + tmp2.v.x) * 256.0f);
-        verts[5].y = (s16)(s32)((tmp1.v.y + tmp2.v.y) * 256.0f);
-        verts[5].z = (s16)(s32)((tmp1.v.z + tmp2.v.z) * 256.0f);
+        vec3_mul_s(&beam_vec.v, &proj->fwd, -b);
+        verts[4].x = (s16)(s32)((beam_vec.v.x - side_vec.v.x) * 256.0f);
+        verts[4].y = (s16)(s32)((beam_vec.v.y - side_vec.v.y) * 256.0f);
+        verts[4].z = (s16)(s32)((beam_vec.v.z - side_vec.v.z) * 256.0f);
+        verts[5].x = (s16)(s32)((beam_vec.v.x + side_vec.v.x) * 256.0f);
+        verts[5].y = (s16)(s32)((beam_vec.v.y + side_vec.v.y) * 256.0f);
+        verts[5].z = (s16)(s32)((beam_vec.v.z + side_vec.v.z) * 256.0f);
 
         alpha = F5_U16_LO8(&proj->alpha_fade);
         slot->alpha = alpha;
@@ -562,12 +562,12 @@ void laser_on_impact(LaserImpactActor *laser_actor, f32 step_time, LaserImpactHi
     LaserImpactHit hit;
     LaserPoseState tmp_state;
     LaserDamageMsg msg;
-    s32 tmp;
+    s32 hit_actor_id;
     LaserImpactProj *proj;
 
     proj = F5_PTR_GET(laser_actor->proj, LaserImpactProj);
     if (hit_info == NULL) {
-        if (projectile_raycast_world_and_actors(proj->sector_id, proj, step_time + 1.0f, INVALID_IDX_U16, proj->owner_id, g_entity_list_shields, &tmp, LASER_RAY_QUERY_IMPACT, &hit) == 0) {
+        if (projectile_raycast_world_and_actors(proj->sector_id, proj, step_time + 1.0f, INVALID_IDX_U16, proj->owner_id, g_entity_list_shields, &hit_actor_id, LASER_RAY_QUERY_IMPACT, &hit) == 0) {
             vec3_mul_s(&hit.pos, &proj->state.vel, step_time);
             vec3_add(&hit.pos, &proj->state.pos);
             vec3_copy(&hit.norm, &proj->state.fwd);
@@ -618,7 +618,7 @@ void laser_on_impact(LaserImpactActor *laser_actor, f32 step_time, LaserImpactHi
 
 void laser_update_homing(LaserHomingProj *proj, f32 dt) {
 
-    Vec3f tmp;
+    Vec3f target_center;
     Vec3f diff;
     Vec3f axis;
     Quat quat;
@@ -634,7 +634,7 @@ void laser_update_homing(LaserHomingProj *proj, f32 dt) {
     ent = actor_get_entry(proj->target);
     if (ent != NULL) {
         if (F5_PTR_GET(ent->model, void) != NULL) {
-            Vec3f *p = &tmp;
+            Vec3f *p = &target_center;
             *p = *hob_inst_get_bounds(F5_PTR_GET(ent->model, void));
             pos = p;
         } else {
@@ -755,7 +755,7 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
     LaserBoltPose tmp_state;
     Vec3f delta;
     Vec3f diff;
-    s32 tmp;
+    s32 hit_actor_id;
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
@@ -838,7 +838,7 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
                 vec3_copy(&ray.pos, F5_PTR_GET(ent->pose, Vec3f));
                 vec3_sub(&ray.vel, &proj->state.pos, &ray.pos);
             }
-            if (projectile_raycast_world_and_actors(F5_PTR_GET(ent->model, LaserOwnerModel)->sector_id, &ray, 1.0f, actor_obj->actor_id, proj->owner_id, g_entity_type_lists.shields, &tmp, LASER_RAY_QUERY_SPAWN, &hit) != 0) {
+            if (projectile_raycast_world_and_actors(F5_PTR_GET(ent->model, LaserOwnerModel)->sector_id, &ray, 1.0f, actor_obj->actor_id, proj->owner_id, g_entity_type_lists.shields, &hit_actor_id, LASER_RAY_QUERY_SPAWN, &hit) != 0) {
                 laser_on_impact(actor_obj, 1.0f, &hit);
                 actor_destroy(actor_obj->actor_id);
                 return 1;
@@ -861,7 +861,7 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
         }
         proj->life = t;
         if (type != 4 && type != 5) {
-            if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, t, actor_obj->actor_id, proj->owner_id, g_entity_type_lists.shields, &tmp, LASER_RAY_QUERY_PREDICT, &hit) != 0) {
+            if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, t, actor_obj->actor_id, proj->owner_id, g_entity_type_lists.shields, &hit_actor_id, LASER_RAY_QUERY_PREDICT, &hit) != 0) {
                 if (hit.type == 2) {
                     proj->hit_actor_id = hit.hit_actor_id;
                     proj->flags |= LASER_FLAG_HIT_STATIC;
@@ -909,7 +909,7 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
                         if (proj->wpn_type != 4 && proj->wpn_type != 5) {
                             m2 = LASER_RAY_QUERY_DYNAMIC;
                         }
-                        if (projectile_raycast_world_and_actors(proj->sector_id, &tmp_state, 0.3f, actor_obj->actor_id, proj->owner_id, g_entity_list_shields, &tmp, m2, &hit) != 0 && hit.type == 4) {
+                        if (projectile_raycast_world_and_actors(proj->sector_id, &tmp_state, 0.3f, actor_obj->actor_id, proj->owner_id, g_entity_list_shields, &hit_actor_id, m2, &hit) != 0 && hit.type == 4) {
                             laser_on_impact(actor_obj, dt, &hit);
                         }
                     }
@@ -942,7 +942,7 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
         if (g_is_indoor_sector_level != 0) {
             mask |= LASER_RAY_QUERY_INDOOR;
         }
-        if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, dt, actor_obj->actor_id, proj->owner_id, g_entity_list_shields, &tmp, mask & LASER_RAY_MASK_U16, &hit) != 0 && hit.type != 1 && hit.type != 3) {
+        if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, dt, actor_obj->actor_id, proj->owner_id, g_entity_list_shields, &hit_actor_id, mask & LASER_RAY_MASK_U16, &hit) != 0 && hit.type != 1 && hit.type != 3) {
             f32 dist;
             f32 maxd;
             laser_on_impact(actor_obj, dt, &hit);

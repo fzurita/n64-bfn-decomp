@@ -190,8 +190,8 @@ extern u32 g_mission_flags;
 extern s32 g_cam_free_mode_flag;
 extern s32 g_player_craft_mgr[];
 
-extern f32 math_scalar_util(f32);
-extern f32 math_scalar_util_1(f32, f32);
+extern f32 math_asinf(f32);
+extern f32 math_atan2_pos(f32, f32);
 extern f32 float_fmod_wrap(f32, f32);
 extern f32 __cosf(f32);
 extern f32 math_acos_via_asin_complement(f32);
@@ -220,8 +220,8 @@ extern void coll_clip_velocity(PlayerCraftWorld *, CraftVec3 *, CraftVec3 *, f32
 extern s32 sector_coll_slide_move(u16, PlayerCraftState *, CraftVec3 *, u16 *, f32, void *, s32);
 extern s32 player_craft_destroy();
 extern void sincos_rotate_buffer_apply(Mtx33 *, f32);
-extern void rot_matrix_angle_fill_b(Mtx33 *, f32);
-extern void math_scalar_util_4(Mtx33 *, Vec3f *, Vec3f *);
+extern void rot_matrix_y_deg(Mtx33 *, f32);
+extern void mtx34_transform_point(Mtx33 *, Vec3f *, Vec3f *);
 void player_craft_reset_gravity(PlayerCraftGravMgr *mgr);
 
 extern void vec3_cross(void *, void *, void *);
@@ -238,13 +238,13 @@ void mtx33_to_euler_deg(Mtx3x3 *mtx, Vec3f *euler_out) {
     f32 roll_deg;
     f32 yaw_rad;
 
-    pitch_rad = math_scalar_util(mtx->m[1][2]);
+    pitch_rad = math_asinf(mtx->m[1][2]);
     if (__cosf(pitch_rad) == 0.0f) {
         yaw_rad = 0.0f;
-        roll_rad = math_scalar_util_1(mtx->m[0][1], mtx->m[0][0]);
+        roll_rad = math_atan2_pos(mtx->m[0][1], mtx->m[0][0]);
     } else {
-        yaw_rad = math_scalar_util_1(-mtx->m[0][2], mtx->m[2][2]);
-        roll_rad = math_scalar_util_1(-mtx->m[1][0], mtx->m[1][1]);
+        yaw_rad = math_atan2_pos(-mtx->m[0][2], mtx->m[2][2]);
+        roll_rad = math_atan2_pos(-mtx->m[1][0], mtx->m[1][1]);
     }
     pitch_wrap = float_fmod_wrap((pitch_rad * RAD2DEG_F) + 180.0f, 360.0f);
     if (pitch_wrap < 0.0f) {
@@ -294,7 +294,7 @@ void craft_compute_bank_and_pitch_deg(CraftOrientBasis *basis, Vec3f *up_vec, f3
     vec3_normalize(level_up_ptr);
     up_dot = three_component_dot_product(up_vec, level_up_ptr);
     *out_dot = up_dot;
-    bank_deg = float_fmod_wrap(((math_scalar_util(up_dot) * 180.0f) / PI_F) + 180.0f, 360.0f);
+    bank_deg = float_fmod_wrap(((math_asinf(up_dot) * 180.0f) / PI_F) + 180.0f, 360.0f);
     if (bank_deg < 0.0f) {
         bank_deg += 180.0f;
     } else {
@@ -689,16 +689,16 @@ void craft_basis_to_euler_deg(BasisVecPair *basis, Vec3f *euler_out) {
     f32 yaw;
     f32 pitch;
 
-    yaw = math_scalar_util_1(basis->forward.x, basis->forward.z) * RAD2DEG_F;
+    yaw = math_atan2_pos(basis->forward.x, basis->forward.z) * RAD2DEG_F;
     euler_out->y = yaw;
-    rot_matrix_angle_fill_b(&mtx, -yaw);
-    math_scalar_util_4(&mtx, &basis->forward, &rot_fwd);
-    math_scalar_util_4(&mtx, &basis->up_vec, &rot_up);
+    rot_matrix_y_deg(&mtx, -yaw);
+    mtx34_transform_point(&mtx, &basis->forward, &rot_fwd);
+    mtx34_transform_point(&mtx, &basis->up_vec, &rot_up);
     rot_fwd.x = 0.0f;
-    pitch = math_scalar_util_1(rot_fwd.y, rot_fwd.z) * RAD2DEG_F;
+    pitch = math_atan2_pos(rot_fwd.y, rot_fwd.z) * RAD2DEG_F;
     euler_out->x = -pitch;
     sincos_rotate_buffer_apply(&mtx, pitch);
-    math_scalar_util_4(&mtx, &rot_up, &rot_fwd);
+    mtx34_transform_point(&mtx, &rot_up, &rot_fwd);
     if (rot_fwd.y >= 0.0f) {
         euler_out->z = 0.0f;
     } else {

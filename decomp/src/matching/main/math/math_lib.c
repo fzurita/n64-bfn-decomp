@@ -34,19 +34,19 @@ extern f32 k_math_unit_diagonal[3];
 
 extern void mtx_inverse_3x3(void *, void *);
 extern void mem_zero_dcache();
-extern void math_scalar_util_3();
+extern void mtx34_mul();
 extern f32 math_sin(f32);
 extern f32 math_cos(f32);
 extern f32 __cosf(f32);
-extern void math_scalar_util_4(f32 *mtx, f32 *in, f32 *out);
-extern void math_scalar_util_5(f32 *mtx, f32 *in, f32 *out);
+extern void mtx34_transform_point(f32 *mtx, f32 *in, f32 *out);
+extern void mtx34_rotate_vec3(f32 *mtx, f32 *in, f32 *out);
 extern f32 sinf(f32);
 void matrix_scale_init(f32 *m, f32 sx, f32 sy, f32 sz);
 void sincos_rotate_buffer_apply(f32 *m, f32 deg);
-void rot_matrix_angle_fill_b(f32 *m, f32 deg);
+void rot_matrix_y_deg(f32 *m, f32 deg);
 void rot_matrix_angle_fill(f32 *m, f32 deg);
 
-f32 math_scalar_util(f32 x) {
+f32 math_asinf(f32 x) {
     f32 y = x;
     f32 res;
     s32 is_in_range;
@@ -84,7 +84,7 @@ f32 math_scalar_util(f32 x) {
     return res;
 }
 
-f32 math_scalar_util_1(f32 x, f32 y)
+f32 math_atan2_pos(f32 x, f32 y)
 {
     f32 len = (x * x) + (y * y);
     f32 out;
@@ -100,37 +100,37 @@ f32 math_scalar_util_1(f32 x, f32 y)
             {
                 if (ny >= 0.0f)
                 {
-                    return math_scalar_util(len);
+                    return math_asinf(len);
                 }
-                out = PI_F - math_scalar_util(len);
+                out = PI_F - math_asinf(len);
             }
             else if (ny >= 0.0f)
             {
-                out = TWO_PI_F - math_scalar_util(-len);
+                out = TWO_PI_F - math_asinf(-len);
             }
             else
             {
-                out = math_scalar_util(-len) + PI_F;
+                out = math_asinf(-len) + PI_F;
             }
         }
         else if (len >= 0.0f)
         {
             if (ny >= 0.0f)
             {
-                out = HALF_PI_F - math_scalar_util(ny);
+                out = HALF_PI_F - math_asinf(ny);
             }
             else
             {
-                out = math_scalar_util(-ny) + HALF_PI_F;
+                out = math_asinf(-ny) + HALF_PI_F;
             }
         }
         else if (ny >= 0.0f)
         {
-            out = math_scalar_util(ny) + 4.712389f;
+            out = math_asinf(ny) + 4.712389f;
         }
         else
         {
-            out = 4.712389f - math_scalar_util(-ny);
+            out = 4.712389f - math_asinf(-ny);
         }
     }
     else
@@ -172,7 +172,7 @@ void mtx_inverse_3x3_rebuild(u8 *rec, f32 *m)
 }
 
 void quat_rotate_vector(f32 *q, f32 *v, f32 *out) {
-    f32 tmp[16];
+    f32 rot_quat[16];
     f32 qx = q[1], vx = v[0], qy = q[2], vy = v[1], qz = q[3], vz = v[2], qw = q[0];
     f32 rw = -(qx * vx + qy * vy + qz * vz);
     f32 rx = (qw * vx + qy * vz) - qz * vy;
@@ -180,10 +180,10 @@ void quat_rotate_vector(f32 *q, f32 *v, f32 *out) {
     f32 rz = (qw * vz + qx * vy) - qy * vx;
     out[0] = ((qw * rx - rw * qx) + rz * qy) - ry * qz;
     out[1] = ((q[0] * ry - rw * q[2]) + rx * q[3]) - rz * q[1];
-    tmp[1] = rx;
-    tmp[2] = ry;
-    tmp[3] = rz;
-    tmp[0] = rw;
+    rot_quat[1] = rx;
+    rot_quat[2] = ry;
+    rot_quat[3] = rz;
+    rot_quat[0] = rw;
     out[2] = ((q[0] * rz - rw * q[3]) + ry * q[1]) - rx * q[2];
 }
 
@@ -232,12 +232,12 @@ s32 frustum_sphere_test(FrustumCam *cam, f32 *mtx, f32 *world_pos, f32 radius, f
     if (mtx == NULL) {
         mtx = cam->view_mtx;
     }
-    math_scalar_util_4(mtx, world_pos, &pos.x);
+    mtx34_transform_point(mtx, world_pos, &pos.x);
     if (out_z != NULL) {
         *out_z = pos.z;
     }
     if (radius != 0.0f) {
-        math_scalar_util_5(mtx, k_math_unit_diagonal, &scale_vec.x);
+        mtx34_rotate_vec3(mtx, k_math_unit_diagonal, &scale_vec.x);
         radius *= sqrtf((scale_vec.x * scale_vec.x) + (scale_vec.y * scale_vec.y) + (scale_vec.z * scale_vec.z));
         res = 0;
         if (!((pos.x - radius) < -125.0f)) {
@@ -345,7 +345,7 @@ float math_acos_via_asin_complement(f32 cosVal)
 {
   float asinVal;
   
-  asinVal = (float)math_scalar_util(cosVal);
+  asinVal = (float)math_asinf(cosVal);
   return 1.5707963705062866f - asinVal;
 }
 
@@ -368,7 +368,7 @@ void vec3_add_inplace(f32 *m, f32 delta_x, f32 delta_y, f32 delta_z)
 void matrix_scale_mul(s32 dst, f32 x, f32 y, f32 z) {
     f32 tmp_mtx[16];
     matrix_scale_init(tmp_mtx, x, y, z);
-    math_scalar_util_3(tmp_mtx, dst, dst);
+    mtx34_mul(tmp_mtx, dst, dst);
 }
 
 void sincos_rotate_buffer_scaled(s32 scalar_operand, f32 aux_operand)
@@ -377,7 +377,7 @@ void sincos_rotate_buffer_scaled(s32 scalar_operand, f32 aux_operand)
   u8 tmp_mtx [64];
   
   sincos_rotate_buffer_apply(tmp_mtx,aux_operand);
-  math_scalar_util_3(tmp_mtx,scalar_operand,scalar_operand);
+  mtx34_mul(tmp_mtx,scalar_operand,scalar_operand);
   return;
 }
 
@@ -386,15 +386,15 @@ void rot_matrix_angle_neg_call(s32 scalar_operand, f32 aux_operand)
 {
   u8 tmp_mtx [64];
   
-  rot_matrix_angle_fill_b(tmp_mtx,aux_operand);
-  math_scalar_util_3(tmp_mtx,scalar_operand,scalar_operand);
+  rot_matrix_y_deg(tmp_mtx,aux_operand);
+  mtx34_mul(tmp_mtx,scalar_operand,scalar_operand);
   return;
 }
 
 void rot_matrix_angle_scaled_call(s32 dst, f32 deg) {
     f32 tmp_mtx[16];
     rot_matrix_angle_fill(tmp_mtx, deg);
-    math_scalar_util_3(tmp_mtx, dst, dst);
+    mtx34_mul(tmp_mtx, dst, dst);
 }
 
 void cast_walk_rec_init_triple(CastWalkRec *rec, f32 a, f32 b, f32 c) {
@@ -440,7 +440,7 @@ void sincos_rotate_buffer_apply(f32 *m, f32 deg) {
     m[0] = 1.0f;
 }
 
-void rot_matrix_angle_fill_b(f32 *m, f32 deg) {
+void rot_matrix_y_deg(f32 *m, f32 deg) {
     f32 rad = deg * (0.0174532924f);
     f32 s = math_sin(rad);
     f32 c = math_cos(rad);
@@ -556,31 +556,31 @@ static inline void quat_to_mtx33(f32 *dst, f32 *q) {
     dst[9] = 0.0f;
 }
 
-void quat_to_matrix_convert_b(void *pNodeMatrix, f32 *q) {
+void mtx34_apply_quat(void *pNodeMatrix, f32 *q) {
     f32 m[16];
     quat_to_mtx33(m, q);
-    math_scalar_util_3(m, pNodeMatrix, pNodeMatrix);
+    mtx34_mul(m, pNodeMatrix, pNodeMatrix);
 }
 
 void quat_slerp_step(f32 *q0, f32 *q1, f32 t, f32 *out) {
-    f32 tmp[16];
+    f32 neg_q0[16];
     f32 *a = q0;
     f32 dot = a[1] * q1[1] + a[2] * q1[2] + a[3] * q1[3] + a[0] * q1[0];
     f32 scale0;
     f32 scale1;
     if (dot < 0.0f) {
-        tmp[1] = -a[1];
-        tmp[2] = -a[2];
-        tmp[3] = -a[3];
+        neg_q0[1] = -a[1];
+        neg_q0[2] = -a[2];
+        neg_q0[3] = -a[3];
         dot = -dot;
-        tmp[0] = -a[0];
-        a = tmp;
+        neg_q0[0] = -a[0];
+        a = neg_q0;
     }
     if (dot > 1.0f) {
         dot = 1.0f;
     }
     if (1.0f - dot > 0.00001f) {
-        f32 theta = HALF_PI_F - math_scalar_util(dot);
+        f32 theta = HALF_PI_F - math_asinf(dot);
         f32 sin_t = math_sin(theta);
         scale0 = math_sin((1.0f - t) * theta) / sin_t;
         scale1 = math_sin(t * theta) / sin_t;
@@ -614,7 +614,7 @@ f32 vec3_normalize(f32 *v) {
     return len_sq;
 }
 
-f32 math_scalar_util_2(f32 *dst, f32 *src) {
+f32 vec3_normalize_copy(f32 *dst, f32 *src) {
     f32 x = src[0];
     f32 y = src[1];
     f32 z = src[2];

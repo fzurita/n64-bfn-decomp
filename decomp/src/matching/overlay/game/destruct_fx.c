@@ -254,7 +254,7 @@ extern void fx_rand_unit_vec(Vec3f *);
 extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern void pose_to_mtx34_scaled(Mat4x4 *, void *, f32);
 extern void mtx_inverse_3x3(Mat4x4 *, Mat4x4 *);
-extern void math_scalar_util_4(Mat4x4 *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(Mat4x4 *, Vec3f *, Vec3f *);
 extern void actor_destroy(s32);
 extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
 extern DestructLevelObj *level_obj_get_by_index(u16);
@@ -449,7 +449,7 @@ s32 actor_debris_smoke_handler(DebrisSmokeActor *actor_obj, u16 msg_id, void *ev
             if (attach_pose != NULL) {
                 pose_to_mtx34_scaled(&actor_mtx, attach_pose, 1.0f);
                 mtx_inverse_3x3(&inv_mtx, &actor_mtx);
-                math_scalar_util_4(&inv_mtx, &smoke->pos, &smoke->local_pos);
+                mtx34_transform_point(&inv_mtx, &smoke->pos, &smoke->local_pos);
                 vec3_zero(&smoke->offset);
             } else {
                 smoke->attach_id = INVALID_IDX_U16;
@@ -457,7 +457,7 @@ s32 actor_debris_smoke_handler(DebrisSmokeActor *actor_obj, u16 msg_id, void *ev
 #else
             pose_to_mtx34_scaled(&actor_mtx, actor_get_pose(smoke->attach_id), 1.0f);
             mtx_inverse_3x3(&inv_mtx, &actor_mtx);
-            math_scalar_util_4(&inv_mtx, &smoke->pos, &smoke->local_pos);
+            mtx34_transform_point(&inv_mtx, &smoke->pos, &smoke->local_pos);
             vec3_zero(&smoke->offset);
 #endif
         }
@@ -488,7 +488,7 @@ kill:
             {
                 Mat4x4 actor_mtx;
                 pose_to_mtx34_scaled(&actor_mtx, attach_pose, 1.0f);
-                math_scalar_util_4(&actor_mtx, &smoke->local_pos, &smoke->pos);
+                mtx34_transform_point(&actor_mtx, &smoke->local_pos, &smoke->pos);
                 smoke->vel.y -= smoke->gravity * *dt;
                 smoke->offset.x += smoke->vel.x * *dt;
                 smoke->offset.y += smoke->vel.y * *dt;

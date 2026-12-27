@@ -273,7 +273,7 @@ extern MissionModelInst *hob_inst_find_node_by_name(MissionModel *, const char *
 extern void rot_matrix_angle_neg_call(MissionMtx44 *, f32);
 extern void rot_matrix_angle_scaled_call(MissionMtx44 *, f32);
 extern void sincos_rotate_buffer_apply(MissionMtx44 *, f32);
-extern void math_scalar_util_4(MissionMtx44 *, MissionVec3 *, MissionVec3 *);
+extern void mtx34_transform_point(MissionMtx44 *, MissionVec3 *, MissionVec3 *);
 extern f32 sinf(f32);
 extern void node_pending_pair_clear(void *);
 extern void matrix_identity_init(void *);
@@ -621,7 +621,7 @@ void ui_screen_mission_select_lighting_update(void) {
     sincos_rotate_buffer_apply(&mtx, g_frame_dt * 10.56f);
     rot_matrix_angle_neg_call(&mtx, g_frame_dt * 20.7f);
     rot_matrix_angle_scaled_call(&mtx, g_frame_dt * -30.2f);
-    math_scalar_util_4(&mtx, &base.v, &rot_vec.v);
+    mtx34_transform_point(&mtx, &base.v, &rot_vec.v);
 
     mission_vec3_set(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir1, rot_vec.v.x, rot_vec.v.y, rot_vec.v.z * 0.2f);
     mission_vec3_norm(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir1);
@@ -634,7 +634,7 @@ void ui_screen_mission_select_lighting_update(void) {
     ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col1.z = wave * 0.05f + 0.4f;
 
     rot_matrix_angle_neg_call(&mtx, g_frame_dt * -10.2f);
-    math_scalar_util_4(&mtx, &base.v, &rot_vec.v);
+    mtx34_transform_point(&mtx, &base.v, &rot_vec.v);
 
     mission_vec3_set(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir2, rot_vec.v.x * 0.2f, rot_vec.v.y * 0.2f, rot_vec.v.z * rot_vec.v.z + 0.2f);
     mission_vec3_norm(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir2);
@@ -648,7 +648,7 @@ void ui_screen_mission_select_lighting_update(void) {
 
     mission_vec3_set(&base.v, 1.0f, 0.0f, 2.0f);
     rot_matrix_angle_fill(&mtx, g_frame_dt * -80.2f);
-    math_scalar_util_4(&mtx, &base.v, &((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir0);
+    mtx34_transform_point(&mtx, &base.v, &((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir0);
     mission_vec3_norm(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir0);
 
     wave = sinf(g_frame_dt);

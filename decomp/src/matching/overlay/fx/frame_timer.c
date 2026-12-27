@@ -35,7 +35,7 @@ f32 frame_timer_step_dt(void) {
 }
 
 f32 math_ease_in_out_quad(f32 t) {
-    f32 tmp;
+    f32 inv_t;
     f32 res;
 
     if (t < 0.0f) {
@@ -46,8 +46,8 @@ f32 math_ease_in_out_quad(f32 t) {
     if (t <= 0.5f) {
         res = 2.0f * t * t;
     } else {
-        tmp = 1.0f - t;
-        res = 1.0f - (2.0f * tmp * tmp);
+        inv_t = 1.0f - t;
+        res = 1.0f - (2.0f * inv_t * inv_t);
     }
     return res;
 }

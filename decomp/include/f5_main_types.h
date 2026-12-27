@@ -68,7 +68,7 @@ typedef struct ModeCfg {
     /* 0x0E */ u16 fb_pad;
     /* 0x10 */ s32 snd_freq;
     /* 0x14 */ union {
-        u32 f14;
+        u32 raw_lo;
         struct {
             u8 a1;
             u8 a2;
@@ -77,7 +77,7 @@ typedef struct ModeCfg {
         } s10lo;
     } freq_args_lo;
     /* 0x18 */ union {
-        u32 f18;
+        u32 raw_mid;
         struct {
             u16 a4;
             u16 pad_1A;
@@ -85,7 +85,7 @@ typedef struct ModeCfg {
     } freq_args_mid;
     /* 0x1C */ s32 freq_variant_s32;
     /* 0x20 */ union {
-        u16 f20;
+        u16 raw_hi;
         struct {
             u8 a6;
             u8 pad_21;
@@ -391,17 +391,17 @@ typedef struct InstRec {
         u8 name[16];
         struct {
             u8 pad_18[0x04];
-            u32 w1C;
+            u32 page_meta_word;
             u8 pad_20;
-            u8 f_21;
-            u16 f_22;
+            u8 entry_idx_lo;
+            u16 reserved_half;
             u32 cached_ptr;
         } cached_view;
         struct {
             u8 pad_18[0x05];
-            u8 f_1d;
-            u8 f_1e;
-            u8 f_1f;
+            u8 page_count;
+            u8 page_slot_hi;
+            u8 page_slot_lo;
         } byte_view;
     } u_name;
 } InstRec; /* sizeof == 0x28 */
@@ -813,50 +813,50 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
-      /* PC_PORT: N64 R4300 is big-endian so f0/f2 naturally alias the upper/lower 16 bits of flags; little-endian x86-64 must reverse their order in the union. */
-      u16 f2;
-      u16 f0;
+      /* PC_PORT: N64 R4300 is big-endian so flags_hi/tri_param naturally alias the upper/lower 16 bits of flags; little-endian x86-64 must reverse their order in the union. */
+      u16 tri_param;
+      u16 flags_hi;
 #else
-      u16 f0;
-      u16 f2;
+      u16 flags_hi;
+      u16 tri_param;
 #endif
     } h;
   } u0;
   u16 mat_idx;
-  u16 f6;
-  f32 f8;
-  f32 fC;
-  u8 f10;
-  u8 f11;
-  u8 f12;
-  u8 f13;
-  u32 f14;
-  u32 f18;
-  u16 f1C;
-  u16 f1E;
-  f32 f20;
-  f32 f24;
-  F5Ptr32 f28;
-  f32 f2C;
-  u16 f30;
-  u16 f32;
-  u16 f34;
+  u16 batch_count_bits;
+  f32 scale_x;
+  f32 scale_y;
+  u8 red;
+  u8 green;
+  u8 blue;
+  u8 alpha;
+  u32 norm_addr;
+  u32 attr_addr;
+  u16 norm_count;
+  u16 attr_count;
+  f32 offset_x;
+  f32 offset_y;
+  F5Ptr32 tri_list_head;
+  f32 z_scale;
+  u16 tri_param_a;
+  u16 tri_param_b;
+  u16 tri_param_c;
   u16 pad36;
-  u8 f38[0x10];
-  u8 f48[0x10];
-  u32 f58;
+  u8 aux_buf_a[0x10];
+  u8 aux_buf_b[0x10];
+  u32 vtx_addr;
   union
   {
-    s32 f5C;
+    s32 vtx_count;
     struct
     {
 #ifdef PC_PORT
-      /* PC_PORT: N64 R4300 is big-endian so byte +3 of f5C is its LSB; little-endian x86-64 must reverse the union order so f5F stays the LSB. */
-      u8 f5F;
+      /* PC_PORT: N64 R4300 is big-endian so byte +3 of vtx_count is its LSB; little-endian x86-64 must reverse the union order so vtx_count_byte stays the LSB. */
+      u8 vtx_count_byte;
       u8 pad5C[3];
 #else
       u8 pad5C[3];
-      u8 f5F;
+      u8 vtx_count_byte;
 #endif
     } b;
   } u5C;

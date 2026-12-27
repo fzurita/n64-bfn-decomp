@@ -693,7 +693,7 @@ extern void matrix_identity_init(Mtx34 *);
 extern void sincos_rotate_buffer_scaled(Mtx34 *, f32);
 extern void rot_matrix_angle_neg_call(Mtx34 *, f32);
 extern void rot_matrix_angle_scaled_call(Mtx34 *, f32);
-extern void math_scalar_util_3(Mtx34 *, Mtx34 *, Mtx34 *);
+extern void mtx34_mul(Mtx34 *, Mtx34 *, Mtx34 *);
 extern void quat_to_matrix_convert(Quat *, Mtx34 *);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern void matrix_to_quat(Mtx34 *, Quat *);
@@ -735,11 +735,11 @@ static inline void get_bone_xform(CraftAimObj *craft_obj, CraftAimXform *out, u8
 
     if (craft_obj->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
         Mtx3x4 mtx;
-        Vec3f tmp;
+        Vec3f pos;
         Vec3f euler;
 
         pose_to_mtx34_scaled(&mtx, out, 1.0f);
-        mtx43_decompose_pos_euler(&mtx, &tmp, &euler);
+        mtx43_decompose_pos_euler(&mtx, &pos, &euler);
         euler.y = -craft->turret_pitch;
         mtx33_from_euler_deg(&mtx, euler.x, euler.y, euler.z);
         matrix_scatter_copy_orthonormalize(out, &mtx);
@@ -1524,18 +1524,18 @@ void craft_read_flight_controls(FlightCraftMgr *mgr, u32 idx) {
     }
 }
 
-static __inline__ s32 has_flag_6ac04(TurretCraftObj *p, u32 mask) {
+static __inline__ s32 turret_has_flag(TurretCraftObj *p, u32 mask) {
     return (p->flags & mask) == mask;
 }
 
-static __inline__ TurretCraftObj *get_player_6ac04(TurretCraftMgr *w, u32 idx) {
+static __inline__ TurretCraftObj *get_turret_player(TurretCraftMgr *w, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
     return F5_PTR_GET(w->players[idx], TurretCraftObj);
 }
 
-static __inline__ TurretCraftObj *get_player_arr_6ac04(F5_PTR_CELL(TurretCraftObj) *players, u32 idx) {
+static __inline__ TurretCraftObj *get_turret_player_arr(F5_PTR_CELL(TurretCraftObj) *players, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
@@ -1657,7 +1657,7 @@ static __inline__ f32 read_roll_axis(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) 
     }
 }
 
-static __inline__ f32 read_brake_6ac04(TurretPadSlotRec *pad, TurretCtrlCfg *cfg) {
+static __inline__ f32 read_turret_brake(TurretPadSlotRec *pad, TurretCtrlCfg *cfg) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
@@ -1700,9 +1700,9 @@ static __inline__ f32 read_brake_6ac04(TurretPadSlotRec *pad, TurretCtrlCfg *cfg
 
 static __inline__ s32 is_stopped_with_brake(F5_PTR_CELL(TurretCraftObj) *players, u32 idx) {
 
-    TurretCraftState *s = F5_PTR_GET(get_player_arr_6ac04(players, idx)->ship, TurretCraftState);
+    TurretCraftState *s = F5_PTR_GET(get_turret_player_arr(players, idx)->ship, TurretCraftState);
     f32 spd = sqrtf(s->velX * s->velX + s->velZ * s->velZ);
-    if ((s->speed2 < 0.1f) || (read_brake_6ac04(&((TurretPadSlotRec *)g_pad_slots)[s->padIdx], &((TurretCraftMgr *)((FlightCraftMgr *)g_player_craft_mgr))->ctrl[s->padIdx]) != 0.0f && spd <= 1.0f)) {
+    if ((s->speed2 < 0.1f) || (read_turret_brake(&((TurretPadSlotRec *)g_pad_slots)[s->padIdx], &((TurretCraftMgr *)((FlightCraftMgr *)g_player_craft_mgr))->ctrl[s->padIdx]) != 0.0f && spd <= 1.0f)) {
         return 1;
     }
     return 0;
@@ -1710,7 +1710,7 @@ static __inline__ s32 is_stopped_with_brake(F5_PTR_CELL(TurretCraftObj) *players
 
 static __inline__ s32 is_turret_mode(u32 idx) {
 
-    if (has_flag_6ac04(get_player_6ac04((TurretCraftMgr *)((FlightCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
+    if (turret_has_flag(get_turret_player((TurretCraftMgr *)((FlightCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
         return 0;
     }
     {
@@ -1779,11 +1779,11 @@ static __inline__ f32 read_cam5(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
 static __inline__ f32 read_cam1(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
     f32 ret = 0.0f;
     if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->camMode1Mask != 0) {
-        f32 tmp = 0.0f;
+        f32 pressed = 0.0f;
         if (pad->btns & cfg->camMode1Mask) {
-            tmp = 1.0f;
+            pressed = 1.0f;
         }
-        ret = tmp;
+        ret = pressed;
     }
     return ret;
 }
@@ -1809,7 +1809,7 @@ void craft_update_turrets_weapons_cam(TurretCraftMgr *mgr, u32 idx, f32 dt) {
 
     if (((TurretPadSlotRec *)(pad_off + (u8 *)((TurretPadSlotRec *)g_pad_slots)))->status == 1) {
         TurretCraftObj *player = F5_PTR_GET(mgr->players[idx], TurretCraftObj);
-        if (!has_flag_6ac04(player, CRAFT_FLAG_DEAD) && !has_flag_6ac04(player, CRAFT_FLAG_DYING)) {
+        if (!turret_has_flag(player, CRAFT_FLAG_DEAD) && !turret_has_flag(player, CRAFT_FLAG_DYING)) {
             TurretCraftState *ship = F5_PTR_GET(player->ship, TurretCraftState);
             s32 ptype;
 
@@ -1998,10 +1998,10 @@ static inline void get_weapon_xf(AutoaimCraftObj *ship, u8 idx, AutoaimXform *ou
     }
     if (ship->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
         AutoaimMtx40 mtx;
-        AutoaimMtx40 tmp;
+        AutoaimMtx40 pos;
         AutoaimVec3f rot;
         pose_to_mtx34_scaled(&mtx, out, 1.0f);
-        mtx43_decompose_pos_euler(&mtx, &tmp, &rot);
+        mtx43_decompose_pos_euler(&mtx, &pos, &rot);
         rot.y = -sub->turret_pitch;
         mtx33_from_euler_deg(&mtx, rot.x, rot.y, rot.z);
         matrix_scatter_copy_orthonormalize(out, &mtx);
@@ -2076,14 +2076,14 @@ static inline void get_hardpoint(PrimaryFireCraftObj *ship, u8 slot, PrimaryFire
     }
 
     if (ship->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
-        PrimaryFireRot3x3 tmp;
+        PrimaryFireRot3x3 rot_mtx;
         AutoaimVec3f pos_tmp;
         AutoaimVec3f euler;
-        pose_to_mtx34_scaled(&tmp, out, 1.0f);
-        mtx43_decompose_pos_euler(&tmp, &pos_tmp, &euler);
+        pose_to_mtx34_scaled(&rot_mtx, out, 1.0f);
+        mtx43_decompose_pos_euler(&rot_mtx, &pos_tmp, &euler);
         euler.y = -sub->pitch;
-        mtx33_from_euler_deg(&tmp, euler.x, euler.y, euler.z);
-        matrix_scatter_copy_orthonormalize(out, &tmp);
+        mtx33_from_euler_deg(&rot_mtx, euler.x, euler.y, euler.z);
+        matrix_scatter_copy_orthonormalize(out, &rot_mtx);
         basis_orthonormalize(out);
     }
 }
@@ -2114,14 +2114,14 @@ static inline void get_hardpoint_alt(PrimaryFireCraftObj *ship, u8 shot_cnt, Pri
     }
 
     if (ship->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
-        PrimaryFireRot3x3 tmp;
+        PrimaryFireRot3x3 rot_mtx;
         AutoaimVec3f pos_tmp;
         AutoaimVec3f euler;
-        pose_to_mtx34_scaled(&tmp, out, 1.0f);
-        mtx43_decompose_pos_euler(&tmp, &pos_tmp, &euler);
+        pose_to_mtx34_scaled(&rot_mtx, out, 1.0f);
+        mtx43_decompose_pos_euler(&rot_mtx, &pos_tmp, &euler);
         euler.y = -sub->pitch;
-        mtx33_from_euler_deg(&tmp, euler.x, euler.y, euler.z);
-        matrix_scatter_copy_orthonormalize(out, &tmp);
+        mtx33_from_euler_deg(&rot_mtx, euler.x, euler.y, euler.z);
+        matrix_scatter_copy_orthonormalize(out, &rot_mtx);
         basis_orthonormalize(out);
     }
 }
@@ -2337,10 +2337,10 @@ static __inline__ void get_muzzle_pose(SecondaryFireCraftObj *craft, u8 idx, Pad
     }
     if (craft->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
         SecondaryMtxBuf mtx;
-        SecondaryMtxBuf tmp;
+        SecondaryMtxBuf pos;
         PaddedVec3 rot;
         pose_to_mtx34_scaled(&mtx, out, 1.0f);
-        mtx43_decompose_pos_euler(&mtx, &tmp, &rot);
+        mtx43_decompose_pos_euler(&mtx, &pos, &rot);
         rot.v.y = -ship->pitch;
         mtx33_from_euler_deg(&mtx, rot.v.x, rot.v.y, rot.v.z);
         matrix_scatter_copy_orthonormalize(out, &mtx);
@@ -2624,7 +2624,7 @@ void craft_part_rotate_axis(PartRotOwner *owner, PartRotHolder *holder, f32 angl
     if (owner->flags & 1) {
         vec3_add_inplace(&m1, owner->x, owner->y, owner->z);
     }
-    math_scalar_util_3(&F5_PTR_GET(holder->sub, PartRotNode)->mtx, &m1, &m2);
+    mtx34_mul(&F5_PTR_GET(holder->sub, PartRotNode)->mtx, &m1, &m2);
     F5_PTR_GET(holder->sub, PartRotNode)->mtx = m2;
 }
 
@@ -2654,7 +2654,7 @@ void craft_part_slerp_rotate_axis(PartSlerpOwner *owner, PartSlerpHolder *holder
     if (owner->flags & 1) {
         vec3_add_inplace(&m1, owner->x, owner->y, owner->z);
     }
-    math_scalar_util_3(&F5_PTR_GET(holder->sub, PartSlerpNode)->mtx, &m1, &m2);
+    mtx34_mul(&F5_PTR_GET(holder->sub, PartSlerpNode)->mtx, &m1, &m2);
     matrix_to_quat(&m2, &q1);
     matrix_to_quat(&F5_PTR_GET(holder->sub, PartSlerpNode)->mtx, &q2);
     quat_slerp_step(&q1, &q2, 0.1f, &q3);

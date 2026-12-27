@@ -399,7 +399,7 @@ extern void camera_track_pose_roll_damped(CamObj *, Mtx34 *, s32);
 extern s32 camera_indoor_ray_clear(CamObj *, Vec3f *);
 extern void sound_listener_snap_to_camera(void);
 extern s32 sector_coll_sphere_sweep(u16, Vec3f *, Vec3f *, f32, HitInfo *, s32);
-extern void math_scalar_util_4(Mtx34 *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(Mtx34 *, Vec3f *, Vec3f *);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Mtx34 *, void *, s32);
 extern s32 world_coll_sphere_sweep(u16, s32, void *, void *, f32, void *, s32);
 extern s32 fx_rand_int(void);
@@ -1290,31 +1290,31 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
     camera_clamp_above_terrain(idx, cam);
 }
 
-static __inline__ void vec3_set_a15c(Vec3f *v, f32 x, f32 y, f32 z) {
+static __inline__ void topdown_vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
 }
 
-static __inline__ void vec3_neg_a15c(Vec3f *v) {
+static __inline__ void topdown_vec3_neg(Vec3f *v) {
     v->x = -v->x;
     v->y = -v->y;
     v->z = -v->z;
 }
 
-static __inline__ void vec3_sub_a15c(Vec3f *a, Vec3f *b) {
+static __inline__ void topdown_vec3_sub(Vec3f *a, Vec3f *b) {
     a->x -= b->x;
     a->y -= b->y;
     a->z -= b->z;
 }
 
-static __inline__ void vec3_scale_a15c(Vec3f *a, f32 s) {
+static __inline__ void topdown_vec3_scale(Vec3f *a, f32 s) {
     a->x *= s;
     a->y *= s;
     a->z *= s;
 }
 
-static __inline__ void vec3_add_a15c(Vec3f *a, Vec3f *b) {
+static __inline__ void topdown_vec3_add(Vec3f *a, Vec3f *b) {
     a->x += b->x;
     a->y += b->y;
     a->z += b->z;
@@ -1333,23 +1333,23 @@ void camera_mode_topdown_update(CamObj *cam, f32 dt, s32 init_flag) {
         cam->mtx.pos.x = src->pos.x;
         cam->mtx.pos.y = src->pos.y - cam->zoom_dist;
         cam->mtx.pos.z = src->pos.z;
-        vec3_set_a15c(&cam->mtx.fwd, 0.0f, 1.0f, 0.0f);
+        topdown_vec3_set(&cam->mtx.fwd, 0.0f, 1.0f, 0.0f);
         cam->mtx.up = src->fwd;
         cam->mtx.up.y = 0.0f;
         vec3_normalize(&cam->mtx.up);
-        vec3_neg_a15c(&cam->mtx.up);
+        topdown_vec3_neg(&cam->mtx.up);
         delta = cam->mtx.pos;
         if (init_flag == 0) {
-            vec3_sub_a15c(&delta, &prev_pos);
-            vec3_scale_a15c(&delta, 0.8f);
-            vec3_add_a15c(&prev_pos, &delta);
+            topdown_vec3_sub(&delta, &prev_pos);
+            topdown_vec3_scale(&delta, 0.8f);
+            topdown_vec3_add(&prev_pos, &delta);
         }
         target_pose = *src;
         target_pose.up = src->fwd;
         target_pose.up.y = 0.0f;
         vec3_normalize(&target_pose.up);
-        vec3_neg_a15c(&target_pose.up);
-        vec3_set_a15c(&target_pose.fwd, 0.0f, 1.0f, 0.0f);
+        topdown_vec3_neg(&target_pose.up);
+        topdown_vec3_set(&target_pose.fwd, 0.0f, 1.0f, 0.0f);
         camera_slerp_look_at_pose(cam, &target_pose, 0.8f, &cam->quat);
     }
 }
@@ -1616,12 +1616,12 @@ static inline s32 find_slot(CamPlayerMgr *tbl, s32 id) {
 
 static inline void apply_offset_v98(Mtx34 *dst, Mtx34 *bone, Vec3f *off) {
 
-    Mtx34Pad tmp_mtx;
+    Mtx34Pad bone_mtx;
     if (off->x == 0.0f && off->y == 0.0f && off->z == 0.0f) {
         dst->pos = bone->pos;
     } else {
-        pose_to_mtx34_scaled(&tmp_mtx.m, bone, 1.0f);
-        math_scalar_util_4(&tmp_mtx.m, off, &dst->pos);
+        pose_to_mtx34_scaled(&bone_mtx.m, bone, 1.0f);
+        mtx34_transform_point(&bone_mtx.m, off, &dst->pos);
     }
 }
 
@@ -1809,7 +1809,7 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
             local_off.v = cam->base_offset;
             pose_to_mtx34_scaled(&mtx1, &pose.m, 1.0f);
             mtx1.m[9] = mtx1.m[10] = mtx1.m[11] = 0.0f;
-            math_scalar_util_4(&mtx1, &local_off.v, &world_off.v);
+            mtx34_transform_point(&mtx1, &local_off.v, &world_off.v);
 
             for (tries = 0; tries < 4U; tries++) {
                 s32 r = fx_rand_int();
@@ -2032,12 +2032,12 @@ void camera_exit_death_view(u32 pair_idx) {
 
     u8 state = cam_death_slot_at(pair_idx)->state;
     if (state == CAM_MODE_DEATH_ORBIT) {
-        goto do_it;
+        goto restore_player_mode;
     }
     if (state != CAM_MODE_FLYBY) {
         return;
     }
-do_it:
+restore_player_mode:
     camera_force_player_mode(pair_idx, F5_PTR_GET(get_player_v100(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v100(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
 }
 
@@ -2161,7 +2161,7 @@ void camera_mode_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
         if (!v3_is_zero(&cam->base_offset)) {
             pose_to_mtx34_scaled(&cam_mtx.m, cam, 1.0f);
             cam_mtx.m.vel.x = cam_mtx.m.vel.y = cam_mtx.m.vel.z = 0.0f;
-            math_scalar_util_4(&cam_mtx.m, &cam->base_offset, &world_off.v);
+            mtx34_transform_point(&cam_mtx.m, &cam->base_offset, &world_off.v);
             cam->base_offset = world_off.v;
             v3_add(&world_off.v, &cam->mtx.pos);
             cam->mtx.pos = world_off.v;

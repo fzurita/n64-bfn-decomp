@@ -339,8 +339,8 @@ extern void explosion_cluster_spawn(void *, f32, s32, s32, f32, f32);
 extern void spark_burst_spawn(void *, f32, f32, f32, f32, void *, s32, f32);
 extern void dsphere_activate(s32);
 extern s32 ai_has_valid_target(DroidekaUpdAiCtx *);
-extern void rot_matrix_angle_fill_b(Mat3f *, f32);
-extern void math_scalar_util_4(Mat3f *, void *, void *);
+extern void rot_matrix_y_deg(Mat3f *, f32);
+extern void mtx34_transform_point(Mat3f *, void *, void *);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Pose *, void *, s32);
 extern s32 ai_aim_weapon_at_target(DroidekaUpdAiCtx *, Pose *, f32, f32, f32);
 extern void dsphere_flash_hit(s32, f32);
@@ -771,11 +771,11 @@ s32 actor_droideka_update_state(DroidekaUpdState *state_obj, f32 *event_data) {
                     state_obj->turn_t = 0.0f;
                 }
                 if (state_obj->turn_delta == 0.0f) {
-                    rot_matrix_angle_fill_b(&mtx, state_obj->turn_angle - state_obj->turn_angle * state_obj->turn_t);
+                    rot_matrix_y_deg(&mtx, state_obj->turn_angle - state_obj->turn_angle * state_obj->turn_t);
                 } else {
-                    rot_matrix_angle_fill_b(&mtx, state_obj->turn_angle + (state_obj->turn_delta - state_obj->turn_delta * state_obj->turn_t));
+                    rot_matrix_y_deg(&mtx, state_obj->turn_angle + (state_obj->turn_delta - state_obj->turn_delta * state_obj->turn_t));
                 }
-                math_scalar_util_4(&mtx, &state_obj->phase_data.base_fwd, F5_PTR_GET(state_obj->ai_ctx, DroidekaUpdAiCtx)->fwd);
+                mtx34_transform_point(&mtx, &state_obj->phase_data.base_fwd, F5_PTR_GET(state_obj->ai_ctx, DroidekaUpdAiCtx)->fwd);
                 return 1;
             }
             if (state_obj->fire_timer < 0.0f) {
@@ -796,7 +796,7 @@ s32 actor_droideka_update_state(DroidekaUpdState *state_obj, f32 *event_data) {
                         state_obj->fire_timer = (f32)fx_rand_int() * FX_INV_32768 + 1.5f;
                         if (state_obj->shots_left <= 0) {
                             state_obj->script_controlled = 1;
-                            goto label_state4;
+                            goto enter_return_state;
                         }
                     }
                     state_obj->aim_spread -= 0.25f;
@@ -812,7 +812,7 @@ s32 actor_droideka_update_state(DroidekaUpdState *state_obj, f32 *event_data) {
                     hp_idx = ai_aim_weapon_at_target(F5_PTR_GET(state_obj->ai_ctx, DroidekaUpdAiCtx), &hp_pose, 15.0f, state_obj->aim_spread, 0.0f);
                     switch (hp_idx) {
                         case AI_AIM_LOST_TARGET:
-label_state4:
+enter_return_state:
                             actor_droideka_set_state((DroidekaStateCtx *)state_obj, 4);
                             return 1;
                         case AI_AIM_READY_FIRE: {
@@ -858,8 +858,8 @@ label_state4:
             if (state_obj->turn_t <= 0.0f) {
                 state_obj->turn_t = 0.0f;
             }
-            rot_matrix_angle_fill_b(&mtx, state_obj->turn_angle * state_obj->turn_t);
-            math_scalar_util_4(&mtx, &state_obj->phase_data.base_fwd, F5_PTR_GET(state_obj->ai_ctx, DroidekaUpdAiCtx)->fwd);
+            rot_matrix_y_deg(&mtx, state_obj->turn_angle * state_obj->turn_t);
+            mtx34_transform_point(&mtx, &state_obj->phase_data.base_fwd, F5_PTR_GET(state_obj->ai_ctx, DroidekaUpdAiCtx)->fwd);
             if (!(state_obj->turn_t <= 0.0f)) {
                 return 1;
             }

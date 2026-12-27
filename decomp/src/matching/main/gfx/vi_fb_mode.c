@@ -190,7 +190,7 @@ void ai_done_rsp_task_launch_loop(void);
 void vring_slot_broadcast_and_vi_latch_arm(u32 fb_addr);
 void dc0_lock_round(void);
 void vi_mutex_acquire(void);
-void sync_release_pair_post_b(void);
+void audio_cmd_ring_unlock(void);
 u32 vi_slot_claim_wait_value(u8 nonblock);
 void present_head_barrier(void);
 void vi_mutex_static_init(void);
@@ -456,7 +456,7 @@ void frame_record_table_scan(u8 swap_delay) {
         }
     }
 done:
-    sync_release_pair_post_b();
+    audio_cmd_ring_unlock();
 }
 
 void vi_slot_claim_dispatch(void) {
@@ -765,7 +765,7 @@ void vi_mutex_acquire(void) {
     osRecvMesg(&audio_cmd_ring_lock, 0, 1);
 }
 
-void sync_release_pair_post_b(void) {
+void audio_cmd_ring_unlock(void) {
     extern s32 osSendMesg();
 
     osSendMesg(&audio_cmd_ring_lock, 0, 0);

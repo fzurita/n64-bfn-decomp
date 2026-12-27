@@ -156,9 +156,9 @@ extern void vec3_add_inplace(f32 *, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(f32 *, f32);
 extern void rot_matrix_angle_neg_call(f32 *, f32);
 extern void matrix_scale_init(f32 *, f32, f32, f32);
-extern void rot_matrix_angle_fill_b(PasscodeMtx44 *, f32);
+extern void rot_matrix_y_deg(PasscodeMtx44 *, f32);
 extern void c_memcpy(void *, void *, s32);
-extern void math_scalar_util_4(PasscodeMtx44 *, PasscodeLightVec3 *, PasscodeLightVec3 *);
+extern void mtx34_transform_point(PasscodeMtx44 *, PasscodeLightVec3 *, PasscodeLightVec3 *);
 extern s32 pad_read_buttons(s32);
 extern void ui_sfx_type(void);
 extern void heap_free(void *);
@@ -391,8 +391,8 @@ u8 ui_passcode_wheel_update(f32 visible_scale, s32 allow_input, s32 pulse_select
         light_dir.v.x = 1.0f;
         light_dir.v.y = 0.0f;
         light_dir.v.z = 0.0f;
-        rot_matrix_angle_fill_b(&light_rot_mtx, g_frame_dt * 85.0f);
-        math_scalar_util_4(&light_rot_mtx, &light_dir.v, &light_dir.v);
+        rot_matrix_y_deg(&light_rot_mtx, g_frame_dt * 85.0f);
+        mtx34_transform_point(&light_rot_mtx, &light_dir.v, &light_dir.v);
         g_passcode_light_dir = light_dir.v;
 
         ui_passcode_item_flags_update(visible_scale);

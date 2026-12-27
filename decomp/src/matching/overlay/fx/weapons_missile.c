@@ -229,7 +229,7 @@ extern f32 vec3_length(Vec3f *);
 extern void sndRemoveEmitter(void *);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern void sound_emitter_start_actor(void *, Vec3f *, Vec3f *, s32);
-extern void math_scalar_util_2(Vec3f *, Vec3f *);
+extern void vec3_normalize_copy(Vec3f *, Vec3f *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern f32 math_acos_via_asin_complement(f32);
@@ -316,7 +316,7 @@ void missile_update_guidance(MissileGuidance *missile, Vec3f *target_pos, Vec3f 
             missile->terrain_avoid = 0;
         }
 
-        math_scalar_util_2(&dir, &diff);
+        vec3_normalize_copy(&dir, &diff);
         vec3_cross(&axis, &missile->fwd, &dir);
         if (vec3_length(&axis) > 0.00001f) {
             f32 max_ang = missile->turn_rate * 30.0f * dt;

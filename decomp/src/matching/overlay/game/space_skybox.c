@@ -225,7 +225,7 @@ extern void mem_zero_dcache(void *, s32);
 extern void matrix_identity_init(void *);
 extern void sincos_rotate_buffer_apply(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
-extern void math_scalar_util_5(void *, f32 *, f32 *);
+extern void mtx34_rotate_vec3(void *, f32 *, f32 *);
 extern s32 fx_rand_int(void);
 extern u16 tex_load_single(char *, s32, s32);
 extern void heap_free(void *);
@@ -305,7 +305,7 @@ StarField *space_starfield_create(StarField *field, u16 tex_id) {
         f32 t = (f32)fx_rand_int() * FX_INV_32768;
         sincos_rotate_buffer_apply(rot_mtx, (t * t * pitch_span_deg) - pitch_min_deg);
         rot_matrix_angle_neg_call(rot_mtx, ((f32)i * 360.0f) / 3200.0f);
-        math_scalar_util_5(rot_mtx, base_dir, rot_dir);
+        mtx34_rotate_vec3(rot_mtx, base_dir, rot_dir);
         star_vtx->x = (s16)(s32)(rot_dir[0] * 256.0f);
         star_vtx->y = (s16)(s32)(rot_dir[1] * 256.0f);
         star_vtx->z = (s16)(s32)(rot_dir[2] * 256.0f);

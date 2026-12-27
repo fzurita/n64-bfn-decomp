@@ -1559,7 +1559,7 @@ extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
 extern s32 hob_model_find_simple(const char *);
 extern void tex_load_pack(const char *, const char *, void *, s32, s32);
 extern void sfx_model_clone_variants(void *, const char *, void *, s32);
-extern f32 math_scalar_util(f32);
+extern f32 math_asinf(f32);
 extern f32 sinf(f32);
 extern MeshInst *hob_inst_create_cloned_mesh(char *);
 extern void hob_inst_tint_vertex_colors(MeshInst *, ColorRGBA *);
@@ -1580,8 +1580,8 @@ extern void hob_inst_set_rgba_clamped(WakeMeshInst *, u8 *);
 extern void mem_zero_dcache(void *, s32);
 extern void *heap_alloc(s32, s32);
 extern void c_memcpy(void *, void *, s32);
-extern void math_scalar_util_4(Mat40 *, void *, Vec3f *);
-extern void math_scalar_util_5(Mat40 *, void *, Vec3f *);
+extern void mtx34_transform_point(Mat40 *, void *, Vec3f *);
+extern void mtx34_rotate_vec3(Mat40 *, void *, Vec3f *);
 extern s32 smoke_column_spawn(Transform30 *, f32, Vec3f *, Vec3f *, f32, void *, s32);
 extern s32 string_compare_strlen_bound(const char *, const char *);
 extern s32 actor_list_iter_begin(s32, s32 *);
@@ -1752,7 +1752,7 @@ s32 actor_water_spray_handler(SprayTask *actor_obj, u16 msg_id, SprayArg2 *event
                     spray->radius = F5_PTR_GET(F5_PTR_GET(spray->mesh, MeshInst)->data, MeshData)->radius * maxS;
                     if (spray->type == WATER_SPRAY_WAVE || spray->type == WATER_SPRAY_TINTED) {
                         spray->wave_b = event_data->init.amplitude;
-                        spray->wave_a = math_scalar_util(spray->scale.y / spray->wave_b);
+                        spray->wave_a = math_asinf(spray->scale.y / spray->wave_b);
                         spray->flag69 = 0;
                         spray->base_y = PI_F - spray->wave_a;
                         spray->intensity = spray->scale.x + spray->extra_height;
@@ -2160,8 +2160,8 @@ void actor_local_to_world_pos(s32 actor_id, Vec3f *out_extents, Vec3f *out_cente
     Vec3f *bbox_min = &geom->bbox_min;
     Vec3f *bbox_max = &geom->bbox_max;
 
-    math_scalar_util_4((Mat40 *)rot_mtx, bbox_min, (Vec3f *)&world_min.v);
-    math_scalar_util_4((Mat40 *)rot_mtx, bbox_max, (Vec3f *)&world_max.v);
+    mtx34_transform_point((Mat40 *)rot_mtx, bbox_min, (Vec3f *)&world_min.v);
+    mtx34_transform_point((Mat40 *)rot_mtx, bbox_max, (Vec3f *)&world_max.v);
 
     out_extents->x = (bbox_max->x - bbox_min->x) * col_len(rot_mtx[0], rot_mtx[3], rot_mtx[6]);
     out_extents->y = (bbox_max->y - bbox_min->y) * col_len(rot_mtx[1], rot_mtx[4], rot_mtx[7]);
@@ -2173,7 +2173,7 @@ void actor_local_to_world_pos(s32 actor_id, Vec3f *out_extents, Vec3f *out_cente
         out_center->z = world_min.v.z + (world_max.v.z - world_min.v.z) * 0.5f;
         pose_to_mtx34_scaled(&actor_mtx, actor_get_pose(actor_id), 1.0f);
         mtx_inverse_3x3(&inv_mtx, &actor_mtx);
-        math_scalar_util_4((Mat40 *)&inv_mtx, out_center, (Vec3f *)out_center);
+        mtx34_transform_point((Mat40 *)&inv_mtx, out_center, (Vec3f *)out_center);
     }
 }
 
@@ -2272,7 +2272,7 @@ s32 actor_spark_arc_handler(SparkArcActor *actor_obj, u16 msg_id, SparkArcArg *e
                     spark->size_delta = (2.0f * next_size) - next_size;
                 }
                 pose_to_mtx34_scaled(owner_mtx, actor_get_pose(spark->owner_id), 1.0f);
-                math_scalar_util_4((Mat40 *)owner_mtx, spark->local_offset, (Vec3f *)spark);
+                mtx34_transform_point((Mat40 *)owner_mtx, spark->local_offset, (Vec3f *)spark);
             } else {
                 actor_destroy(actor_obj->id);
             }
@@ -2321,7 +2321,7 @@ void fx_random_dir_toward_camera(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitud
             ortho_up.v.z /= len;
             vec3_cross((Vec3f *)&up_vec.v, (Vec3f *)&cam->fwd, (Vec3f *)&ortho_up.v);
             vec3_normalize(&up_vec.v);
-            quat_from_unit_axis_angle((Quat64 *)&q_rot, (Vec3f *)&cam->fwd, -math_scalar_util(three_component_dot_product((Vec3f *)&right_vec.v, (Vec3f *)&up_vec.v)) * RAD2DEG_F);
+            quat_from_unit_axis_angle((Quat64 *)&q_rot, (Vec3f *)&cam->fwd, -math_asinf(three_component_dot_product((Vec3f *)&right_vec.v, (Vec3f *)&up_vec.v)) * RAD2DEG_F);
             quat_rotate_vector(&q_rot, &cam->up, &ortho_up.v);
         }
         vec3_cross((Vec3f *)&right_vec.v, (Vec3f *)&ortho_up.v, (Vec3f *)&cam->fwd);
@@ -2492,7 +2492,7 @@ void spark_arc_spawn(s32 actor_id, Vec3f *out_world, Vec3f *out_local, f32 radiu
         *out_local = local_pt.v;
     }
     pose_to_mtx34_scaled(&actor_mtx, obj, 1.0f);
-    math_scalar_util_4((Mat40 *)&actor_mtx, &local_pt.v, (Vec3f *)out_world);
+    mtx34_transform_point((Mat40 *)&actor_mtx, &local_pt.v, (Vec3f *)out_world);
 }
 
 void spark_arc_spawn_between(s32 actor_id, Vec3f *out_origin, Vec3f *out_u_edge, Vec3f *out_v_edge, f32 radius_scale) {
@@ -2507,18 +2507,18 @@ void spark_arc_spawn_between(s32 actor_id, Vec3f *out_origin, Vec3f *out_u_edge,
     corner.x = center.x - ((extents.x * 0.5f) * radius_scale);
     corner.y = center.y + ((extents.y * 0.5f) * radius_scale);
     corner.z = center.z - ((extents.z * 0.5f) * radius_scale);
-    math_scalar_util_4((Mat40 *)&actor_mtx, &corner, (Vec3f *)out_origin);
+    mtx34_transform_point((Mat40 *)&actor_mtx, &corner, (Vec3f *)out_origin);
     corner.x = center.x + ((extents.x * 0.5f) * radius_scale);
     corner.y = center.y + ((extents.y * 0.5f) * radius_scale);
     corner.z = center.z - ((extents.z * 0.5f) * radius_scale);
-    math_scalar_util_4((Mat40 *)&actor_mtx, &corner, (Vec3f *)&corner);
+    mtx34_transform_point((Mat40 *)&actor_mtx, &corner, (Vec3f *)&corner);
     out_u_edge->x = corner.x - out_origin->x;
     out_u_edge->y = corner.y - out_origin->y;
     out_u_edge->z = corner.z - out_origin->z;
     corner.x = center.x - ((extents.x * 0.5f) * radius_scale);
     corner.y = center.y + ((extents.y * 0.5f) * radius_scale);
     corner.z = center.z + ((extents.z * 0.5f) * radius_scale);
-    math_scalar_util_4((Mat40 *)&actor_mtx, &corner, (Vec3f *)&corner);
+    mtx34_transform_point((Mat40 *)&actor_mtx, &corner, (Vec3f *)&corner);
     out_v_edge->x = corner.x - out_origin->x;
     out_v_edge->y = corner.y - out_origin->y;
     out_v_edge->z = corner.z - out_origin->z;
@@ -3083,9 +3083,9 @@ s32 actor_wake_ripple_handler(WakeRippleActor *actor_obj, u16 msg_id, void *even
             Mat40 owner_mtx;
             pose_to_mtx34_scaled(&owner_mtx, actor_get_pose(data->owner_id), 1.0f);
             mtx_inverse_3x3((Mat4f *)&inv_mtx, (Mat4f *)&owner_mtx);
-            math_scalar_util_4(&inv_mtx, &data->basis, &data->local_x);
-            math_scalar_util_5(&inv_mtx, &data->basis.m[3], &data->local_y);
-            math_scalar_util_5(&inv_mtx, &data->basis.m[6], &data->local_z);
+            mtx34_transform_point(&inv_mtx, &data->basis, &data->local_x);
+            mtx34_rotate_vec3(&inv_mtx, &data->basis.m[3], &data->local_y);
+            mtx34_rotate_vec3(&inv_mtx, &data->basis.m[6], &data->local_z);
         }
         data->fade_ticks = 0;
         data->timeout = 10.0f;
@@ -3110,9 +3110,9 @@ s32 actor_wake_ripple_handler(WakeRippleActor *actor_obj, u16 msg_id, void *even
             if (tgt != NULL) {
                 Mat40 owner_mtx;
                 pose_to_mtx34_scaled(&owner_mtx, tgt, 1.0f);
-                math_scalar_util_4(&owner_mtx, &data->local_x, (Vec3f *)&data->basis.m[0]);
-                math_scalar_util_5(&owner_mtx, &data->local_y, (Vec3f *)&data->basis.m[3]);
-                math_scalar_util_5(&owner_mtx, &data->local_z, (Vec3f *)&data->basis.m[6]);
+                mtx34_transform_point(&owner_mtx, &data->local_x, (Vec3f *)&data->basis.m[0]);
+                mtx34_rotate_vec3(&owner_mtx, &data->local_y, (Vec3f *)&data->basis.m[3]);
+                mtx34_rotate_vec3(&owner_mtx, &data->local_z, (Vec3f *)&data->basis.m[6]);
                 ((s32 *)&data->basis.m[9])[0] = tgt->pos_x;
                 ((s32 *)&data->basis.m[9])[1] = tgt->pos_y;
                 ((s32 *)&data->basis.m[9])[2] = tgt->pos_z;

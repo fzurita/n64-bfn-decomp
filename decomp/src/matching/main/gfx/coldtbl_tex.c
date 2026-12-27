@@ -380,11 +380,11 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
     {
         if (rec->flags & F5_TEX_FLAG_MIP_FMT4)
         {
-            goto case4_body;
+            goto emit_fmt_i4;
         }
         if (rec->flags & F5_TEX_FLAG_MIP_FMT5)
         {
-            goto case5_body;
+            goto emit_fmt_i8;
         }
     }
     switch (rec->flags & F5_TEX_FMT_MASK)
@@ -621,7 +621,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             break;
 
         case F5_TEX_FMT_I4:
-            case4_body:
+            emit_fmt_i4:
         h = ((s32) rec->h) >> shift;
 
             if ((rec->flags & F5_TEX_FLAG_ZMODE_MASK) && (!(rec->flags & F5_TEX_FLAG_DECAL)))
@@ -1111,7 +1111,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             break;
 
         case F5_TEX_FMT_I8:
-            case5_body:
+            emit_fmt_i8:
         h = ((s32) rec->h) >> shift;
 
             if ((rec->flags & F5_TEX_FLAG_ZMODE_MASK) && (!(rec->flags & F5_TEX_FLAG_DECAL)))
@@ -2234,8 +2234,8 @@ void coldtbl_instance_row_flush(u16 *coldSlotPtr) {
 
 void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
     u8 saved_state;
-    ColdTblFlaggedTexOwner *sub_b;
-    ColdTblTexOwner *sub_a;
+    ColdTblFlaggedTexOwner *flagged_owner;
+    ColdTblTexOwner *tex_owner;
     s32 mode;
     u16 tex_idx;
     s32 rec_idx;
@@ -2248,15 +2248,15 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
     } else {
         tex_state_id_edc = 1;
     }
-    sub_b = 0;
-    sub_a = 0;
+    flagged_owner = 0;
+    tex_owner = 0;
     mode = 2;
     if (obj->dl_cmd & F5_OBJ_DL_FLAG_SUB_A) {
-        sub_a = F5_PTR(ColdTblTexOwner, obj->owner);
-        tex_idx = sub_a->tex_idx;
+        tex_owner = F5_PTR(ColdTblTexOwner, obj->owner);
+        tex_idx = tex_owner->tex_idx;
     } else if (obj->dl_cmd & F5_OBJ_DL_FLAG_SUB_B) {
-        sub_b = F5_PTR(ColdTblFlaggedTexOwner, obj->owner);
-        tex_idx = sub_b->tex_idx;
+        flagged_owner = F5_PTR(ColdTblFlaggedTexOwner, obj->owner);
+        tex_idx = flagged_owner->tex_idx;
     }
     rec_idx = ((TexMatSlot *)texmat_table)[tex_idx].inst_idx;
     {
@@ -2266,7 +2266,7 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
             mode = 3;
         }
     }
-    if (sub_a != 0 || (sub_b != 0 && (sub_b->flags & 1))) {
+    if (tex_owner != 0 || (flagged_owner != 0 && (flagged_owner->flags & 1))) {
         mode |= 8;
     }
     head_p = &obj->inst_head;
@@ -2926,7 +2926,7 @@ void texmat_link_consumer_a(u32 rec_key, u32 stored_val)
     return;
 }
 
-u32 texmat_link_consumer_b(u32 texmatIndexWord) {
+u32 texmat_get_palette_addr(u32 texmatIndexWord) {
     TexMatSlot *texmatRecPtr;
     InstRec *instRecPtr;
     u16 paletteIndexWord;

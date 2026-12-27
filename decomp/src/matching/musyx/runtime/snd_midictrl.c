@@ -187,7 +187,7 @@ u16 _GetInputValue(SYNTH_VOICE *svoice, CTRL_DEST *inp) {
     u32 value;
     s32 vtmp;
     u8 ctrl;
-    s32 tmp;
+    s32 scaled_val;
     CTRL_SOURCE *src;
 
     vtmp = 0;
@@ -199,51 +199,51 @@ u16 _GetInputValue(SYNTH_VOICE *svoice, CTRL_DEST *inp) {
             if (ctrl == 0x80 || ctrl == 1 || ctrl == 10 || ctrl == 0xA0 || ctrl == 0xA1 || ctrl == 0x83 || ctrl == 0x84) {
                 switch (ctrl) {
                 case MIDI_INT_CTRL_LFO1:
-                    tmp = svoice->lfo[0].value << 1;
+                    scaled_val = svoice->lfo[0].value << 1;
                     break;
                 case MIDI_INT_CTRL_LFO2:
-                    tmp = svoice->lfo[1].value << 1;
+                    scaled_val = svoice->lfo[1].value << 1;
                     break;
                 default:
-                    tmp = inpGetMidiCtrl(ctrl, svoice->midi, svoice->midiSet) - 0x2000;
+                    scaled_val = inpGetMidiCtrl(ctrl, svoice->midi, svoice->midiSet) - 0x2000;
                     break;
                 }
-                tmp = (tmp * src->scale) >> 8;
-                tmp = tmp < -0x2000 ? (tmp = -0x2000) : tmp > 0x1FFF ? 0x1FFF : tmp;
+                scaled_val = (scaled_val * src->scale) >> 8;
+                scaled_val = scaled_val < -0x2000 ? (scaled_val = -0x2000) : scaled_val > 0x1FFF ? 0x1FFF : scaled_val;
                 switch (src->combine) {
                 case CTRL_COMBINE_SET:
-                    vtmp = tmp;
+                    vtmp = scaled_val;
                     break;
                 case CTRL_COMBINE_ADD:
                     {
-                        s32 d = tmp - 0x2000;
+                        s32 d = scaled_val - 0x2000;
                         vtmp = value + d;
                     }
                     vtmp = vtmp < -0x2000 ? -0x2000 : vtmp > 0x1FFF ? 0x1FFF : vtmp;
                     break;
                 case CTRL_COMBINE_MUL:
-                    vtmp = (s32)((value - 0x2000) * tmp) >> 13;
+                    vtmp = (s32)((value - 0x2000) * scaled_val) >> 13;
                     vtmp = vtmp < -0x2000 ? -0x2000 : vtmp > 0x1FFF ? 0x1FFF : vtmp;
                     break;
                 }
                 value = vtmp + 0x2000;
             } else {
-                tmp = (inpGetMidiCtrl(ctrl, svoice->midi, svoice->midiSet) * src->scale) >> 8;
-                if (tmp > 0x3FFF) {
-                    tmp = 0x3FFF;
+                scaled_val = (inpGetMidiCtrl(ctrl, svoice->midi, svoice->midiSet) * src->scale) >> 8;
+                if (scaled_val > 0x3FFF) {
+                    scaled_val = 0x3FFF;
                 }
                 switch (src->combine) {
                 case CTRL_COMBINE_SET:
-                    value = tmp;
+                    value = scaled_val;
                     break;
                 case CTRL_COMBINE_ADD:
-                    value += tmp;
+                    value += scaled_val;
                     if (value > 0x3FFF) {
                         value = 0x3FFF;
                     }
                     break;
                 case CTRL_COMBINE_MUL:
-                    value = (value * tmp) >> 14;
+                    value = (value * scaled_val) >> 14;
                     if (value > 0x3FFF) {
                         value = 0x3FFF;
                     }

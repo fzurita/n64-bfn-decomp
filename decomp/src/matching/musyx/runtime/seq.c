@@ -552,7 +552,7 @@ u32 seqHandleTracks(void) {
   s32 i;
   s32 rewind = 1;
   u32 active = 0;
-  u32 tmp;
+  u32 track_val;
 
   for (i = 0; i < 64; ++i) {
     if (((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].addr != (F5Ptr32)0) {
@@ -571,8 +571,8 @@ u32 seqHandleTracks(void) {
             ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].addr = (F5Ptr32)0;
             goto next_track;
           }
-          tmp = *(u16 *)&te->transpose;
-          ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].addr = (F5Ptr32)(u32)&F5_PTR(TENTRY_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].base_u.base_h)[tmp];
+          track_val = *(u16 *)&te->transpose;
+          ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].addr = (F5Ptr32)(u32)&F5_PTR(TENTRY_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].base_u.base_h)[track_val];
           ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].high = ((ARR_N64 *)(*(F5Ptr32B *)&((SEQ_INST_N64 *)unseeded_ptr_cell)->arrbase))->loopPoint;
           ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].low = 0;
           if (rewind != 0) {
@@ -589,9 +589,9 @@ u32 seqHandleTracks(void) {
           ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].lTime = 0;
           ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].curTime = 0;
           ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].addr = (F5Ptr32)(u32)&pptr->noteData;
-          tmp = pptr->pitchBend;
-          if (tmp != 0) {
-            ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].pbAddr = (F5Ptr32)(tmp + (u32)arr);
+          track_val = pptr->pitchBend;
+          if (track_val != 0) {
+            ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].pbAddr = (F5Ptr32)(track_val + (u32)arr);
           } else {
             ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].pbAddr = (F5Ptr32)0;
           }
@@ -619,10 +619,10 @@ u32 seqHandleTracks(void) {
         }
         }
       }
-      tmp = ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].low + ((SEQ_INST_N64 *)unseeded_ptr_cell)->tickDeltaLow;
-      ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].low = tmp & 0xFFFF;
-      tmp >>= 16;
-      ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].high += tmp + ((SEQ_INST_N64 *)unseeded_ptr_cell)->tickDeltaHigh;
+      track_val = ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].low + ((SEQ_INST_N64 *)unseeded_ptr_cell)->tickDeltaLow;
+      ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].low = track_val & 0xFFFF;
+      track_val >>= 16;
+      ((SEQ_INST_N64 *)unseeded_ptr_cell)->track[i].high += track_val + ((SEQ_INST_N64 *)unseeded_ptr_cell)->tickDeltaHigh;
     }
 next_track:;
   }

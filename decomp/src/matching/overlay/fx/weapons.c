@@ -131,12 +131,12 @@ void weapons_init(void) {
 
     s32 i;
     s32 fd;
-    s32 tmp;
+    s32 model_name;
 
     hob_model_load(&k_str_weapons, 0, 0, 0, 0, 0, 0);
     for (i = 0; i < 14; i++) {
-        tmp = k_weapon_model_names[i];
-        g_weapon_models[i] = (tmp == 0) ? 0 : hob_model_find_simple(tmp);
+        model_name = k_weapon_model_names[i];
+        g_weapon_models[i] = (model_name == 0) ? 0 : hob_model_find_simple(model_name);
     }
     g_weapon_bomb_texmat = tex_load_single(&k_str_weapon_spr_tie_bomb, 0, 0);
     F5_PTR_SET(g_weapon_lights_pal, void, (void *)(heap_alloc(0x400, 0)));

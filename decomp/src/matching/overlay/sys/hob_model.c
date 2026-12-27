@@ -902,12 +902,12 @@ extern void c_memcpy(void *, void *, s32);
 extern void tex_anim_detach_model(HobDestroyModelDef *, HobDestroyInst *, u8);
 extern s32 world_sector_cull_hob(HobCullInst *, Vec3f *, f32);
 extern void pose_to_mtx34_scaled(void *, s32, f32);
-extern void math_scalar_util_5(Mtx3x4 *, Vec3f *, Vec3f *);
+extern void mtx34_rotate_vec3(Mtx3x4 *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
 extern void matrix_identity_init(void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void matrix_scale_mul(void *, f32, f32, f32);
-extern void quat_to_matrix_convert_b(void *, f32 *);
+extern void mtx34_apply_quat(void *, f32 *);
 extern void opkg_cache_shutdown(void);
 extern void tex_anim_reset(void);
 extern void hob_inst_set_alpha_clamped(HobDrawInst *, s32);
@@ -931,8 +931,8 @@ extern u8 k_hob_default_lod_dist_sq[];
 extern void node_pending_pair_clear(void *);
 extern void tex_anim_attach_model(s32, void *, u16);
 extern void desc_chunk_list_append(void *);
-extern void math_scalar_util_3(void *, void *, void *);
-extern void math_scalar_util_4(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
+extern void mtx34_transform_point(void *, void *, void *);
 
 void hob_model_init(u16 chrome_texture, u16 level_texture) {
     extern u16 g_hob_hash_buckets[];
@@ -1085,11 +1085,11 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
         drive_ring_post_close(fd);
 
         if (isFlag1 || (load_flags & HOB_LOAD_FLAG_STREAM_OPKG)) {
-            HobFileHdr *tmp;
+            HobFileHdr *hobCopy;
             hobOrig = hob;
-            tmp = (HobFileHdr *)heap_alloc(hob->dataSize + 4, 0x10);
+            hobCopy = (HobFileHdr *)heap_alloc(hob->dataSize + 4, 0x10);
             hobSrc = hob;
-            hob = tmp;
+            hob = hobCopy;
             c_memcpy(hob, hobOrig, hobOrig->dataSize + 4);
         }
 
@@ -2007,7 +2007,7 @@ s32 hob_inst_submit_scaled_visible(void *viewport, HobScaledInst *model_instance
 s32 hob_inst_get_hardpoint(HobHpInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
 
     HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->model, HobHpModelDef)->hardpoints, u8);
-    Mtx3x4 tmp[2];
+    Mtx3x4 chain_mtx[2];
     s32 i;
 
     while (p->name[0] != 0) {
@@ -2040,21 +2040,21 @@ s32 hob_inst_get_hardpoint(HobHpInst *model_instance, u8 *hardpoint_name, s32 ha
                     do {
                         if (F5_PTR_GET(bone->parent, struct HobHpBone) != NULL || out_matrix == NULL) {
                             i++;
-                            mtx = &tmp[i & 1];
+                            mtx = &chain_mtx[i & 1];
                         } else {
                             mtx = out_matrix;
                         }
-                        math_scalar_util_3(&bone->mtx, src, mtx);
+                        mtx34_mul(&bone->mtx, src, mtx);
                         src = mtx;
                         bone = F5_PTR_GET(bone->parent, struct HobHpBone);
                     } while (bone != NULL);
                 }
             }
 
-            math_scalar_util_4(mtx, &hp->pos, &out_hardpoint->pos);
-            math_scalar_util_5(mtx, &hp->dir1, &out_hardpoint->dir1);
+            mtx34_transform_point(mtx, &hp->pos, &out_hardpoint->pos);
+            mtx34_rotate_vec3(mtx, &hp->dir1, &out_hardpoint->dir1);
             vec3_normalize(&out_hardpoint->dir1);
-            math_scalar_util_5(mtx, &hp->dir2, &out_hardpoint->dir2);
+            mtx34_rotate_vec3(mtx, &hp->dir2, &out_hardpoint->dir2);
             vec3_normalize(&out_hardpoint->dir2);
             return 1;
         }
@@ -2066,7 +2066,7 @@ s32 hob_inst_get_hardpoint(HobHpInst *model_instance, u8 *hardpoint_name, s32 ha
 s32 hob_inst_get_hardpoint_indexed(HobHpIdxInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, s32 *index_ptr, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
 
     HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->model, HobHpIdxModelDef)->hardpoints, u8);
-    Mtx3x4 tmp[2];
+    Mtx3x4 chain_mtx[2];
     s32 i;
     s32 idx = 0;
     u8 count;
@@ -2115,21 +2115,21 @@ s32 hob_inst_get_hardpoint_indexed(HobHpIdxInst *model_instance, u8 *hardpoint_n
                     do {
                         if (F5_PTR_GET(bone->parent, struct HobHpIdxBone) != NULL || out_matrix == NULL) {
                             i++;
-                            mtx = &tmp[i & 1];
+                            mtx = &chain_mtx[i & 1];
                         } else {
                             mtx = out_matrix;
                         }
-                        math_scalar_util_3(&bone->mtx, src, mtx);
+                        mtx34_mul(&bone->mtx, src, mtx);
                         src = mtx;
                         bone = F5_PTR_GET(bone->parent, struct HobHpIdxBone);
                     } while (bone != NULL);
                 }
             }
 
-            math_scalar_util_4(mtx, &hp->pos, &out_hardpoint->pos);
-            math_scalar_util_5(mtx, &hp->dir1, &out_hardpoint->dir1);
+            mtx34_transform_point(mtx, &hp->pos, &out_hardpoint->pos);
+            mtx34_rotate_vec3(mtx, &hp->dir1, &out_hardpoint->dir1);
             vec3_normalize(&out_hardpoint->dir1);
-            math_scalar_util_5(mtx, &hp->dir2, &out_hardpoint->dir2);
+            mtx34_rotate_vec3(mtx, &hp->dir2, &out_hardpoint->dir2);
             vec3_normalize(&out_hardpoint->dir2);
             if (hardpoint_name != NULL) {
                 *index_ptr = idx;
@@ -2248,7 +2248,7 @@ void hob_node_tree_relocate(HobRelocTreeNode *tree_node, u32 source_base, u32 me
             matrix_scale_mul(node->mtx, node->scaleX, node->scaleY, node->scaleZ);
         }
         if (node->flags & HOB_XFORM_FLAG_ROT) {
-            quat_to_matrix_convert_b(node->mtx, node->quat);
+            mtx34_apply_quat(node->mtx, node->quat);
         }
 
         if ((node->flags & (HOB_XFORM_FLAG_POS | HOB_XFORM_FLAG_PIVOT)) == (HOB_XFORM_FLAG_POS | HOB_XFORM_FLAG_PIVOT)) {
@@ -2421,7 +2421,7 @@ s32 hob_tex_downsample_half(HobRgbTex *texture) {
     if (texture->flags >= 0) {
         s32 size;
         u8 *dst;
-        void *tmp;
+        void *src_copy;
         f32 stepX;
         s32 stepY;
         s32 idx;
@@ -2433,14 +2433,14 @@ s32 hob_tex_downsample_half(HobRgbTex *texture) {
         newH = h16 >> 17;
         size = w * h * 3;
         dst = F5_PTR_GET(texture->data, u8);
-        tmp = heap_alloc(size, 0);
+        src_copy = heap_alloc(size, 0);
 
-        c_memcpy(tmp, dst, size);
+        c_memcpy(src_copy, dst, size);
         stepX = (f32)(w - 2) / (f32)(newW - 2);
         stepY = (s32)((f32)(h - 2) / (f32)(newH - 2));
 
         zero = 0.0f;
-        hob_tex_sample_2x2_rgb(&px, tmp, w, zero, zero);
+        hob_tex_sample_2x2_rgb(&px, src_copy, w, zero, zero);
         idx = 0;
         dst[idx++] = (u8)px.r;
         dst[idx++] = (u8)px.g;
@@ -2448,12 +2448,12 @@ s32 hob_tex_downsample_half(HobRgbTex *texture) {
 
         x = 1;
         for (cx = 1; cx < newW - 1; cx++) {
-            hob_tex_sample_2x2_rgb(&px, tmp, w, (f32)x, 0.0f);
+            hob_tex_sample_2x2_rgb(&px, src_copy, w, (f32)x, 0.0f);
             STORE_CLAMPED(dst, idx, px);
             x += (s32)stepX;
         }
 
-        hob_tex_sample_2x2_rgb(&px, tmp, w, (f32)(w - 1), 0.0f);
+        hob_tex_sample_2x2_rgb(&px, src_copy, w, (f32)(w - 1), 0.0f);
         dst[idx++] = (u8)px.r;
         dst[idx++] = (u8)px.g;
         dst[idx++] = (u8)px.b;
@@ -2461,39 +2461,39 @@ s32 hob_tex_downsample_half(HobRgbTex *texture) {
         y = 1;
         for (cy = 1; cy < newH - 1; cy++) {
             f32 fy = (f32)y;
-            hob_tex_sample_2x2_rgb(&px, tmp, w, 0.0f, fy);
+            hob_tex_sample_2x2_rgb(&px, src_copy, w, 0.0f, fy);
             STORE_CLAMPED(dst, idx, px);
 
             x = 1;
             for (cx = 1; cx < newW - 1; cx++) {
-                hob_tex_sample_2x2_rgb(&px, tmp, w, (f32)x, fy);
+                hob_tex_sample_2x2_rgb(&px, src_copy, w, (f32)x, fy);
                 STORE_CLAMPED(dst, idx, px);
                 x += (s32)stepX;
             }
 
-            hob_tex_sample_2x2_rgb(&px, tmp, w, (f32)w - 1.0f, fy);
+            hob_tex_sample_2x2_rgb(&px, src_copy, w, (f32)w - 1.0f, fy);
             STORE_CLAMPED(dst, idx, px);
             y += stepY;
         }
 
-        hob_tex_sample_2x2_rgb(&px, tmp, w, 0.0f, (f32)(h - 1));
+        hob_tex_sample_2x2_rgb(&px, src_copy, w, 0.0f, (f32)(h - 1));
         dst[idx++] = (u8)px.r;
         dst[idx++] = (u8)px.g;
         dst[idx++] = (u8)px.b;
 
         x = 1;
         for (cx = 1; cx < newW - 1; cx++) {
-            hob_tex_sample_2x2_rgb(&px, tmp, w, (f32)x, (f32)(h - 1));
+            hob_tex_sample_2x2_rgb(&px, src_copy, w, (f32)x, (f32)(h - 1));
             STORE_CLAMPED(dst, idx, px);
             x += (s32)stepX;
         }
 
-        hob_tex_sample_2x2_rgb(&px, tmp, w, (f32)(w - 1), (f32)(h - 1));
+        hob_tex_sample_2x2_rgb(&px, src_copy, w, (f32)(w - 1), (f32)(h - 1));
         dst[idx++] = (u8)px.r;
         dst[idx++] = (u8)px.g;
         dst[idx++] = (u8)px.b;
 
-        heap_free(tmp);
+        heap_free(src_copy);
     }
 
     texture->width = newW;
@@ -2751,7 +2751,7 @@ HobTagNameEntry *hob_inst_find_tag_by_name(HobTagInst *model_instance, u8 *tag_n
 
 static __inline__ void build_mtx(Mtx4x3 *out, HobWorldBoneNode *node) {
 
-    Mtx4x3 tmp[2];
+    Mtx4x3 chain_mtx[2];
     s32 toggle = 0;
     Mtx4x3 *cur;
     Mtx4x3 *dst;
@@ -2766,9 +2766,9 @@ static __inline__ void build_mtx(Mtx4x3 *out, HobWorldBoneNode *node) {
         dst = out;
         if (F5_PTR_GET(node->parent, struct HobWorldBoneNode) != NULL) {
             toggle++;
-            dst = &tmp[toggle & 1];
+            dst = &chain_mtx[toggle & 1];
         }
-        math_scalar_util_3(&node->mtx, cur, dst);
+        mtx34_mul(&node->mtx, cur, dst);
         cur = dst;
         node = F5_PTR_GET(node->parent, struct HobWorldBoneNode);
     }
@@ -2784,7 +2784,7 @@ void hob_node_compute_world_pos(Vec3f *out, HobWorldBoneNode *node, HobPivotSpec
 
     build_mtx(&mat, node);
     if (pivot->model_flags & 1) {
-        math_scalar_util_4(&mat, &pivot->pivot_pos, out);
+        mtx34_transform_point(&mat, &pivot->pivot_pos, out);
     } else {
         out->x = mat.pos.x;
         out->y = mat.pos.y;

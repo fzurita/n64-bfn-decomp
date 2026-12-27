@@ -193,7 +193,7 @@ extern void vec3_add_inplace(TowerMtx4x4 *, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(TowerMtx4x4 *, f32);
 extern void rot_matrix_angle_neg_call(TowerMtx4x4 *, f32);
 extern void rot_matrix_angle_scaled_call(TowerMtx4x4 *, f32);
-extern void math_scalar_util_3(TowerMtx3x4 *, TowerMtx4x4 *, TowerMtx3x4 *);
+extern void mtx34_mul(TowerMtx3x4 *, TowerMtx4x4 *, TowerMtx3x4 *);
 void comm_tower_update_warning_light(TowerState *state, f32 dt);
 void comm_tower_apply_node_rotation(TowerPivotAnim *anim, TowerPivotNode *node, f32 angle_deg, u32 axis);
 
@@ -455,6 +455,6 @@ void comm_tower_apply_node_rotation(TowerPivotAnim *anim, TowerPivotNode *node, 
     if (anim->flags & HOB_XFORM_PIVOT) {
         vec3_add_inplace(&rot_mtx, anim->pivot_x, anim->pivot_y, anim->pivot_z);
     }
-    math_scalar_util_3(&F5_PTR_GET(node->mtx_buf, TowerPivotMtx)->mat, &rot_mtx, &composed_mtx);
+    mtx34_mul(&F5_PTR_GET(node->mtx_buf, TowerPivotMtx)->mat, &rot_mtx, &composed_mtx);
     F5_PTR_GET(node->mtx_buf, TowerPivotMtx)->mat = composed_mtx;
 }

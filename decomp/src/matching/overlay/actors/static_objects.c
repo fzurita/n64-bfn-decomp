@@ -240,7 +240,7 @@ typedef struct {
     s16 z;
     s16 pad06;
     s32 radSq;
-} TmpLight;
+} LightSlotRef;
 typedef struct {
     u8 pad00[0x24];
     F5_PTR_CELL(u16) sector_lists;
@@ -750,7 +750,7 @@ extern CacheHobInst *hob_inst_create(s32, void *);
 extern void hob_inst_destroy(CacheHobInst *);
 extern void model_flares_attach(CacheHobInst *);
 extern InitHobModelDef *hob_model_find(const char *);
-extern void math_scalar_util_4(f32 *, void *, InitStaticEnt *);
+extern void mtx34_transform_point(f32 *, void *, InitStaticEnt *);
 extern InitObbPool *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, u32);
 extern s32 hob_sphere_frustum_cull(CamArg *, StaticEnt *, f32);
@@ -828,15 +828,15 @@ s32 static_obj_grid_iter_begin(GridIterSphere *sphere)
     f32 minX;
     f32 maxX;
     f32 minZ;
-    float tmp_val;
+    float scaled_rz;
     f32 maxZ;
     r = ((GridIterTerrainCtx *)g_terrain_state)->off_z;
     cx = ((sphere->x + ((GridIterTerrainCtx *)g_terrain_state)->off_x) * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_x) * 0.0625f;
     cz = ((sphere->z + r) * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_z) * 0.0625f;
     r = sqrtf(sphere->radSq);
     rx = (r * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_x) * 0.0625f;
-    tmp_val = (r * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_z) * 0.0625f;
-    rz = tmp_val;
+    scaled_rz = (r * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_z) * 0.0625f;
+    rz = scaled_rz;
     minX = cx - rx;
     maxX = cx + rx;
     minZ = cz - rz;
@@ -994,7 +994,7 @@ s32 static_obj_quadtree_sweep_node(s32 level, u16 *nodes, u16 node_index, s32 di
 
     s32 mask = 0xF;
     s32 hits = 0;
-    f32 tmp;
+    f32 dist_step;
 
     if (level == 0) {
         u16 stamp;
@@ -1014,8 +1014,8 @@ s32 static_obj_quadtree_sweep_node(s32 level, u16 *nodes, u16 node_index, s32 di
                         f32 dx = ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void))->x - entry->pos.x;
                         f32 dy = ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void))->y - entry->pos.y;
                         f32 dz = ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void))->z - entry->pos.z;
-                        tmp = sqrtf(dx * dx + dy * dy + dz * dz);
-                        if (!(vec3_length(((Vec3f *)F5_PTR_GET(g_quadtree_ray_dir, void))) + g_quadtree_sweep_radius + sqrtf(entry->rad_sq) < tmp)) {
+                        dist_step = sqrtf(dx * dx + dy * dy + dz * dz);
+                        if (!(vec3_length(((Vec3f *)F5_PTR_GET(g_quadtree_ray_dir, void))) + g_quadtree_sweep_radius + sqrtf(entry->rad_sq) < dist_step)) {
                             SweepMapObjDef *obj = F5_PTR_AT(SweepMapObjDef, g_map_obj_defs, *nodes);
                             if (obj->cache_slot == 0) {
                                 static_obj_cache_load_model(*nodes);
@@ -1066,7 +1066,7 @@ s32 static_obj_quadtree_sweep_node(s32 level, u16 *nodes, u16 node_index, s32 di
         }
     }
 
-    tmp = g_quadtree_step_x[level];
+    dist_step = g_quadtree_step_x[level];
     grid_x *= 0.5f;
     grid_z *= 0.5f;
     {
@@ -1074,24 +1074,24 @@ s32 static_obj_quadtree_sweep_node(s32 level, u16 *nodes, u16 node_index, s32 di
         if (mask & 1) {
             if (mask & 4) {
                 if (nodes[node_index] != INVALID_IDX_U16) {
-                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index], direction_flags, grid_x - tmp, grid_z - dz);
+                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index], direction_flags, grid_x - dist_step, grid_z - dz);
                 }
             }
             if (mask & 8) {
                 if (nodes[node_index + 2] != INVALID_IDX_U16) {
-                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index + 2], direction_flags, grid_x - tmp, grid_z + dz);
+                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index + 2], direction_flags, grid_x - dist_step, grid_z + dz);
                 }
             }
         }
         if (mask & 2) {
             if (mask & 4) {
                 if (nodes[node_index + 1] != INVALID_IDX_U16) {
-                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index + 1], direction_flags, grid_x + tmp, grid_z - dz);
+                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index + 1], direction_flags, grid_x + dist_step, grid_z - dz);
                 }
             }
             if (mask & 8) {
                 if (nodes[node_index + 3] != INVALID_IDX_U16) {
-                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index + 3], direction_flags, grid_x + tmp, grid_z + dz);
+                    hits += static_obj_quadtree_sweep_node(level - 1, nodes, nodes[node_index + 3], direction_flags, grid_x + dist_step, grid_z + dz);
                 }
             }
         }
@@ -1285,7 +1285,7 @@ void static_obj_quadtree_build(void) {
     ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->stamp = 1;
 }
 
-static inline s32 aabb_dist_sq(TmpLight *t, Sector *sec) {
+static inline s32 aabb_dist_sq(LightSlotRef *t, Sector *sec) {
     s32 distSq = 0;
     s32 d;
 
@@ -1313,7 +1313,7 @@ static inline s32 aabb_dist_sq(TmpLight *t, Sector *sec) {
 void static_obj_sector_index_build(void) {
 
     Vec3 origin = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->origin;
-    TmpLight *tmp = heap_alloc(g_map_obj_count * sizeof(TmpLight), 8);
+    LightSlotRef *light_slots = heap_alloc(g_map_obj_count * sizeof(LightSlotRef), 8);
     Light *light;
     Sector *sec;
     u32 i;
@@ -1321,7 +1321,7 @@ void static_obj_sector_index_build(void) {
     u32 offset;
 
     {
-        TmpLight *cur = tmp;
+        LightSlotRef *cur = light_slots;
         light = ((Light *)F5_PTR_GET(g_actor_entries, void));
         for (i = 0; i < g_map_obj_count; i++, light++, cur++) {
             s32 r;
@@ -1337,7 +1337,7 @@ void static_obj_sector_index_build(void) {
     sec = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->sectors, Sector);
     for (s = 0; s < F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors; s++, sec++) {
         u32 count = 0;
-        TmpLight *cur = tmp;
+        LightSlotRef *cur = light_slots;
         light = ((Light *)F5_PTR_GET(g_actor_entries, void));
         for (i = 0; i < g_map_obj_count; i++, cur++, light++) {
             if (aabb_dist_sq(cur, sec) < cur->radSq) {
@@ -1362,7 +1362,7 @@ void static_obj_sector_index_build(void) {
     sec = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->sectors, Sector);
     for (s = 0; s < F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors; s++, sec++) {
         s32 count = 0;
-        TmpLight *cur = tmp;
+        LightSlotRef *cur = light_slots;
         for (i = 0; i < g_map_obj_count; i++, cur++) {
             if (aabb_dist_sq(cur, sec) < cur->radSq) {
                 do {
@@ -1385,7 +1385,7 @@ void static_obj_sector_index_build(void) {
         static_obj_compute_lighting(F5_PTR_AT(void, g_map_obj_defs, i), light, light->sectorIdx);
     }
 
-    heap_free(tmp);
+    heap_free(light_slots);
 }
 
 void static_obj_update_dist_buckets(s32 bucket, BucketVec3f *center) {
@@ -1398,18 +1398,18 @@ void static_obj_update_dist_buckets(s32 bucket, BucketVec3f *center) {
     s32 cnt0;
     s32 cnt1;
     s32 cnt2;
-    u16 tmp;
+    u16 cur_idx;
 
-    tmp = ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[bucket];
+    cur_idx = ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[bucket];
     {
         u16 idx3 = ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[3];
         u16 *p;
-        src = F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[tmp], u16);
+        src = F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[cur_idx], u16);
         cnt = *src;
         p = src;
         ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[bucket] = idx3;
         src++;
-        ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[3] = tmp;
+        ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[3] = cur_idx;
         *p = 0;
     }
 
@@ -1540,7 +1540,7 @@ void static_obj_init_entries(void) {
         rot_matrix_angle_neg_call(mtx, obj_def->rotY);
         rot_matrix_angle_scaled_call(mtx, obj_def->rotZ);
         vec3_add_inplace(mtx, obj_def->posX, obj_def->posY, obj_def->posZ);
-        math_scalar_util_4(mtx, F5_PTR_GET(ent->model_def, InitHobModelDef)->bound_center, ent);
+        mtx34_transform_point(mtx, F5_PTR_GET(ent->model_def, InitHobModelDef)->bound_center, ent);
         ent->rad_sq = (mtx[1] * mtx[1] + mtx[4] * mtx[4] + mtx[7] * mtx[7]) * F5_PTR_GET(ent->model_def, InitHobModelDef)->bound_rad_sq;
         ent->sector_id = 0xFFFF;
         if (g_is_indoor_sector_level == 0) {
@@ -2070,7 +2070,7 @@ u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
             mid.v[1] = (box->min[1] + box->max[1]) * 0.5f;
             mid.v[2] = (box->min[2] + box->max[2]) * 0.5f;
             F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen, u16)[slot + i]++;
-            math_scalar_util_4(&mtx, &mid, &obb->center);
+            mtx34_transform_point(&mtx, &mid, &obb->center);
 
             for (k = 0; k < 3; k++) {
                 f32 len;

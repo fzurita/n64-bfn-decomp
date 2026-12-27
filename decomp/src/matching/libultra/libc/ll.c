@@ -70,11 +70,11 @@ void __ull_divremi(unsigned long long* div, unsigned long long* rem, unsigned lo
 /* --- member 8: __ll_mod --- */
 /* ultralib: src/libc/ll.c (iso:__ll_mod, BUILD_VERSION=9) */
 long long __ll_mod(long long dividend, long long divisor) {
-    long long tmp = dividend % divisor;
-    if ((tmp < 0 && divisor > 0) || (tmp > 0 && divisor < 0)) {
-        tmp += divisor;
+    long long rem = dividend % divisor;
+    if ((rem < 0 && divisor > 0) || (rem > 0 && divisor < 0)) {
+        rem += divisor;
     }
-    return tmp;
+    return rem;
 }
 
 

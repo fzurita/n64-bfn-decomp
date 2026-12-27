@@ -311,7 +311,7 @@ extern void level_config_get_sky_horizon_rgb(SkyColor4 *);
 extern SkyModel *hob_model_find_simple(const char *);
 extern void *heap_alloc(u32, s32);
 extern void heap_free(void *);
-extern f32 math_scalar_util_1(f32, f32);
+extern f32 math_atan2_pos(f32, f32);
 extern void c_memcpy(void *, void *, u32);
 extern F5_RET_ABI(s16, s32) level_config_get_sky_skirt_height(void);
 extern void node_pending_pair_clear(SkyMesh *);
@@ -325,7 +325,7 @@ extern void matrix_scale_init(Mtx4x4 *, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(Mtx4x4 *, f32);
 extern void rot_matrix_angle_scaled_call(Mtx4x4 *, f32);
 extern void rot_matrix_angle_neg_call(Mtx4x4 *, f32);
-extern void math_scalar_util_5(Mtx4x4 *, Vec3f *, Vec3f *);
+extern void mtx34_rotate_vec3(Mtx4x4 *, Vec3f *, Vec3f *);
 extern void hob_inst_destroy(SkyMeshObj *);
 extern void fireworks_shutdown(void);
 extern void space_skybox_render(SkyRenderCtx *);
@@ -510,7 +510,7 @@ void sky_dome_build_octants(SkyDome *dome) {
 
         mid.x = src_verts[vidx[0]].x + ((src_verts[vidx[1]].x + src_verts[vidx[2]].x) - src_verts[vidx[0]].x * 2) / 2;
         mid.z = src_verts[vidx[0]].z + ((src_verts[vidx[1]].z + src_verts[vidx[2]].z) - src_verts[vidx[0]].z * 2) / 2;
-        j = (s32)(math_scalar_util_1((f32)mid.x, (f32)mid.z) / 0.7853982f) & SKY_OCTANT_MASK;
+        j = (s32)(math_atan2_pos((f32)mid.x, (f32)mid.z) / 0.7853982f) & SKY_OCTANT_MASK;
         buckets[j][counts[j]] = total_bytes;
         counts[j]++;
 
@@ -614,7 +614,7 @@ static inline void place_planet(Vec3f *out, f32 rx, f32 ry, f32 rz) {
     sincos_rotate_buffer_scaled(&m, rx);
     rot_matrix_angle_scaled_call(&m, ry);
     rot_matrix_angle_neg_call(&m, rz);
-    math_scalar_util_5(&m, &v, out);
+    mtx34_rotate_vec3(&m, &v, out);
 }
 
 static inline void vec3_sub(Vec3f *out, Vec3f *a, Vec3f *b) {
@@ -835,7 +835,7 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
                 start = 0;
                 end = 7;
             } else {
-                s32 oct = (s32)(math_scalar_util_1(F5_PTR_GET(event_data->cam, SkyCam)->dir.x, F5_PTR_GET(event_data->cam, SkyCam)->dir.z) / 0.7853982f) & SKY_OCTANT_MASK;
+                s32 oct = (s32)(math_atan2_pos(F5_PTR_GET(event_data->cam, SkyCam)->dir.x, F5_PTR_GET(event_data->cam, SkyCam)->dir.z) / 0.7853982f) & SKY_OCTANT_MASK;
                 start = oct - 2;
                 end = oct + 2;
             }

@@ -169,7 +169,7 @@ extern void mem_zero_dcache(void *, s32);
 extern s32 sprintf(char *, const char *, ...);
 extern ExhaustEngTag *hob_inst_find_tag_by_name(void *, char *, void **);
 extern void heap_free(void *);
-extern void math_scalar_util_4(ExhaustBasis *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(ExhaustBasis *, Vec3f *, Vec3f *);
 extern void pose_to_mtx34_vec_scale(ExhaustBasis *, Vec3f *, Vec3f *);
 extern void matrix_scatter_copy_orthonormalize(Vec3f *, ExhaustBasis *);
 extern s32 pose_rotate_axis_angle(Vec3f *, Vec3f *, f32, s32);
@@ -336,7 +336,7 @@ void engine_exhaust_submit(ExhaustRenderCtx *render_ctx) {
         center_offset.pos.x = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].x * FX_INV_256;
         center_offset.pos.y = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].y * FX_INV_256;
         center_offset.pos.z = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].z * FX_INV_256;
-        math_scalar_util_4(&node_mtx, &center_offset.pos, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos);
+        mtx34_transform_point(&node_mtx, &center_offset.pos, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos);
         pose_rotate_axis_angle(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->up, 180.0f, 0);
         F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->items[i].time = render_ctx->time;
         pose_to_mtx34_vec_scale(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->items[i].mtx, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos, &exhaust_scale.pos);

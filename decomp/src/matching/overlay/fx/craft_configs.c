@@ -558,7 +558,7 @@ extern void *memcpy(void *, const void *, u32);
 extern f32 vec3_normalize(GroundVec3 *);
 extern u16 world_find_sector(GroundVec3 *, u16);
 extern void pose_to_mtx34_scaled(Mtx4f *, Craft *, f32);
-extern void math_scalar_util_4(Mtx4f *, GroundVec3 *, GroundVec3 *);
+extern void mtx34_transform_point(Mtx4f *, GroundVec3 *, GroundVec3 *);
 extern s32 terrain_raycast(Craft *, GroundVec3 *, HitInfo *, s32);
 extern s32 sector_coll_raycast(u16, HeightVec3 *, HeightVec3 *, HeightQueryHit *, s32);
 f32 world_get_ground_height(HeightVec3 *pos, u16 sector_id, HeightQueryHit *out_hit);
@@ -1539,7 +1539,7 @@ static __inline__ s32 has_pt(Player *p, u32 idx) {
 }
 
 static __inline__ void call_xform(Mtx4f *m, Player *p, u32 idx, GroundVec3 *out) {
-    math_scalar_util_4(m, &p->pts[idx], out);
+    mtx34_transform_point(m, &p->pts[idx], out);
 }
 
 f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {

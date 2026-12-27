@@ -227,7 +227,7 @@ extern s32 actor_create(void (*)(void), void *, s32, s32);
 extern void coll_mesh_remove_by_id(s32);
 extern void spawn_grid_insert_obj(CoreEventArg *);
 extern void hob_inst_submit_visible(CoreEventArg *, CoreModelInst *, Vec3f *, f32, s32);
-extern void math_scalar_util_4(void *, void *, void *);
+extern void mtx34_transform_point(void *, void *, void *);
 extern void mtx_inverse_3x3(void *, void *);
 extern f32 vec3_length(Vec3f *);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
@@ -354,9 +354,9 @@ void hob_inst_get_local_bbox_extents(BboxModelInstA *model_inst, void *pose, Vec
     Vec3f *bbox_min = &model_def->bbox_min;
     Vec3f *bbox_max;
 
-    math_scalar_util_4(m, bbox_min, &world_min);
+    mtx34_transform_point(m, bbox_min, &world_min);
     bbox_max = &model_def->bbox_max;
-    math_scalar_util_4(m, bbox_max, &world_max);
+    mtx34_transform_point(m, bbox_max, &world_max);
 
     out_extents->x = (bbox_max->x - bbox_min->x) * sqrtf((m[0][0] * m[0][0]) + (m[1][0] * m[1][0]) + (m[2][0] * m[2][0]));
     out_extents->y = (bbox_max->y - bbox_min->y) * sqrtf((m[0][1] * m[0][1]) + (m[1][1] * m[1][1]) + (m[2][1] * m[2][1]));
@@ -368,7 +368,7 @@ void hob_inst_get_local_bbox_extents(BboxModelInstA *model_inst, void *pose, Vec
         out_center->z = world_min.z + ((world_max.z - world_min.z) * 0.5f);
         pose_to_mtx34_scaled(&pose_mtx, pose, 1.0f);
         mtx_inverse_3x3(&inv_mtx, &pose_mtx);
-        math_scalar_util_4(&inv_mtx, out_center, out_center);
+        mtx34_transform_point(&inv_mtx, out_center, out_center);
     }
 }
 
@@ -434,7 +434,7 @@ void control_core_pick_spark_point(void *model_inst, SparkBboxPose *bbox_pose, V
         *out_local_pt = local_pt.v;
     }
     pose_to_mtx34_scaled(mtx, bbox_pose, 1.0f);
-    math_scalar_util_4(mtx, &local_pt.v, out_world_pt);
+    mtx34_transform_point(mtx, &local_pt.v, out_world_pt);
 }
 
 s32 actor_control_core_spark_handler(CoreSparkActor *actor_obj, u16 msg_id, void *event_data) {
@@ -503,9 +503,9 @@ void hob_inst_get_world_bbox_pose(BboxModelInstB *model_inst, BboxWorldPose *pos
     Vec3f *bbox_min = &model_def->bbox_min;
     Vec3f *bbox_max;
 
-    math_scalar_util_4(m, bbox_min, &world_min);
+    mtx34_transform_point(m, bbox_min, &world_min);
     bbox_max = &model_def->bbox_max;
-    math_scalar_util_4(m, bbox_max, &world_max);
+    mtx34_transform_point(m, bbox_max, &world_max);
 
     pose->dir1.x = m[0][2];
     pose->dir1.y = m[1][2];
@@ -678,7 +678,7 @@ s32 static_obj_control_core_handler(s32 actor_obj, u16 msg_id, CoreStaticEventAr
                     }
                     if (idx == 4) {
                         f32 rad = sqrtf(static_ent->rad_sq);
-                        Vec3f tmp;
+                        Vec3f blast_pos;
                         CoreCamState *cam;
                         Vec3f *p = &pos;
                         shockwave_spawn_raw(0x8002, p, 0, 0.6f, 1.0f, 0.8f);
@@ -686,9 +686,9 @@ s32 static_obj_control_core_handler(s32 actor_obj, u16 msg_id, CoreStaticEventAr
                         explosion_cluster_spawn(p, rad, 0xE, 0x16, 1.5f, 2.0f);
                         shockwave_spawn(1, p, 0, 0, 40.0f, 200.0f, 1.0f, 1.0f);
                         cam = camera_get_active(0);
-                        tmp.x = pos.x - cam->fwd.x * rad;
-                        tmp.y = p->y - cam->fwd.y * rad;
-                        tmp.z = p->z - cam->fwd.z * rad;
+                        blast_pos.x = pos.x - cam->fwd.x * rad;
+                        blast_pos.y = p->y - cam->fwd.y * rad;
+                        blast_pos.z = p->z - cam->fwd.z * rad;
                     } else {
                         goto normal_exp;
                     }
@@ -696,17 +696,17 @@ s32 static_obj_control_core_handler(s32 actor_obj, u16 msg_id, CoreStaticEventAr
                 normal_exp:
                     {
                         f32 rad = sqrtf(static_ent->rad_sq);
-                        Vec3f tmp;
+                        Vec3f blast_pos;
                         CoreCamState *cam;
                         Vec3f *p = &pos;
                         shockwave_spawn_raw(0x8002, p, 0, 0.6f, 1.0f, 0.8f);
                         rad *= 0.5f;
                         explosion_cluster_spawn(p, rad, 0xA, 0x10, 0.5f, 1.0f);
                         cam = camera_get_active(0);
-                        tmp.x = pos.x - cam->fwd.x * rad;
-                        tmp.y = p->y - cam->fwd.y * rad;
-                        tmp.z = p->z - cam->fwd.z * rad;
-                        explosion_spawn(&tmp, rad * 0.05f, 1, 0.3f, -1);
+                        blast_pos.x = pos.x - cam->fwd.x * rad;
+                        blast_pos.y = p->y - cam->fwd.y * rad;
+                        blast_pos.z = p->z - cam->fwd.z * rad;
+                        explosion_spawn(&blast_pos, rad * 0.05f, 1, 0.3f, -1);
                     }
                 }
                 sound_play_3d_weapon_sfx(static_ent, 0x30);

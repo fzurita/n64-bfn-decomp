@@ -387,7 +387,7 @@ extern void mtx33_to_euler_deg(void *, void *);
 extern void vec3_cross(void *, void *, void *);
 extern void quat_multiply(void *, void *, void *);
 
-static inline s32 is_zero_vec_72010(Vec3f *v) {
+static inline s32 shore_vec3_is_zero(Vec3f *v) {
     f32 eps = 0.0001f;
     if (fabsf(v->x) < eps && fabsf(v->y) < eps && fabsf(v->z) < eps) {
         return 1;
@@ -395,13 +395,13 @@ static inline s32 is_zero_vec_72010(Vec3f *v) {
     return 0;
 }
 
-static inline void vec3_add_scaled_72010(Vec3f *dst, Vec3f *src, f32 s) {
+static inline void shore_vec3_add_scaled(Vec3f *dst, Vec3f *src, f32 s) {
     dst->x += src->x * s;
     dst->y += src->y * s;
     dst->z += src->z * s;
 }
 
-static inline f32 vec3_dot_72010(Vec3f *a, Vec3f *b) {
+static inline f32 shore_vec3_dot(Vec3f *a, Vec3f *b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
@@ -416,10 +416,10 @@ s32 craft_check_water_shoreline(ShoreCraftState *craft, Vec3f *vel, Vec3f *out_n
     if (hit.type != SURFACE_WATER || hit.norm.y < 0.9f) {
         *out_norm = hit.norm;
         out_norm->y = 0.0f;
-        if (!is_zero_vec_72010(out_norm)) {
+        if (!shore_vec3_is_zero(out_norm)) {
             vec3_normalize(out_norm);
             found = 1;
-            if (vec3_dot_72010(vel, out_norm) > 0.0f) {
+            if (shore_vec3_dot(vel, out_norm) > 0.0f) {
                 return 1;
             }
         }
@@ -427,15 +427,15 @@ s32 craft_check_water_shoreline(ShoreCraftState *craft, Vec3f *vel, Vec3f *out_n
     }
 
     sample_pos = craft->pos;
-    vec3_add_scaled_72010(&sample_pos, &craft->fwd, 4.0f);
+    shore_vec3_add_scaled(&sample_pos, &craft->fwd, 4.0f);
     terrain_get_height_with_water(sample_pos.x, sample_pos.z, &hit);
     if (hit.type != SURFACE_WATER || hit.norm.y < 0.9f) {
         *out_norm = hit.norm;
         out_norm->y = 0.0f;
-        if (!is_zero_vec_72010(out_norm)) {
+        if (!shore_vec3_is_zero(out_norm)) {
             vec3_normalize(out_norm);
             found = 1;
-            if (vec3_dot_72010(vel, out_norm) > 0.0f) {
+            if (shore_vec3_dot(vel, out_norm) > 0.0f) {
                 return 1;
             }
         }
@@ -443,15 +443,15 @@ s32 craft_check_water_shoreline(ShoreCraftState *craft, Vec3f *vel, Vec3f *out_n
     }
 
     sample_pos = craft->pos;
-    vec3_add_scaled_72010(&sample_pos, &craft->fwd, -3.0f);
+    shore_vec3_add_scaled(&sample_pos, &craft->fwd, -3.0f);
     terrain_get_height_with_water(sample_pos.x, sample_pos.z, &hit);
     if (hit.type != SURFACE_WATER || hit.norm.y < 0.9f) {
         *out_norm = hit.norm;
         out_norm->y = 0.0f;
-        if (!is_zero_vec_72010(out_norm)) {
+        if (!shore_vec3_is_zero(out_norm)) {
             vec3_normalize(out_norm);
             found = 1;
-            if (vec3_dot_72010(vel, out_norm) > 0.0f) {
+            if (shore_vec3_dot(vel, out_norm) > 0.0f) {
                 return 1;
             }
         }
@@ -459,15 +459,15 @@ s32 craft_check_water_shoreline(ShoreCraftState *craft, Vec3f *vel, Vec3f *out_n
     }
 
     sample_pos = craft->pos;
-    vec3_add_scaled_72010(&sample_pos, &craft->right, 3.0f);
+    shore_vec3_add_scaled(&sample_pos, &craft->right, 3.0f);
     terrain_get_height_with_water(sample_pos.x, sample_pos.z, &hit);
     if (hit.type != SURFACE_WATER && hit.norm.y < 0.9f) {
         *out_norm = hit.norm;
         out_norm->y = 0.0f;
-        if (!is_zero_vec_72010(out_norm)) {
+        if (!shore_vec3_is_zero(out_norm)) {
             vec3_normalize(out_norm);
             found = 1;
-            if (vec3_dot_72010(vel, out_norm) > 0.0f) {
+            if (shore_vec3_dot(vel, out_norm) > 0.0f) {
                 return 1;
             }
         }
@@ -475,15 +475,15 @@ s32 craft_check_water_shoreline(ShoreCraftState *craft, Vec3f *vel, Vec3f *out_n
     }
 
     sample_pos = craft->pos;
-    vec3_add_scaled_72010(&sample_pos, &craft->right, -3.0f);
+    shore_vec3_add_scaled(&sample_pos, &craft->right, -3.0f);
     terrain_get_height_with_water(sample_pos.x, sample_pos.z, &hit);
     if (hit.type != SURFACE_WATER || hit.norm.y < 0.9f) {
         *out_norm = hit.norm;
         out_norm->y = 0.0f;
-        if (!is_zero_vec_72010(out_norm)) {
+        if (!shore_vec3_is_zero(out_norm)) {
             vec3_normalize(out_norm);
             found = 1;
-            if (vec3_dot_72010(vel, out_norm) > 0.0f) {
+            if (shore_vec3_dot(vel, out_norm) > 0.0f) {
                 return 1;
             }
         }
@@ -497,13 +497,13 @@ static __inline__ s32 has_flag(HoverCraftSlot *u, u32 mask) {
     return (u->flags & mask) == mask;
 }
 
-static inline void vec3_add_72750(Vec3f *dst, Vec3f *src) {
+static inline void hover_vec3_add(Vec3f *dst, Vec3f *src) {
     dst->x += src->x;
     dst->y += src->y;
     dst->z += src->z;
 }
 
-static inline f32 vec3_dot_72750(Vec3f *a, Vec3f *b) {
+static inline f32 hover_vec3_dot(Vec3f *a, Vec3f *b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
@@ -537,7 +537,7 @@ void craft_update_hover_and_gravity(HoverCraftMgr *mgr, s32 player_idx, f32 dt) 
     step.x *= dt;
     step.y *= dt;
     step.z *= dt;
-    vec3_add_72750(&next_pos, &step);
+    hover_vec3_add(&next_pos, &step);
 
     {
         u16 vis_id = F5_PTR_GET(craft->node, HoverModelInst)->vis_id;
@@ -559,7 +559,7 @@ void craft_update_hover_and_gravity(HoverCraftMgr *mgr, s32 player_idx, f32 dt) 
         g_craft_shore_normal.z = -g_craft_shore_normal.z;
         g_craft_shore_blocked = 1;
         if (craft->speed > 0.0f) {
-            if (vec3_dot_72750(&craft->vel, &g_craft_shore_normal) < 0.0f) {
+            if (hover_vec3_dot(&craft->vel, &g_craft_shore_normal) < 0.0f) {
                 if (craft->shield != 0) {
                     height_diff = 1.0f;
                 }
@@ -586,7 +586,7 @@ void craft_update_hover_and_gravity(HoverCraftMgr *mgr, s32 player_idx, f32 dt) 
         slide.x *= 5.0f;
         slide.y = mgr->gravity * 0.2f;
         slide.z *= 5.0f;
-        vec3_add_72750(&craft->vel, &slide);
+        hover_vec3_add(&craft->vel, &slide);
         coll_clip_velocity(mgr, &craft->vel, &gnorm, 1.0f);
         if (!has_flag(unit, CRAFT_FLAG_FALLING)) {
             craft->fall_start_y = craft->pos.y;
@@ -637,7 +637,7 @@ void craft_update_hover_and_gravity(HoverCraftMgr *mgr, s32 player_idx, f32 dt) 
                 hvel.y = 0.0f;
                 slope_block = 0;
                 if (g_is_indoor_sector_level == 0 && !has_flag(unit, CRAFT_FLAG_AUTOPILOT) && !has_flag(unit, CRAFT_FLAG_OUT_OF_BOUNDS) &&
-                    gnorm.y > -0.8f && vec3_dot_72750(&gnorm, &hvel) >= 0.0f) {
+                    gnorm.y > -0.8f && hover_vec3_dot(&gnorm, &hvel) >= 0.0f) {
                     slope_block = 1;
                 }
 
@@ -666,7 +666,7 @@ void craft_update_hover_and_gravity(HoverCraftMgr *mgr, s32 player_idx, f32 dt) 
                 }
                 craft->vel.y = cur_vy - force;
 
-                if (g_is_indoor_sector_level == 0 && gnorm.y > -0.95f && vec3_dot_72750(&gnorm, &hvel) <= 0.0f) {
+                if (g_is_indoor_sector_level == 0 && gnorm.y > -0.95f && hover_vec3_dot(&gnorm, &hvel) <= 0.0f) {
                     f32 t;
                     nvel = hvel;
                     vec3_normalize(&nvel);
@@ -674,7 +674,7 @@ void craft_update_hover_and_gravity(HoverCraftMgr *mgr, s32 player_idx, f32 dt) 
                     if (t < 0.0f) {
                         t = 0.0f;
                     }
-                    craft->slope_speed_scale = 1.0f - (1.0f - t) * -vec3_dot_72750(&gnorm, &nvel);
+                    craft->slope_speed_scale = 1.0f - (1.0f - t) * -hover_vec3_dot(&gnorm, &nvel);
                 } else {
                     craft->slope_speed_scale = 1.0f;
                 }

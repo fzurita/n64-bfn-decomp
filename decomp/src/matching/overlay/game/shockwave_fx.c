@@ -799,7 +799,7 @@ extern void record_emit_driver(void *);
 extern void tpool_io_unlock(void);
 extern void quat_rotate_vector(Quat *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
-extern f32 math_scalar_util_2(Vec3f *, Vec3f *);
+extern f32 vec3_normalize_copy(Vec3f *, Vec3f *);
 extern void quat_from_unit_axis_angle(Quat *, Vec3f *, f32);
 extern ModelInst *hob_inst_create(const char *, s32);
 extern void hob_inst_destroy(ModelInst *);
@@ -809,8 +809,8 @@ extern f32 terrain_get_height_raw(f32, f32, HitInfo *);
 extern void sector_coll_slide_move(u16, DebrisData *, Vec3f *, u16 *, f32, void *, s32);
 extern s32 sector_coll_raycast(u16, DebrisData *, Vec3f *, HitInfo *, s32);
 extern s32 fx_rand_int(void);
-extern void rot_matrix_angle_fill_b(Mat40 *, f32);
-extern void math_scalar_util_3(Mat3x4 *, Mat40 *, Mat3x4 *);
+extern void rot_matrix_y_deg(Mat40 *, f32);
+extern void mtx34_mul(Mat3x4 *, Mat40 *, Mat3x4 *);
 extern f32 sinf(f32);
 extern void hob_inst_create_simple(void *, ShockwaveData *);
 extern void hob_inst_set_rgba_clamped(ShockwaveData *, Color4 *);
@@ -818,7 +818,7 @@ extern ObjPose *actor_get_pose(s32);
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern void math_scalar_util_4(void *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(void *, Vec3f *, Vec3f *);
 extern s32 frustum_sphere_test(void *, s32, Vec3f *, f32, void *);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
@@ -834,7 +834,7 @@ extern void dsphere_assets_init(void);
 extern void quad_particle_palettes_init(void);
 extern void sincos_rotate_buffer_scaled(RotMat *, f32);
 extern void matrix_scale_mul(Mtx3x3Pad *, f32, f32, f32);
-extern void math_scalar_util_5(Mtx3x3Pad *, void *, void *);
+extern void mtx34_rotate_vec3(Mtx3x3Pad *, void *, void *);
 extern void mtx3_orthonormalize_up(ShockwaveBasis *);
 extern void actor_send_msg(s32, s32, s32);
 
@@ -1076,7 +1076,7 @@ s32 actor_debris_chunk_handler(DebrisObj *obj, u16 msg, void *event_data) {
                 }
             }
             if (hitFlag != 0) {
-                f32 speed = math_scalar_util_2(&tmpVec, &data->vel);
+                f32 speed = vec3_normalize_copy(&tmpVec, &data->vel);
                 f32 twoDot = 2.0f * (tmpVec.x * hit.normal.x + tmpVec.y * hit.normal.y + tmpVec.z * hit.normal.z);
                 if (twoDot > 0.0f) {
                     f32 bounce;
@@ -1205,8 +1205,8 @@ s32 actor_shockwave_handler(ShockwaveActor *actor_obj, u16 msg_id, void *event_d
         scaled_axis.y = data->basis.m[10] * scale;
         scaled_axis.z = data->basis.m[11] * scale;
         pose_to_mtx34_vec_scale(&data->mtx, &data->basis, &scaled_axis);
-        rot_matrix_angle_fill_b(&spin_mtx, data->spin_angle);
-        math_scalar_util_3(&data->mtx, &spin_mtx, &data->mtx);
+        rot_matrix_y_deg(&spin_mtx, data->spin_angle);
+        mtx34_mul(&data->mtx, &spin_mtx, &data->mtx);
         hob_inst_submit_visible(event_data, data, &data->basis, scale * 2.0f, 3);
         break;
     }
@@ -1332,7 +1332,7 @@ kill:
                 } else {
                     Vec3f *camPos;
                     pose_to_mtx34_scaled(&owner_mtx, pose, 1.0f);
-                    math_scalar_util_4(&owner_mtx, &st->offset, &rel_pos.v);
+                    mtx34_transform_point(&owner_mtx, &st->offset, &rel_pos.v);
                     camPos = F5_PTR_GET(rarg->camPos, Vec3f);
                     cross.v.x = rel_pos.v.x - camPos->x;
                     cross.v.y = rel_pos.v.y - camPos->y;
@@ -2394,7 +2394,7 @@ void random_rotated_scaled_vec(Vec3f *out_vec, Vec3f *in_vec, s32 max_angle_deg,
     }
     rot_matrix_angle_neg_call(&mtx, ang2);
     matrix_scale_mul(&mtx, scale, scale, scale);
-    math_scalar_util_5(&mtx, in_vec, out_vec);
+    mtx34_rotate_vec3(&mtx, in_vec, out_vec);
 }
 
 void shockwave_spawn_raw(s32 type_flags, void *basis, void *color, f32 start_size, f32 end_size, f32 duration) {

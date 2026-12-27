@@ -799,7 +799,7 @@ extern s32 osRecvMesg(void *, void *, s32);
 extern s32 osSendMesg(void *, void *, s32);
 extern void drive_completion_release(void *, F5_RET_ABI(u32, s32), void *, s32);
 extern void basis_orthonormalize(WorldCollState *);
-extern void math_scalar_util_4(void *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(void *, Vec3f *, Vec3f *);
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
 extern s32 engine_mutex_create(void);
 extern void pose_to_mtx34_scaled(void *, s32, f32);
@@ -1006,7 +1006,7 @@ void world_sector_stream_load(WorldStreamCtx *world, u16 sector_idx) {
     s32 vIdxBytes;
     s32 vBytes;
     s32 vIdx;
-    void *tmp;
+    void *pnts_buf;
     u32 slab;
     u32 slab2;
     u32 slot;
@@ -1044,9 +1044,9 @@ void world_sector_stream_load(WorldStreamCtx *world, u16 sector_idx) {
     vIdxBytes = vCount * 2;
     vBytes = vCount * 6;
     g_world_face_vert_cursor = 0;
-    tmp = heap_alloc(vIdxBytes + vBytes + 0x10, 0);
-    F5_PTR_SET(g_world_pnts_vert_buf, void, (void *)(tmp));
-    F5_PTR_SET(g_world_pnts_idx_buf, void, (void *)((void *)(((u32)tmp + vBytes + WORLD_ALIGN16_MASK) & ~WORLD_ALIGN16_MASK)));
+    pnts_buf = heap_alloc(vIdxBytes + vBytes + 0x10, 0);
+    F5_PTR_SET(g_world_pnts_vert_buf, void, (void *)(pnts_buf));
+    F5_PTR_SET(g_world_pnts_idx_buf, void, (void *)((void *)(((u32)pnts_buf + vBytes + WORLD_ALIGN16_MASK) & ~WORLD_ALIGN16_MASK)));
 
     {
         u32 u12 = sec->vidx_off_lo;
@@ -1956,7 +1956,7 @@ u16 *world_vidx_cache_fetch(WorldVidxCache *cache, s32 idx) {
     s32 addr;
     u16 *out;
     u32 i;
-    u32 tmp;
+    u32 vidx;
     u32 base;
 
     slot = cache->id_to_slot[idx];
@@ -2023,8 +2023,8 @@ u16 *world_vidx_cache_fetch(WorldVidxCache *cache, s32 idx) {
     drive_ring_post_read(0, F5_PTR_GET(F5_PTR_GET(((WorldVidxWorld *)F5_PTR_GET(g_world_sector, void))->sub, WorldVidxStream)->vidx_file, void), (ent->vidx_off_lo | ((ent->vidx_count_flags & WORLD_SECTOR_VIDX_HI_BIT) << 1)) << 1, count * 2, out);
     base = ent->vert_start;
     for (i = 0; i < count; i++) {
-        tmp = out[i] & WORLD_VIDX_MASK;
-        out[i] = (tmp + base) | (out[i] & WORLD_VIDX_FLAG_BIT);
+        vidx = out[i] & WORLD_VIDX_MASK;
+        out[i] = (vidx + base) | (out[i] & WORLD_VIDX_FLAG_BIT);
     }
     world_sector_set_face_cache_slot(ent, slot);
     return out;
@@ -2216,7 +2216,7 @@ s32 world_sector_cull_hob(WorldCullHobObj *mesh, Vec3f *pos_override, f32 radius
     f32 projX;
 
     if (pos_override == NULL) {
-        math_scalar_util_4(mesh->mtx, &F5_PTR_GET(mesh->model, WorldCullHobModel)->center, &cam_pos.v);
+        mtx34_transform_point(mesh->mtx, &F5_PTR_GET(mesh->model, WorldCullHobModel)->center, &cam_pos.v);
         world_pos.v.x = (cam_pos.v.x / 10.0f) + F5_PTR_GET(((WorldCullHobLevel *)F5_PTR_GET(g_world_sector, void))->wrld, WorldCullHobHdr)->offset.x;
         world_pos.v.y = (cam_pos.v.z / 10.0f) + F5_PTR_GET(((WorldCullHobLevel *)F5_PTR_GET(g_world_sector, void))->wrld, WorldCullHobHdr)->offset.y;
         world_pos.v.z = (-cam_pos.v.y / 10.0f) + F5_PTR_GET(((WorldCullHobLevel *)F5_PTR_GET(g_world_sector, void))->wrld, WorldCullHobHdr)->offset.z;
@@ -2242,7 +2242,7 @@ s32 world_sector_cull_hob(WorldCullHobObj *mesh, Vec3f *pos_override, f32 radius
         }
     }
 
-    math_scalar_util_4(((f32 (*)[4])g_world_cam_inv_mtx), &world_pos.v, &cam_pos.v);
+    mtx34_transform_point(((f32 (*)[4])g_world_cam_inv_mtx), &world_pos.v, &cam_pos.v);
     radius *= 0.1f;
     if (cam_pos.v.z + radius > 0.0f) {
         if (cam_pos.v.z != 0.0f) {
@@ -2304,7 +2304,7 @@ s32 world_sector_cull_point(void *unused_ctx, WorldCullPtObj *actor, Vec3f *pos_
     if (sector != INVALID_IDX_U16) {
         actor->sector = sector;
         if (g_world_vis_sector_bits[sector >> 5] & (1 << (sector & WORLD_BITWORD_MASK))) {
-            math_scalar_util_4(((f32 (*)[4])g_world_cam_inv_mtx), &world_pos.v, &cam_pos.v);
+            mtx34_transform_point(((f32 (*)[4])g_world_cam_inv_mtx), &world_pos.v, &cam_pos.v);
             if (cam_pos.v.z + radius > 0.0f) {
                 f32 invZ = g_world_proj_cot_y / cam_pos.v.z;
                 f32 projY;

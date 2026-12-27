@@ -870,10 +870,10 @@ s32 drive_entry_kind_lookup(s32 driveSlotIdx, const char *entryNamePtr) {
         u32 i = 0;
         do {
             if (drive_slot_entries[i].active != 0) {
-                DriveFile *tmp = dir_tree_find_entry_by_name(i, entryNamePtr);
-                if (tmp != 0) {
+                DriveFile *found = dir_tree_find_entry_by_name(i, entryNamePtr);
+                if (found != 0) {
                     *slot_p = (s32)i;
-                    e = tmp;
+                    e = found;
                     goto got_e;
                 }
             }
@@ -904,10 +904,10 @@ s32 drive_entry_stored_size(s32 driveSlotIdx, const char *entryNamePtr) {
         u32 i = 0;
         do {
             if (drive_slot_entries[i].active != 0) {
-                DriveFile *tmp = dir_tree_find_entry_by_name(i, entryNamePtr);
-                if (tmp != 0) {
+                DriveFile *found = dir_tree_find_entry_by_name(i, entryNamePtr);
+                if (found != 0) {
                     *slot_p = (s32)i;
-                    e = tmp;
+                    e = found;
                     goto got_e;
                 }
             }
@@ -938,10 +938,10 @@ s32 drive_entry_size_field_select(s32 driveSlotIdxArg, const char *entryNamePtr)
         u32 i = 0;
         do {
             if (drive_slot_entries[i].active != 0) {
-                DriveFile *tmp = dir_tree_find_entry_by_name(i, entryNamePtr);
-                if (tmp != 0) {
+                DriveFile *found = dir_tree_find_entry_by_name(i, entryNamePtr);
+                if (found != 0) {
                     *slot_p = (s32)i;
-                    e = tmp;
+                    e = found;
                     goto got_e;
                 }
             }

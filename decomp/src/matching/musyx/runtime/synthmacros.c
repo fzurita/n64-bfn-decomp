@@ -35,7 +35,7 @@ extern void hwBreak(u8 v);
 extern u8 inpGetMidiLastNote(u8 midi, u8 midiSet);
 extern void vidRemoveVoiceReferences();
 extern void hwSetADSR(u8 v, ADSR_N64 *adsr);
-extern void hwRelease(u8 v, u32 unk);
+extern void hwRelease(u8 v, u32 flag);
 extern void inpSetMidiPortState(u8 midi, u8 midiSet, u8 state);
 extern s32 synthTicks2Samples(s32 val);
 extern void voiceSetPriority(void *, u8);

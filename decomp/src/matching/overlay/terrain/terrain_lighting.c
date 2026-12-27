@@ -505,9 +505,9 @@ void terrain_dynlight_swap_buffers(void) {
 
             for (vx = 0; vx < 4; vx++) {
                 for (vz = 0; vz < 4; vz++) {
-                    Color4 tmp = tile_ptr[vx + vz * g_hmap_vtx_stride];
+                    Color4 saved_color = tile_ptr[vx + vz * g_hmap_vtx_stride];
                     tile_ptr[vx + vz * g_hmap_vtx_stride] = src[vx + vz * 4];
-                    src[vx + vz * 4] = tmp;
+                    src[vx + vz * 4] = saved_color;
                 }
             }
         }

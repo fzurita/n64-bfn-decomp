@@ -289,7 +289,7 @@ u8 get_sof(JpegCtx *cinfo) {
 
 /* --- member 1: get_dqt (0x4108b270, 340 B) --- */
 u8 get_dqt(JpegCtx *cinfo) {
-    float tmp[64];
+    float zigzag_tbl[64];
     u16 len;
     u8 id;
     u16 quantIdx, rowIdx, colIdx;
@@ -301,12 +301,12 @@ u8 get_dqt(JpegCtx *cinfo) {
         if (id >= 4) {
             return 9;
         }
-        for (quantIdx = 0; quantIdx < 64; quantIdx++) tmp[g_jpeg_zigzag_order[quantIdx]] = (float)(*F5_PTR_POSTINC_ADDR(&cinfo->cur, u8));
+        for (quantIdx = 0; quantIdx < 64; quantIdx++) zigzag_tbl[g_jpeg_zigzag_order[quantIdx]] = (float)(*F5_PTR_POSTINC_ADDR(&cinfo->cur, u8));
         cinfo->quant_mask |= (1 << id);
         quantIdx = 0;
         for (rowIdx = 0; rowIdx < 8; rowIdx++) {
             for (colIdx = 0; colIdx < 8; colIdx++) {
-                cinfo->quant_tbl[id][quantIdx] = (float)((double)tmp[quantIdx] * g_jpeg_aan_idct_scales[rowIdx] * g_jpeg_aan_idct_scales[colIdx]);
+                cinfo->quant_tbl[id][quantIdx] = (float)((double)zigzag_tbl[quantIdx] * g_jpeg_aan_idct_scales[rowIdx] * g_jpeg_aan_idct_scales[colIdx]);
                 quantIdx++;
             }
         }
@@ -452,8 +452,8 @@ s32 decompress_onepass(JpegCtx *cinfo) {
 #define RANGE_MASK 0x3FF
 #define IDESCALE(x, n) (((s32)(x) + (1 << ((n) - 1))) >> (n))
 void jpeg_idct_float(JpegCtx *cinfo, u8 ci, s16 *coef_block, s32 out_x, s32 out_y) {
-    float tmp0, tmp1, tmp2, tmp3, tmp4, tmp5, tmp6, tmp7;
-    float tmp10, tmp11, tmp12, tmp13;
+    float even0, even1, even2, even3, odd0, odd1, odd2, odd3;
+    float stage_a, stage_b, stage_c, stage_d;
     float z5, z10, z11, z12, z13;
     float *quantptr;
     float *wsptr;
@@ -478,42 +478,42 @@ void jpeg_idct_float(JpegCtx *cinfo, u8 ci, s16 *coef_block, s32 out_x, s32 out_
             wsptr++;
             continue;
         }
-        tmp0 = DEQUANTIZE(coef_block[8 * 0], quantptr[8 * 0]);
-        tmp1 = DEQUANTIZE(coef_block[8 * 2], quantptr[8 * 2]);
-        tmp2 = DEQUANTIZE(coef_block[8 * 4], quantptr[8 * 4]);
-        tmp3 = DEQUANTIZE(coef_block[8 * 6], quantptr[8 * 6]);
-        tmp10 = tmp0 + tmp2;
-        tmp11 = tmp0 - tmp2;
-        tmp13 = tmp1 + tmp3;
-        tmp12 = (tmp1 - tmp3) * 1.414213562f - tmp13;
-        tmp0 = tmp10 + tmp13;
-        tmp3 = tmp10 - tmp13;
-        tmp1 = tmp11 + tmp12;
-        tmp2 = tmp11 - tmp12;
-        tmp4 = DEQUANTIZE(coef_block[8 * 1], quantptr[8 * 1]);
-        tmp5 = DEQUANTIZE(coef_block[8 * 3], quantptr[8 * 3]);
-        tmp6 = DEQUANTIZE(coef_block[8 * 5], quantptr[8 * 5]);
-        tmp7 = DEQUANTIZE(coef_block[8 * 7], quantptr[8 * 7]);
-        z13 = tmp6 + tmp5;
-        z10 = tmp6 - tmp5;
-        z11 = tmp4 + tmp7;
-        z12 = tmp4 - tmp7;
-        tmp7 = z11 + z13;
-        tmp11 = (z11 - z13) * 1.414213562f;
+        even0 = DEQUANTIZE(coef_block[8 * 0], quantptr[8 * 0]);
+        even1 = DEQUANTIZE(coef_block[8 * 2], quantptr[8 * 2]);
+        even2 = DEQUANTIZE(coef_block[8 * 4], quantptr[8 * 4]);
+        even3 = DEQUANTIZE(coef_block[8 * 6], quantptr[8 * 6]);
+        stage_a = even0 + even2;
+        stage_b = even0 - even2;
+        stage_d = even1 + even3;
+        stage_c = (even1 - even3) * 1.414213562f - stage_d;
+        even0 = stage_a + stage_d;
+        even3 = stage_a - stage_d;
+        even1 = stage_b + stage_c;
+        even2 = stage_b - stage_c;
+        odd0 = DEQUANTIZE(coef_block[8 * 1], quantptr[8 * 1]);
+        odd1 = DEQUANTIZE(coef_block[8 * 3], quantptr[8 * 3]);
+        odd2 = DEQUANTIZE(coef_block[8 * 5], quantptr[8 * 5]);
+        odd3 = DEQUANTIZE(coef_block[8 * 7], quantptr[8 * 7]);
+        z13 = odd2 + odd1;
+        z10 = odd2 - odd1;
+        z11 = odd0 + odd3;
+        z12 = odd0 - odd3;
+        odd3 = z11 + z13;
+        stage_b = (z11 - z13) * 1.414213562f;
         z5 = (z10 + z12) * 1.847759065f;
-        tmp10 = 1.082392200f * z12 - z5;
-        tmp12 = -2.613125930f * z10 + z5;
-        tmp6 = tmp12 - tmp7;
-        tmp5 = tmp11 - tmp6;
-        tmp4 = tmp10 + tmp5;
-        wsptr[8 * 0] = tmp0 + tmp7;
-        wsptr[8 * 7] = tmp0 - tmp7;
-        wsptr[8 * 1] = tmp1 + tmp6;
-        wsptr[8 * 6] = tmp1 - tmp6;
-        wsptr[8 * 2] = tmp2 + tmp5;
-        wsptr[8 * 5] = tmp2 - tmp5;
-        wsptr[8 * 4] = tmp3 + tmp4;
-        wsptr[8 * 3] = tmp3 - tmp4;
+        stage_a = 1.082392200f * z12 - z5;
+        stage_c = -2.613125930f * z10 + z5;
+        odd2 = stage_c - odd3;
+        odd1 = stage_b - odd2;
+        odd0 = stage_a + odd1;
+        wsptr[8 * 0] = even0 + odd3;
+        wsptr[8 * 7] = even0 - odd3;
+        wsptr[8 * 1] = even1 + odd2;
+        wsptr[8 * 6] = even1 - odd2;
+        wsptr[8 * 2] = even2 + odd1;
+        wsptr[8 * 5] = even2 - odd1;
+        wsptr[8 * 4] = even3 + odd0;
+        wsptr[8 * 3] = even3 - odd0;
         coef_block++;
         quantptr++;
         wsptr++;
@@ -526,34 +526,34 @@ void jpeg_idct_float(JpegCtx *cinfo, u8 ci, s16 *coef_block, s32 out_x, s32 out_
             outptr = &F5_PTR(u8, cinfo->comp[ci].buf)[off];
         }
 
-        tmp10 = wsptr[0] + wsptr[4];
-        tmp11 = wsptr[0] - wsptr[4];
-        tmp13 = wsptr[2] + wsptr[6];
-        tmp12 = (wsptr[2] - wsptr[6]) * 1.414213562f - tmp13;
-        tmp0 = tmp10 + tmp13;
-        tmp3 = tmp10 - tmp13;
-        tmp1 = tmp11 + tmp12;
-        tmp2 = tmp11 - tmp12;
+        stage_a = wsptr[0] + wsptr[4];
+        stage_b = wsptr[0] - wsptr[4];
+        stage_d = wsptr[2] + wsptr[6];
+        stage_c = (wsptr[2] - wsptr[6]) * 1.414213562f - stage_d;
+        even0 = stage_a + stage_d;
+        even3 = stage_a - stage_d;
+        even1 = stage_b + stage_c;
+        even2 = stage_b - stage_c;
         z13 = wsptr[5] + wsptr[3];
         z10 = wsptr[5] - wsptr[3];
         z11 = wsptr[1] + wsptr[7];
         z12 = wsptr[1] - wsptr[7];
-        tmp7 = z11 + z13;
-        tmp11 = (z11 - z13) * 1.414213562f;
+        odd3 = z11 + z13;
+        stage_b = (z11 - z13) * 1.414213562f;
         z5 = (z10 + z12) * 1.847759065f;
-        tmp10 = 1.082392200f * z12 - z5;
-        tmp12 = -2.613125930f * z10 + z5;
-        tmp6 = tmp12 - tmp7;
-        tmp5 = tmp11 - tmp6;
-        tmp4 = tmp10 + tmp5;
-        outptr[0] = range_limit[IDESCALE(tmp0 + tmp7, 3) & RANGE_MASK];
-        outptr[7] = range_limit[IDESCALE(tmp0 - tmp7, 3) & RANGE_MASK];
-        outptr[1] = range_limit[IDESCALE(tmp1 + tmp6, 3) & RANGE_MASK];
-        outptr[6] = range_limit[IDESCALE(tmp1 - tmp6, 3) & RANGE_MASK];
-        outptr[2] = range_limit[IDESCALE(tmp2 + tmp5, 3) & RANGE_MASK];
-        outptr[5] = range_limit[IDESCALE(tmp2 - tmp5, 3) & RANGE_MASK];
-        outptr[4] = range_limit[IDESCALE(tmp3 + tmp4, 3) & RANGE_MASK];
-        outptr[3] = range_limit[IDESCALE(tmp3 - tmp4, 3) & RANGE_MASK];
+        stage_a = 1.082392200f * z12 - z5;
+        stage_c = -2.613125930f * z10 + z5;
+        odd2 = stage_c - odd3;
+        odd1 = stage_b - odd2;
+        odd0 = stage_a + odd1;
+        outptr[0] = range_limit[IDESCALE(even0 + odd3, 3) & RANGE_MASK];
+        outptr[7] = range_limit[IDESCALE(even0 - odd3, 3) & RANGE_MASK];
+        outptr[1] = range_limit[IDESCALE(even1 + odd2, 3) & RANGE_MASK];
+        outptr[6] = range_limit[IDESCALE(even1 - odd2, 3) & RANGE_MASK];
+        outptr[2] = range_limit[IDESCALE(even2 + odd1, 3) & RANGE_MASK];
+        outptr[5] = range_limit[IDESCALE(even2 - odd1, 3) & RANGE_MASK];
+        outptr[4] = range_limit[IDESCALE(even3 + odd0, 3) & RANGE_MASK];
+        outptr[3] = range_limit[IDESCALE(even3 - odd0, 3) & RANGE_MASK];
         wsptr += 8;
     }
 }

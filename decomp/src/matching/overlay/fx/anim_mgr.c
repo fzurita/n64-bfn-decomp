@@ -310,9 +310,9 @@ extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
 extern void quat_to_matrix_convert(void *, void *);
-extern void quat_to_matrix_convert_b(void *, void *);
+extern void mtx34_apply_quat(void *, void *);
 extern void quat_slerp_step(void *, void *, f32, void *);
-extern void math_scalar_util_3(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
 extern AnimClipModel *hob_model_find(s32);
 
 static inline f32 anim_floorf(f32 x) {
@@ -711,11 +711,11 @@ void anim_apply_pose_blend(AnimModelInst *model, f32 frame_a, f32 frame_b, f32 b
                     rot_matrix_angle_scaled_call(&rotMtx1, -rot1.v.z * RAD2DEG_F);
                 }
             } else if (nodeDef->flags & 4) {
-                quat_to_matrix_convert_b(&rotMtx1, &nodeDef->quat);
+                mtx34_apply_quat(&rotMtx1, &nodeDef->quat);
             } else {
                 tmpMtx.m = nodeDef->mtx;
                 tmpMtx.m.m[9] = tmpMtx.m.m[10] = tmpMtx.m.m[11] = 0.0f;
-                math_scalar_util_3(&tmpMtx, &rotMtx1, &rotMtx1);
+                mtx34_mul(&tmpMtx, &rotMtx1, &rotMtx1);
             }
 
             if ((flags1 & 2) != 0 && blend_t != 0.0f && blend_t != 1.0f) {
@@ -758,7 +758,7 @@ void anim_apply_pose_blend(AnimModelInst *model, f32 frame_a, f32 frame_b, f32 b
                 quat_to_matrix_convert(&qOut, &rotMtx1);
             }
 
-            math_scalar_util_3(&rotMtx1, &mtx1, &mtx1);
+            mtx34_mul(&rotMtx1, &mtx1, &mtx1);
             if (nodeDef->flags & 1) {
                 vec3_add_inplace(&mtx1, nodeDef->pivot.x, nodeDef->pivot.y, nodeDef->pivot.z);
             }

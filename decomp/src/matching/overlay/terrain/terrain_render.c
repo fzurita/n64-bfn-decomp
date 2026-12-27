@@ -1162,12 +1162,12 @@ void terrain_emit_strip_column(
             }
 
             if (forward_y == 0) {
-                s32 tmp = vis_mask[0];
+                s32 swap_mask = vis_mask[0];
                 vis_mask[0] = vis_mask[1];
-                vis_mask[1] = tmp;
-                tmp = detail_mask[0];
+                vis_mask[1] = swap_mask;
+                swap_mask = detail_mask[0];
                 detail_mask[0] = detail_mask[1];
-                detail_mask[1] = tmp;
+                detail_mask[1] = swap_mask;
             }
 
             clear_mask[1] = 0;

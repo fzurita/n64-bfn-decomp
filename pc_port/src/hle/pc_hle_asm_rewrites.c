@@ -39,7 +39,7 @@ void mem_zero_dcache(void *dst, int32_t n)
 
 /* 3x4 matrix multiply, with all inputs read before the output is written so
  * the retail alias cases (out == a or out == b) remain valid. */
-void math_scalar_util_3(const float *a, const float *b, float *out)
+void mtx34_mul(const float *a, const float *b, float *out)
 {
     float tmp[12];
     int r, c;
@@ -53,7 +53,7 @@ void math_scalar_util_3(const float *a, const float *b, float *out)
     memcpy(out, tmp, sizeof(tmp));
 }
 
-void math_scalar_util_4(const float *a, const float *v, float *out)
+void mtx34_transform_point(const float *a, const float *v, float *out)
 {
     float tmp[3];
     int r;
@@ -63,7 +63,7 @@ void math_scalar_util_4(const float *a, const float *v, float *out)
     memcpy(out, tmp, sizeof(tmp));
 }
 
-void math_scalar_util_5(const float *a, const float *v, float *out)
+void mtx34_rotate_vec3(const float *a, const float *v, float *out)
 {
     float tmp[3];
     int r;

@@ -139,7 +139,7 @@ extern void spawn_grid_insert_obj(WindmillEventArg *);
 extern s32 level_obj_in_despawn_range(Vec3f *);
 extern void actor_destroy(s32);
 extern s32 hob_inst_submit_visible(WindmillEventArg *, WindmillModelInst *, s32, f32, s32);
-extern void rot_matrix_angle_fill_b(void *, f32);
+extern void rot_matrix_y_deg(void *, f32);
 extern void spark_burst_spawn(void *, f32, f32, f32, f32, void *, s32, f32);
 extern s32 fx_rand_int(void);
 extern WindmillBounds *hob_inst_get_bounds(WindmillModelInst *);
@@ -265,7 +265,7 @@ s32 actor_windmill_handler(WindmillActor *actor_obj, u16 msg_id, WindmillEventAr
             if ((F5_PTR_GET(state->spawn_def, WindmillEventArg)->obj_flags & 0x2000) == 0) {
                 i = state->group_idx;
                 if (i < 4) {
-                    rot_matrix_angle_fill_b(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(state->model_inst, WindmillModelInst)->part_list, WindmillPartList)->blade_node, WindmillBladeNode)->mtx_buf, WindmillMtxBuf)->mtx34, g_windmill_angles[i]);
+                    rot_matrix_y_deg(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(state->model_inst, WindmillModelInst)->part_list, WindmillPartList)->blade_node, WindmillBladeNode)->mtx_buf, WindmillMtxBuf)->mtx34, g_windmill_angles[i]);
                 }
             }
         }

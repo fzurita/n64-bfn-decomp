@@ -896,7 +896,7 @@ void *spline_fetch_segment(SplineFileDesc *path, SplineCacheCursor *cursor, s32 
 void spline_file_open(s32 level_name) {
 
     char buf[0x80];
-    u32 tmp;
+    u32 spline_buf;
 
     mem_fill_byte_fast(g_spline_cache_handles.bytes, 0x1F, 0x100);
     mem_fill_byte_fast(g_spline_cache_slots, 0x1F, 0x1C00);
@@ -908,9 +908,9 @@ void spline_file_open(s32 level_name) {
         g_spline_file_buf = 0;
         return;
     }
-    tmp = heap_alloc(g_spline_file_size, 0);
-    g_spline_file_buf = tmp;
-    drive_ring_post_read(0, g_spline_file_handle, 0, g_spline_file_size, tmp);
+    spline_buf = heap_alloc(g_spline_file_size, 0);
+    g_spline_file_buf = spline_buf;
+    drive_ring_post_read(0, g_spline_file_handle, 0, g_spline_file_size, spline_buf);
 }
 
 void spline_file_close(void) {

@@ -163,7 +163,7 @@ extern void actor_destroy(s32);
 extern void matrix_identity_init(void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void matrix_scale_mul(void *, f32, f32, f32);
-extern void quat_to_matrix_convert_b(void *, void *);
+extern void mtx34_apply_quat(void *, void *);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern void hob_inst_submit_visible(void *, PowerupInst *, s32, f32, s32);
 
@@ -310,7 +310,7 @@ s32 actor_powerup_handler(PowerupActor *actor_obj, u16 msg_id, void *event_data)
             matrix_scale_mul(node_mtx, spin_anim->scale.x, spin_anim->scale.y, spin_anim->scale.z);
         }
         if (spin_anim->flags & HOB_XFORM_ROT) {
-            quat_to_matrix_convert_b(node_mtx, spin_anim->quat);
+            mtx34_apply_quat(node_mtx, spin_anim->quat);
         }
         rot_matrix_angle_neg_call(node_mtx, state->spin_deg);
         vec3_add_inplace(node_mtx, 0.0f, sinf(2.0f * state->hover_phase * PI_F) * 0.5f, 0.0f);

@@ -240,7 +240,7 @@ extern s32 terrain_raycast(Vec3f *, Vec3f *, ProjRayHit *, u16);
 extern s32 actor_list_iter_begin(s32, s32 *);
 extern s32 coll_ray_vs_model(RayModelInst *, Vec3f *, Vec3f *, ProjRayHit *, f32);
 extern s32 actor_list_iter_next(s32 *);
-extern void math_scalar_util_2(Vec3f *, Vec3f *);
+extern void vec3_normalize_copy(Vec3f *, Vec3f *);
 extern s32 static_obj_iter_collidable_first(s32 *);
 extern s32 static_obj_iter_collidable_next(s32 *);
 extern void static_obj_apply_hit(s32, SplashDamageMsg *);
@@ -732,7 +732,7 @@ void weapon_apply_splash_damage(Vec3f *center, f32 radius, u16 base_damage, s32 
                         factor = 0.2f;
                     }
                     msg.damage = (u32)((f32)base_damage * factor);
-                    math_scalar_util_2(&msg.vel, &diff);
+                    vec3_normalize_copy(&msg.vel, &diff);
                     vec3_scale(&msg.vel, 300.0f);
                     actor_send_msg(obj->id, ACTOR_MSG_DAMAGE, &msg);
                 }

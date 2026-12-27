@@ -346,8 +346,8 @@ extern LevelSaveRec *save_slot_get_ptr(u8);
 extern u32 save_active_slot_idx_get(void);
 extern void save_name_unpack(u16, char *);
 extern void save_medals_unpack(void *, void *, u8 *);
-extern void rot_matrix_angle_fill_b(LevelMtx44 *, f32);
-extern void math_scalar_util_4(LevelMtx44 *, LevelVec3fPad *, LevelVec3fPad *);
+extern void rot_matrix_y_deg(LevelMtx44 *, f32);
+extern void mtx34_transform_point(LevelMtx44 *, LevelVec3fPad *, LevelVec3fPad *);
 extern void ui_layer_list_set_priority(void *, LevelUiElem *, s32);
 extern void color_rgb_bytes_store(u8, u8, u8);
 extern void ui_layer_place(s32, s32, s32, u8, u16, u16, s32, void *);
@@ -921,8 +921,8 @@ void ui_screen_level_select_carousel_update(s32 *state_out, f32 scale_factor) {
     for (card_idx = 0; card_idx < LVLSEL_SAVE_SLOT_COUNT; card_idx++) {
         s32 card_angle = (1 - card_idx) * LVLSEL_CAROUSEL_STEP_DEG;
         vec3_set(&in_vec, 0.0f, 0.0f, -1.0f);
-        rot_matrix_angle_fill_b(&rot_mtx, ang + (f32)g_level_carousel_angle + (f32)card_angle);
-        math_scalar_util_4(&rot_mtx, &in_vec, &out_vec);
+        rot_matrix_y_deg(&rot_mtx, ang + (f32)g_level_carousel_angle + (f32)card_angle);
+        mtx34_transform_point(&rot_mtx, &in_vec, &out_vec);
         z = out_vec.z - -3.0f;
         px = 2.0f * (out_vec.x / z);
         card_scale = 2.0f * (px - (2.0f * ((out_vec.x - 0.5f) / z))) * scale_factor;

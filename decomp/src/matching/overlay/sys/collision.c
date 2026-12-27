@@ -268,14 +268,14 @@ extern Vec3f g_coll_last_hit_pos;
 extern s32 g_coll_behind_plane;
 
 extern f32 vec3_normalize(Vec3f *);
-extern f32 math_scalar_util_2(Vec3f *, Vec3f *);
-extern void math_scalar_util_3(Mat34 *, Mat34 *, Mat34 *);
+extern f32 vec3_normalize_copy(Vec3f *, Vec3f *);
+extern void mtx34_mul(Mat34 *, Mat34 *, Mat34 *);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
 extern CollSphere *hob_inst_get_bounds(CollBoxInst *);
 extern void *heap_alloc(u32, s32);
 
-extern void math_scalar_util_4(void *, void *, void *);
+extern void mtx34_transform_point(void *, void *, void *);
 extern void *hob_inst_ray_sphere_test(void *, void *, void *, void *);
 extern u32 g_coll_poly_normal[];
 extern F5_PTR_CELL(Vec3f) g_coll_poly_verts[];
@@ -336,7 +336,7 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                     do {
                         toggle++;
                         dst = &matBase[toggle & 1];
-                        math_scalar_util_3(&node->mat, src, dst);
+                        mtx34_mul(&node->mat, src, dst);
                         node = F5_PTR_GET(node->parent, struct CollNode);
                         src = dst;
                     } while (node != NULL);
@@ -345,11 +345,11 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
             }
 
             if (prim->type == 0) {
-                math_scalar_util_4(mat, &prim->min, &rel_min.v);
+                mtx34_transform_point(mat, &prim->min, &rel_min.v);
                 rel_min.v.x -= origin->x;
                 rel_min.v.y -= origin->y;
                 rel_min.v.z -= origin->z;
-                math_scalar_util_4(mat, &prim->max, &rel_max.v);
+                mtx34_transform_point(mat, &prim->max, &rel_max.v);
                 rel_max.v.x -= origin->x;
                 rel_max.v.y -= origin->y;
                 rel_max.v.z -= origin->z;
@@ -460,7 +460,7 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                     if (hit != NULL) {
                         if (tMin < 0.0f) {
                             tMin = 0.0f;
-                            math_scalar_util_2(&hit->normal, dir);
+                            vec3_normalize_copy(&hit->normal, dir);
                             hit->pos = *origin;
                             hit->dist = 0.0f;
                             hit->t = 0.0f;
@@ -503,7 +503,7 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                     return 1;
                 }
             } else if (prim->type == 1) {
-                math_scalar_util_4(mat, &prim->min, &rel_max.v);
+                mtx34_transform_point(mat, &prim->min, &rel_max.v);
                 rel_min.v.x = rel_max.v.x - origin->x;
                 rel_min.v.y = rel_max.v.y - origin->y;
                 rel_min.v.z = rel_max.v.z - origin->z;
@@ -1191,7 +1191,7 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
                     do {
                         toggle++;
                         dst = &matBase[toggle & 1];
-                        math_scalar_util_3(&node->mat, src, dst);
+                        mtx34_mul(&node->mat, src, dst);
                         node = F5_PTR_GET(node->parent, struct CollBoxNode);
                         src = dst;
                     } while (node != NULL);
@@ -1199,42 +1199,42 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
                 }
             }
             if (box->type == 0) {
-                math_scalar_util_4(mat, &box->min, &tmpMin.v);
-                math_scalar_util_4(mat, &box->max, &tmpMax.v);
+                mtx34_transform_point(mat, &box->min, &tmpMin.v);
+                mtx34_transform_point(mat, &box->max, &tmpMax.v);
 
                 tmpPt.v.x = box->min.x;
                 tmpPt.v.y = box->min.y;
                 g_coll_poly_vert_count = 4;
                 tmpPt.v.z = box->min.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[0]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[0]);
                 tmpPt.v.x = box->min.x;
                 tmpPt.v.y = box->max.y;
                 tmpPt.v.z = box->min.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[1]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[1]);
                 tmpPt.v.x = box->max.x;
                 tmpPt.v.y = box->max.y;
                 tmpPt.v.z = box->min.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[2]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[2]);
                 tmpPt.v.x = box->max.x;
                 tmpPt.v.y = box->min.y;
                 tmpPt.v.z = box->min.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[3]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[3]);
                 tmpPt.v.x = box->min.x;
                 tmpPt.v.y = box->min.y;
                 tmpPt.v.z = box->max.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[4]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[4]);
                 tmpPt.v.x = box->min.x;
                 tmpPt.v.y = box->max.y;
                 tmpPt.v.z = box->max.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[5]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[5]);
                 tmpPt.v.x = box->max.x;
                 tmpPt.v.y = box->max.y;
                 tmpPt.v.z = box->max.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[6]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[6]);
                 tmpPt.v.x = box->max.x;
                 tmpPt.v.y = box->min.y;
                 tmpPt.v.z = box->max.z;
-                math_scalar_util_4(mat, &tmpPt.v, &corners.v[7]);
+                mtx34_transform_point(mat, &tmpPt.v, &corners.v[7]);
 
                 axisZ.v.x = mat->m[0][2];
                 axisZ.v.y = mat->m[1][2];
@@ -1513,7 +1513,7 @@ void coll_mesh_register(s32 mesh_id, ObjInst *actor) {
                                         local_vert.v.x = (f32)F5_PTR_GET(part->verts, Vec3s)[vidx].x * FX_INV_256;
                                         local_vert.v.y = (f32)F5_PTR_GET(part->verts, Vec3s)[vidx].y * FX_INV_256;
                                         local_vert.v.z = (f32)F5_PTR_GET(part->verts, Vec3s)[vidx].z * FX_INV_256;
-                                        math_scalar_util_4(&mtx.m, &local_vert, &world_vert);
+                                        mtx34_transform_point(&mtx.m, &local_vert, &world_vert);
                                         F5_PTR_GET(mesh->verts, Vec3f)[vidx] = *(Vec3f *)&world_vert;
                                         F5_PTR_SET(F5_PTR_GET(mesh->polys, CollPoly)[poly_idx].v[vi], Vec3f, &F5_PTR_GET(mesh->verts, Vec3f)[vidx]);
                                         if (world_vert.x < mesh->min.x) {
@@ -1719,7 +1719,7 @@ f32 coll_ray_vs_model_sphere_t(CollObjRef *inst, Vec3f *origin, Vec3f *dir) {
 
 void coll_model_world_center_get(CollCenterInst *inst, Vec3f *out_center) {
 
-    math_scalar_util_4(&inst->mat, &F5_PTR_GET(inst->model, CollModelCenter)->center, out_center);
+    mtx34_transform_point(&inst->mat, &F5_PTR_GET(inst->model, CollModelCenter)->center, out_center);
 }
 
 s32 coll_sphere_sweep_plane(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, Vec3f *normal, Vec3f *plane_pt, f32 *out_t) {

@@ -1185,7 +1185,7 @@ static inline void spawn_obj(PlaybackLevelObj *obj) {
     }
 }
 
-static inline void call_2712c(Vec3f v) {
+static inline void cutscene_cam_set_look_offset(Vec3f v) {
 
     camera_slot_set_look_offset(0, 0, &v);
 }
@@ -1194,8 +1194,8 @@ void cutscene_begin_playback(void) {
 
     u32 i;
     s32 has_active;
-    u16 id28;
-    u16 id2A;
+    u16 spline_obj_id;
+    u16 target_obj_id;
 
     if (g_is_cutscene_active == 0 || F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene) == NULL) {
         return;
@@ -1326,13 +1326,13 @@ void cutscene_begin_playback(void) {
         p->x = 0.0f;
         p->y = 0.0f;
         p->z = 0.0f;
-        call_2712c(*p);
+        cutscene_cam_set_look_offset(*p);
     }
 
-    id28 = F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->spline_obj_id;
-    g_cutscene_spline_obj_id = id28;
-    if (id28 != 0) {
-        PlaybackLevelObj *obj = level_obj_get_by_index(id28);
+    spline_obj_id = F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->spline_obj_id;
+    g_cutscene_spline_obj_id = spline_obj_id;
+    if (spline_obj_id != 0) {
+        PlaybackLevelObj *obj = level_obj_get_by_index(spline_obj_id);
         f32 t;
         f32 spline_t;
         F5_PTR_SET(g_cutscene_spline_obj, void, (void *)(obj));
@@ -1355,10 +1355,10 @@ void cutscene_begin_playback(void) {
         spawn_obj(obj);
     }
 
-    id2A = F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->target_obj_id;
-    g_cutscene_target_obj_id = id2A;
-    if (id2A != 0) {
-        PlaybackLevelObj *obj = level_obj_get_by_index(id2A);
+    target_obj_id = F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->target_obj_id;
+    g_cutscene_target_obj_id = target_obj_id;
+    if (target_obj_id != 0) {
+        PlaybackLevelObj *obj = level_obj_get_by_index(target_obj_id);
         F5_PTR_SET(g_cutscene_target_obj, void, (void *)(obj));
         g_cutscene_target_actor_id = obj->actor_id;
     } else {
@@ -1399,7 +1399,7 @@ static __inline__ s32 check_script(u8 *p) {
     return 0;
 }
 
-static __inline__ s32 check_flag_8000(PadSlotRaw *p) {
+static __inline__ s32 cutscene_pad_a_pressed(PadSlotRaw *p) {
     u32 flags;
     if (((GameCtxFlags *)&g_game_ctx)->paused != 0 || p->status != 1) {
         return 0;
@@ -1492,7 +1492,7 @@ void cutscene_start(u32 idx) {
         g_letterbox_target = (f32)half;
     }
     g_cutscene_event_fired = 0;
-    if (check_flag_8000(((PadSlotRaw *)g_pad_slots)) != 0) {
+    if (cutscene_pad_a_pressed(((PadSlotRaw *)g_pad_slots)) != 0) {
         g_cutscene_start_btn_latch = 1;
     } else {
         g_cutscene_start_btn_latch = 0;

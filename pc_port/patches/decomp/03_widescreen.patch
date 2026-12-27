@@ -18,8 +18,8 @@
 -    corner_a.v.x = -1.0f;
 +    corner_a.v.x = -1.0f * pc_widescreen_aspect_scale() * 1.25f;
      corner_a.v.y = -h;
-     s = sinf(tmp);
-     tmp = s / __cosf(tmp);
+     s = sinf(frustum_t);
+     frustum_t = s / __cosf(frustum_t);
 --- a/overlay/hud/hud_craft_overlay.c
 +++ b/overlay/hud/hud_craft_overlay.c
 @@ -1870,10 +1870,23 @@

@@ -242,7 +242,7 @@ extern void matrix_scale_init(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill(void *, f32);
 extern void vec3_normalize(ControllerVec3f *);
 extern void c_memcpy(void *, void *, s32);
-extern void math_scalar_util_4(void *, ControllerVec3f *, ControllerVec3f *);
+extern void mtx34_transform_point(void *, ControllerVec3f *, ControllerVec3f *);
 extern f32 __sinf(f32);
 extern void sprintf(char *, const char *, ...);
 extern ControllerNode *hob_inst_find_node_by_name(void *, char *, void *);
@@ -476,7 +476,7 @@ void ui_screen_controller_model_update(f32 fade_t, f32 transition_t) {
         g_controller_light_dir.z = 0.0f;
         g_controller_light_dir.y = 1.0f;
         rot_matrix_angle_fill(model_mtx, __sinf(g_frame_dt) * 60.0f);
-        math_scalar_util_4(model_mtx, &g_controller_light_dir, &g_controller_light_dir);
+        mtx34_transform_point(model_mtx, &g_controller_light_dir, &g_controller_light_dir);
         light = (ControllerLight *)(((ControllerLightPrefix *)&g_controller_light_dir) - 1);
         light->dir.z = 0.5f;
         light->color.y = (__sinf(g_frame_dt) * 0.1f) + 0.85f;

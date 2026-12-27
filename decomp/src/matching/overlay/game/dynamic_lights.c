@@ -50,7 +50,7 @@ typedef struct
     s8 visible;
     u8 flag;
     u8 pad7;
-} VisibleLightTmp;
+} VisibleLightEntry;
 typedef struct {
     f32 nx;
     f32 ny;
@@ -60,10 +60,10 @@ typedef struct {
 typedef struct {
     Vec3f cam_pos;
     u8 pad0C[0x30 - 0x0C];
-    FrustumPlane plane_30;
-    FrustumPlane plane_40;
-    FrustumPlane plane_50;
-    FrustumPlane plane_60;
+    FrustumPlane side_plane_0;
+    FrustumPlane side_plane_1;
+    FrustumPlane side_plane_2;
+    FrustumPlane side_plane_3;
     FrustumPlane plane_far;
 } CameraFrustum;
 typedef struct {
@@ -637,7 +637,7 @@ extern DynLightOwner *actor_get_entry(s32);
 extern void terrain_get_height_raw(f32, f32, AmbientHitInfo *);
 extern void static_obj_compute_lighting(TintSpawn *, void *, s32);
 extern void heap_free(void *);
-s32 dyn_light_frustum_test(VisibleLightSrc *light_src, VisibleLightTmp *out_vis, FrustumRenderCtx *render_ctx);
+s32 dyn_light_frustum_test(VisibleLightSrc *light_src, VisibleLightEntry *out_vis, FrustumRenderCtx *render_ctx);
 
 extern f32 vec3_normalize(void *);
 extern F5Ptr32 g_world_sector;
@@ -718,15 +718,15 @@ LightMgrInit *dyn_light_mgr_create(void) {
 
 void *dyn_light_collect_visible(LightMgrVisible *light_mgr, FrustumRenderCtx *render_ctx)
 {
-    VisibleLightTmp tmp[32];
-    VisibleLightTmp *entry;
+    VisibleLightEntry visible_lights[32];
+    VisibleLightEntry *entry;
     s32 i;
     s32 count = 0;
-    VisibleLightTmp *vis;
+    VisibleLightEntry *vis;
     s32 k;
     for (i = 0; i < light_mgr->light_count; i++)
     {
-        entry = &tmp[count];
+        entry = &visible_lights[count];
         if (dyn_light_frustum_test(&light_mgr->slots[i], entry, render_ctx) != 0)
         {
             entry->flag = 1;
@@ -757,7 +757,7 @@ void *dyn_light_collect_visible(LightMgrVisible *light_mgr, FrustumRenderCtx *re
             TerrainDynLight *dst;
             do
             {
-                vis = tmp;
+                vis = visible_lights;
             }
             while (0);
             dst = light_mgr->terrain_lights;
@@ -788,7 +788,7 @@ void *dyn_light_collect_visible(LightMgrVisible *light_mgr, FrustumRenderCtx *re
         VisibleLightNode *base = light_mgr->visible_nodes;
         if (count > k)
         {
-            VisibleLightTmp *vis_node = tmp;
+            VisibleLightEntry *vis_node = visible_lights;
             VisibleLightNode *node = base;
             k = count;
             do
@@ -860,7 +860,7 @@ s32 dyn_light_test_sector_lit(SectorLightProbe *probe) {
     return 0;
 }
 
-s32 dyn_light_frustum_test(VisibleLightSrc *light_src, VisibleLightTmp *out_vis, FrustumRenderCtx *render_ctx) {
+s32 dyn_light_frustum_test(VisibleLightSrc *light_src, VisibleLightEntry *out_vis, FrustumRenderCtx *render_ctx) {
     f32 dz;
     f32 dx;
     f32 dy;
@@ -885,10 +885,10 @@ s32 dyn_light_frustum_test(VisibleLightSrc *light_src, VisibleLightTmp *out_vis,
     is_visible = 0;
     if (!(((fwd_x * pos_x) + (fwd_y * pos_y) + (fwd_z * pos_z) + frustum->plane_far.d + radius) < 0.0f) &&
         !(((fwd_x * (frustum->cam_pos.x - pos_x)) + (fwd_y * (frustum->cam_pos.y - pos_y)) + (fwd_z * (frustum->cam_pos.z - pos_z)) + radius) < 0.0f) &&
-        !(((frustum->plane_60.nx * pos_x) + (frustum->plane_60.ny * pos_y) + (frustum->plane_60.nz * pos_z) + frustum->plane_60.d + radius) < 0.0f) &&
-        !(((frustum->plane_40.nx * pos_x) + (frustum->plane_40.ny * pos_y) + (frustum->plane_40.nz * pos_z) + frustum->plane_40.d + radius) < 0.0f) &&
-        !(((frustum->plane_30.nx * pos_x) + (frustum->plane_30.ny * pos_y) + (frustum->plane_30.nz * pos_z) + frustum->plane_30.d + radius) < 0.0f) &&
-        !(((frustum->plane_50.nx * pos_x) + (frustum->plane_50.ny * pos_y) + (frustum->plane_50.nz * pos_z) + frustum->plane_50.d + radius) < 0.0f)) {
+        !(((frustum->side_plane_3.nx * pos_x) + (frustum->side_plane_3.ny * pos_y) + (frustum->side_plane_3.nz * pos_z) + frustum->side_plane_3.d + radius) < 0.0f) &&
+        !(((frustum->side_plane_1.nx * pos_x) + (frustum->side_plane_1.ny * pos_y) + (frustum->side_plane_1.nz * pos_z) + frustum->side_plane_1.d + radius) < 0.0f) &&
+        !(((frustum->side_plane_0.nx * pos_x) + (frustum->side_plane_0.ny * pos_y) + (frustum->side_plane_0.nz * pos_z) + frustum->side_plane_0.d + radius) < 0.0f) &&
+        !(((frustum->side_plane_2.nx * pos_x) + (frustum->side_plane_2.ny * pos_y) + (frustum->side_plane_2.nz * pos_z) + frustum->side_plane_2.d + radius) < 0.0f)) {
         out_vis->visible = 1;
         dx = pos_x - frustum->cam_pos.x;
         dy = pos_y - frustum->cam_pos.y;

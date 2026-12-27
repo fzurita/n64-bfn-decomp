@@ -400,11 +400,11 @@ void actor_ai_craft_update_wake(AiCraftWakeActor *actor_obj, AiCraftWakeState *s
     }
     state_obj->wake_timer -= delta_time;
     if (state_obj->wake_timer <= 0.0f) {
-        f32 tmp;
+        f32 speed_norm;
         state_obj->wake_timer = 0.1f;
         pose_vel = F5_PTR_GET(actor_obj->pose, AiCraftWakeVel);
-        tmp = sqrtf(pose_vel->vel.x * pose_vel->vel.x + pose_vel->vel.z * pose_vel->vel.z) / 5.0f;
-        scale = (tmp < 1.0f) ? tmp : 1.0f;
+        speed_norm = sqrtf(pose_vel->vel.x * pose_vel->vel.x + pose_vel->vel.z * pose_vel->vel.z) / 5.0f;
+        scale = (speed_norm < 1.0f) ? speed_norm : 1.0f;
         if (scale > 0.0f) {
 #ifdef PC_PORT
             /* PC_PORT: loop below mutates s_wk[2] in-place; N64 RDRAM has no write-protection on .rodata so const worked on hardware, whereas Linux/Windows map .rodata read-only (SIGSEGV). */
@@ -433,7 +433,7 @@ void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftDeathState *stat
     s32 buf[0x10];
     Vec3f cross;
     f32 scale = 1.0f;
-    f32 tmp;
+    f32 blast_param;
     AiCraftWakeSample *pose = (AiCraftWakeSample *)F5_PTR_GET(actor_obj->pose, AiCraftVec3f);
 
     switch (state_obj->craft_kind) {
@@ -445,17 +445,17 @@ void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftDeathState *stat
         quat_from_unit_axis_angle(buf, &pose->up, (f32)((s16)(fx_rand_int() % 24) - 0xC) * 10.0f);
         quat_rotate_vector(buf, &cross, &state_obj->tumble_axis);
         scale = 0.5f;
-        tmp = -20.0f;
-        pose->vel2.y = tmp;
-        goto common_4;
+        blast_param = -20.0f;
+        pose->vel2.y = blast_param;
+        goto spawn_death_explosion;
     case AI_CRAFT_STAP:
         vec3_cross(&state_obj->tumble_axis, &pose->up, &pose->dir);
         pose->vel2.y = -28.0f;
         scale = 1.0f;
-    common_4: {
+    spawn_death_explosion: {
         AiCraftDeathBounds *bounds = (AiCraftDeathBounds *)hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, void));
         cross = *(Vec3f *)&bounds->pos;
-        explosion_spawn(&cross, scale * (tmp = bounds->rad) * 0.01f, 1, 0, -1);
+        explosion_spawn(&cross, scale * (blast_param = bounds->rad) * 0.01f, 1, 0, -1);
         break;
     }
     case AI_CRAFT_SWAMP_SPEEDER:

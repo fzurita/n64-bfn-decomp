@@ -1489,7 +1489,7 @@ static inline TargetState *get_target(u32 handle, TargetState *buf, Vec3f *offse
 s32 ai_compute_lead_aim_dir(AiShooterActor *actor, Vec3f *origin, Vec3f *out_dir, f32 proj_speed, Vec3f *offset_dir) {
 
     TargetState buf;
-    Vec3f tmp;
+    Vec3f lead_vec;
     TargetState *tgt;
     f32 dist;
     f32 t;
@@ -1500,22 +1500,22 @@ s32 ai_compute_lead_aim_dir(AiShooterActor *actor, Vec3f *origin, Vec3f *out_dir
         return 0;
     }
 
-    tmp.x = tgt->pos.x - origin->x;
-    tmp.y = tgt->pos.y - origin->y;
-    tmp.z = tgt->pos.z - origin->z;
-    dist = vec3_length(&tmp);
+    lead_vec.x = tgt->pos.x - origin->x;
+    lead_vec.y = tgt->pos.y - origin->y;
+    lead_vec.z = tgt->pos.z - origin->z;
+    dist = vec3_length(&lead_vec);
     t = dist;
     if (proj_speed > 0.0f) {
         t /= proj_speed;
     } else {
         t = 0.0f;
     }
-    tmp.x = tgt->pos.x + tgt->vel.x * t;
-    tmp.y = tgt->pos.y + tgt->vel.y * t;
-    tmp.z = tgt->pos.z + tgt->vel.z * t;
-    out_dir->x = tmp.x - origin->x;
-    out_dir->y = tmp.y - origin->y;
-    out_dir->z = tmp.z - origin->z;
+    lead_vec.x = tgt->pos.x + tgt->vel.x * t;
+    lead_vec.y = tgt->pos.y + tgt->vel.y * t;
+    lead_vec.z = tgt->pos.z + tgt->vel.z * t;
+    out_dir->x = lead_vec.x - origin->x;
+    out_dir->y = lead_vec.y - origin->y;
+    out_dir->z = lead_vec.z - origin->z;
     vec3_normalize(out_dir);
     return 1;
 }
@@ -1966,12 +1966,12 @@ s32 ai_has_valid_target(AiLockCheckActor *actor) {
                 if (sub->target_id < 0) {
                     AiStaticTargetHp *p = static_obj_get_def_by_id(sub->target_id);
                     if (p != NULL && p->hp > 0) {
-                        goto ret1;
+                        goto target_valid;
                     }
                 } else {
                     AiEntityFlagRef *p = actor_get_entry(sub->target_id);
                     if (p != NULL && !(p->flags & ACTOR_ENTRY_FLAG_DEAD)) {
-                        goto ret1;
+                        goto target_valid;
                     }
                 }
                 if (sub->has_target == 1 && sub->target_id != invalid) {
@@ -1982,7 +1982,7 @@ s32 ai_has_valid_target(AiLockCheckActor *actor) {
         }
     }
     return 0;
-ret1:
+target_valid:
     return 1;
 }
 
@@ -2233,7 +2233,7 @@ void ai_offset_pos_by_actor_radius(Vec3f *pos, s32 actor_id, Vec3f *offset_dir) 
 
     AiRadiusEntity *obj;
     AiRadiusSphere *sph;
-    Vec3f tmp;
+    Vec3f bounds_pos;
     Vec3f *p;
     f32 r;
 
@@ -2247,7 +2247,7 @@ void ai_offset_pos_by_actor_radius(Vec3f *pos, s32 actor_id, Vec3f *offset_dir) 
     if (F5_PTR_GET(obj->model_inst, void) == NULL) {
         return;
     }
-    p = &tmp;
+    p = &bounds_pos;
     sph = hob_inst_get_bounds(F5_PTR_GET(obj->model_inst, void));
     *p = sph->pos;
     r = sqrtf(sph->radius_sq);

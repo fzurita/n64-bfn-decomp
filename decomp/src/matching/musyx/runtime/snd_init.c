@@ -21,7 +21,7 @@ extern u8 synthIdleWaitActive;
 extern unsigned char sndActive;
 
 void sndInit(s32 synthHandleSlot, u8 voiceCountArg, u8 musicCountArg, u8 sfxCountArg, u16 aramSizeArg, s32 hwFlagsArg, s32 voiceRateFactorArg) {
-    s32 tmp;
+    s32 frqValue;
     cast_walk_enable_latch = 0;
     if (voiceCountArg < 0x21U) {
         msx_synthInfo_voiceNum = voiceCountArg;
@@ -32,12 +32,12 @@ void sndInit(s32 synthHandleSlot, u8 voiceCountArg, u8 musicCountArg, u8 sfxCoun
     msx_synthInfo_maxSFX = sfxCountArg;
     voice_rate_factor_h = voiceRateFactorArg;
     hwInit(&synthHandleSlot, msx_synthInfo_voiceNum, aramSizeArg, hwFlagsArg);
-    tmp = synthHandleSlot;
+    frqValue = synthHandleSlot;
     dataInitStack();
     dataInit();
     seqInit();
     synthIdleWaitActive = 0;
-    synthInit(tmp);
+    synthInit(frqValue);
     hwStreamClearVoices();
     snd_stream_clear_state();
     cast_walk_enable_latch = 1;

@@ -736,7 +736,7 @@ extern f32 k_hud_radar_light_color_min;
 extern s32 ai_difficulty_to_index(u32);
 extern s32 medal_has_min_tier_up_to(s32, s32, void *, s32);
 extern void quat_rotate_vector(void *, void *, Vec3f *);
-extern void math_scalar_util_4(Mat40 *, Vec3f *, PaddedVec3f *);
+extern void mtx34_transform_point(Mat40 *, Vec3f *, PaddedVec3f *);
 extern void speech_queue_front(s32, s32, f32, s32);
 extern void speech_update(f32);
 extern void pose_set_euler(RadarMat30 *, f32, f32, f32);
@@ -827,8 +827,8 @@ extern u8 g_player_craft_mgr[];
 extern void dl_append_rect_arg_a_set(u8);
 extern F5Ptr32 g_ui_text_slots;
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
-extern void math_scalar_util_3(void *, void *, void *);
-extern void quat_to_matrix_convert_b(void *, void *);
+extern void mtx34_mul(void *, void *, void *);
+extern void mtx34_apply_quat(void *, void *);
 extern void hob_inst_enqueue_draw(void *, void *, s32, s32);
 extern F5_PTR_CELL(void) g_hud_radar_model_instances[];
 extern u8 g_hud_radar_light[];
@@ -1168,7 +1168,7 @@ u32 hud_radar_light_setup(RadarLightSetup *hangar) {
 
     if (!(g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR)) {
         pose_to_mtx34_scaled(&hangar_mtx, hangar, 1.0f);
-        math_scalar_util_4(&hangar_mtx, &hangar->light_b.dir, &rot_light_dir);
+        mtx34_transform_point(&hangar_mtx, &hangar->light_b.dir, &rot_light_dir);
         rot_light_dir.v.y = -rot_light_dir.v.y;
         dir_light->dir = rot_light_dir.v;
     }
@@ -1363,7 +1363,7 @@ void hud_radar_models_load(void) {
 
     u32 entry_idx;
     s32 hp_idx;
-    RadarMapModel *temp_model = NULL;
+    RadarMapModel *radar_model = NULL;
 
     for (entry_idx = 0; entry_idx < g_map_obj_count; entry_idx++) {
         if (F5_PTR_IDX_LOAD(F5_PTR_GET(g_map_obj_defs, void), entry_idx, RadarMapObject)->id == RADAR_HANGAR_MAP_OBJ_ID) {
@@ -1374,9 +1374,9 @@ void hud_radar_models_load(void) {
         RadarMapEntry *entry = &((RadarMapEntry *)g_hud_radar_entries)[entry_idx];
 
         if (F5_PTR_GET(entry->model, RadarMapModel) == NULL) {
-            temp_model = hob_inst_create(F5_PTR_GET(entry->def, RadarMapDefinition)->model, 0);
-            F5_PTR_SET(entry->model, RadarMapModel, temp_model);
-            pose_to_mtx34_scaled(temp_model->data, entry, F5_PTR_GET(temp_model->info, RadarMapModelInfo)->scale * F5_PTR_GET(entry->def, RadarMapDefinition)->scale);
+            radar_model = hob_inst_create(F5_PTR_GET(entry->def, RadarMapDefinition)->model, 0);
+            F5_PTR_SET(entry->model, RadarMapModel, radar_model);
+            pose_to_mtx34_scaled(radar_model->data, entry, F5_PTR_GET(radar_model->info, RadarMapModelInfo)->scale * F5_PTR_GET(entry->def, RadarMapDefinition)->scale);
         }
         if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, RadarMapModel), "enta1", &hp_idx) != 0) {
             entry->groups[0].ids[0] = (u8)hp_idx;
@@ -1414,9 +1414,9 @@ void hud_radar_models_load(void) {
         } else {
             entry->groups[2].ids[1] = INVALID_IDX_U8;
         }
-        if (temp_model != NULL) {
-            hob_inst_destroy(temp_model);
-            temp_model = NULL;
+        if (radar_model != NULL) {
+            hob_inst_destroy(radar_model);
+            radar_model = NULL;
             F5_PTR_SET(entry->model, RadarMapModel, NULL);
         }
     }
@@ -2097,21 +2097,21 @@ void hud_radar_render(RadarFrameRenderArgs *render_args) {
                 cast_walk_rec_init_triple(&matId.m, center.v.x, center.v.y, center.v.z);
                 rot_matrix_angle_neg_call(&matId.m, entry->rotAngle);
                 vec3_add_inplace(&matId.m, -center.v.x, -center.v.y, -center.v.z);
-                math_scalar_util_3(&matA.m, &matId.m, &matTmp.m);
+                mtx34_mul(&matA.m, &matId.m, &matTmp.m);
                 matA.m = matTmp.m;
 
                 pose_to_mtx34_scaled(&matB.m, F5_PTR_GET(render_args->pose, Pose48), entry->items[item_idx].scale);
                 matB.m.trans.x = matB.m.trans.y = matB.m.trans.z = 0.0f;
                 vec3_cross(&axis.v, &F5_PTR_GET(render_args->pose, Pose48)->up, &F5_PTR_GET(render_args->pose, Pose48)->fwd);
                 drive_trig_pair_step(&matRot.m, &axis.v, -15.0f);
-                quat_to_matrix_convert_b(&matB.m, &matRot.m);
+                mtx34_apply_quat(&matB.m, &matRot.m);
                 drive_trig_pair_step(&matRot.m, &F5_PTR_GET(render_args->pose, Pose48)->up, entry->yawAngle);
-                quat_to_matrix_convert_b(&matB.m, &matRot.m);
+                mtx34_apply_quat(&matB.m, &matRot.m);
 
                 render_mat = (RenderMat *)F5_PTR_GET(F5_PTR_GET(entry->items[item_idx].obj, RadarObjWrapper)->model, void);
                 render_mat->mat = matB.m;
 
-                math_scalar_util_4(&matA.m, &entry->items[item_idx].offset, &worldPos.v);
+                mtx34_transform_point(&matA.m, &entry->items[item_idx].offset, &worldPos.v);
                 render_pos = (RenderPos *)F5_PTR_GET(F5_PTR_GET(entry->items[item_idx].obj, RadarObjWrapper)->model, void);
                 render_pos->pos.x = worldPos.v.x;
                 render_pos->pos.y = worldPos.v.y;
@@ -2395,15 +2395,15 @@ void hud_radar_craft_init(void) {
     (*(Vec3f *)g_hud_radar_camera_pos) = craft_xform.xf.pos;
     matrix_scale_init(&node_mtx, rel_scale, rel_scale, rel_scale);
     quat_from_cardinal_axis_angle(&rot_quat, AXIS_X, -15.0f);
-    quat_to_matrix_convert_b(&node_mtx, &rot_quat);
+    mtx34_apply_quat(&node_mtx, &rot_quat);
     quat_from_cardinal_axis_angle(&rot_quat, AXIS_NEG_Y, entry->angle);
-    quat_to_matrix_convert_b(&node_mtx, &rot_quat);
+    mtx34_apply_quat(&node_mtx, &rot_quat);
     cam_offset.v = (*(Vec3f *)k_hud_radar_camera_offset);
     cast_walk_rec_init_triple(&trans_mtx, -cam_offset.v.x, -cam_offset.v.y, -cam_offset.v.z);
-    math_scalar_util_3(&node_mtx, &trans_mtx, &mul_tmp);
+    mtx34_mul(&node_mtx, &trans_mtx, &mul_tmp);
     node_mtx.m = mul_tmp.m;
     pose_to_mtx34_scaled(&base_mtx, &craft_xform, 1.0f);
-    math_scalar_util_3(&base_mtx, &node_mtx, &mul_tmp);
+    mtx34_mul(&base_mtx, &node_mtx, &mul_tmp);
     node_mtx.m = mul_tmp.m;
     matrix_scatter_copy_orthonormalize(((RadarXform *)g_hud_radar_camera_xform), &node_mtx);
     scaled_offset.v = F5_PTR_GET(((RadarModelRef *)F5_PTR_GET(g_hud_radar_model_inst, void))->def, RadarCraftModelDefinition)->offset;
@@ -2412,7 +2412,7 @@ void hud_radar_craft_init(void) {
     scaled_offset.v.z *= scale;
     pose_to_mtx34_scaled(&node_mtx, ((RadarXform *)g_hud_radar_camera_xform), 1.0f);
     node_mtx.m.t.x = node_mtx.m.t.y = node_mtx.m.t.z = 0.0f;
-    math_scalar_util_4(&node_mtx, &scaled_offset, &cam_offset);
+    mtx34_transform_point(&node_mtx, &scaled_offset, &cam_offset);
     ((RadarXform *)g_hud_radar_camera_xform)->pos.x += cam_offset.v.x;
     ((RadarXform *)g_hud_radar_camera_xform)->pos.y += cam_offset.v.y;
     ((RadarXform *)g_hud_radar_camera_xform)->pos.z += cam_offset.v.z;

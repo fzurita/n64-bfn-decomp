@@ -873,12 +873,12 @@ extern void explosion_spawn_delayed_burst(Vec3f *, s32, f32, f32, f32, f32, s32)
 extern s32 debris_trail_emitter_create(s32, Vec3f *, f32, f32, f32);
 extern void particle_emitter_destroy(s32);
 extern s32 smoke_trail_emitter_spawn(Vec3f *, s32, f32, f32, f32, f32);
-extern void math_scalar_util_2(Vec3f *, Vec3f *);
+extern void vec3_normalize_copy(Vec3f *, Vec3f *);
 extern void random_cone_dir(Vec3f *, Vec3f *, f32, s32, s32, s32);
 extern void vec3_scale_random_range(Vec3f *, f32, f32);
 extern void debris_chunk_spawn(Vec3f *, Vec3f *, f32, f32, f32, s32);
-extern f32 math_scalar_util_1(f32, f32);
-extern void math_scalar_util_5(f32 (*)[4], ImpulseVec3 *, ImpulseVecBuf *);
+extern f32 math_atan2_pos(f32, f32);
+extern void mtx34_rotate_vec3(f32 (*)[4], ImpulseVec3 *, ImpulseVecBuf *);
 extern void mtx_inverse_3x3(f32 (*)[4], f32 (*)[4]);
 extern f32 __sinf(f32);
 extern void pose_to_mtx34_scaled(f32 (*)[4], void *, f32);
@@ -2003,11 +2003,11 @@ void ai_path_trigger_evade(EvadeActor *ai_state, EvadeHitMsg *hit_msg) {
             }
             sub->boost_ramp = sub->boost_rate * half;
             half = 0.0f;
-            goto done_c4;
+            goto boost_ramp_ready;
         } while (0);
 set_half:
         sub->boost_ramp = c_half;
-done_c4:
+boost_ramp_ready:
         sub->boost_flags |= 2;
     }
     if (cfg->bob_amp > 0.0f && cfg->bob_dur > 0.0f) {
@@ -2488,7 +2488,7 @@ static __inline__ void vec3_add_u13(Vec3f *dst, Vec3f *src) {
 void ai_crash_spiral_update(CrashUpdateActor *ai_state, f32 dt) {
 
     VecBuf blast_center;
-    VecBuf tmp_vec;
+    VecBuf work_vec;
     VecBuf rot_quat;
     CrashUpdateSub *sub = &ai_state->sub;
     f32 rad_sq;
@@ -2511,7 +2511,7 @@ void ai_crash_spiral_update(CrashUpdateActor *ai_state, f32 dt) {
                 }
                 sub->sfxHandle = smoke_trail_emitter_spawn(&ai_state->pos, ai_state->id, 20.0f, 2.0f, 20.0f, 5.0f);
             } else {
-                math_scalar_util_2(&ai_state->fwd, &ai_state->vel);
+                vec3_normalize_copy(&ai_state->fwd, &ai_state->vel);
                 basis_orthonormalize(&ai_state->pos);
             }
             break;
@@ -2525,13 +2525,13 @@ void ai_crash_spiral_update(CrashUpdateActor *ai_state, f32 dt) {
                 f32 chunk_speed, chunk_scale, chunk_life;
                 rad_sq = get_sphere_radsq(F5_PTR_GET(entry->model_inst, void), &blast_center.v);
                 rad = sqrtf(rad_sq);
-                random_cone_dir(&blast_center.v, &tmp_vec.v, rad * 0.5f, 0x1E, 0, 0);
+                random_cone_dir(&blast_center.v, &work_vec.v, rad * 0.5f, 0x1E, 0, 0);
                 vec3_add_u13(&blast_center.v, &ai_state->pos);
-                vec3_scale_random_range(&tmp_vec.v, 8.0f, 12.0f);
+                vec3_scale_random_range(&work_vec.v, 8.0f, 12.0f);
                 chunk_speed = fabsf(2.0f * (fx_rand_float() - 0.5f) * 5.0f) + 15.0f;
                 chunk_scale = fabsf(2.0f * (fx_rand_float() - 0.5f) * 0.3f) + 0.5f;
                 chunk_life = fabsf(2.0f * (fx_rand_float() - 0.5f) * 0.2f) + 0.7f;
-                debris_chunk_spawn(&blast_center.v, &tmp_vec.v, chunk_speed, chunk_scale, chunk_life, 0xFFFF);
+                debris_chunk_spawn(&blast_center.v, &work_vec.v, chunk_speed, chunk_scale, chunk_life, 0xFFFF);
                 explosion_spawn_delayed_burst(&blast_center.v, 10, rad, 0.1f, 0.05f, 0.1f, -1);
                 sub->done = 1;
             } else {
@@ -2542,9 +2542,9 @@ void ai_crash_spiral_update(CrashUpdateActor *ai_state, f32 dt) {
 
         case AI_CRASH_SPIRAL:
             quat_from_unit_axis_angle(&rot_quat, &sub->axis, dt * 60.0f);
-            quat_rotate_vector(&rot_quat, &ai_state->vel, &tmp_vec.v);
-            ai_state->vel = tmp_vec.v;
-            math_scalar_util_2(&ai_state->fwd, &tmp_vec.v);
+            quat_rotate_vector(&rot_quat, &ai_state->vel, &work_vec.v);
+            ai_state->vel = work_vec.v;
+            vec3_normalize_copy(&ai_state->fwd, &work_vec.v);
             basis_orthonormalize(&ai_state->pos);
             if (ai_state->fwd.y < -0.7f) {
                 f32 rad;
@@ -2564,8 +2564,8 @@ void ai_crash_spiral_update(CrashUpdateActor *ai_state, f32 dt) {
             vec3_normalize(&ai_state->up);
         }
         if (sub->flags & AI_CRASH_SPIN_PITCH) {
-            vec3_cross_inline(&tmp_vec.v, &ai_state->up, &ai_state->fwd);
-            quat_from_unit_axis_angle(&rot_quat, &tmp_vec.v, dt * 480.0f);
+            vec3_cross_inline(&work_vec.v, &ai_state->up, &ai_state->fwd);
+            quat_from_unit_axis_angle(&rot_quat, &work_vec.v, dt * 480.0f);
             quat_rotate_vector(&rot_quat, &ai_state->up, &ai_state->fwd);
             vec3_normalize(&ai_state->fwd);
         }
@@ -2602,13 +2602,13 @@ void ai_path_apply_impulse(ImpulsePathActor *ai_state, ImpulseVec3 *impulse) {
 
             pose_to_mtx34_scaled(world_mtx, actor_get_pose(ai_state->actor_id), 1.0f);
             mtx_inverse_3x3(inv_mtx, world_mtx);
-            math_scalar_util_5(inv_mtx, impulse, &local_imp);
+            mtx34_rotate_vec3(inv_mtx, impulse, &local_imp);
             if (local_imp.x != 0.0f || local_imp.y != 0.0f) {
                 f32 imp_angle;
                 f32 yaw_delta;
 
                 vec3_normalize(&local_imp);
-                imp_angle = math_scalar_util_1(local_imp.x, local_imp.y);
+                imp_angle = math_atan2_pos(local_imp.x, local_imp.y);
                 yaw_delta = __sinf(2.0f * imp_angle) * 45.0f;
                 sub->bob_angle = imp_angle * 57.29578f;
                 sub->bob_amp = vec3_length(impulse);

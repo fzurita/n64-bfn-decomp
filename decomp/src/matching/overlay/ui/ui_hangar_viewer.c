@@ -51,7 +51,7 @@ typedef struct {
     F5_PTR_CELL(s32) keys;              /* 0x04 */
     s32 path_end;           /* 0x08 */
     Vec3f pos;              /* 0x0C */
-    Vec3f dir_68;           /* 0x18 */
+    Vec3f vel_dir;          /* 0x18 */
     u8 pad_24[0x0C];
     Vec3f dir;              /* 0x30 */
     Vec3f up;               /* 0x3C */
@@ -181,18 +181,18 @@ typedef struct {
 typedef struct {
     s32 idx;
     F5_PTR_CELL(f32) ptr;
-} HangarSub50;
+} HangarSplineRef;
 typedef struct {
     u8 pad_00[0x04];
     f32 fade_t;             /* 0x04 */
     f32 volume_t;             /* 0x08 */
     u8 emitter[0x44];        /* 0x0C */
-    HangarSub50 sub_50;  /* 0x50 */
+    HangarSplineRef spline;  /* 0x50 */
     u8 pad_58[0x04];
-    HangarVec3 pos_5C;   /* 0x5C */
-    HangarVec3 dir_68;   /* 0x68 */
+    HangarVec3 pos;      /* 0x5C */
+    HangarVec3 vel_dir;  /* 0x68 */
     u8 pad_74[0x30];
-    HangarVec3 off_A4;   /* 0xA4 */
+    HangarVec3 offset;   /* 0xA4 */
     u8 pad_B0[0x04];
     u8 sfx_handle;              /* 0xB4 */
     u8 pad_B5[0x03];
@@ -970,7 +970,7 @@ static inline void vec3_add3_u2(HangarVec3 *out, HangarVec3 *a, HangarVec3 *b, H
     out->z = a->z + b->z + c->z;
 }
 
-static __inline__ f32 get_speed(HangarSub50 *sub) {
+static __inline__ f32 get_speed(HangarSplineRef *sub) {
     return F5_PTR_GET(sub->ptr, f32)[sub->idx - 3] * (1.0f / 12.0f);
 }
 
@@ -1049,7 +1049,7 @@ void ui_hangar_audio_update(f32 cam_pan_y) {
         vec3_add3_u2(&src_pos.v, &g_hangar_ships_b[i].path.pos, &g_hangar_ships_b[i].path.offset, ((HangarVec3 *)g_hangar_offset_b));
 
         spd = get_speed(&g_hangar_ships_b[i].path);
-        vec3_scale(&src_vel.v, &g_hangar_ships_b[i].path.dir_68, spd);
+        vec3_scale(&src_vel.v, &g_hangar_ships_b[i].path.vel_dir, spd);
 
 
         if (g_hangar_ships_b[i].t > 0.0f) {

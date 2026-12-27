@@ -296,7 +296,7 @@ typedef struct {
     f32 fade;
     f32 anim_phase;
     u8 pad424[0x3C0];
-    u16 saved_ab60[2];
+    u16 saved_pad_buttons[2];
     u8 pad7E8[0x04];
     s8 page2;
     u8 pad7ED;
@@ -952,7 +952,7 @@ extern s32 hob_inst_get_hardpoint(void *, const char *, s32, void *, void *, s32
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void drive_trig_pair_step(void *, Vec3f *, f32);
-extern void quat_to_matrix_convert_b(void *, void *);
+extern void mtx34_apply_quat(void *, void *);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void hob_inst_enqueue_draw(void *, void *, s32, s32);
 extern void logo_float_table_fill(Vec3f *, f32);
@@ -968,10 +968,10 @@ extern f32 fsin(f32);
 extern f32 fcos(f32);
 extern s32 actor_list_iter_begin(s32, s32 *);
 extern s32 actor_list_iter_next(s32 *);
-extern f32 math_scalar_util_1(f32, f32);
+extern f32 math_atan2_pos(f32, f32);
 extern Vec3f *actor_get_pose(s32);
 extern s32 ai_difficulty_to_index(s32);
-extern f32 math_scalar_util(f32);
+extern f32 math_asinf(f32);
 void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt);
 void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu);
 f32 hud_craft_player_bit(u32 player_idx);
@@ -2040,7 +2040,7 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
         craft->page2 = 0;
         craft->scale = 8.0f;
         for (i = 0; i < 2; i++) {
-            craft->saved_ab60[i] = g_hud_craft_saved_pad_buttons[i];
+            craft->saved_pad_buttons[i] = g_hud_craft_saved_pad_buttons[i];
             g_hud_craft_saved_pad_buttons[i] = ((u16 *)g_pad_slots)[i * 3];
         }
     }
@@ -2070,7 +2070,7 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
             sndFXAssignVolGroup2FXId(0x59, 0xFE);
             sndFXAssignVolGroup2FXId(0x5A, 0xFE);
             for (i = 0; i < 2; i++) {
-                g_hud_craft_saved_pad_buttons[i] = craft->saved_ab60[i];
+                g_hud_craft_saved_pad_buttons[i] = craft->saved_pad_buttons[i];
             }
         }
         if (g_pause_restores_hud_bit != 0 && (g_mission_flags & MISSION_FLAG_HUD_HIDDEN) && craft->fade < 0.0f) {
@@ -2658,7 +2658,7 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             }
             vec3_add_inplace(mat0, pivot_hp.pos.x, pivot_hp.pos.y, pivot_hp.pos.z);
             drive_trig_pair_step(&quat, &pivot_hp.axis, rot_y);
-            quat_to_matrix_convert_b(mat0, &quat);
+            mtx34_apply_quat(mat0, &quat);
             vec3_add_inplace(mat0, -pivot_hp.pos.x, -pivot_hp.pos.y, -pivot_hp.pos.z);
             sincos_rotate_buffer_scaled(mat0, 90.0f);
             vec3_add_inplace(mat0, pos_x, 0.0f, 1.0f);
@@ -2670,7 +2670,7 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             void *mat1 = &m1->u.m.mat;
             matrix_scale_init(mat1, mscale_x * scale1 * 0.01f, mscale_y * scale1 * 0.01f, mscale_y * scale1 * 0.01f);
             vec3_add_inplace(mat1, pivot_hp.pos.x, pivot_hp.pos.y, pivot_hp.pos.z);
-            quat_to_matrix_convert_b(mat1, &quat);
+            mtx34_apply_quat(mat1, &quat);
             vec3_add_inplace(mat1, -pivot_hp.pos.x, -pivot_hp.pos.y, -pivot_hp.pos.z);
             sincos_rotate_buffer_scaled(mat1, 90.0f);
             vec3_add_inplace(mat1, pos_x, 0.0f, 1.0f);
@@ -3554,7 +3554,7 @@ void hud_craft_radar_object_update(CraftRadarRuleObj *radar, Vec3f *player_pos, 
                 dsq = g_hud_craft_radar_distance_far;
             }
             dsq = 1.0f - ((dsq - g_hud_craft_radar_distance_near) / (g_hud_craft_radar_distance_far - g_hud_craft_radar_distance_near));
-            radar->scale_a = math_scalar_util_1(diff.v.x, diff.v.z) * RAD2DEG_F;
+            radar->scale_a = math_atan2_pos(diff.v.x, diff.v.z) * RAD2DEG_F;
             radar->scale_b = (dsq * 145.0f) + 15.0f;
             radar->scale_c = (1.0f - dsq) * dt;
             return;
@@ -3609,9 +3609,9 @@ void hud_craft_shield_update(ShieldObj *radar, void *unused, f32 fwd_x, f32 fwd_
         col.a = (u8)((f32)col.a * radar->alpha_scale);
 
         if (fwd_z > 0.0f) {
-            phase_val = math_scalar_util(fwd_x);
+            phase_val = math_asinf(fwd_x);
         } else {
-            phase_val = PI_F - math_scalar_util(fwd_x);
+            phase_val = PI_F - math_asinf(fwd_x);
         }
 
         start_ang = float_fmod_wrap(((radar->angle_center - radar->angle_half) * DEG2RAD_F + 12.566371f) - phase_val, TWO_PI_F);
@@ -3700,7 +3700,7 @@ void hud_craft_shield_update(ShieldObj *radar, void *unused, f32 fwd_x, f32 fwd_
 f32 hud_craft_arg_eval(CraftArgState *craft) {
 
     CraftSubRadar *sub = F5_PTR_GET(F5_PTR(CraftGlobalRadar, g_player_ship)->sub, CraftSubRadar);
-    f32 angle = math_scalar_util_1(sub->scale_x, sub->scale_y) * RAD2DEG_F;
+    f32 angle = math_atan2_pos(sub->scale_x, sub->scale_y) * RAD2DEG_F;
     f32 diff;
 
     if (craft->scale_b == 0.0f) {

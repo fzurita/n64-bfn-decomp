@@ -239,11 +239,11 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
                 u32 offInLoop;
                 if (hv->loopLength < need) {
                     offInLoop = posInt - ls;
-                    goto lbl_full;
+                    goto loop_wrap_full;
                 } else {
                     offInLoop = posInt - ls;
                     if (need >= offInLoop) {
-                    lbl_full:
+                    loop_wrap_full:
                         src[0] = hv->loopStart;
                         len[0] = hv->loopLength;
                         len[1] = 0;
@@ -300,7 +300,7 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
             src1_lo = src[0] & 0x3F;
             hwFetchStreamSegments(&sub->src0_addr, (F5_PTR_LOAD(&hv->addr, u8)) + ((src[0] >> 6) * 0x28 + 0x100), ((((padLen[0] + (src1_lo & 0x1F) + 0x1F) >> 5) + (src1_lo >> 5) + 1) >> 1) * 0x28, (F5_PTR_LOAD(&hv->addr, u8)) + 0x100);
             sub->samp_u.samp_addr = hwAllocSampleBlock((F5_PTR_LOAD(&hv->addr, u8)));
-            goto lbl_case3_tail;
+            goto adpcm_src0_tail;
         case SND_COMP_PCM16:
             if (len[1] != 0) {
                 src2_lo = src[1] & 3;
@@ -313,7 +313,7 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
             }
             src1_lo = src[0] & 3;
             hwFetchStreamSegments(&sub->src0_addr, (F5_PTR_LOAD(&hv->addr, u8)) + ((src[0] & 0xFFFC) << 1), ((src1_lo + padLen[0] + 3) & 0xFFFC) << 1, (F5_PTR_LOAD(&hv->addr, u8)));
-            goto lbl_case0_tail;
+            goto pcm16_src0_tail;
         }
     } else {
         switch (hv->compType) {
@@ -347,7 +347,7 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
                 sub->src0_len = h2c;
                 sub->samp_u.samp_addr = (u32)hv->addr;
             }
-        lbl_case3_tail:
+        adpcm_src0_tail:
             sub->src0_lo = src1_lo;
             src1_lo &= 0x1F;
             sub->src0_seg_cnt = (padLen[0] + src1_lo + 0x1F) >> 5;
@@ -378,7 +378,7 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
                 sub->src0_addr = w24;
                 sub->src0_len = sz;
             }
-        lbl_case0_tail:
+        pcm16_src0_tail:
             {
                 u16 h40 = padLen[0];
                 sub->src0_seg_cnt = 0;
