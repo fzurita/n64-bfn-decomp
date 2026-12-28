@@ -34,12 +34,14 @@
 
 /* ---------------- asset-format record tags & enums ----------------------- */
 
-/* Additional DAT level object record types (ai_flight_path.c / level_objects.c) */
+/* Additional DAT level object record types (ai_flight_path.c / level_objects.c / hud_radar_arrow.c) */
 typedef enum PcLevelObjExtType {
     PC_LEVEL_OBJ_PATH_EVT_SCRIPT = 17,   /* 0x11: AI_PATH_EVT_SCRIPT */
     PC_LEVEL_OBJ_PATH_EVT_SPEED  = 18,   /* 0x12: AI_PATH_EVT_SPEED */
     PC_LEVEL_OBJ_PATH_EVT_ORIENT = 19,   /* 0x13: AI_PATH_EVT_ORIENT */
-    PC_LEVEL_OBJ_ENTITY_GROUP    = 0x1A  /* 26: 20-member entity group */
+    PC_LEVEL_OBJ_ENTITY_GROUP    = 0x1A, /* 26: 20-member entity group */
+    PC_LEVEL_OBJ_HANGAR          = 0x23, /* 35: Hangar craft-select pad (RADAR_HANGAR_MAP_OBJ_ID) */
+    PC_LEVEL_OBJ_AMBIENT_FX_26   = 0x26  /* 38: Ambient FX emitter (4 x f32 @+0x64..+0x73) */
 } PcLevelObjExtType;
 
 /* LevelDatHeader object list indices (level_objects.c) */
@@ -930,6 +932,7 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
         case LEVEL_OBJ_TURRET_LASER_SPACE:
         case LEVEL_OBJ_TURRET_MISSILE:
         case LEVEL_OBJ_TURRET_MISSILE_WALL:
+        case PC_LEVEL_OBJ_HANGAR:
         case LEVEL_OBJ_MINE:
         case LEVEL_OBJ_CROWD_PERSON:
         case LEVEL_OBJ_DSPHERE:
@@ -949,9 +952,19 @@ static void swap_level_dat_obj(uint8_t *buf, const uint8_t *raw, size_t sz,
                 swap32_at(buf, sz, off + 0x80);
                 swap32_at(buf, sz, off + 0x84);
                 swap32_at(buf, sz, off + 0x88);
+            } else if (obj_type == PC_LEVEL_OBJ_HANGAR && off + 0x84 <= sz) {
+                /* RadarMedalFlagInfo (0x23 Hangar): enable/script flag id @+0x80 */
+                swap32_at(buf, sz, off + 0x80);
             } else if (obj_type == LEVEL_OBJ_DSPHERE && off + 0x84 <= sz) {
                 /* InitMsg27 (LEVEL_OBJ_DSPHERE): link_word @+0x80 */
                 swap32_at(buf, sz, off + 0x80);
+            }
+            break;
+        case PC_LEVEL_OBJ_AMBIENT_FX_26:
+            /* Type 0x26: 4 x f32 parameters @+0x64..+0x73 */
+            if (off + 0x74 <= sz) {
+                for (uint32_t p = 0x64; p < 0x74; p += 4)
+                    swap32_at(buf, sz, off + p);
             }
             break;
         case PC_LEVEL_OBJ_PATH_EVT_SCRIPT:
