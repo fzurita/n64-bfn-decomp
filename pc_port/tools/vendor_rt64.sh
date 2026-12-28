@@ -263,6 +263,11 @@ fi
 if [ -f "$ROOT/patches/rt64_terrain_rsp_othermode.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_terrain_rsp_othermode.patch"
 fi
+# Apply the BFN 0xBD endDlAlt & terrain baseCombine snapshot patch (retail
+# ov_12:1c24-1c98: snapshot slot 0 only on 0xBD, re-emit active slot if DMEM[0x101]!=0).
+if [ -f "$ROOT/patches/rt64_naboo_enddl_alt.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_enddl_alt.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
