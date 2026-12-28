@@ -258,6 +258,11 @@ fi
 if [ -f "$ROOT/patches/rt64_widescreen_guardband.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_guardband.patch"
 fi
+# Apply the BFN terrain RSP setOtherMode sync patch (keep rsp->otherModeStack[0]
+# synchronized so RSP::drawIndexedTri tracks fbPair.drawDepthRect accurately).
+if [ -f "$ROOT/patches/rt64_terrain_rsp_othermode.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_terrain_rsp_othermode.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
