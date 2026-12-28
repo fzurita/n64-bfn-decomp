@@ -242,6 +242,11 @@ fi
 if [ -f "$ROOT/patches/rt64_cam_interp.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_cam_interp.patch"
 fi
+# Apply the BFN loadVtx DMEM writeback patch (retail ov_2d:1d60-1dcc unpacks
+# indexed 6-byte vertices backwards into DMEM 0x170 + i * 8 before transform).
+if [ -f "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
