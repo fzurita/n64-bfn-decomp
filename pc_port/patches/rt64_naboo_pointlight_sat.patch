@@ -1,0 +1,52 @@
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -1149,18 +1149,40 @@
+         }
+ 
+         static inline uint32_t calcPointLightAtten(uint32_t lightPosAddr, uint32_t vtxDmemAddr, uint32_t attenWord) {
+-            if (lightPosAddr + 6u > 0x1000u || vtxDmemAddr + 6u > 0x1000u) return 0;
++            if (lightPosAddr + 6u > NABOO_DMEM_SIZE || vtxDmemAddr + 6u > NABOO_DMEM_SIZE) return 0;
+             const int32_t x1 = rds16LE(lightPosAddr + 0);
+             const int32_t y1 = rds16LE(lightPosAddr + 2);
+             const int32_t z1 = rds16LE(lightPosAddr + 4);
+-            const int32_t dx = int32_t(rds16LE(vtxDmemAddr + 0)) - x1;
+-            const int32_t dy = int32_t(rds16LE(vtxDmemAddr + 2)) - y1;
+-            const int32_t dz = int32_t(rds16LE(vtxDmemAddr + 4)) - z1;
+-            const uint64_t dist2 = static_cast<uint64_t>(int64_t(dx) * dx + int64_t(dy) * dy + int64_t(dz) * dz);
+-            const uint64_t T = 0xFFFF000000000000ULL | (uint64_t(attenWord) << 16);
+-            const uint64_t K = dist2 * T;
+-            const uint32_t P = static_cast<uint32_t>(K >> 32);
+-            return ((P & 0xFFFF0000u) == 0xFFFF0000u) ? (P & 0xFFFFu) : 0u;
++            // Retail ov_1b:1e24 / ov_21:1e7c (vsub): signed 16-bit saturating delta.
++            const int32_t dx = std::clamp(int32_t(rds16LE(vtxDmemAddr + 0)) - x1, -32768, 32767);
++            const int32_t dy = std::clamp(int32_t(rds16LE(vtxDmemAddr + 2)) - y1, -32768, 32767);
++            const int32_t dz = std::clamp(int32_t(rds16LE(vtxDmemAddr + 4)) - z1, -32768, 32767);
++            // Retail ov_1b:1e2c-1e68 / ov_21:1e84-1ec4: dist2 high 16 bits saturate at +32767.
++            const uint64_t rawDist2 = uint64_t(int64_t(dx) * dx) +
++                                      uint64_t(int64_t(dy) * dy) +
++                                      uint64_t(int64_t(dz) * dz);
++            const uint64_t dLo = rawDist2 & 0xFFFFULL;
++            const int64_t  dHi = static_cast<int64_t>(std::min<uint64_t>(rawDist2 >> 16, 0x7FFFULL));
++            // Retail ov_1b:1e70-1e8c / ov_21:1ecc-1ee4 (vmudl/vmadm/vmadn/vmadh):
++            // multiply signed attenWord with saturated vmadh (clamped to [-32768, 32767])
++            // so distant vertices never wrap modularly back into 0xFFFFxxxx.
++            const int64_t  aHi = static_cast<int16_t>((attenWord >> 16) & 0xFFFFu);
++            const uint64_t aLo = attenWord & 0xFFFFu;
++            int64_t acc = static_cast<int64_t>((dLo * aLo) >> 16);
++            acc += dHi * static_cast<int64_t>(aLo);
++            acc += static_cast<int64_t>(dLo) * aHi;
++            const int64_t midBeforeHi = acc >> 16;
++            uint32_t v0;
++            if (midBeforeHi > 32767) {
++                v0 = 0xFFFFu;
++            } else if (midBeforeHi < -32768) {
++                v0 = 0x0000u;
++            } else {
++                v0 = static_cast<uint32_t>(acc & 0xFFFFu);
++            }
++            acc += (dHi * aHi) << 16;
++            const int64_t v1 = std::clamp<int64_t>(acc >> 16, -32768, 32767);
++            return (v1 == -1) ? v0 : 0u;
+         }
+ 
+         static void lightingOverlay1(uint32_t w0, uint32_t w1) {

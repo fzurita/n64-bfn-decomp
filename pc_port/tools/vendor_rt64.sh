@@ -268,6 +268,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_enddl_alt.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_enddl_alt.patch"
 fi
+# Apply the BFN point-light attenuation saturation patch (retail ov_1b/ov_21
+# vsub/vadd/vmadh saturation prevents distant vertices wrapping into 0xFFFFxxxx).
+if [ -f "$ROOT/patches/rt64_naboo_pointlight_sat.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_pointlight_sat.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
