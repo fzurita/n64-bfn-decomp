@@ -46,7 +46,7 @@
                      v = F5_PTR_GET(draw_ctx->view, RenderView);
                      old = F5_PTR_GET(v->listHead, void);
                      F5_PTR_SET(v->listHead, void, &hud->sprites[idx]);
-@@ -1893,6 +1906,7 @@
+@@ -1893,15 +1906,17 @@
              f32 hw;
              f32 x;
              hud->sprites[0].color = (*(Rgba *)g_hud_craft_fade_color);
@@ -54,6 +54,28 @@
              hud->sprites[0].color.a = 0xFF;
              v = F5_PTR_GET(draw_ctx->view, RenderView);
              w = *(u16 *)&v->w;
+             hud->sprites[0].x = (f32)(-(s16)w / 2);
+             fw = (f32)(s16)w;
+             hw = (f32)((s16)w / 2);
+             hud->sprites[0].y = (f32)(-v->h / 2);
+             x = hw - fw * ((((Rgba *)g_hud_craft_fade_color)->a == 0) ? hud->fadeVal : (1.0f - hud->fadeVal));
+             hud->sprites[0].x = x;
+             if (x <= (f32)(-F5_PTR_GET(draw_ctx->view, RenderView)->w / 2 + 1)) {
++                hud->sprites[0].x = (f32)(-(s16)w / 2) - 2.0f;
+                 F5_PTR_SET(hud->sprites[0].tex, void, &hud->tex_wb);
+             } else {
+--- a/overlay/ui/ui_frontend_core.c
++++ b/overlay/ui/ui_frontend_core.c
+@@ -910,6 +910,9 @@
+     F5_PTR_SET(layer->txt, u16, F5_PTR_GET(g_ui_string_table_offsets, u16) + F5_PTR(UiIconGroupRef, g_ui_icon_groups)[icon_group_idx].start_offset);
+     layer->sort_key = sort_key;
+     layer->user_data = user_data;
++    if (sort_order == 0xFF) {
++        layer->user_data = (s32)((u32)layer->user_data | 0x40000000U);
++    }
+     layer->x = F5_PTR(UiRect, g_ui_rects)[rect_idx].x;
+     layer->y = F5_PTR(UiRect, g_ui_rects)[rect_idx].y;
+     layer->sx = F5_PTR(UiRect, g_ui_rects)[rect_idx].sx;
 --- a/main/math/math_lib.c
 +++ b/main/math/math_lib.c
 @@ -263,7 +263,7 @@
