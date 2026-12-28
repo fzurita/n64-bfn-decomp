@@ -372,7 +372,7 @@ typedef struct {
 } MissionOutcomeLives;
 typedef struct {
     u8 pad0[0x1C];
-    s32 mtx_base;
+    F5_PTR_CELL(u8) mtx_base;
 } ShipModel;
 typedef struct {
     ShipBasisVec3 pos;
@@ -606,7 +606,7 @@ extern void level_request_exit(s32);
 extern s32 level_is_exiting(void);
 extern void speech_fade_out_and_lock(void);
 extern void speech_unlock(void);
-extern void pose_to_mtx34_scaled(s32, ShipSub *, f32);
+extern void pose_to_mtx34_scaled(void *, ShipSub *, f32);
 extern f32 craft_sample_ground_surface(ShipSub *, Hit64 *);
 extern void mtx33_to_euler_deg(Mat3x3Pad *, void *);
 extern void player_craft_reset_state(ShipGlobal *, s32);
@@ -1434,7 +1434,7 @@ static __inline__ void apply_quat(ShipSub *sub, Quat *q) {
     vec3_normalize(&sub->right);
     mtx33_to_euler_deg(&mtx, sub->euler);
     if (F5_PTR_GET(sub->model, ShipModel) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(sub->model, ShipModel)->mtx_base + 4, sub, sub->scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, ShipModel)->mtx_base, u8) + 4, sub, sub->scale);
     }
 }
 

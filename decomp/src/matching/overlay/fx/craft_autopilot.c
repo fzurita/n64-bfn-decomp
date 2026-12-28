@@ -306,7 +306,7 @@ typedef struct {
 } XformPad;
 typedef struct {
     u8 pad0[0x1C];
-    s32 xform_data;
+    F5_PTR_CELL(u8) xform_data;
 } DockModelInst;
 typedef struct {
     Vec3f pos;
@@ -1325,7 +1325,7 @@ void craft_fly_toward_dock_target(DockCraftMgr *mgr, u32 idx, DockTargetPose *po
             }
             apply_quat_mat(ent);
             if (F5_PTR_GET(ent->model, DockModelInst) != NULL) {
-                pose_to_mtx34_scaled((void *)(F5_PTR_GET(ent->model, DockModelInst)->xform_data + 4), ent, ent->scale);
+                pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ent->model, DockModelInst)->xform_data, u8) + 4, ent, ent->scale);
             }
         }
     }
