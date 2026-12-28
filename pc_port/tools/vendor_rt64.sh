@@ -252,6 +252,12 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_vtxoff_sync.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_vtxoff_sync.patch"
 fi
+# Apply the widescreen guardband & billboard aspect patch (ported from IJIM:
+# retail ov_15:1d6c-1d74 guardband/Z clip in spriteQuadTexrectGen + G_EX_ASPECT_ADJUST
+# rectAspect on 3D billboards in spriteQuadTexrectGen and indiTexrectGen).
+if [ -f "$ROOT/patches/rt64_widescreen_guardband.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_guardband.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
