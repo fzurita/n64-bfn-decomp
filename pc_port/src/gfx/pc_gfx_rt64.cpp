@@ -214,9 +214,35 @@ void maybe_sync_offline_vi()
     }
 }
 #endif
-unsigned g_submitted = 0;
+std::atomic<unsigned> g_submitted{0};
 unsigned g_dl_walked = 0;
 unsigned g_dl_skipped_null_gbi = 0;
+
+struct GbiCand {
+    uint32_t text, data;
+};
+GbiCand g_gbi_tried[32] = {};
+unsigned g_gbi_ntried = 0;
+int g_gbi_force_done = -1; /* -1 untried, 0 env-off/failed, 1 forced */
+std::atomic<unsigned> g_last_game_hz{0};
+
+void reset_bridge_statics_locked(bool clear_gbi_cache)
+{
+    g_last_game_hz.store(0u, std::memory_order_relaxed);
+    RT64::GBI_F5NABOO::resetPersistentState();
+    if (clear_gbi_cache) {
+        memset(g_gbi_tried, 0, sizeof(g_gbi_tried));
+        g_gbi_ntried = 0;
+        g_gbi_force_done = -1;
+        g_submitted.store(0u, std::memory_order_relaxed);
+        g_dl_walked = 0;
+        g_dl_skipped_null_gbi = 0;
+#ifdef PC_PORT_RT64_OFFLINE
+        g_vi_seen_n = 0;
+        g_vi_last_mode_w = g_vi_last_mode_s = g_vi_last_mode_h = g_vi_last_mode_v = 0;
+#endif
+    }
+}
 
 /* Phase 2b hleGBI seam: processDisplayLists (HLE) asserts a GBI selected
  * by matching the RSP ucode CRC. Our direct submit bypasses the RSP task
@@ -253,10 +279,7 @@ bool ensure_gbi()
      * through DMEM+0xFC0, so the live window usually holds the audio
      * (MusyX) header at DL-submit time (spDmaGbi boot evidence).
      * Each distinct (text,data) pair is attempted once. */
-    struct Cand {
-        uint32_t text, data;
-    };
-    Cand cands[10];
+    GbiCand cands[10];
     unsigned ncand = 0;
     int snap_count = 0;
     {
@@ -266,7 +289,7 @@ bool ensure_gbi()
                                       &tx[snap_count], &da[snap_count]))
             snap_count++;
         for (int i = snap_count - 1; i >= 0 && ncand < 9; i--) {
-            Cand c{tx[i] & KSEG_PHYS_MASK, da[i] & KSEG_PHYS_MASK};
+            GbiCand c{tx[i] & KSEG_PHYS_MASK, da[i] & KSEG_PHYS_MASK};
             if (c.text == 0)
                 continue;
             bool dup = false;
@@ -278,7 +301,7 @@ bool ensure_gbi()
         }
     }
     {
-        Cand c{rd32(dmem + 16) & KSEG_PHYS_MASK, rd32(dmem + 24) & KSEG_PHYS_MASK};
+        GbiCand c{rd32(dmem + 16) & KSEG_PHYS_MASK, rd32(dmem + 24) & KSEG_PHYS_MASK};
         if (c.text != 0) {
             bool dup = false;
             for (unsigned j = 0; j < ncand; j++)
@@ -288,8 +311,6 @@ bool ensure_gbi()
                 cands[ncand++] = c;
         }
     }
-    static Cand tried[32];
-    static unsigned ntried;
     /* nabooGbi: an explicitly set IJIM_FORCE_GBI wins over the hash DB
      * (A/B control: force-F3D vs DB-Naboo on the same binary). Unset,
      * the DB stay authoritative (IJ now hits via rt64_naboo.patch). */
@@ -298,13 +319,13 @@ bool ensure_gbi()
     if (!forceEnvSet)
     for (unsigned i = 0; i < ncand; i++) {
         bool seen = false;
-        for (unsigned j = 0; j < ntried; j++)
-            if (tried[j].text == cands[i].text && tried[j].data == cands[i].data)
+        for (unsigned j = 0; j < g_gbi_ntried; j++)
+            if (g_gbi_tried[j].text == cands[i].text && g_gbi_tried[j].data == cands[i].data)
                 seen = true;
         if (seen)
             continue;
-        if (ntried < 32)
-            tried[ntried++] = cands[i];
+        if (g_gbi_ntried < 32)
+            g_gbi_tried[g_gbi_ntried++] = cands[i];
         std::fprintf(stderr,
                      "[pc_gfx] ensure_gbi try: ucode=0x%x ucode_data=0x%x "
                      "-> loadUCodeGBI\n",
@@ -325,10 +346,9 @@ bool ensure_gbi()
      * rsp->setGBI + resetFromTask), so DLs walk under that dialect.
      * The DB path above stays authoritative whenever it hits. */
     {
-        static int force_done = -1; /* -1 untried, 0 env-off/failed, 1 forced */
-        if (force_done < 0) {
+        if (g_gbi_force_done < 0) {
             const char *e = std::getenv("IJIM_FORCE_GBI");
-            force_done = 0;
+            g_gbi_force_done = 0;
             if (e && e[0]) {
                 RT64::GBIUCode uc = RT64::GBIUCode::Unknown;
                 if (!std::strcmp(e, "F3D")) uc = RT64::GBIUCode::F3D;
@@ -365,14 +385,14 @@ bool ensure_gbi()
                                  "[pc_gfx] GBI FORCE-SELECTED via IJIM_FORCE_GBI=%s "
                                  "ucode=%u (hash DB miss; census-based dialect choice)\n",
                                  e, (unsigned)uc);
-                    force_done = 1;
+                    g_gbi_force_done = 1;
                 } else {
                     std::fprintf(stderr,
                                  "[pc_gfx] IJIM_FORCE_GBI=%s unknown (want F3D|F3DEX|F3DEX2|F3DZEX2)\n", e);
                 }
             }
         }
-        if (force_done == 1 &&
+        if (g_gbi_force_done == 1 &&
             g_app->interpreter->hleGBI != nullptr)
             return true;
     }
@@ -519,6 +539,11 @@ uint8_t *mirror_phys_base()
 
 int pc_gfx_init(void)
 {
+    {
+        std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+        g_gfx_closing.store(false);
+        reset_bridge_statics_locked(true);
+    }
 #ifdef PC_PORT_RT64_OFFLINE
     /* rt64Offline: force a non-display SDL video driver BEFORE any SDL
      * video init (RT64's ApplicationWindow calls SDL_InitSubSystem).
@@ -794,7 +819,7 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
     if (g_gfx_closing.load() || !g_app)
         return;
     refresh_widescreen_aspect_scale_locked();
-    g_submitted++;
+    const unsigned submitted = ++g_submitted;
     /* spDmaGbi evidence (IJIM_DL_CENSUS=1): opcode histogram over
      * submitted DL words (native mirror loads, same read RT64 does).
      * Used to identify the guest DL dialect when the ucode hash is
@@ -805,8 +830,8 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
         static unsigned opc[512];
         static unsigned words;
         const uint32_t *p = census_words;
-        if (g_submitted <= 3) {
-            std::fprintf(stderr, "[pc_gfx-census] submit #%u phys=0x%x len=0x%zx first words:", g_submitted, dram_phys, dram_len);
+        if (submitted <= 3) {
+            std::fprintf(stderr, "[pc_gfx-census] submit #%u phys=0x%x len=0x%zx first words:", submitted, dram_phys, dram_len);
             for (size_t i = 0; i + 8 <= dram_len && i < 64; i += 4)
                 std::fprintf(stderr, " %08x", p[i / 4]);
             std::fprintf(stderr, "\n");
@@ -823,9 +848,9 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                 unsigned c = ++mw[w0 & RDRAM_ADDR_MASK];
                 if (c == 1 && mw.size() <= 64)
                     std::fprintf(stderr, "[naboo] MOVEWORD new offset 0x%06x w1=0x%08x (submit #%u)\n",
-                                 w0 & RDRAM_ADDR_MASK, p[i / 4 + 1], g_submitted);
-                if (g_submitted % 100 == 0 && i + 8 >= dram_len) {
-                    std::fprintf(stderr, "[naboo] MOVEWORD offsets after %u submits:", g_submitted);
+                                 w0 & RDRAM_ADDR_MASK, p[i / 4 + 1], submitted);
+                if (submitted % 100 == 0 && i + 8 >= dram_len) {
+                    std::fprintf(stderr, "[naboo] MOVEWORD offsets after %u submits:", submitted);
                     for (auto &kv : mw)
                         std::fprintf(stderr, " %03x:%u", kv.first, kv.second);
                     std::fprintf(stderr, "\n");
@@ -855,8 +880,8 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                     subhist[(q[2 * k] >> 24) & U8_MASK]++;
                     if (q[2 * k] == GBI_F3D_ENDDL_WORD) break;
                 }
-                if (g_submitted % 100 == 0 && i + 8 >= dram_len) {
-                    std::fprintf(stderr, "[texdiag-sub] after %u submits distinct=%zu subhist:", g_submitted, subseen.size());
+                if (submitted % 100 == 0 && i + 8 >= dram_len) {
+                    std::fprintf(stderr, "[texdiag-sub] after %u submits distinct=%zu subhist:", submitted, subseen.size());
                     for (int o = 0; o < 256; o++)
                         if (subhist[o]) std::fprintf(stderr, " %02x:%u", o, subhist[o]);
                     std::fprintf(stderr, "\n");
@@ -881,8 +906,8 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                     dlhist[(q[2 * k] >> 24) & U8_MASK]++;
                     if (q[2 * k] == GBI_F3D_ENDDL_WORD) break;
                 }
-                if (g_submitted % 100 == 0 && i + 8 >= dram_len) {
-                    std::fprintf(stderr, "[texdiag-06] after %u submits distinct=%zu hist:", g_submitted, dlseen.size());
+                if (submitted % 100 == 0 && i + 8 >= dram_len) {
+                    std::fprintf(stderr, "[texdiag-06] after %u submits distinct=%zu hist:", submitted, dlseen.size());
                     for (int o = 0; o < 256; o++)
                         if (dlhist[o]) std::fprintf(stderr, " %02x:%u", o, dlhist[o]);
                     std::fprintf(stderr, "\n");
@@ -897,12 +922,12 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                 if (nsamp_op[opc8] < 6 && i + 40 <= dram_len) {
                     nsamp_op[opc8]++;
                     std::fprintf(stderr, "[naboo] sample op=%02x w0=%08x w1=%08x next=%08x %08x %08x %08x (submit #%u)\n",
-                                 (w0 >> 24) & U8_MASK, w0, p[i / 4 + 1], p[i / 4 + 2], p[i / 4 + 3], p[i / 4 + 4], p[i / 4 + 5], g_submitted);
+                                 (w0 >> 24) & U8_MASK, w0, p[i / 4 + 1], p[i / 4 + 2], p[i / 4 + 3], p[i / 4 + 4], p[i / 4 + 5], submitted);
                 }
             }
         }
-        if (g_submitted % 100 == 0) {
-            std::fprintf(stderr, "[pc_gfx-census] after %u submits (%u words):", g_submitted, words);
+        if (submitted % 100 == 0) {
+            std::fprintf(stderr, "[pc_gfx-census] after %u submits (%u words):", submitted, words);
             for (int o = 0; o < 256; o++)
                 if (opc[o])
                     std::fprintf(stderr, " %02x:%u", o, opc[o]);
@@ -970,7 +995,7 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                         "hist(<1ms=%u 1-5=%u 5-20=%u 20-100=%u >100=%u) "
                         "last=%.3fms len=%zu submit#%u\n",
                         dn, dsum / dn, dmax, db0, db1, db2, db3,
-                        dn - db0 - db1 - db2 - db3, ms, dram_len, g_submitted);
+                        dn - db0 - db1 - db2 - db3, ms, dram_len, submitted);
             }
         } else {
             if (++g_dl_skipped_null_gbi <= 5)
@@ -1015,12 +1040,12 @@ void pc_gfx_submit_dl(uint32_t dram_phys, size_t dram_len)
 
 unsigned pc_gfx_submitted_count(void)
 {
-    return g_submitted;
+    return g_submitted.load(std::memory_order_relaxed);
 }
 
 int pc_gfx_capture_png(const char *prefix, unsigned seq)
 {
-    if (g_gfx_closing.load() || !g_app || !prefix)
+    if (g_gfx_closing.load() || !prefix)
         return -1;
 #ifdef PC_PORT_RT64_OFFLINE
     /* rt64Offline readback: drive one updateScreen, wait for the present
@@ -1158,7 +1183,7 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
                      seq, ok ? "OK" : "FAIL", w, h, path,
                      distinct, dominant,
                      100.0 * (double)dominant_count / ((double)w * h),
-                     g_submitted, g_dl_walked,
+                     g_submitted.load(std::memory_order_relaxed), g_dl_walked,
                      *(const volatile uint32_t *)pc_guest_ptr(VI_ORIGIN_REG_VA),
                      *(const volatile uint32_t *)pc_guest_ptr(VI_WIDTH_REG_VA),
                      *(const volatile uint32_t *)pc_guest_ptr(VI_STATUS_REG_VA));
@@ -1167,7 +1192,12 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
 #endif
     // Phase 2b present seam test: updateScreen drives plume's present
     // queue (Phase 2a abort: vkQueueSubmit Invalid queue on dzn).
-    g_app->updateScreen();
+    {
+        std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+        if (g_gfx_closing.load() || !g_app)
+            return -1;
+        g_app->updateScreen();
+    }
 
 #ifdef _WIN32
     /* [pcWinDeploy] The X11 root-window grab below has no Windows
@@ -1260,6 +1290,16 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
 #endif /* !_WIN32 (X11 capture) */
 }
 
+void pc_gfx_reset_state(void)
+{
+    if (g_gfx_closing.load())
+        return;
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+    if (g_gfx_closing.load())
+        return;
+    reset_bridge_statics_locked(false);
+}
+
 void pc_gfx_shutdown(void)
 {
     g_gfx_closing.store(true);
@@ -1268,6 +1308,7 @@ void pc_gfx_shutdown(void)
         g_app->end(); // stop workers before destroying queues/device
         g_app.reset();
     }
+    reset_bridge_statics_locked(true);
 }
 
 /* [ws2Window] Single-game-window seams. The SDL window object lives in
@@ -1399,7 +1440,7 @@ int pc_gfx_set_window_pos(int x, int y)
 
 int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t w, uint16_t h)
 {
-    if (!g_app || !fb_front_addr || w == 0 || h == 0) return 0;
+    if (g_gfx_closing.load() || !fb_front_addr || w == 0 || h == 0) return 0;
     const uint32_t fb_front_phys = fb_front_addr & KSEG_PHYS_MASK;
     const uint32_t fb_back_phys = fb_back_addr ? (fb_back_addr & KSEG_PHYS_MASK) : 0u;
     const uint64_t bytes = uint64_t(w) * uint64_t(h) * 2u;
@@ -1407,6 +1448,8 @@ int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, u
         return 0;
     uint16_t *dst = static_cast<uint16_t *>(pc_guest_ptr(fb_front_addr));
     if (!dst) return 0;
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+    if (g_gfx_closing.load() || !g_app) return 0;
     const bool ok = g_app->readbackFramebufferToRDRAM(fb_front_phys, fb_back_phys, w, h, dst);
     std::fprintf(stderr, "[pc_gfx] fb_readback_to_rdram front=0x%x back=0x%x %ux%u ok=%d\n",
                  fb_front_phys, fb_back_phys, (unsigned)w, (unsigned)h, ok ? 1 : 0);
@@ -1416,14 +1459,13 @@ int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, u
 void pc_gfx_set_game_refresh_rate(unsigned hz)
 {
 #ifndef PC_PORT_RT64_OFFLINE
-    static std::atomic<unsigned> s_last_hz{0};
     if (hz == 0) return;
-    if (s_last_hz.load(std::memory_order_relaxed) == hz) return;
+    if (g_last_game_hz.load(std::memory_order_relaxed) == hz) return;
     if (g_gfx_closing.load()) return;
     std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app || !g_app->state) return;
     g_app->state->setRefreshRate(static_cast<uint16_t>(hz));
-    s_last_hz.store(hz, std::memory_order_relaxed);
+    g_last_game_hz.store(hz, std::memory_order_relaxed);
     std::fprintf(stderr, "[pc_gfx] guest logical refresh rate -> %u Hz\n", hz);
 #else
     (void)hz;
@@ -1502,12 +1544,16 @@ float pc_widescreen_rt64_aspect_scale(void)
 
 uint64_t pc_gfx_presented_count(void)
 {
+    if (g_gfx_closing.load()) return 0ull;
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app) return 0ull;
     return g_app->presentedFrameCount();
 }
 
 unsigned pc_gfx_display_refresh_hz(void)
 {
+    if (g_gfx_closing.load()) return 0u;
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app) return 0u;
     return g_app->detectedRefreshRate();
 }

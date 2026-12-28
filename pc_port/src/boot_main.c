@@ -4186,6 +4186,7 @@ static void boot_post_load_hook(void)
         g_boot_wall0.tv_nsec += 1000000000L;
     }
     g_next_report_vi = ((uint64_t)g_vi_ticks / 60ull + 1ull) * 60ull;
+    pc_gfx_reset_state();
 #ifdef PC_PORT_INTERACTIVE
     if (g_interactive_on)
         pc_interactive_audio_clear();

@@ -135,6 +135,9 @@ void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch) {
     (void)stretch;
 }
 
+void pc_gfx_reset_state(void) {
+}
+
 void pc_gfx_shutdown(void) {
 }
 

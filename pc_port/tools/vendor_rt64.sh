@@ -288,6 +288,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_pushsubdl_safe.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_pushsubdl_safe.patch"
 fi
+# Apply the BFN Naboo persistent-state sync & reset patch (thread-safe sideband
+# tables + resetPersistentState for clean shutdown/init/savestate reload).
+if [ -f "$ROOT/patches/rt64_naboo_state_sync_reset.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_state_sync_reset.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

@@ -28,6 +28,7 @@ extern "C" {
 int pc_gfx_init(void);
 void pc_gfx_submit_dl(uint32_t dram_phys, size_t dram_len);
 unsigned pc_gfx_submitted_count(void);
+void pc_gfx_reset_state(void);
 void pc_gfx_shutdown(void);
 /* Present one frame (RT64 updateScreen) and capture the window via an
  * X11 root grab to <prefix>_<seq>.png. Returns 0 on capture, -1 when the
