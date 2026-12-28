@@ -293,6 +293,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_state_sync_reset.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_state_sync_reset.patch"
 fi
+# Apply the BFN Naboo minor correctness patch (int64_t calcST, signed particle
+# age rate + 16-bit wrap, retail 0x170/0x480 bases, non-zero dram_len beginTask).
+if [ -f "$ROOT/patches/rt64_naboo_minor_fixes.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_minor_fixes.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
