@@ -273,6 +273,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_pointlight_sat.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_pointlight_sat.patch"
 fi
+# Apply the BFN sector Z_CMP guard fix (bit 2 is G_ZS_PRIM not CVG_X_ALPHA;
+# validate field == 4 and bit range before forcing Z_CMP in setOtherModeL).
+if [ -f "$ROOT/patches/rt64_sector_zcmp_fix.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_sector_zcmp_fix.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
