@@ -278,6 +278,11 @@ fi
 if [ -f "$ROOT/patches/rt64_sector_zcmp_fix.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_sector_zcmp_fix.patch"
 fi
+# Apply the BFN unaligned MOVEWORD DMEM write/read patch (prevents 0x0DBA
+# terrain stride write from masking to 0x0DB8 and clobbering adjacent DMEM).
+if [ -f "$ROOT/patches/rt64_naboo_unaligned_moveword.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_unaligned_moveword.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
