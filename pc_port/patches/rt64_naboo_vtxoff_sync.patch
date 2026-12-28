@@ -1,0 +1,54 @@
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -1776,6 +1776,23 @@
+             const uint64_t R = ((params[6] & 0xFFFFu) << 16) | (mp & 0xFFFFu);
+             const uint32_t colorScale = params[3];
+ 
++            // Retail ov_24:1df4 calls adjustVtx (0x1838), adding DMEM[0x128..0x12D]
++            // (X0, Y0, Z0) before MVP transform. Sync non-split folded matrix offset too
++            // so stale curFoldedOff from prior draws is updated or unfolded.
++            const bool hasOffset = (rd32(NABOO_DMEM_VTX_OFF_XY) != 0u) || (rd32(NABOO_DMEM_VTX_OFF_Z) != 0u);
++            const uint16_t x0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_XY) : 0u;
++            const uint16_t y0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_XY + 2u) : 0u;
++            const uint16_t z0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_Z) : 0u;
++            const int16_t sx0 = static_cast<int16_t>(x0);
++            const int16_t sy0 = static_cast<int16_t>(y0);
++            const int16_t sz0 = static_cast<int16_t>(z0);
++
++            if (!curSplitActive) {
++                applyWorldVertexOffsetToMatrix(state, sx0, sy0, sz0);
++            }
++            const bool offsetFolded = (!curSplitActive && curBaseMvpValid) ||
++                                      (curSplitActive && curSplitIsWorldOffset);
++
+             ensureTransformAndProjection(state);
+             const interop::RSPViewport &vp = state->rsp->viewportStack[state->rsp->viewportStackSize - 1];
+ 
+@@ -1795,9 +1812,12 @@
+                     K >>= 1;
+                     if (bit == 0) continue;
+ 
+-                    const float vx = float(verts[i * 4 + 0]);
+-                    const float vy = float(verts[i * 4 + 1]);
+-                    const float vz = float(verts[i * 4 + 2]);
++                    const int16_t vx16 = static_cast<int16_t>(uint16_t(verts[i * 4 + 0]) + x0);
++                    const int16_t vy16 = static_cast<int16_t>(uint16_t(verts[i * 4 + 1]) + y0);
++                    const int16_t vz16 = static_cast<int16_t>(uint16_t(verts[i * 4 + 2]) + z0);
++                    const float vx = offsetFolded ? (float(vx16) - float(sx0)) : float(vx16);
++                    const float vy = offsetFolded ? (float(vy16) - float(sy0)) : float(vy16);
++                    const float vz = offsetFolded ? (float(vz16) - float(sz0)) : float(vz16);
+                     // Retail ov_24:1e64 (byte +6 = size index in 0x480) & 1f3c (byte +7 = color index in 0x380).
+                     const uint8_t sizeIdx = rawVerts[i * 8 + 6];
+                     const uint8_t colIdx  = rawVerts[i * 8 + 7];
+@@ -2466,6 +2486,11 @@
+             }
+ 
+             // Transform requested vertex spans (b0,b1) for Row A and (b2,b3) for Row B into nabooVerts[0..29].
++            // Retail ov_09/ov_0c transform terrain vertices without DMEM[0x128..0x12C], so
++            // unfold any stale curFoldedOff in non-split fallback mode before transforming.
++            if (!curSplitActive) {
++                applyWorldVertexOffsetToMatrix(state, 0, 0, 0);
++            }
+             ensureTransformAndProjection(state);
+             mergeActiveScissor(state, state->rsp->projectionIndex);
+ 

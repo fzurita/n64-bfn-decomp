@@ -247,6 +247,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch"
 fi
+# Apply the BFN indiTexrectGen/terrain vertex-offset sync patch (retail ov_24:1df4
+# adds DMEM 0x128..0x12C via adjustVtx; unfold stale non-split offset for terrain).
+if [ -f "$ROOT/patches/rt64_naboo_vtxoff_sync.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_vtxoff_sync.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
