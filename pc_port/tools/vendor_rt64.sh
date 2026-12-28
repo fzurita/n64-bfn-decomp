@@ -283,6 +283,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_unaligned_moveword.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_unaligned_moveword.patch"
 fi
+# Apply the BFN pushSubDl error-handling patch (do not increment f5dlDepth
+# on failed enterChunk; fall through cleanly without leaving *dl mid-command).
+if [ -f "$ROOT/patches/rt64_naboo_pushsubdl_safe.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_pushsubdl_safe.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
