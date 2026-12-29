@@ -103,10 +103,8 @@ typedef struct BfnSaveSlot {
 typedef struct BfnScoreEntry {
     u16 packed_name;
     u8 rank;
-    u8 pad_03;
     s32 packed_medals;
     u8 slot_uid;
-    u8 pad_09[3];
 } BfnScoreEntry;
 typedef struct BfnSaveCtl {
     BfnSaveSlot slots[3];
@@ -121,10 +119,8 @@ typedef struct BfnSaveCtl {
 typedef struct {
     u16 packed_name;
     u8 rank;
-    u8 pad_03;
     s32 packed_medals;
     u8 slot_uid;
-    u8 pad_09[3];
 } SaveScoreEntry;
 typedef struct {
     u8 pad_00[0x3C];
@@ -139,10 +135,8 @@ typedef struct {
 typedef struct {
     u16 packed_name;
     u8 rank;
-    u8 pad_03;
     s32 packed_medals;
     u8 slot_uid;
-    u8 pad_09[3];
 } SaveScoreWriteEntry;
 typedef struct {
     u8 pad_00[0x3C];
@@ -151,7 +145,6 @@ typedef struct {
 typedef struct {
     /* 0x00 */ u16 packed_name;
     /* 0x02 */ u8 rank;
-    /* 0x03 */ u8 pad_03;
     /* 0x04 */ s32 score;
     /* 0x08 */ u32 pad_08;
 } SaveDefaultScore;

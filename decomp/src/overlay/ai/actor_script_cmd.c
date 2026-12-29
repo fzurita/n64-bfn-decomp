@@ -39,7 +39,6 @@ typedef struct {
 typedef struct {
     u8 msg_type;        /* 0x00 */
     u8 msg_subtype;     /* 0x01 */
-    u8 pad_02[2];
     F5_PTR_CELL(void) cmd_ptr;      /* 0x04 */
     u8 pad_08[0x38];
 } ActorScriptMsg;       /* sizeof == 0x40 */

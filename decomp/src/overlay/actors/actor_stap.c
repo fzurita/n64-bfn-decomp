@@ -73,7 +73,6 @@ typedef struct {
     F5_PTR_CELL(StapAiCtx) ai_ctx;
     u8 sfx_emitter[0x44];
     u8 sfx_active;
-    u8 pad49[3];
     s32 hardpoints[2];
     u8 combat_state;
     u8 pad55[2];

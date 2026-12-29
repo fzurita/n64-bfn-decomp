@@ -6,7 +6,6 @@
 typedef struct LevelBufRec1D {
     u32 a;
     u8 b;
-    u8 pad[3];
 } LevelBufRec1D;
 
 extern s32 dslot_dev_base_w;

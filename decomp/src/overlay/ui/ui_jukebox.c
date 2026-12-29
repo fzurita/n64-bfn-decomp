@@ -1,5 +1,6 @@
 /* Merged Pure-C TU: overlay/ui/ui_jukebox (12 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "ovl_types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "n64_pad.h"
@@ -51,69 +52,64 @@ typedef enum JukeboxMenuPage {
 } JukeboxMenuPage;
 
 typedef struct JukeboxSprite {
-    F5_PTR_CELL(struct JukeboxSprite) next;
-    u8 pad04[0x0C];
-    s32 flags;
-    f32 x;
-    f32 y;
-    u8 pad1C[0x0C];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
+    F5_PTR_CELL(struct JukeboxSprite) next; /* 0x00 */
+    u8 pad_04[0x04];
+    F5_PTR_CELL(u16) tiles;                 /* 0x08 */
+    u8 pad_0C[0x04];
+    s32 flags;                              /* 0x10 */
+    f32 x;                                  /* 0x14 */
+    f32 y;                                  /* 0x18 */
+    u8 pad_1C[0x0C];
+    ColorRGBA color;                        /* 0x28..0x2B */
+    u8 pad_2C[0x0C];
+    s8 shadow_x;                            /* 0x38 */
+    s8 shadow_y;                            /* 0x39 */
 } JukeboxSprite;
 typedef struct JukeboxBg {
-    u8 pad00[0x0C];
+    u8 pad_00[0x0C];
     F5_PTR_CELL(JukeboxSprite) sprite;
 } JukeboxBg;
-typedef struct JukeboxScreenCfg {
-    u8 pad00[0x08];
+typedef struct JukeboxDisplayCfg {
+    u8 pad_00[0x08];
     s16 w;
     s16 h;
-} JukeboxScreenCfg;
-typedef struct JukeboxMenuState {
-    u8 pad00[0x04];
-    s32 mode;
-    s32 next_menu;
-    u8 pad0C[0x20];
-    s32 item_type[25];
-    s32 item_target[8];
-    u8 sel;
-    u8 count;
-    u8 padB2[0x02];
-    u16 enabled_mask;
-    u8 padB6[0x02];
-    s32 hover_t;
-    f32 hover_scale;
-} JukeboxMenuState;
+} JukeboxDisplayCfg;
+typedef struct {
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+} JukeboxOffset;
+typedef struct JukeboxMenu {
+    /* 0x00 */ F5_PTR_CELL(const char) title;
+    /* 0x04 */ s32 mode;
+    /* 0x08 */ s32 next_menu;
+    /* 0x0C */ F5_PTR_CELL(const char) items[8];
+    /* 0x2C */ s32 item_type[8];
+    /* 0x4C */ JukeboxOffset offs[9];
+    /* 0x70 */ f32 scales[8];
+    /* 0x90 */ s32 item_target[8];
+    /* 0xB0 */ u8 sel;
+    /* 0xB1 */ u8 count;
+    /* 0xB2 */ s16 base_y;
+    /* 0xB4 */ u16 enabled_mask;
+    /* 0xB8 */ f32 hover_t;
+    /* 0xBC */ f32 color_t;
+    /* 0xC0 */ u8 pad_C0[0x0C];
+    /* 0xCC */ f32 pos_x[8];
+    /* 0xEC */ f32 pos_y[8];
+    /* 0x10C */ f32 title_x;
+    /* 0x110 */ f32 title_y;
+    /* 0x114 */ u8 pad_114[0x04];
+} JukeboxMenu;
 typedef struct JukeboxCanvasCtx {
     s32 head;
     s32 aux_head;
     s32 text_head;
     F5_PTR_CELL(JukeboxSprite) layer_head;
 } JukeboxCanvasCtx;
-typedef struct JukeboxHudItem {
+typedef struct JukeboxLayerMgr {
     u8 pad_00[0x14];
-    f32 x;
-    u8 pad_18[0x10];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    u8 pad_2C[0x0C];
-    s8 shadow_x;
-    s8 shadow_y;
-    u8 pad_3A[2];
-} JukeboxHudItem;
-typedef struct JukeboxGlobal {
-    u8 pad00[0x14];
-    F5_PTR_CELL(JukeboxHudItem) items;
-} JukeboxGlobal;
-typedef struct {
-    u8 pad_00[0x08];
-    s16 w;
-    s16 h;
-} JukeboxDisplayCfg;
+    F5_PTR_CELL(JukeboxSprite) items;
+} JukeboxLayerMgr;
 typedef struct {
     u8 width;
     u8 height;
@@ -121,14 +117,6 @@ typedef struct {
     u8 version;
     u8 pad_04[0x3C];
 } JukeboxHeader;
-typedef struct {
-    u8 pad_00[0x08];
-    F5_PTR_CELL(u16) tiles;
-} JukeboxSubC;
-typedef struct {
-    u8 pad_00[0x0C];
-    F5_PTR_CELL(JukeboxSubC) sub;
-} JukeboxObj;
 typedef struct {
     u16 id;
     u16 slot;
@@ -138,89 +126,6 @@ typedef struct {
     F5_PTR_CELL(void) pixels;
     u8 pad_0C[0x1C];
 } JukeboxInstRec;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x14];
-    /* 0x14 */ f32 pos_x;
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1C[0x0C];
-    /* 0x28 */ u8 r;
-    /* 0x29 */ u8 g;
-    /* 0x2A */ u8 b;
-    /* 0x2B */ u8 pad_2B[0x11];
-} JukeboxLayerRecA;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x14];
-               F5_PTR_CELL(JukeboxLayerRecA) recs;
-} JukeboxLayerMgrA;
-typedef struct {
-    /* 0x00 */ s16 x;
-    /* 0x02 */ s16 y;
-} JukeboxOffsetA;
-typedef struct {
-               F5_PTR_CELL(const char) title;
-    /* 0x04 */ s32 mode;
-    /* 0x08 */ s32 submode;
-               F5_PTR_CELL(const char) items[8];
-    /* 0x2C */ s32 ids[8];
-    /* 0x4C */ JukeboxOffsetA offs[9];
-    /* 0x70 */ f32 scales[8];
-    /* 0x90 */ s32 flags[8];
-    /* 0xB0 */ u8 cur;
-    /* 0xB1 */ u8 count;
-    /* 0xB2 */ s16 base_y;
-    /* 0xB4 */ u16 mask;
-    /* 0xB6 */ u16 pad_B6;
-    /* 0xB8 */ f32 hover_t;
-    /* 0xBC */ u8 pad_BC[0x50];
-    /* 0x10C */ f32 title_x;
-    /* 0x110 */ f32 title_y;
-    /* 0x114 */ u8 pad_114[0x04];
-} JukeboxMenuA;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x14];
-    /* 0x14 */ f32 pos_x;
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1C[0x20];
-} JukeboxLayerRecB;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x14];
-               F5_PTR_CELL(JukeboxLayerRecB) recs;
-} JukeboxLayerMgrB;
-typedef struct {
-    /* 0x00 */ s16 x;
-    /* 0x02 */ s16 y;
-} JukeboxOffsetB;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x0C];
-    /* 0x0C */ s32 items[16];
-    /* 0x4C */ JukeboxOffsetB offs[9];
-    /* 0x70 */ f32 scales[16];
-    /* 0xB0 */ u8 selected;
-    /* 0xB1 */ u8 count;
-    /* 0xB2 */ s16 base_y;
-    /* 0xB4 */ u8 pad_B4[0x18];
-    /* 0xCC */ f32 pos_x[8];
-    /* 0xEC */ f32 pos_y[8];
-} JukeboxMenuB;
-typedef struct {
-    u8 pad_00[0x14];
-    F5_PTR_CELL(JukeboxHudItem) items;
-} JukeboxHudPanel;
-typedef struct {
-    u8 pad_00[0x2C];
-    s32 enabled[16];
-    u8 pad_6C[0x44];
-    u8 selected;
-    u8 count;
-    u16 pad_B2;
-    u16 mask;
-    u16 pad_B6;
-    f32 hover_t;
-    f32 color_t;
-    u8 pad_C0[0x0C];
-    f32 base_x[16];
-    f32 header_x;
-} JukeboxMenuStateB;
 typedef struct {
     u8 rgb[3];
     u8 pad[0x3D];
@@ -233,7 +138,7 @@ extern s32 g_jukebox_seq_id;
 extern F5_PTR_CELL(JukeboxTexMat) texmat_table;
 extern F5_PTR_CELL(JukeboxInstRec) inst_rec_tbl;
 extern u8 g_jukebox_task_ctx;
-extern JukeboxMenuA g_jukebox_menu;
+extern JukeboxMenu g_jukebox_menu;
 extern u8 g_jukebox_font_cfg[];
 extern const char k_str_s[];
 extern s32 g_jukebox_text_cfg_a;
@@ -282,7 +187,7 @@ extern const char *string_table_get(s32);
 extern f32 font_slot_set_centered_scale(s32, u16, f32);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
-extern void ui_layer_list_set_visible(void *, JukeboxHudItem *, s32);
+extern void ui_layer_list_set_visible(void *, JukeboxSprite *, s32);
 extern f32 math_ease_in_out_quad(f32);
 extern s32 engine_task_alloc_thunk();
 extern s32 engine_task_start();
@@ -297,9 +202,9 @@ extern void font_set_layout_params(s32, s32, s32);
 extern u32 fade_record_create(s32);
 extern void backdrop_gradient_tex_init(f32);
 extern f32 sinf(f32);
-JukeboxMenuA *ui_jukebox_menu_init(u8 page_id);
-void ui_jukebox_menu_update(JukeboxMenuB *menu, u32 item_mask, u8 reset_alpha);
-void ui_jukebox_menu_input(JukeboxMenuStateB *menu, f32 menu_alpha, u8 update_alpha, u8 slide_items);
+JukeboxMenu *ui_jukebox_menu_init(u8 page_id);
+void ui_jukebox_menu_update(JukeboxMenu *menu, u32 item_mask, u8 reset_alpha);
+void ui_jukebox_menu_input(JukeboxMenu *menu, f32 menu_alpha, u8 update_alpha, u8 slide_items);
 void ui_jukebox_text_update(void *menu, s32 track_idx);
 void ui_jukebox_task_start(void);
 void ui_jukebox_task_stop(void);
@@ -332,7 +237,7 @@ void ui_jukebox_run(s32 run_mode) {
     const char *bg_name;
     JukeboxBg *bg;
     JukeboxSprite *sprite;
-    JukeboxMenuState *menu;
+    JukeboxMenu *menu;
     s32 track;
     s32 slide_idx;
     s32 cur_track;
@@ -374,12 +279,12 @@ void ui_jukebox_run(s32 run_mode) {
     track_fade = 0.0f;
     {
         JukeboxSprite *bg_sprite = F5_PTR_GET(bg->sprite, JukeboxSprite);
-        bg_sprite->x = (f32)(-((JukeboxScreenCfg *)g_display_cfg)->w / 2);
+        bg_sprite->x = (f32)(-((JukeboxDisplayCfg *)g_display_cfg)->w / 2);
         menu_alpha = 0.0f;
-        bg_sprite->y = (f32)(-((JukeboxScreenCfg *)g_display_cfg)->h / 2);
+        bg_sprite->y = (f32)(-((JukeboxDisplayCfg *)g_display_cfg)->h / 2);
         bg_sprite->flags |= JUKEBOX_SPRITE_FLAG_VISIBLE;
         do {
-            ui_jukebox_fonts_init(bg_sprite, ((JukeboxScreenCfg *)g_display_cfg));
+            ui_jukebox_fonts_init(bg_sprite, ((JukeboxDisplayCfg *)g_display_cfg));
         } while (0);
     }
 
@@ -494,8 +399,8 @@ time_check:
                         }
                         if (menu->sel != old_sel) {
                             sndFXStartEx(JUKEBOX_SFX_MOVE, JUKEBOX_SFX_VOL_DEFAULT, JUKEBOX_SFX_PAN_CENTER, 0);
-                            menu->hover_t = 0;
-                            menu->hover_scale = 0.5f;
+                            menu->hover_t = 0.0f;
+                            menu->color_t = 0.5f;
                         }
                         if (input_pressed_buttons(0) & (B_BUTTON | L_TRIG)) {
                             if (menu->mode != JUKEBOX_PAGE_MAIN) {
@@ -677,10 +582,10 @@ set_state_switch:
             }
             ui_jukebox_menu_input(menu, menu_alpha, menu_alpha != prev_menu_alpha, 0);
             if (cur_track == track && menu->sel != 1 && menu->mode == JUKEBOX_PAGE_PLAYER) {
-                sprite = (JukeboxSprite *)&F5_PTR_GET(F5_PTR(JukeboxGlobal, g_jukebox_global)->items, JukeboxHudItem)[1];
-                sprite->r = 0xFF;
-                sprite->g = 0xFF;
-                sprite->b = 0xFF;
+                sprite = &F5_PTR_GET(F5_PTR(JukeboxLayerMgr, g_jukebox_global)->items, JukeboxSprite)[1];
+                sprite->color.r = 0xFF;
+                sprite->color.g = 0xFF;
+                sprite->color.b = 0xFF;
             }
             g_ui_canvas_ctx.text_head = ui_layer_list_build_active_chain(ui_jukebox_layer_list(), -1);
         }
@@ -694,10 +599,10 @@ set_state_switch:
             render_state_operand_a_select_from_table(0);
             render_state_operand_b_select_from_table(0);
         }
-        sprite->r = (u8)(u32)(alpha * 255.0f);
-        sprite->g = (u8)(u32)(alpha * 255.0f);
-        sprite->b = (u8)(u32)(alpha * 255.0f);
-        sprite->a = 0xFF;
+        sprite->color.r = (u8)(u32)(alpha * 255.0f);
+        sprite->color.g = (u8)(u32)(alpha * 255.0f);
+        sprite->color.b = (u8)(u32)(alpha * 255.0f);
+        sprite->color.a = 0xFF;
         F5_PTR_SET(sprite->next, struct JukeboxSprite, F5_PTR_GET(g_ui_canvas_ctx.layer_head, JukeboxSprite));
         F5_PTR_SET(g_ui_canvas_ctx.layer_head, JukeboxSprite, sprite);
         ring_cursor_zeroer();
@@ -739,7 +644,7 @@ void ui_jukebox_assets_load(void) {
         sprintf(name, "backdrop/conc%02d", *msg);
         handle = jpeg_open(name, &hdr, &out);
         for (tile_idx = 0; tile_idx < count; tile_idx++) {
-            u16 tex_id = F5_PTR_GET(F5_PTR_GET(((JukeboxObj *)F5_PTR_GET(g_jukebox_obj, void))->sub, JukeboxSubC)->tiles, u16)[tile_idx];
+            u16 tex_id = F5_PTR_GET(F5_PTR_GET(((JukeboxBg *)F5_PTR_GET(g_jukebox_obj, void))->sprite, JukeboxSprite)->tiles, u16)[tile_idx];
             u16 slot = F5_PTR_GET(texmat_table, JukeboxTexMat)[tex_id].slot;
             JukeboxInstRec *rec = &F5_PTR_GET(inst_rec_tbl, JukeboxInstRec)[slot];
             jpeg_decode_tile(handle, F5_PTR_GET(rec->pixels, void), 1);
@@ -757,14 +662,14 @@ static inline void jukebox_set_chan(u8 *dst, u32 chan_val) {
     *dst = chan_val;
 }
 
-JukeboxMenuA *ui_jukebox_menu_init(u8 page_id) {
+JukeboxMenu *ui_jukebox_menu_init(u8 page_id) {
 
     u32 item_idx;
     s32 title_y;
-    JukeboxLayerRecA *rec;
+    JukeboxSprite *rec;
 
-    mem_zero_dcache(&g_jukebox_menu, sizeof(JukeboxMenuA));
-    g_jukebox_menu.submode = page_id;
+    mem_zero_dcache(&g_jukebox_menu, sizeof(JukeboxMenu));
+    g_jukebox_menu.next_menu = page_id;
     g_jukebox_menu.mode = page_id;
     g_jukebox_menu.base_y = 0x28;
     for (item_idx = 0; item_idx < 8; item_idx++) {
@@ -776,13 +681,13 @@ JukeboxMenuA *ui_jukebox_menu_init(u8 page_id) {
         case JUKEBOX_PAGE_MAIN:
             F5_PTR_SET(g_jukebox_menu.title, const char, "");
             F5_PTR_SET(g_jukebox_menu.items[0], const char, string_table_get(0x12E));
-            g_jukebox_menu.ids[0] = JUKEBOX_ITEM_SUBMENU;
-            g_jukebox_menu.flags[0] = JUKEBOX_PAGE_PLAYER;
+            g_jukebox_menu.item_type[0] = JUKEBOX_ITEM_SUBMENU;
+            g_jukebox_menu.item_target[0] = JUKEBOX_PAGE_PLAYER;
             F5_PTR_SET(g_jukebox_menu.items[1], const char, string_table_get(0x12F));
-            g_jukebox_menu.ids[1] = JUKEBOX_ITEM_ART_GALLERY;
+            g_jukebox_menu.item_type[1] = JUKEBOX_ITEM_ART_GALLERY;
             F5_PTR_SET(g_jukebox_menu.items[2], const char, string_table_get(0xE5));
             item_idx = 3;
-            g_jukebox_menu.ids[2] = JUKEBOX_ITEM_EXIT;
+            g_jukebox_menu.item_type[2] = JUKEBOX_ITEM_EXIT;
             g_jukebox_menu.offs[8].y = 0x11;
             g_jukebox_menu.offs[2].x = 0xBE;
             g_jukebox_menu.offs[1].x = 0xBE;
@@ -793,33 +698,33 @@ JukeboxMenuA *ui_jukebox_menu_init(u8 page_id) {
             break;
         case JUKEBOX_PAGE_PLAYER:
             F5_PTR_SET(g_jukebox_menu.title, const char, "");
-            g_jukebox_menu.submode = JUKEBOX_PAGE_MAIN;
+            g_jukebox_menu.next_menu = JUKEBOX_PAGE_MAIN;
             F5_PTR_SET(g_jukebox_menu.items[0], const char, "prev");
-            g_jukebox_menu.ids[0] = JUKEBOX_ITEM_PREV_TRACK;
+            g_jukebox_menu.item_type[0] = JUKEBOX_ITEM_PREV_TRACK;
             F5_PTR_SET(g_jukebox_menu.items[1], const char, "song");
-            g_jukebox_menu.ids[1] = JUKEBOX_ITEM_PLAY_TRACK;
+            g_jukebox_menu.item_type[1] = JUKEBOX_ITEM_PLAY_TRACK;
             F5_PTR_SET(g_jukebox_menu.items[2], const char, "next");
-            g_jukebox_menu.ids[2] = JUKEBOX_ITEM_NEXT_TRACK;
+            g_jukebox_menu.item_type[2] = JUKEBOX_ITEM_NEXT_TRACK;
             g_jukebox_menu.offs[0].x = -0xD7;
             g_jukebox_menu.offs[2].x = 0xD7;
             g_jukebox_menu.offs[0].y = 0xB9;
             g_jukebox_menu.offs[1].y = 0x95;
             g_jukebox_menu.offs[2].y = 0x71;
-            g_jukebox_menu.cur = 2;
+            g_jukebox_menu.sel = 2;
             item_idx = 3;
             break;
     }
 
     g_jukebox_menu.count = item_idx;
-    g_jukebox_menu.mask = 0;
+    g_jukebox_menu.enabled_mask = 0;
     for (item_idx = 0; item_idx < g_jukebox_menu.count; item_idx++) {
         if (get_string_length(F5_PTR_GET(g_jukebox_menu.items[item_idx], const char)) != 0) {
-            g_jukebox_menu.mask |= (1 << item_idx);
+            g_jukebox_menu.enabled_mask |= (1 << item_idx);
         }
     }
 
-    while ((((g_jukebox_menu.mask >> g_jukebox_menu.cur) ^ 1) & 1) || g_jukebox_menu.ids[g_jukebox_menu.cur] == 0) {
-        g_jukebox_menu.cur++;
+    while ((((g_jukebox_menu.enabled_mask >> g_jukebox_menu.sel) ^ 1) & 1) || g_jukebox_menu.item_type[g_jukebox_menu.sel] == 0) {
+        g_jukebox_menu.sel++;
     }
 
     ui_jukebox_menu_update(&g_jukebox_menu, (1 << g_jukebox_menu.count) - 1, 1);
@@ -827,38 +732,38 @@ JukeboxMenuA *ui_jukebox_menu_init(u8 page_id) {
     title_y -= g_jukebox_menu.count * 0x12;
     title_y += g_jukebox_menu.offs[8].y;
     font_slot_set_string(4, F5_PTR_GET(g_jukebox_menu.title, const char), 8, (f32)(g_jukebox_menu.offs[8].x - 0x100), (f32)title_y);
-    jukebox_set_chan(&F5_PTR_GET(((JukeboxLayerMgrA *)F5_PTR_GET(g_font_banks[4], void))->recs, JukeboxLayerRecA)[8].r, g_jukebox_font_cfg[0]);
-    jukebox_set_chan(&F5_PTR_GET(((JukeboxLayerMgrA *)F5_PTR_GET(g_font_banks[4], void))->recs, JukeboxLayerRecA)[8].g, g_jukebox_font_cfg[1]);
-    jukebox_set_chan(&F5_PTR_GET(((JukeboxLayerMgrA *)F5_PTR_GET(g_font_banks[4], void))->recs, JukeboxLayerRecA)[8].b, g_jukebox_font_cfg[2]);
-    rec = &F5_PTR_GET(((JukeboxLayerMgrA *)F5_PTR_GET(g_font_banks[4], void))->recs, JukeboxLayerRecA)[8];
-    g_jukebox_menu.title_x = rec->pos_x;
-    g_jukebox_menu.title_y = rec->pos_y;
+    jukebox_set_chan(&F5_PTR_GET(((JukeboxLayerMgr *)F5_PTR_GET(g_font_banks[4], void))->items, JukeboxSprite)[8].color.r, g_jukebox_font_cfg[0]);
+    jukebox_set_chan(&F5_PTR_GET(((JukeboxLayerMgr *)F5_PTR_GET(g_font_banks[4], void))->items, JukeboxSprite)[8].color.g, g_jukebox_font_cfg[1]);
+    jukebox_set_chan(&F5_PTR_GET(((JukeboxLayerMgr *)F5_PTR_GET(g_font_banks[4], void))->items, JukeboxSprite)[8].color.b, g_jukebox_font_cfg[2]);
+    rec = &F5_PTR_GET(((JukeboxLayerMgr *)F5_PTR_GET(g_font_banks[4], void))->items, JukeboxSprite)[8];
+    g_jukebox_menu.title_x = rec->x;
+    g_jukebox_menu.title_y = rec->y;
     g_jukebox_menu.hover_t = 0.0f;
     return &g_jukebox_menu;
 }
 
-void ui_jukebox_menu_update(JukeboxMenuB *menu, u32 item_mask, u8 reset_alpha) {
+void ui_jukebox_menu_update(JukeboxMenu *menu, u32 item_mask, u8 reset_alpha) {
 
     u32 item_idx;
 
     for (item_idx = 0; item_idx < menu->count; item_idx++) {
         if (item_mask & (1 << item_idx)) {
-            JukeboxLayerRecB *rec;
+            JukeboxSprite *rec;
             f32 x = menu->offs[item_idx].x - 0x100;
             f32 y = (f32)(item_idx * 0x24) - (f32)(menu->count * 0x24) * 0.5f + menu->base_y + menu->offs[item_idx].y;
-            font_slot_set_string(4, menu->items[item_idx], item_idx, x, y);
+            font_slot_set_string(4, F5_PTR_GET(menu->items[item_idx], const char), item_idx, x, y);
             font_slot_set_centered_scale(4, item_idx, menu->scales[item_idx]);
             if (reset_alpha) {
                 font_slot_set_alpha(4, item_idx, 0);
             }
-            rec = &F5_PTR_GET(((JukeboxLayerMgrB *)F5_PTR_GET(g_font_banks[4], void))->recs, JukeboxLayerRecB)[item_idx];
-            menu->pos_x[item_idx] = rec->pos_x;
-            menu->pos_y[item_idx] = rec->pos_y;
+            rec = &F5_PTR_GET(((JukeboxLayerMgr *)F5_PTR_GET(g_font_banks[4], void))->items, JukeboxSprite)[item_idx];
+            menu->pos_x[item_idx] = rec->x;
+            menu->pos_y[item_idx] = rec->y;
         }
     }
 }
 
-void ui_jukebox_menu_input(JukeboxMenuStateB *menu, f32 menu_alpha, u8 update_alpha, u8 slide_items) {
+void ui_jukebox_menu_input(JukeboxMenu *menu, f32 menu_alpha, u8 update_alpha, u8 slide_items) {
 
     JukeboxColorBuf highlight_col;
     s32 r;
@@ -869,7 +774,7 @@ void ui_jukebox_menu_input(JukeboxMenuStateB *menu, f32 menu_alpha, u8 update_al
     u8 alpha_byte;
     s32 slide_dir;
     s32 item_idx;
-    JukeboxHudItem *item;
+    JukeboxSprite *item;
 
     menu->color_t += g_ui_delta_time;
     ui_jukebox_alpha_update(&r, &g, &b, menu->color_t);
@@ -880,27 +785,27 @@ void ui_jukebox_menu_input(JukeboxMenuStateB *menu, f32 menu_alpha, u8 update_al
     slide_dist = 250.0f;
     slide_dir = 0;
     if (slide_items != 0) {
-        item = &F5_PTR_GET(F5_PTR(JukeboxHudPanel, g_jukebox_global)->items, JukeboxHudItem)[8];
-        item->x = menu->header_x + (math_ease_in_out_quad(1.0f - menu_alpha) * slide_dist);
+        item = &F5_PTR_GET(F5_PTR(JukeboxLayerMgr, g_jukebox_global)->items, JukeboxSprite)[8];
+        item->x = menu->title_x + (math_ease_in_out_quad(1.0f - menu_alpha) * slide_dist);
         slide_dist = 300.0f;
         slide_dir = 1;
     }
     alpha_byte = (u8)alpha;
     for (item_idx = 0; item_idx < menu->count; item_idx++) {
-        if ((menu->mask >> item_idx) & 1) {
+        if ((menu->enabled_mask >> item_idx) & 1) {
             u8 *rgb;
             rgb = g_jukebox_font_cfg;
-            if (item_idx == menu->selected) {
+            if (item_idx == menu->sel) {
                 rgb = highlight_col.rgb;
             }
-            if (menu->enabled[item_idx] == 0) {
+            if (menu->item_type[item_idx] == 0) {
                 rgb = g_jukebox_font_cfg;
             }
-            item = &F5_PTR_GET(((JukeboxHudPanel *)F5_PTR_GET(g_font_banks[4], void))->items, JukeboxHudItem)[item_idx];
-            item->r = rgb[0];
-            item->g = rgb[1];
-            item->b = rgb[2];
-            if (item_idx == menu->selected) {
+            item = &F5_PTR_GET(((JukeboxLayerMgr *)F5_PTR_GET(g_font_banks[4], void))->items, JukeboxSprite)[item_idx];
+            item->color.r = rgb[0];
+            item->color.g = rgb[1];
+            item->color.b = rgb[2];
+            if (item_idx == menu->sel) {
                 item->shadow_x = (s8)((s32)((-menu->hover_t) * 4.0f));
                 item->shadow_y = (s8)((s32)(menu->hover_t * 4.0f));
             } else {
@@ -908,10 +813,10 @@ void ui_jukebox_menu_input(JukeboxMenuStateB *menu, f32 menu_alpha, u8 update_al
                 item->shadow_y = 8;
             }
             if (update_alpha != 0) {
-                item->a = alpha;
+                item->color.a = alpha;
                 if (slide_items != 0) {
                     f32 ease_t = math_ease_in_out_quad(1.0f - menu_alpha);
-                    f32 item_x = menu->base_x[item_idx];
+                    f32 item_x = menu->pos_x[item_idx];
                     do {
                         if (slide_dir != 0) {
                             ease_t = -ease_t;
@@ -924,7 +829,7 @@ void ui_jukebox_menu_input(JukeboxMenuStateB *menu, f32 menu_alpha, u8 update_al
                     slide_dist += 50.0f;
                 }
             }
-            ui_layer_list_set_visible(F5_PTR(void, g_ui_fade_handle), item, item->a != 0);
+            ui_layer_list_set_visible(F5_PTR(void, g_ui_fade_handle), item, item->color.a != 0);
         }
     }
 
@@ -940,7 +845,7 @@ void ui_jukebox_menu_input(JukeboxMenuStateB *menu, f32 menu_alpha, u8 update_al
 void ui_jukebox_text_update(void *menu, s32 track_idx) {
 
     sprintf(&g_jukebox_text_cfg_b, &k_str_s, (&g_jukebox_text_cfg_a)[track_idx]);
-    F5_PTR_SET(((JukeboxMenuA *)menu)->items[1], const char, (const char *)&g_jukebox_text_cfg_b);
+    F5_PTR_SET(((JukeboxMenu *)menu)->items[1], const char, (const char *)&g_jukebox_text_cfg_b);
     ui_jukebox_menu_update(menu, 7, 0);
 }
 

@@ -39,7 +39,6 @@ typedef struct {
     f32 t;              /* 0x1C */
     u8 pad20[0xC];
     u16 vis_id;         /* 0x2C */
-    u16 pad2E;
     s32 obj_id;         /* 0x30 */
 } ProjRayHit;
 typedef struct {

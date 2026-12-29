@@ -1,5 +1,6 @@
 /* Merged Pure-C TU: overlay/ui/ui_frontend_core (23 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "ovl_types.h"
 #include "bfn_constants.h"
 
 #define UI_TEXT_SLOT_POOL_MAX     19
@@ -20,6 +21,16 @@ typedef enum UiAnimCurveMode {
 } UiAnimCurveMode;
 
 typedef struct {
+    u16 count;      /* 0x00 */
+    u16 tex_slot;   /* 0x02 */
+    F5_PTR_CELL(void) file_name;   /* 0x04 */
+    u16 w;          /* 0x08 */
+    u16 h;          /* 0x0A */
+    u32 flags;      /* 0x0C */
+    u32 pad_10;     /* 0x10 */
+    u16 start_offset;  /* 0x14 */
+} UiIconGroupRef;
+typedef struct {
     u16 w;
     u16 h;
     u8 aa_mode;
@@ -32,13 +43,11 @@ typedef struct {
     u16 gamma;
     u16 zbuf_kb;
     u16 fb_kb;
-    u16 pad_12;
     s32 rect_a;
     s32 rect_b;
     u16 aux_kb;
-    u16 pad_1E;
     s32 vi_mode;
-    s32 pad_24;
+    F5_PTR_CELL(UiIconGroupRef *) icon_groups;
 } UiScreenCfg;
 typedef struct {
     u8 pad_00[0x6];
@@ -46,18 +55,14 @@ typedef struct {
     u16 width;
     u16 height;
     u8 fb_count;
-    u8 pad_0D[3];
     s32 clear_flag;
     u8 clear_r;
     u8 clear_g;
     u8 clear_b;
-    u8 pad_17;
     u16 gamma;
-    u16 pad_1A;
     s32 heap_size;
     u8 pad_20[4];
     s16 vtx_pool;
-    u16 pad_26;
     s32 fb_size;
     s32 aux_size;
     s32 zbuf_size;
@@ -67,17 +72,12 @@ typedef struct {
     u8 pad_3A[4];
     s16 aa_mode;
     s16 dither_mode;
-    u16 pad_42;
     s32 vi_mode;
 } UiDisplayCfg;
 typedef struct {
     F5_PTR_CELL(void *) head;
     u16 count;
 } UiFadePool;
-typedef struct {
-    u8 pad_00[4];
-    s16 dirty;
-} UiTextSlot;
 typedef struct {
     u8 pad_00[0x10];
     u16 w;
@@ -95,34 +95,6 @@ typedef struct {
                F5_PTR_CELL(u8) glyph_table;
 } UiFontAtlas;
 typedef struct {
-    /* 0x00 */ u8 pad_00[0x10];
-    /* 0x10 */ s32 text_flags;
-    /* 0x14 */ f32 x;
-    /* 0x18 */ f32 y;
-    /* 0x1C */ u8 pad_1c[4];
-    /* 0x20 */ f32 sx;
-    /* 0x24 */ f32 sy;
-    /* 0x28 */ u8 r;
-    /* 0x29 */ u8 g;
-    /* 0x2A */ u8 b;
-    /* 0x2B */ u8 a;
-} UiPausedTextBox;
-typedef struct {
-    u16 count;      /* 0x00 */
-    u16 pad_02;     /* 0x02 */
-    F5_PTR_CELL(void) file_name;   /* 0x04 */
-    u16 w;          /* 0x08 */
-    u16 h;          /* 0x0A */
-    u32 flags;      /* 0x0C */
-    u32 pad_10;     /* 0x10 */
-    s16 start_idx;  /* 0x14 */
-    s16 pad_16;     /* 0x16 */
-} UiIconEntry;
-typedef struct {
-    u8 pad_00[0x24];
-    F5_PTR_CELL(UiIconEntry *) groups; /* 0x24 */
-} UiScreenIconCfg;
-typedef struct {
     s16 id;
     u8 name[0x3E];
 } UiIconTexDesc;
@@ -132,27 +104,9 @@ typedef struct {
     u16 w;          /* 0x28 */
     u16 h;          /* 0x2A */
     u8 tiled;      /* 0x2C */
-    u8 pad_2D[3];
     u32 flags;      /* 0x30 */
     u8 pad_34[0x0C];
 } UiIconTexInfo;
-typedef struct {
-    u16 count;
-    u16 tex_slot;
-    s32 file_name;
-    u16 loaded;
-    u16 pad0A;
-    u32 flags;
-    u8 pad_10[0x08];
-} UiIconReloadEntry;
-typedef struct {
-    u8 pad_00[0x24];
-    F5_PTR_CELL(UiIconReloadEntry *) entries;
-} UiIconReloadSlot;
-typedef struct {
-    /* 0x00 */ s16 id;
-    /* 0x02 */ u8 pad_02[0x3E];
-} UiIconFileTexDesc;
 typedef struct {
     /* 0x00 */ u32 size;
     /* 0x04 */ u8 hdr[0x28];
@@ -160,29 +114,22 @@ typedef struct {
     /* 0x2E */ s16 height;
     /* 0x30 */ u8 fmt;
     /* 0x31 */ u8 bpp;
-    /* 0x32 */ u8 pad_32[0x02];
     /* 0x34 */ u32 flags;
     /* 0x38 */ u8 data[4];
 } UiIconFileChunk;
-typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} UiTextColor;
 typedef struct {
     s32 font_idx;
     f32 x;
     f32 y;
     f32 sx;
     f32 sy;
-    UiTextColor text_color;
+    ColorRGBA text_color;
     s32 has_shadow;
     u8 shadow_flag;
     u8 shadow_dx;
     u8 shadow_flag2;
     u8 shadow_dy;
-    UiTextColor shadow_color;
+    ColorRGBA shadow_color;
     s8 spacing_x;
     s8 spacing_y;
     u16 flags;
@@ -191,10 +138,9 @@ typedef struct {
     s16 x;
     s16 y;
 } UiGlyphPos;
-typedef struct {
-    u32 header;
+typedef struct UiTextObj {
+    F5_PTR_CELL(struct UiTextObj) next;
     u16 count;
-    u16 pad6;
     F5_PTR_CELL(u16) glyphs;
     F5_PTR_CELL(UiGlyphPos) glyph_pos;
     s32 flags;
@@ -203,26 +149,15 @@ typedef struct {
     u32 list_flags;
     f32 sx;
     f32 sy;
-    UiTextColor text_color;
+    ColorRGBA text_color;
     u8 pad_2C[8];
-    UiTextColor shadow_color;
+    ColorRGBA shadow_color;
     u8 shadow_dx;
     u8 shadow_dy;
     u8 shadow_alpha;
 } UiTextObj;
 typedef struct {
-    /* 0x00 */ u8 type;
-    /* 0x01 */ u8 pad_01[0x3];
-    /* 0x04 */ f32 x;
-    /* 0x08 */ f32 y;
-    /* 0x0C */ f32 cur_x;
-    /* 0x10 */ f32 cur_y;
-    /* 0x14 */ u8 pad_14[0x4];
-    /* 0x18 */ s32 elapsed;
-} UiAnimTrackIn;
-typedef struct {
     /* 0x00 */ u8 mode;
-    /* 0x01 */ u8 pad_01[0x3];
     /* 0x04 */ f32 start_val;
     /* 0x08 */ f32 end_val;
     /* 0x0C */ f32 delay_in;
@@ -250,27 +185,6 @@ typedef struct {
     f32 sx;
     f32 sy;
 } UiRect;
-typedef struct {
-    u8 pad_00[0x14];
-    u16 start_offset;
-    u8 pad_16[2];
-} UiIconGroupRef;
-typedef struct {
-    /* 0x00 */ u8 pad_00[4];
-    /* 0x04 */ u16 active;
-} UiTextSlotObj;
-typedef struct UiTextListNode {
-               F5_PTR_CELL(struct UiTextListNode) next;
-    /* 0x04 */ u16 active;
-    /* 0x06 */ u8 pad_06[0x25];
-    /* 0x2B */ u8 alpha;
-} UiTextListNode;
-typedef struct {
-    /* 0x00 */ u8 type;
-    /* 0x01 */ u8 pad_01[0x13];
-    /* 0x14 */ f32 duration;
-    /* 0x18 */ f32 elapsed;
-} UiAnimTrackOut;
 
 extern s32 g_data_drive;
 extern f32 g_frame_dt;
@@ -285,7 +199,7 @@ extern s32 g_ui_layer_count;
 extern s32 g_ui_rect_count;
 extern u8 g_game_paused;
 extern const char k_str_industria[];
-extern F5_PTR_CELL(UiPausedTextBox) g_ui_paused_label;
+extern F5_PTR_CELL(UiTextObj) g_ui_paused_label;
 extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
 extern F5_PTR_CELL(u8) g_ui_icon_tex_buf;
 extern s32 g_ui_initialized;
@@ -322,7 +236,7 @@ extern void jpeg_stream_start(s32);
 extern void eeprom_async_task_start(void);
 extern void fx_rand_seed_set_alt(s32);
 extern UiFontAtlas *font_atlas_load(void *, s32, s32);
-extern void text_box_set_scale(UiPausedTextBox *, f32, f32);
+extern void text_box_set_scale(UiTextObj *, f32, f32);
 extern u32 string_table_get(s32);
 extern s16 tex_desc_relay(UiIconTexDesc *, UiIconTexInfo *);
 extern void texmat_link_consumer_a(u16, void *);
@@ -365,12 +279,7 @@ void ui_icon_textures_reload(void);
 void ui_icon_texture_load_file(s32 file_name_ptr, s32 register_tex, s32 upload_mips, s32 tex_slot_idx, s32 buf_tile_idx, s32 tile_stride);
 void ui_music_start(s32 song_id);
 
-typedef union UiScreenCfgsUnion {
-    UiScreenCfg screen[1];
-    UiScreenIconCfg icons[1];
-    UiIconReloadSlot reload[1];
-} UiScreenCfgsUnion;
-extern UiScreenCfgsUnion k_ui_screen_cfgs;
+extern UiScreenCfg k_ui_screen_cfgs[];
 
 extern void *text_box_create(s32, u8, s32, s32);
 extern u8 g_display_cfg[];
@@ -403,7 +312,7 @@ void ui_screen_begin(s32 cfg_idx, s32 song_id, s32 layer_count, s32 text_slot_co
     g_ui_rects = rects;
     g_ui_anim_tracks = anim_tracks;
 
-    cfg = &k_ui_screen_cfgs.screen[cfg_idx];
+    cfg = &k_ui_screen_cfgs[cfg_idx];
     if (cfg_idx != g_ui_cur_screen_cfg) {
         u8 saved_level;
         s32 mem_size;
@@ -453,7 +362,7 @@ void ui_screen_begin(s32 cfg_idx, s32 song_id, s32 layer_count, s32 text_slot_co
         F5_PTR_SET(g_ui_text_slots, void, (void *)(heap_alloc(0x4C, 0)));
         ui_fonts_load(1, 1, 1);
         for (slot_idx = 0; slot_idx < UI_TEXT_SLOT_POOL_MAX; slot_idx++) {
-            F5_PTR_IDX_STORE(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextSlot, text_box_create((slot_idx < 2) ? 0x12C : 0x80, 0, 0, 0));
+            F5_PTR_IDX_STORE(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextObj, text_box_create((slot_idx < 2) ? 0x12C : 0x80, 0, 0, 0));
         }
         F5_PTR_SET(g_ui_fade_handle, void, (void *)(fade_record_create(0x20)));
         ui_music_start(song_id);
@@ -485,7 +394,7 @@ void ui_screen_begin(s32 cfg_idx, s32 song_id, s32 layer_count, s32 text_slot_co
     matrix_identity_init(g_ui_canvas_ctx.view_mtx);
     mem_zero_dcache(((void *)F5_PTR_GET(g_ui_layer_pool, void)), 0x780);
     for (slot_idx = 0; slot_idx < UI_TEXT_SLOT_POOL_MAX; slot_idx++) {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextSlot)->dirty = 0;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextObj)->count = 0;
     }
     fx_rand_seed_set_alt(0x10);
     g_frame_dt = 0.0f;
@@ -516,21 +425,21 @@ void ui_fonts_load(s32 alt_paused_str, s32 load_small_font, s32 load_large_font)
     }
     F5_PTR_SET(g_ui_paused_text_box, void, (void *)(NULL));
     if (g_game_paused != 0) {
-        UiPausedTextBox *paused_box = text_box_create(0x20, 0, 0, 0);
-        F5_PTR_SET(g_ui_paused_label, UiPausedTextBox, paused_box);
+        UiTextObj *paused_box = text_box_create(0x20, 0, 0, 0);
+        F5_PTR_SET(g_ui_paused_label, UiTextObj, paused_box);
         F5_PTR_SET(g_ui_paused_text_box, void, (void *)(paused_box));
-        paused_box->r = 0xFF;
-        paused_box->text_flags = UI_TEXT_FLAGS_DEFAULT;
-        ((UiPausedTextBox *)F5_PTR_GET(g_ui_paused_text_box, void))->g = 0xAF;
-        ((UiPausedTextBox *)F5_PTR_GET(g_ui_paused_text_box, void))->b = 0;
-        ((UiPausedTextBox *)F5_PTR_GET(g_ui_paused_text_box, void))->a = 0xFF;
+        paused_box->text_color.r = 0xFF;
+        paused_box->flags = UI_TEXT_FLAGS_DEFAULT;
+        ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->text_color.g = 0xAF;
+        ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->text_color.b = 0;
+        ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->text_color.a = 0xFF;
         {
             u32 paused_text = string_table_get(alt_paused_str != 0 ? 0xFC : 0x4B);
-            text_box_set_scale(F5_PTR_GET(g_ui_paused_label, UiPausedTextBox), 0.8f, 0.8f);
+            text_box_set_scale(F5_PTR_GET(g_ui_paused_label, UiTextObj), 0.8f, 0.8f);
             font_atlas_set_spacing(((UiFontAtlas *)F5_PTR_GET(g_ui_fonts[0], void)), 0, 0);
-            font_atlas_layout_string(paused_text, 0.0f, 0.0f, ((UiFontAtlas *)F5_PTR_GET(g_ui_fonts[0], void)), F5_PTR_GET(g_ui_paused_label, UiPausedTextBox), 0x14);
-            ((UiPausedTextBox *)F5_PTR_GET(g_ui_paused_text_box, void))->x = ((UiPausedTextBox *)F5_PTR_GET(g_ui_paused_text_box, void))->sx * 165.0f;
-            ((UiPausedTextBox *)F5_PTR_GET(g_ui_paused_text_box, void))->y = ((UiPausedTextBox *)F5_PTR_GET(g_ui_paused_text_box, void))->sy * 100.0f;
+            font_atlas_layout_string(paused_text, 0.0f, 0.0f, ((UiFontAtlas *)F5_PTR_GET(g_ui_fonts[0], void)), F5_PTR_GET(g_ui_paused_label, UiTextObj), 0x14);
+            ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->x = ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->sx * 165.0f;
+            ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->y = ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->sy * 100.0f;
         }
     }
 }
@@ -539,18 +448,18 @@ void ui_icon_textures_load_all(void) {
 
     UiIconTexDesc desc;
     UiIconTexInfo info;
-    UiIconEntry *entries;
+    UiIconGroupRef *entries;
     s32 total;
     u32 max_group;
     s32 group_idx;
     s32 entry_idx;
     s32 tex_slot_idx;
 
-    if (F5_PTR_GET(k_ui_screen_cfgs.icons[g_ui_cur_screen_cfg].groups, UiIconEntry *) != NULL) {
+    if (F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *) != NULL) {
         total = 0;
         max_group = 0;
         group_idx = 0;
-        entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs.icons[g_ui_cur_screen_cfg].groups, UiIconEntry *), 0, UiIconEntry);
+        entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *), 0, UiIconGroupRef);
         while (entries != NULL) {
             u32 group_sum = 0;
             for (entry_idx = 0; entries[entry_idx].count != 0; entry_idx++) {
@@ -560,7 +469,7 @@ void ui_icon_textures_load_all(void) {
             if (group_sum > max_group) {
                 max_group = group_sum;
             }
-            entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs.icons[g_ui_cur_screen_cfg].groups, UiIconEntry *), ++group_idx, UiIconEntry);
+            entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *), ++group_idx, UiIconGroupRef);
         }
 
         F5_PTR_SET(g_ui_string_table_offsets, u16, (u16 *)heap_alloc(total * 2, 0));
@@ -574,13 +483,13 @@ void ui_icon_textures_load_all(void) {
 
         group_idx = 0;
         tex_slot_idx = 0;
-        entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs.icons[g_ui_cur_screen_cfg].groups, UiIconEntry *), 0, UiIconEntry);
+        entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *), 0, UiIconGroupRef);
         while (entries != NULL) {
             s32 buf_tile_idx;
             entry_idx = 0;
             buf_tile_idx = 0;
             while (entries[entry_idx].count != 0) {
-                entries[entry_idx].start_idx = tex_slot_idx;
+                entries[entry_idx].start_offset = tex_slot_idx;
                 if (entries[entry_idx].w != 0) {
                     u32 tile_idx;
                     info.flags = entries[entry_idx].flags | UI_ICON_TEX_BASE_FLAGS;
@@ -593,7 +502,7 @@ void ui_icon_textures_load_all(void) {
                         F5_PTR_GET(g_ui_string_table_offsets, u16)[tex_slot_idx] = tex_desc_relay(&desc, &info);
                         texmat_link_consumer_a(F5_PTR_GET(g_ui_string_table_offsets, u16)[tex_slot_idx], F5_PTR_GET(g_ui_icon_tex_buf, u8) + (buf_tile_idx << 12));
                     }
-                    if (entries == F5_PTR(UiIconEntry, g_ui_icon_groups) && !(entries[entry_idx].flags & UI_ICON_FLAG_DEFERRED)) {
+                    if (entries == F5_PTR(UiIconGroupRef, g_ui_icon_groups) && !(entries[entry_idx].flags & UI_ICON_FLAG_DEFERRED)) {
                         jpeg_stream_request(&entries[entry_idx]);
                         jpeg_stream_wait();
                     }
@@ -601,7 +510,7 @@ void ui_icon_textures_load_all(void) {
                     ui_icon_texture_load_file(
                         F5_PTR_GET(entries[entry_idx].file_name, void),
                         1,
-                        (entries == F5_PTR(UiIconEntry, g_ui_icon_groups) && !(entries[entry_idx].flags & UI_ICON_FLAG_DEFERRED)),
+                        (entries == F5_PTR(UiIconGroupRef, g_ui_icon_groups) && !(entries[entry_idx].flags & UI_ICON_FLAG_DEFERRED)),
                         tex_slot_idx,
                         buf_tile_idx,
                         UI_ICON_TILE_BYTES);
@@ -610,38 +519,38 @@ void ui_icon_textures_load_all(void) {
                 }
                 entry_idx++;
             }
-            entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs.icons[g_ui_cur_screen_cfg].groups, UiIconEntry *), ++group_idx, UiIconEntry);
+            entries = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *), ++group_idx, UiIconGroupRef);
         }
     }
 }
 
 void ui_icon_textures_reload(void) {
 
-    if (F5_PTR_GET(k_ui_screen_cfgs.reload[g_ui_cur_screen_cfg].entries, UiIconReloadEntry *) != NULL) {
+    if (F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *) != NULL) {
         s32 group_idx = 0;
-        UiIconReloadEntry *cur = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs.reload[g_ui_cur_screen_cfg].entries, UiIconReloadEntry *), 0, UiIconReloadEntry);
+        UiIconGroupRef *cur = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *), 0, UiIconGroupRef);
         s32 tex_slot_idx = 0;
         s32 buf_tile_idx;
 
-        while (cur != NULL && cur != F5_PTR(UiIconReloadEntry, g_ui_icon_groups)) {
+        while (cur != NULL && cur != F5_PTR(UiIconGroupRef, g_ui_icon_groups)) {
             while (cur->count != 0) {
                 tex_slot_idx += cur->count;
                 cur++;
             }
-            cur = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs.reload[g_ui_cur_screen_cfg].entries, UiIconReloadEntry *), ++group_idx, UiIconReloadEntry);
+            cur = F5_PTR_IDX_LOAD(F5_PTR_GET(k_ui_screen_cfgs[g_ui_cur_screen_cfg].icon_groups, UiIconGroupRef *), ++group_idx, UiIconGroupRef);
         }
         buf_tile_idx = 0;
         if (cur->count != 0) {
             u32 deferred_mask = UI_ICON_FLAG_DEFERRED;
             s32 tile_stride = UI_ICON_TILE_BYTES;
-            UiIconReloadEntry *entry = cur;
+            UiIconGroupRef *entry = cur;
             do {
                 if (!(entry->flags & deferred_mask)) {
-                    if (entry->loaded != 0) {
+                    if (entry->w != 0) {
                         jpeg_stream_request(entry);
                         jpeg_stream_wait();
                     } else {
-                        ui_icon_texture_load_file(entry->file_name, 0, 1, tex_slot_idx, buf_tile_idx, tile_stride);
+                        ui_icon_texture_load_file(F5_PTR_GET(entry->file_name, void), 0, 1, tex_slot_idx, buf_tile_idx, tile_stride);
                     }
                 }
                 tex_slot_idx += entry->count;
@@ -655,7 +564,7 @@ void ui_icon_textures_reload(void) {
 void ui_icon_texture_load_file(s32 file_name_ptr, s32 register_tex, s32 upload_mips, s32 tex_slot_idx, s32 buf_tile_idx, s32 tile_stride) {
     extern s32 drive_ring_post_open(s32, s32, s32, s32);
 
-    UiIconFileTexDesc desc;
+    UiIconTexDesc desc;
     u8 *buf;
     UiIconFileChunk *chunk;
     s32 size;
@@ -756,10 +665,10 @@ void ui_anim_begin_in(void) {
     u32 track_idx;
 
     for (track_idx = 0; track_idx < g_ui_anim_track_count; track_idx++) {
-        F5_PTR(UiAnimTrackIn, g_ui_anim_tracks)[track_idx].elapsed = 0;
-        if (F5_PTR(UiAnimTrackIn, g_ui_anim_tracks)[track_idx].type == UI_ANIM_CURVE_SINE_PULSE) {
-            F5_PTR(UiAnimTrackIn, g_ui_anim_tracks)[track_idx].cur_x = F5_PTR(UiAnimTrackIn, g_ui_anim_tracks)[track_idx].x;
-            F5_PTR(UiAnimTrackIn, g_ui_anim_tracks)[track_idx].cur_y = F5_PTR(UiAnimTrackIn, g_ui_anim_tracks)[track_idx].y;
+        F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].elapsed = 0.0f;
+        if (F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].mode == UI_ANIM_CURVE_SINE_PULSE) {
+            F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].delay_in = F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].start_val;
+            F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].delay_out = F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].end_val;
         }
     }
     g_ui_initialized = 1;
@@ -926,10 +835,10 @@ void ui_text_slots_alloc(u32 slot_count, s32 text_styles) {
     g_ui_text_slot_count = slot_count;
     F5_PTR_SET(g_ui_text_slots, void, (void *)(heap_alloc(slot_count * 4, 0)));
     for (slot_idx = 0; slot_idx < g_ui_text_slot_count; slot_idx++) {
-        F5_PTR_IDX_STORE(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextSlotObj, text_box_create(slot_idx < 2 ? 0x12C : 0x80, 0, 0, 0));
+        F5_PTR_IDX_STORE(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextObj, text_box_create(slot_idx < 2 ? 0x12C : 0x80, 0, 0, 0));
     }
     for (slot_idx = 0; slot_idx < g_ui_text_slot_count; slot_idx++) {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextSlotObj)->active = 0;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextObj)->count = 0;
     }
 }
 
@@ -943,22 +852,22 @@ void ui_text_slots_free(void) {
     heap_free(F5_PTR_GET(g_ui_text_slots, void));
 }
 
-UiTextListNode *ui_text_slots_build_list(void) {
+UiTextObj *ui_text_slots_build_list(void) {
 
     u32 slot_idx;
-    UiTextListNode *head = NULL;
-    UiTextListNode *tail;
+    UiTextObj *head = NULL;
+    UiTextObj *tail;
 
     for (slot_idx = 0; slot_idx < g_ui_text_slot_count; slot_idx++) {
-        UiTextListNode *node = F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextListNode);
-        if (node->active != 0 && node->alpha != 0) {
-            F5_PTR_SET(node->next, struct UiTextListNode, head);
+        UiTextObj *node = F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiTextObj);
+        if (node->count != 0 && node->text_color.a != 0) {
+            F5_PTR_SET(node->next, struct UiTextObj, head);
             head = node;
         }
     }
-    tail = ((UiTextListNode *)F5_PTR_GET(g_ui_paused_text_box, void));
+    tail = ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void));
     if (tail != NULL) {
-        F5_PTR_SET(tail->next, struct UiTextListNode, head);
+        F5_PTR_SET(tail->next, struct UiTextObj, head);
         head = tail;
     }
     return head;
@@ -969,8 +878,8 @@ void ui_anim_begin_out(void) {
     u32 track_idx;
 
     for (track_idx = 0; track_idx < g_ui_anim_track_count; track_idx++) {
-        if (F5_PTR(UiAnimTrackOut, g_ui_anim_tracks)[track_idx].type != UI_ANIM_CURVE_SINE_PULSE) {
-            F5_PTR(UiAnimTrackOut, g_ui_anim_tracks)[track_idx].elapsed = F5_PTR(UiAnimTrackOut, g_ui_anim_tracks)[track_idx].duration;
+        if (F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].mode != UI_ANIM_CURVE_SINE_PULSE) {
+            F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].elapsed = F5_PTR(UiAnimTrack, g_ui_anim_tracks)[track_idx].duration;
         }
     }
     g_ui_initialized = 0;

@@ -18,7 +18,6 @@ typedef struct {
     u8 horizon_b;
     u8 horizon_density_pct;
     u8 use_smoothstep;
-    u8 pad17;
 } FogParams;
 
 extern u8 g_current_level_id;

@@ -29,7 +29,6 @@ typedef struct {
     s16 uv[8];
     PasscodeColorRGBA col[4];
     s16 id;
-    s16 pad_36;
 } PasscodeQuad;
 typedef struct {
     u8 pad_00[0xC];

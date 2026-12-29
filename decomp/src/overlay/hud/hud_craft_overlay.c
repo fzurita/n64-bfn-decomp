@@ -102,81 +102,60 @@ typedef enum HudMenuInputDir {
 } HudMenuInputDir;
 
 typedef struct {
-    u8 r, g, b, a;
-} CraftColorRGBA;
-typedef struct {
-    u8 r, g, b, a;
-    u8 pad[4];
-} CraftColorEntry;
-typedef struct {
-    u8 pad_00[0x3AC];
-    CraftColorRGBA col; /* 0x3AC */
-    u8 pad_3B0[0x14];
-    CraftColorRGBA col2; /* 0x3C4 */
-    u8 pad_3C8[0x24];
-    s32 value;
-    f32 scale_x;
-    f32 scale_y;
-    f32 offset;
-} CraftHudGauge;
-typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} CraftColor4;
-typedef struct {
-    u8 pad0[0x3B4];
-    CraftColor4 color_a;
-    u8 pad3B8[0x10];
-    CraftColor4 color_b;
-} CraftChargeScale;
-typedef struct {
-    u8 pad0[0x110];
-    s32 secondary_weapon;
-    u8 pad114[4];
-    s32 craft_type;
-} CraftSlotWeaponInfo;
-typedef struct {
-    u8 pad0[0x144];
-    u16 flags;
-    u8 pad146[0x6A];
-    F5_PTR_CELL(CraftSlotWeaponInfo) ship;
-} CraftPlayerMgrSlot;
-typedef struct {
     u8 r;
     u8 g;
     u8 b;
     u8 a;
 } Rgba;
+
+typedef struct {
+    u8 r, g, b, a;
+    u8 pad[4];
+} CraftColorEntry;
+
 typedef struct {
     s8 x;
     s8 y;
 } PairS8;
+
 typedef struct {
     u16 w;
     u16 h;
 } ScreenDim;
+
 typedef struct {
-    u8 pad0[0x148];
-    s32 ammo;
-} CraftAmmoState;
+    /* 0x000 */ Vec3f pos;
+    /* 0x00C */ Vec3f fwd;
+    /* 0x018 */ u8 pad18[0x34 - 0x18];
+    /* 0x034 */ f32 shield;
+    /* 0x038 */ u8 pad38[0x148 - 0x38];
+    /* 0x148 */ s32 ammo;
+} CraftPilotSub;
+
 typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(CraftAmmoState) sub;
-    u8 pad70[0x118 - 0x70];
-    s32 craftIdx;
-} CraftPlayerCraft;
+    /* 0x000 */ u8 pad0[0x6C];
+    /* 0x06C */ F5_PTR_CELL(CraftPilotSub) sub;
+    /* 0x070 */ u8 pad70[0xEC - 0x70];
+    /* 0x0EC */ f32 max_shield;
+    /* 0x0F0 */ u8 padF0[0x110 - 0xF0];
+    /* 0x110 */ s32 secondary_weapon;
+    /* 0x114 */ u8 pad114[4];
+    /* 0x118 */ s32 craftIdx;
+} CraftPlayerObj;
+
 typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(CraftPlayerCraft) slots[4];
+    /* 0x000 */ u8 pad0[0x144];
+    /* 0x144 */ u16 flags;
+    /* 0x146 */ u8 pad146[0x1B0 - 0x146];
+    /* 0x1B0 */ F5_PTR_CELL(CraftPlayerObj) slots[4];
 } CraftPlayerCraftMgr;
-typedef struct {
-    F5_PTR_CELL(void) next;     /* 0x00 */
+
+typedef struct CraftHudSprite {
+    F5_PTR_CELL(struct CraftHudSprite) next; /* 0x00 */
     u16 w;          /* 0x04 */
     u16 h;          /* 0x06 */
     F5_PTR_CELL(void) tex;      /* 0x08 */
-    F5_PTR_CELL(void) texture;     /* 0x0C */
+    F5_PTR_CELL(void) texture;  /* 0x0C */
     u32 flags;      /* 0x10 */
     f32 x;          /* 0x14 */
     f32 y;          /* 0x18 */
@@ -186,232 +165,128 @@ typedef struct {
     Rgba color;     /* 0x28 */
     u8 pad2C[0x10]; /* 0x2C */
 } CraftHudSprite;
-typedef struct {
-    u16 tex_radar[2];   /* 0x000 */
-    u16 tex_player_id;  /* 0x004 */
-    u16 tex_radarhalo;  /* 0x006 */
-    u8 pad8[4];         /* 0x008 */
-    u16 tex_craft;      /* 0x00C */
-    u16 tex_weapon;     /* 0x00E */
-    u16 flags;          /* 0x010 */
-    u16 tex_ammo_tens;  /* 0x012 */
-    u16 tex_ammo_ones;  /* 0x014 */
-    u16 tex_slots[3];   /* 0x016 */
-    u8 pad1C[4];        /* 0x01C */
-    F5_PTR_CELL(void) texture;        /* 0x020 */
-    u16 secfont[10];    /* 0x024 */
-    u16 tex_wb;         /* 0x038 */
-    u16 tex_wp;         /* 0x03A */
-    u16 tex_ih1;        /* 0x03C */
-    u16 tex_ih2;        /* 0x03E */
-    u16 tex_ih3;        /* 0x040 */
-    u16 pad42;          /* 0x042 */
-    CraftHudSprite sprites[14]; /* 0x044 .. 0x38C */
-    s16 x;         /* 0x38C */
-    s16 y;         /* 0x38E */
-    s16 scale_x;         /* 0x390 */
-    s16 scale_y;         /* 0x392 */
-    u8 pad394[0x10];    /* 0x394 */
-    Rgba colors[14];    /* 0x3A4 .. 0x3DC */
-    u16 alpha;         /* 0x3DC */
-    u16 pad3DE;         /* 0x3DE */
-    F5_PTR_CELL(void) color;       /* 0x3E0 */
-    F5_PTR_CELL(void) flags2;       /* 0x3E4 */
-    s32 craftIdx;       /* 0x3E8 */
-    u32 playerSlot;     /* 0x3EC */
-    u32 render_state;         /* 0x3F0 */
-    u32 render_state2;         /* 0x3F4 */
-    u32 render_state3;         /* 0x3F8 */
-    f32 scale;         /* 0x3FC */
-    f32 fadeSpeed;      /* 0x400 */
-    f32 fadeVal;        /* 0x404 */
-    F5_PTR_CELL(void) model_a;       /* 0x408 */
-    F5_PTR_CELL(void) model_b;       /* 0x40C */
-    s32 model_count;         /* 0x410 */
-    s32 state;         /* 0x414 */
-    u8 active;          /* 0x418 */
-    u8 pad419[0x808 - 0x419];
-    s32 emitter;         /* 0x808 */
-    f32 haloAlpha;      /* 0x80C */
-    u8 weaponIcon;      /* 0x810 */
-    u8 weaponColor;     /* 0x811 */
-    s8 emitter_active;          /* 0x812 */
-    u8 pad813;          /* 0x813 */
-} CraftHudState;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(CraftHudState) hud;
-} CraftHudOwner;
-typedef struct {
-    u8 pad0[8];
-    F5_PTR_CELL(void) listHead;     /* 0x08 */
-    u8 padC[4];
-    s16 w;              /* 0x10 */
-    s16 h;              /* 0x12 */
-} RenderView;
+
 typedef struct CraftRadarDrawNode {
     F5_PTR_CELL(struct CraftRadarDrawNode) next;
 } CraftRadarDrawNode;
+
 typedef struct {
-    F5_PTR_CELL(RenderView) view;   /* 0x00 */
+    u8 pad0[8];
+    F5_PTR_CELL(void) listHead; /* 0x08 */
+    u8 padC[4];
+    s16 w;                      /* 0x10 */
+    s16 h;                      /* 0x12 */
+} RenderView;
+
+typedef struct {
+    F5_PTR_CELL(RenderView) view;                    /* 0x00 */
     u8 pad4[0x18];
     F5_PTR_CELL(CraftRadarDrawNode) radar_list_head; /* 0x1C */
+    u8 pad20[0x260 - 0x20];
+    f32 dt;                                          /* 0x260 */
 } CraftDrawCtx;
+
 typedef struct {
     u16 button;
     s8 stick_x;
     s8 stick_y;
     u8 err;
-    u8 pad_05;
 } CraftPadState;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 sx;
-    f32 sy;
-    u8 r, g, b, a;
-    s32 flags;
-    s16 w;
-    s16 h;
-    u8 flags_r, flags_g, flags_b, flags_a;
-    u8 alpha, flags2;
-    s16 index;
-} CraftMenuSlot;
+
 typedef struct {
     u16 flags;
     s16 id;
     s16 item_val;
 } MenuItem;
+
 typedef struct {
-    u8 pad00[0x3EC];
-    s32 ctrl;
-    u8 pad3F0[0x18];
-    F5_PTR_CELL(void) model_a;
-    F5_PTR_CELL(void) model_b;
-    F5_PTR_CELL(void) model_count;
-    F5_PTR_CELL(void) state2;
-    u8 state;
-    u8 pad419[0x03];
-    f32 fade;
-    f32 anim_phase;
-    u8 pad424[0x3C0];
-    u16 saved_pad_buttons[2];
-    u8 pad7E8[0x04];
-    s8 page2;
-    u8 pad7ED;
-    s16 sel_idx;
-    u8 page;
-    u8 btn_held;
-    u8 save_delay;
-    u8 pad7F3;
-    f32 pulse_t;
-    f32 anim_t;
-    f32 repeat_timer;
-    f32 light_ang;
-    f32 scale;
-    F5_PTR_CELL(CraftMenuSlot) slots;
-} CraftPauseMenu;
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+    /* 0x0C */ f32 scale_x;
+    /* 0x10 */ f32 scale_y;
+    /* 0x14 */ Rgba color;
+    /* 0x18 */ s32 flags;
+    /* 0x1C */ s16 char_w;
+    /* 0x1E */ s16 char_h;
+    /* 0x20 */ Rgba bg_color;
+    /* 0x24 */ u8 alpha;
+    /* 0x25 */ s8 flags3;
+    /* 0x26 */ s16 index;
+} CraftTextStyle;
+
 typedef struct {
     u32 save_flags;
     u32 flags[2];
     u8 vol[3];
 } CraftSaveData;
-typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} ColorRGBA;
+
 typedef struct {
     Vec3f v;
     u8 pad[0x34];
 } VecPad40;
+
 typedef struct {
-    ColorRGBA c;
+    Rgba c;
     u8 pad[0x3C];
 } ColorPad40;
+
 typedef struct {
     Vec3f pos;
     Vec3f axis;
     u8 pad[0x28];
 } MatPair40;
+
 typedef struct {
     f32 q[4];
     u8 pad[0x30];
 } QuatPad40;
-typedef struct {
-    /* 0x00 */ s32 flags;
-    /* 0x04 */ s32 flags2;
-    /* 0x08 */ f32 y;
-    /* 0x0C */ f32 scale_x;
-    /* 0x10 */ f32 scale_y;
-    /* 0x14 */ ColorRGBA color;
-    /* 0x18 */ s32 color2;
-    /* 0x1C */ s16 char_w;
-    /* 0x1E */ s16 char_h;
-    /* 0x20 */ u8 r;
-    /* 0x21 */ u8 g;
-    /* 0x22 */ u8 b;
-    /* 0x23 */ u8 a;
-    /* 0x24 */ u8 alpha;
-    /* 0x25 */ s8 flags3;
-    /* 0x26 */ s16 index;
-} CraftTextStyle;
+
 typedef struct {
     /* 0x0 */ s16 x;
     /* 0x2 */ s16 y;
 } GlyphPos;
+
 typedef struct CraftTextLayer {
-               F5_PTR_CELL(struct CraftTextLayer) next;
+    F5_PTR_CELL(struct CraftTextLayer) next;
     /* 0x04 */ u16 count;
-    /* 0x06 */ u16 pad06;
-               F5_PTR_CELL(u16) chars;
-               F5_PTR_CELL(GlyphPos) pos;
+    F5_PTR_CELL(u16) chars;
+    F5_PTR_CELL(GlyphPos) pos;
     /* 0x10 */ s32 flags;
     /* 0x14 */ f32 x;
     /* 0x18 */ f32 y;
     /* 0x1C */ s32 text;
     /* 0x20 */ f32 scale_x;
     /* 0x24 */ f32 scale_y;
-    /* 0x28 */ ColorRGBA color;
+    /* 0x28 */ Rgba color;
 } CraftTextLayer;
-typedef struct DrawNode {
-    F5_PTR_CELL(struct DrawNode) next;
-} DrawNode;
-typedef struct {
-    /* 0x00 */ u8 pad00[0x08];
-               F5_PTR_CELL(DrawNode) list;
-    /* 0x0C */ u8 pad0C[0x06];
-    /* 0x12 */ s16 screen_h;
-} ScreenInfo;
-typedef struct {
-                F5_PTR_CELL(ScreenInfo) screen;
-    /* 0x004 */ u8 pad004[0x25C];
-    /* 0x260 */ f32 dt;
-} CraftRenderCtx;
+
 typedef struct CraftMeshNode {
-               F5_PTR_CELL(struct CraftMeshNode) next;
+    F5_PTR_CELL(struct CraftMeshNode) next;
     /* 0x04 */ u8 pad04[0x08];
     /* 0x0C */ s32 flags;
-               F5_PTR_CELL(void) model;
+    F5_PTR_CELL(void) model;
 } CraftMeshNode;
+
 typedef struct {
     F5_PTR_CELL(CraftMeshNode) node;
 } CraftMeshNodeRef;
+
 typedef struct {
     /* 0x00 */ u8 pad00[0x14];
-               F5_PTR_CELL(u16) part_count;
+    F5_PTR_CELL(u16) part_count;
     /* 0x18 */ u8 pad18[0x24];
     /* 0x3C */ f32 scale;
 } ModelDef;
+
 typedef struct {
     /* 0x00 */ u8 pad00[0x10];
-               F5_PTR_CELL(CraftMeshNode) head;
+    F5_PTR_CELL(CraftMeshNode) head;
     /* 0x14 */ u8 pad14[0x30];
 } CraftModelPart;
+
 typedef struct {
-               F5_PTR_CELL(ModelDef) def;
+    F5_PTR_CELL(ModelDef) def;
     /* 0x04 */ u8 pad04[0x0C];
     /* 0x10 */ union {
         struct {
@@ -421,283 +296,150 @@ typedef struct {
         CraftModelPart parts[1];
     } u;
 } CraftModelInst;
+
 typedef struct {
-    /* 0x000 */ u8 pad000[0x38];
-    /* 0x038 */ u16 flags;
-    /* 0x03A */ u8 pad03A[0x3CE];
-                F5_PTR_CELL(CraftModelInst) model0;
-                F5_PTR_CELL(CraftModelInst) model1;
-    /* 0x410 */ F5_PTR_CELL(CraftMeshNodeRef) model2;
-    /* 0x414 */ u8 pad414[0x04];
-    /* 0x418 */ u8 state;
-    /* 0x419 */ u8 pad419[0x03];
-    /* 0x41C */ f32 anim_t;
-    /* 0x420 */ f32 light_ang;
-    /* 0x424 */ u8 pad424[0x54];
-    /* 0x478 */ f32 scale;
-    /* 0x47C */ u8 pad47C[0x372];
-    /* 0x7EE */ s16 sel_idx;
-    /* 0x7F0 */ u8 page;
-    /* 0x7F1 */ u8 pad7F1[0x03];
-    /* 0x7F4 */ f32 pulse_t;
-    /* 0x7F8 */ u8 pad7F8[0x10];
-                F5_PTR_CELL(CraftTextStyle) styles;
-} CraftPauseMenuAlt;
+    u16 tex_radar[2];                    /* 0x000 */
+    u16 tex_player_id;                   /* 0x004 */
+    u16 tex_radarhalo;                   /* 0x006 */
+    u8 pad8[4];                          /* 0x008 */
+    u16 tex_craft;                       /* 0x00C */
+    u16 tex_weapon;                      /* 0x00E */
+    u16 flags;                           /* 0x010 */
+    u16 tex_ammo_tens;                   /* 0x012 */
+    u16 tex_ammo_ones;                   /* 0x014 */
+    u16 tex_slots[3];                    /* 0x016 */
+    u8 pad1C[4];                         /* 0x01C */
+    F5_PTR_CELL(void) texture;           /* 0x020 */
+    u16 secfont[10];                     /* 0x024 */
+    u16 tex_wb;                          /* 0x038 */
+    u16 tex_wp;                          /* 0x03A */
+    u16 tex_ih1;                         /* 0x03C */
+    u16 tex_ih2;                         /* 0x03E */
+    u16 tex_ih3;                         /* 0x040 */
+    CraftHudSprite sprites[14];          /* 0x044 .. 0x38C */
+    s16 x;                               /* 0x38C */
+    s16 y;                               /* 0x38E */
+    s16 scale_x;                         /* 0x390 */
+    s16 scale_y;                         /* 0x392 */
+    u8 pad394[0x10];                     /* 0x394 */
+    Rgba colors[14];                     /* 0x3A4 .. 0x3DC */
+    u16 alpha;                           /* 0x3DC */
+    F5_PTR_CELL(void) color;             /* 0x3E0 */
+    F5_PTR_CELL(void) flags2;            /* 0x3E4 */
+    s32 craftIdx;                        /* 0x3E8 */
+    u32 playerSlot;                      /* 0x3EC */
+    f32 gauge_blink_t;                   /* 0x3F0 */
+    f32 gauge_flash_t;                   /* 0x3F4 */
+    f32 prev_shield_ratio;               /* 0x3F8 */
+    f32 scale;                           /* 0x3FC */
+    f32 fadeSpeed;                       /* 0x400 */
+    f32 fadeVal;                         /* 0x404 */
+    F5_PTR_CELL(CraftModelInst) model_a; /* 0x408 */
+    F5_PTR_CELL(CraftModelInst) model_b; /* 0x40C */
+    F5_PTR_CELL(CraftMeshNodeRef) model_count; /* 0x410 */
+    F5_PTR_CELL(void) state;             /* 0x414 */
+    u8 active;                           /* 0x418 */
+    f32 pause_fade;                      /* 0x41C */
+    f32 pause_anim_phase;                /* 0x420 */
+    u8 pad424[0x54];                     /* 0x424 */
+    f32 pause_split_y;                   /* 0x478 */
+    u8 pad47C[0x7E4 - 0x47C];            /* 0x47C */
+    u16 saved_pad_buttons[2];            /* 0x7E4 */
+    u8 pad7E8[4];                        /* 0x7E8 */
+    s8 page2;                            /* 0x7EC */
+    s16 sel_idx;                         /* 0x7EE */
+    u8 page;                             /* 0x7F0 */
+    u8 btn_held;                         /* 0x7F1 */
+    u8 save_delay;                       /* 0x7F2 */
+    f32 pulse_t;                         /* 0x7F4 */
+    f32 anim_t;                          /* 0x7F8 */
+    f32 repeat_timer;                    /* 0x7FC */
+    f32 light_ang;                       /* 0x800 */
+    f32 pause_scale;                     /* 0x804 */
+    F5_PTR_CELL(CraftTextStyle) pause_slots; /* 0x808 */
+    f32 haloAlpha;                       /* 0x80C */
+    u8 weaponIcon;                       /* 0x810 */
+    u8 weaponColor;                      /* 0x811 */
+    s8 emitter_active;                   /* 0x812 */
+} CraftHudState;
+
 typedef struct {
-    /* 0x00 */ u8 pad00[0x0C];
-    /* 0x0C */ u8 vol0;
-    /* 0x0D */ u8 vol1;
-    /* 0x0E */ u8 vol2;
-} SaveVols;
+    u8 pad0[4];
+    F5_PTR_CELL(CraftHudState) hud;
+} CraftHudOwner;
+
 typedef struct {
     /* 0x00 */ u8 pad00[0x09];
     /* 0x09 */ u8 obj_done_mask;
     /* 0x0A */ u8 obj_hide_mask;
+    /* 0x0B */ u8 obj_count;
 } MissionObjState;
+
 typedef struct {
     /* 0x00 */ u8 pad00[0x64];
     /* 0x64 */ Vec3f dir;
 } LightStruct;
+
 typedef struct {
-    u8 pad_00[0x34];
-    f32 scale;
-} CraftSub;
-typedef struct {
-    u8 pad_00[0x6C];
-    F5_PTR_CELL(CraftSub) sub;
-    u8 pad_70[0x7C];
-    f32 scale;
-} CraftObj;
-typedef struct {
-    u8 pad_00[0x144];
-    u16 flags;
-    u8 pad_146[0x6A];
-    F5_PTR_CELL(CraftObj) objs[2];
-} CraftGlobalPlayer;
-typedef struct BfLayerRec {
-               F5_PTR_CELL(struct BfLayerRec) next;
-    /* 0x04 */ s16 w;
-    /* 0x06 */ s16 h;
-               F5_PTR_CELL(void) tile_table;
-    /* 0x0C */ u8 pad_0c[0x4];
-    /* 0x10 */ s32 flags;
-    /* 0x14 */ f32 pos_x;
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1c[0x4];
-    /* 0x20 */ f32 scale_x;
-    /* 0x24 */ f32 scale_y;
-    /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ u8 pad_2c[0x10];
-} BfLayerRec;
-typedef struct {
-    u8 pad_00[0xB];
-    u8 flags;
-} CraftStruct;
-typedef struct {
-    /* 0x000 */ u8 map[64][32];
-    /* 0x800 */ u8 pad_800[0x5AC];
-    /* 0xDAC */ f32 scale_x;
-    /* 0xDB0 */ f32 scale_y;
-    /* 0xDB4 */ f32 off_x;
-    /* 0xDB8 */ f32 off_y;
-    /* 0xDBC */ u8 pad_DBC[0x04];
-    /* 0xDC0 */ s32 center_y;
-} CraftMinimap;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x50];
-               F5_PTR_CELL(u8) heightmap;
-} CraftTerrain;
-typedef struct {
-    /* 0x000 */ u8 map[64][32];
-    /* 0x800 */ u8 pad_800[0x5AC];
-    /* 0xDAC */ f32 scale_x;
-    /* 0xDB0 */ f32 scale_y;
-    /* 0xDB4 */ f32 off_x;
-    /* 0xDB8 */ f32 off_y;
-    /* 0xDBC */ u8 pad_DBC[0x04];
-    /* 0xDC0 */ s32 center_y;
-    /* 0xDC4 */ u8 pad_DC4[0x04];
-                F5_PTR_CELL(u8) bits;
-    /* 0xDCC */ u16 w;
-    /* 0xDCE */ u16 h;
-} CraftMinimapAlt;
-typedef struct {
-    u8 tex[0xDAC];
-    f32 scale_x;  /* 0xDAC */
-    f32 scale_y;  /* 0xDB0 */
-    f32 off_x;    /* 0xDB4 */
-    f32 off_y;    /* 0xDB8 */
-    s32 center_x; /* 0xDBC */
-} CraftRadar;
-typedef struct {
-    u8 pad_00[0x50];
-    F5_PTR_CELL(u8) hmap;
-} CraftLevel;
-typedef struct {
-    u8 tex[0xDAC];
-    f32 scale_x;  /* 0xDAC */
-    f32 scale_y;  /* 0xDB0 */
-    f32 off_x;    /* 0xDB4 */
-    f32 off_y;    /* 0xDB8 */
-    s32 center_x; /* 0xDBC */
-    u8 pad_DC0[8];
-    F5_PTR_CELL(u8) bitmap;   /* 0xDC8 */
-    u16 width;    /* 0xDCC */
-    u16 height;   /* 0xDCE */
-} CraftRadarAlt;
-typedef struct {
-    u16 w;
-    u16 h;
-    u8 pad04[0x0C];
-    f32 scale_x;
-    u8 pad14[4];
-    f32 scale_y;
-    f32 off_x;
-    u8 pad20[4];
-    f32 off_y;
-} CraftMapInfo;
+    /* 0x00 */ u16 w;
+    /* 0x02 */ u16 h;
+    /* 0x04 */ u8 pad04[0x0C];
+    /* 0x10 */ f32 scale_x;
+    /* 0x14 */ u8 pad14[4];
+    /* 0x18 */ f32 scale_y;
+    /* 0x1C */ f32 off_x;
+    /* 0x20 */ u8 pad20[4];
+    /* 0x24 */ f32 off_y;
+    /* 0x28 */ u8 pad28[0x50 - 0x28];
+    /* 0x50 */ F5_PTR_CELL(u8) heightmap;
+} CraftTerrainState;
+
 typedef struct {
     u8 pad00[0x34];
     f32 scale_x;
     f32 scale_y;
 } CraftWorldOrigin;
+
 typedef struct {
     F5_PTR_CELL(CraftWorldOrigin) origin;
 } CraftWorldSector;
+
 typedef struct {
-    s32 flags;
-    s32 flags2;
-    s32 tex_addr;
-    s16 vtx0;
-    s16 vtx1;
-    s16 vtx2;
-    s16 vtx3;
-    s16 uv_u0;
-    s16 uv_v0;
-    s16 uv_u1;
-    s16 uv_v1;
-    s16 uv_u2;
-    s16 uv_v2;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
+    /* 0x00 */ s32 flags;
+    /* 0x04 */ s32 flags2;
+    /* 0x08 */ s32 tex_addr;
+    /* 0x0C */ s16 vtx0;
+    /* 0x0E */ s16 vtx1;
+    /* 0x10 */ s16 vtx2;
+    /* 0x12 */ s16 vtx3;
+    /* 0x14 */ s16 uv_u0;
+    /* 0x16 */ s16 uv_v0;
+    /* 0x18 */ s16 uv_u1;
+    /* 0x1A */ s16 uv_v1;
+    /* 0x1C */ s16 uv_u2;
+    /* 0x1E */ s16 uv_v2;
+    /* 0x20 */ Rgba color;
 } CraftRadarTri;
+
 typedef struct {
     s16 x;
     s16 y;
     s16 z;
     s16 pad;
 } RadarVtx;
+
 typedef struct {
     u32 flags;
     u32 render_state;
     F5_PTR_CELL(void) pixels;
     u8 pad0C[0x1C];
 } CraftInstRec;
+
 typedef struct {
     u16 id;
     u16 slot;
 } CraftTexMat;
-typedef struct {
-    u8 tex[0x800];
-    F5_PTR_CELL(void) tex_ptr;
-    s16 header_flags;
-    s16 pad806;
-    char name[0x10];
-    s32 flags;
-    u8 pad81C[0x1C];
-    F5_PTR_CELL(void) model;
-    F5_PTR_CELL(char) name_ptr;
-    s16 x;
-    s16 y;
-    s8 z;
-    u8 pad845[3];
-    s32 render_state;
-    u8 pad84C[4];
-    u16 alpha;
-    u16 flags2;
-    u8 mtx854[0x30];
-    s32 scale_x;
-    s32 scale_y;
-    s32 scale_z;
-    F5_PTR_CELL(void) model_a;
-    F5_PTR_CELL(void) model_b;
-    u8 pad898[0x30];
-    s32 render_state2;
-    s32 render_state3;
-    s32 render_state4;
-    s32 render_state5;
-    s32 render_state6;
-    u8 pad8DC[0x0C];
-    F5_PTR_CELL(void) model_c;
-    F5_PTR_CELL(void) model_d;
-    s32 emitter;
-    u8 pad8F4[0x18];
-    s32 flags3;
-    s32 flags4;
-    F5_PTR_CELL(void) model_e;
-    s32 state;
-    RadarVtx vtx[10];
-    s16 index_a;
-    s16 index_b;
-    s16 index_c;
-    u8 pad972[0x5A];
-    CraftRadarTri tris[16];
-    u8 padC0C[0x180];
-    s16 count;
-    u8 padD8E[0x0E];
-    s16 index_d;
-    u8 padD9E[2];
-    f32 scale_a;
-    f32 scale_b;
-    f32 scale_c;
-    f32 scale_d;
-    f32 scale_e;
-    f32 scale_f;
-    f32 scale_g;
-    u8 padDBC[8];
-    F5_PTR_CELL(u8) bits_a;
-    F5_PTR_CELL(u8) bits_b;
-    u16 map_width;
-    u16 map_height;
-    s8 flags5;
-    u8 padDD1[3];
-} CraftRadarObj;
-typedef struct {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} CraftVec3f;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x14];
-    /* 0x14 */ u16 uv_u0;
-    /* 0x16 */ u16 uv_v0;
-    /* 0x18 */ u16 uv_u1;
-    /* 0x1A */ u16 uv_v1;
-    /* 0x1C */ u16 uv_u2;
-    /* 0x1E */ u16 uv_v2;
-    /* 0x20 */ u8 pad_20[0x03];
-    /* 0x23 */ u8 alpha;
-} CraftSlice;
-typedef struct {
-    /* 0x000 */ u8 pad_000[0xAEC];
-    /* 0xAEC */ CraftSlice slices[8];
-    /* 0xC0C */ u8 pad_C0C[0x198];
-    /* 0xDA4 */ f32 inv_scale_x;
-    /* 0xDA8 */ f32 inv_scale_z;
-} CraftRadarRotate;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} CraftVec3;
-typedef struct {
-    u8 pad_00[0x08];
-    F5_PTR_CELL(CraftVec3) pos;
-    u8 pad_0C[0x0C];
-    u16 flags; /* 0x18 */
-} CraftEnt;
+
 typedef struct {
     u16 offset;
     u8 b0;
@@ -705,29 +447,96 @@ typedef struct {
     u8 b2;
     u8 b3;
 } CraftSavedBlip;
+
 typedef struct {
-    u8 tex[0x800];                /* 0x000 */
-    u8 pad_800[0x40C];
-    CraftSavedBlip blips[64]; /* 0xC0C..0xD8B */
-    s16 num_blips;                /* 0xD8C */
-    u8 pad_D8E[0x16];
-    f32 world_scale_x;            /* 0xDA4 */
-    f32 world_scale_z;            /* 0xDA8 */
-} CraftRadarBlips;
+    f32 m[12];
+} CraftMat43;
+
 typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} Vec3Pad;
+    /* 0x000 */ u8 tex[0x800];
+    /* 0x800 */ F5_PTR_CELL(void) tex_ptr;
+    /* 0x804 */ s16 header_flags;
+    /* 0x806 */ s16 pad806;
+    /* 0x808 */ char name[0x10];
+    /* 0x818 */ s32 flags;
+    /* 0x81C */ u8 pad81C[0x1C];
+    /* 0x838 */ F5_PTR_CELL(void) model;
+    /* 0x83C */ F5_PTR_CELL(char) name_ptr;
+    /* 0x840 */ s16 x;
+    /* 0x842 */ s16 y;
+    /* 0x844 */ s8 z;
+    /* 0x848 */ s32 render_state;
+    /* 0x84C */ u8 pad84C[4];
+    /* 0x850 */ u16 alpha;
+    /* 0x852 */ u16 flags2;
+    /* 0x854 */ CraftMat43 mat_src;
+    /* 0x884 */ s32 scale_x;
+    /* 0x888 */ s32 scale_y;
+    /* 0x88C */ s32 scale_z;
+    /* 0x890 */ F5_PTR_CELL(void) model_a;
+    /* 0x894 */ F5_PTR_CELL(void) model_b;
+    /* 0x898 */ CraftMat43 mat_dst;
+    /* 0x8C8 */ s32 render_state2;
+    /* 0x8CC */ s32 render_state3;
+    /* 0x8D0 */ s32 render_state4;
+    /* 0x8D4 */ s32 render_state5;
+    /* 0x8D8 */ s32 render_state6;
+    /* 0x8DC */ u8 pad8DC[0x0C];
+    /* 0x8E8 */ F5_PTR_CELL(void) model_c;
+    /* 0x8EC */ F5_PTR_CELL(RadarVtx) verts;
+    /* 0x8F0 */ s32 emitter;
+    /* 0x8F4 */ u8 pad8F4[0x18];
+    /* 0x90C */ s32 flags3;
+    /* 0x910 */ s32 flags4;
+    /* 0x914 */ F5_PTR_CELL(CraftRadarTri) quad_start;
+    /* 0x918 */ s32 quad_count;
+    /* 0x91C */ RadarVtx vtx[10];
+    /* 0x96C */ s16 index_a;
+    /* 0x96E */ s16 index_b;
+    /* 0x970 */ s16 index_c;
+    /* 0x972 */ u8 pad972[0x5A];
+    /* 0x9CC */ CraftRadarTri tris[16];
+    /* 0xC0C */ CraftSavedBlip blips[64];
+    /* 0xD8C */ s16 num_blips;
+    /* 0xD90 */ f32 angle_center;
+    /* 0xD94 */ f32 angle_half;
+    /* 0xD98 */ f32 alpha_scale;
+    /* 0xD9C */ s16 waypoint_idx;
+    /* 0xDA0 */ f32 timer;
+    /* 0xDA4 */ f32 world_scale_x;
+    /* 0xDA8 */ f32 world_scale_z;
+    /* 0xDAC */ f32 map_scale_x;
+    /* 0xDB0 */ f32 map_scale_y;
+    /* 0xDB4 */ f32 map_off_x;
+    /* 0xDB8 */ f32 map_off_y;
+    /* 0xDBC */ s32 center_x;
+    /* 0xDC0 */ s32 center_z;
+    /* 0xDC4 */ F5_PTR_CELL(u8) bits_a;
+    /* 0xDC8 */ F5_PTR_CELL(u8) bits_b;
+    /* 0xDCC */ u16 map_width;
+    /* 0xDCE */ u16 map_height;
+    /* 0xDD0 */ u8 flags5;
+} CraftRadarObj;
+
+typedef struct {
+    u8 pad_00[0x08];
+    F5_PTR_CELL(Vec3f) pos;
+    u8 pad_0C[0x0C];
+    u16 flags; /* 0x18 */
+} CraftEnt;
+
 typedef struct {
     u8 pad00[0x10];
     Vec3f pos;
     u8 pad1C[0x1C];
     s32 flags;
 } CraftLevelEntity;
+
 typedef struct {
     u8 pad00[0x54];
     F5_PTR_CELL(CraftLevelEntity *) ents;
 } CraftEntityList;
+
 typedef struct {
     u8 pad00[0x10];
     Vec3f pos;
@@ -742,122 +551,6 @@ typedef struct {
     u32 dis_op;
     s32 dis_val;
 } Waypoint;
-typedef struct {
-    u8 pad00[0xD90];
-    f32 scale_a;
-    f32 scale_b;
-    f32 scale_c;
-    s16 index;
-    u8 padD9E[2];
-    f32 scale_d;
-} CraftRadarRuleObj;
-typedef struct {
-    u8 r, g, b, a;
-} CraftColorRGBA8;
-typedef struct {
-    s16 x, y, z, pad;
-} ShieldVtx;
-typedef struct {
-    u8 pad_00[0x0E];
-    s16 vtx0;
-    s16 vtx1;
-    u8 pad_12[0x06];
-    s16 uv_u0;
-    s16 pad_1A;
-    s16 uv_u1;
-    s16 pad_1E;
-    CraftColorRGBA8 color;
-} ShieldQuad;
-typedef struct {
-    u8 pad_000[0x8EC];
-    F5_PTR_CELL(ShieldVtx) verts;
-    u8 pad_8F0[0x24];
-    F5_PTR_CELL(ShieldQuad) quad_start;
-    s32 quad_count;
-    u8 pad_91C[0xAC8 - 0x91C];
-    ShieldQuad last_quad;
-    u8 pad_AEC[0xD90 - 0xAEC];
-    f32 angle_center;
-    f32 angle_half;
-    f32 alpha_scale;
-    f32 pad_D9C;
-    f32 timer;
-} ShieldObj;
-typedef struct {
-    u8 pad_00[0xC];
-    f32 scale_x;
-    u8 pad_10[0x4];
-    f32 scale_y;
-} CraftSubRadar;
-typedef struct {
-    u8 pad_00[0x6C];
-    F5_PTR_CELL(CraftSubRadar) sub;
-} CraftGlobalRadar;
-typedef struct {
-    u8 pad_00[0xD90];
-    f32 scale_a;
-    u8 pad_D94[0x4];
-    f32 scale_b;
-} CraftArgState;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} CraftVec3Radar;
-typedef struct {
-    CraftVec3Radar pos;
-    CraftVec3Radar fwd;
-} CraftEntState;
-typedef struct {
-    u8 pad_00[0x6C];
-    F5_PTR_CELL(CraftEntState) state;
-} CraftPlayer;
-typedef struct {
-    u16 offset;
-    u8 b0;
-    u8 b1;
-    u8 b2;
-    u8 b3;
-} CraftSavedBlipAlt;
-typedef struct {
-    f32 m[12];
-} CraftMat43;
-typedef struct {
-    u8 tex[0x800];                /* 0x000 */
-    s32 flags;                  /* 0x800 */
-    u8 pad_804[0x50];
-    CraftMat43 mat_src;       /* 0x854..0x883 */
-    u8 pad_884[0x14];
-    CraftMat43 mat_dst;       /* 0x898..0x8C7 */
-    u8 pad_8C8[0x24];
-    F5_PTR_CELL(void) model;                /* 0x8EC */
-    u8 pad_8F0[0x2C];
-    u8 data[0x2F0];            /* 0x91C */
-    CraftSavedBlipAlt blips[64]; /* 0xC0C..0xD8B */
-    u16 num_blips;                /* 0xD8C */
-    u8 pad_D8E[0x16];
-    f32 world_scale_x;            /* 0xDA4 */
-    f32 world_scale_z;            /* 0xDA8 */
-    u8 pad_DAC[0x10];
-    s32 center_x;                 /* 0xDBC */
-    s32 center_z;                 /* 0xDC0 */
-} CraftRadarReset;
-typedef struct {
-    u8 pad0[0x800];
-    F5_PTR_CELL(void) tex;
-    u8 pad804[0x588];
-    s16 count;
-    u8 padD8E[0xE];
-    s16 index;
-    s32 scale_a;
-    f32 scale_b;
-    f32 scale_c;
-    u8 padDAC[0x10];
-    s32 flags;
-    s32 state;
-    u8 padDC4[0xC];
-    u8 flags2;
-} CraftRadarState;
 
 extern CraftColorEntry k_hud_craft_color_entries[];
 extern u8 k_hud_craft_color_lerp[2][4];
@@ -937,7 +630,7 @@ extern void level_request_exit(s32);
 extern void *hob_inst_create(void *, s32);
 extern void *hob_inst_find_tag_by_name(void *, void *, s32);
 extern void player_craft_sync_option_flags(void *, s32);
-extern void ui_text_slots_alloc(s32, CraftMenuSlot *);
+extern void ui_text_slots_alloc(s32, CraftTextStyle *);
 extern void ui_text_slots_free(void);
 extern void save_options_commit(void);
 extern void audio_options_apply(void);
@@ -972,15 +665,15 @@ extern f32 math_atan2_pos(f32, f32);
 extern Vec3f *actor_get_pose(s32);
 extern s32 ai_difficulty_to_index(s32);
 extern f32 math_asinf(f32);
-void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt);
-void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu);
+void hud_craft_pause_init(CraftHudState *craft, f32 dt);
+void hud_craft_pause_render(CraftDrawCtx *viewport, CraftHudState *menu);
 f32 hud_craft_player_bit(u32 player_idx);
 void hud_craft_actor_message(void);
 CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_CELL(void) *out_mtx);
-f32 hud_craft_arg_eval(CraftArgState *craft);
-void hud_craft_radar_reset(CraftRadarReset *radar);
+f32 hud_craft_arg_eval(CraftRadarObj *craft);
+void hud_craft_radar_reset(CraftRadarObj *radar);
 void hud_craft_radar_clear(void);
-void hud_craft_radar_emit_update(ShieldObj *radar, f32 dt);
+void hud_craft_radar_emit_update(CraftRadarObj *radar, f32 dt);
 void hud_craft_mem_copy(u8 *dst, u8 *src);
 
 const char k_str_ov_ovstap2[12] = "ov/ovstap2";
@@ -1017,12 +710,12 @@ extern F5_PTR_CELL(void) g_hud_craft_radar_obj;
 extern void *actor_get_entry(u32);
 extern F5_PTR_CELL(Waypoint) g_hud_craft_waypoint_ptrs[];
 
-void hud_craft_gauge_update(CraftHudGauge *craft, f32 dt) {
+void hud_craft_gauge_update(CraftHudState *craft, f32 dt) {
     f32 shield_ratio;
     f32 frac;
     CraftColorEntry *entry;
 
-    shield_ratio = hud_craft_player_bit(craft->value);
+    shield_ratio = hud_craft_player_bit(craft->playerSlot);
     if (shield_ratio < 0.25f) {
         frac = (0.25f - shield_ratio) * 4.0f;
         entry = &k_hud_craft_color_entries[3];
@@ -1030,7 +723,7 @@ void hud_craft_gauge_update(CraftHudGauge *craft, f32 dt) {
         f32 t = (shield_ratio - 1.0f) / (1.1f - 1.0f);
         t = !(t < 1.0f) ? 1.0f : t;
         entry = &k_hud_craft_color_entries[0];
-        craft->offset = shield_ratio;
+        craft->prev_shield_ratio = shield_ratio;
         frac = 1.0f - t;
     } else {
         s32 idx;
@@ -1040,56 +733,56 @@ void hud_craft_gauge_update(CraftHudGauge *craft, f32 dt) {
         frac -= (f32)idx;
     }
 
-    if (shield_ratio < craft->offset) {
-        craft->scale_y = 1.0f;
+    if (shield_ratio < craft->prev_shield_ratio) {
+        craft->gauge_flash_t = 1.0f;
     }
-    craft->offset = shield_ratio;
+    craft->prev_shield_ratio = shield_ratio;
 
-    craft->col.r = (u8)(u32)((f32)entry[0].r + (f32)(entry[1].r - entry[0].r) * frac);
-    craft->col.g = (u8)(u32)((f32)entry[0].g + (f32)(entry[1].g - entry[0].g) * frac);
-    craft->col.b = (u8)(u32)((f32)entry[0].b + (f32)(entry[1].b - entry[0].b) * frac);
-    craft->col.a = 0xB9;
+    craft->colors[HUD_SPRITE_CRAFT_L].r = (u8)(u32)((f32)entry[0].r + (f32)(entry[1].r - entry[0].r) * frac);
+    craft->colors[HUD_SPRITE_CRAFT_L].g = (u8)(u32)((f32)entry[0].g + (f32)(entry[1].g - entry[0].g) * frac);
+    craft->colors[HUD_SPRITE_CRAFT_L].b = (u8)(u32)((f32)entry[0].b + (f32)(entry[1].b - entry[0].b) * frac);
+    craft->colors[HUD_SPRITE_CRAFT_L].a = 0xB9;
 
     if (shield_ratio < 0.25f) {
-        f32 c = __cosf(2.0f * (craft->scale_x * PI_F));
-        craft->col.a = (u8)(u32)((c * (f32)craft->col.a + (f32)craft->col.a) * 0.5f);
+        f32 c = __cosf(2.0f * (craft->gauge_blink_t * PI_F));
+        craft->colors[HUD_SPRITE_CRAFT_L].a = (u8)(u32)((c * (f32)craft->colors[HUD_SPRITE_CRAFT_L].a + (f32)craft->colors[HUD_SPRITE_CRAFT_L].a) * 0.5f);
         frac = (2.0f * frac) * dt;
-        craft->scale_x += frac + dt;
+        craft->gauge_blink_t += frac + dt;
     }
 
-    if (craft->scale_y > 0.0f) {
+    if (craft->gauge_flash_t > 0.0f) {
         f32 c;
-        frac = (sinf(2.0f * (2.0f * craft->scale_y * PI_F) - HALF_PI_F) + 1.0f) * 0.5f;
-        craft->col.r += (u8)(u32)((f32)(0xFF - craft->col.r) * frac);
-        craft->col.g += (u8)(u32)((f32)(0xFF - craft->col.g) * frac);
-        craft->col.b += (u8)(u32)((f32)(0xFF - craft->col.b) * frac);
-        c = __cosf(2.0f * (2.0f * craft->scale_y * PI_F));
-        craft->col.a = (u8)(u32)((c * (f32)craft->col.a + (f32)craft->col.a) * 0.5f);
-        craft->scale_y -= dt;
-        if (craft->scale_y < 0.0f) {
-            craft->scale_y = 0.0f;
+        frac = (sinf(2.0f * (2.0f * craft->gauge_flash_t * PI_F) - HALF_PI_F) + 1.0f) * 0.5f;
+        craft->colors[HUD_SPRITE_CRAFT_L].r += (u8)(u32)((f32)(0xFF - craft->colors[HUD_SPRITE_CRAFT_L].r) * frac);
+        craft->colors[HUD_SPRITE_CRAFT_L].g += (u8)(u32)((f32)(0xFF - craft->colors[HUD_SPRITE_CRAFT_L].g) * frac);
+        craft->colors[HUD_SPRITE_CRAFT_L].b += (u8)(u32)((f32)(0xFF - craft->colors[HUD_SPRITE_CRAFT_L].b) * frac);
+        c = __cosf(2.0f * (2.0f * craft->gauge_flash_t * PI_F));
+        craft->colors[HUD_SPRITE_CRAFT_L].a = (u8)(u32)((c * (f32)craft->colors[HUD_SPRITE_CRAFT_L].a + (f32)craft->colors[HUD_SPRITE_CRAFT_L].a) * 0.5f);
+        craft->gauge_flash_t -= dt;
+        if (craft->gauge_flash_t < 0.0f) {
+            craft->gauge_flash_t = 0.0f;
         }
     }
 
-    craft->col2 = craft->col;
+    craft->colors[HUD_SPRITE_CRAFT_R] = craft->colors[HUD_SPRITE_CRAFT_L];
 }
 
-void hud_craft_charge_scale(CraftChargeScale *hud) {
+void hud_craft_charge_scale(CraftHudState *hud) {
 
     f32 charge;
 
-    if (F5_PTR(CraftSlotWeaponInfo, g_player_ship) != NULL && F5_PTR(CraftSlotWeaponInfo, g_player_ship)->secondary_weapon == 1) {
+    if (F5_PTR(CraftPlayerObj, g_player_ship) != NULL && F5_PTR(CraftPlayerObj, g_player_ship)->secondary_weapon == 1) {
         charge = hud_target_charge_scale(0);
-        hud->color_a.r = (u8)((f32)k_hud_craft_color_lerp[0][0] + ((f32)(k_hud_craft_color_lerp[1][0] - k_hud_craft_color_lerp[0][0]) * charge));
-        hud->color_a.g = (u8)((f32)k_hud_craft_color_lerp[0][1] + ((f32)(k_hud_craft_color_lerp[1][1] - k_hud_craft_color_lerp[0][1]) * charge));
-        hud->color_a.b = (u8)((f32)k_hud_craft_color_lerp[0][2] + ((f32)(k_hud_craft_color_lerp[1][2] - k_hud_craft_color_lerp[0][2]) * charge));
-        hud->color_b = hud->color_a;
+        hud->colors[HUD_SPRITE_WPN_ICON_L].r = (u8)((f32)k_hud_craft_color_lerp[0][0] + ((f32)(k_hud_craft_color_lerp[1][0] - k_hud_craft_color_lerp[0][0]) * charge));
+        hud->colors[HUD_SPRITE_WPN_ICON_L].g = (u8)((f32)k_hud_craft_color_lerp[0][1] + ((f32)(k_hud_craft_color_lerp[1][1] - k_hud_craft_color_lerp[0][1]) * charge));
+        hud->colors[HUD_SPRITE_WPN_ICON_L].b = (u8)((f32)k_hud_craft_color_lerp[0][2] + ((f32)(k_hud_craft_color_lerp[1][2] - k_hud_craft_color_lerp[0][2]) * charge));
+        hud->colors[HUD_SPRITE_WPN_PRI] = hud->colors[HUD_SPRITE_WPN_ICON_L];
     }
 }
 
 static __inline__ s32 get_player_flags(void) {
 
-    return ((CraftPlayerMgrSlot *)g_player_craft_mgr)->flags;
+    return ((CraftPlayerCraftMgr *)g_player_craft_mgr)->flags;
 }
 
 void hud_craft_sprite_init(CraftHudState *hud) {
@@ -1097,9 +790,9 @@ void hud_craft_sprite_init(CraftHudState *hud) {
     s32 mode;
     s8 color_idx;
     s8 icon_idx;
-    CraftSlotWeaponInfo *ship;
+    CraftPlayerObj *ship;
 
-    mode = F5_PTR_GET(((CraftPlayerMgrSlot *)g_player_craft_mgr)->ship, CraftSlotWeaponInfo)->secondary_weapon;
+    mode = F5_PTR_GET(((CraftPlayerCraftMgr *)g_player_craft_mgr)->slots[0], CraftPlayerObj)->secondary_weapon;
     switch (mode) {
     case SEC_WPN_TORPEDO:
         if ((get_player_flags() >> 2) & 1) {
@@ -1157,19 +850,19 @@ void hud_craft_sprite_init(CraftHudState *hud) {
         color_idx = 0;
         break;
     }
-    ship = F5_PTR_GET(((CraftPlayerMgrSlot *)g_player_craft_mgr)->ship, CraftSlotWeaponInfo);
-    if (ship != NULL && ship->craft_type == CRAFT_SITH_INFILTRATOR) {
+    ship = F5_PTR_GET(((CraftPlayerCraftMgr *)g_player_craft_mgr)->slots[0], CraftPlayerObj);
+    if (ship != NULL && ship->craftIdx == CRAFT_SITH_INFILTRATOR) {
         icon_idx = 8;
     }
     hud->weaponIcon = icon_idx;
     hud->weaponColor = color_idx;
 }
 
-static __inline__ CraftPlayerCraft *get_player_craft_slot(CraftPlayerCraftMgr *g, s32 idx) {
+static __inline__ CraftPlayerObj *get_player_craft_slot(CraftPlayerCraftMgr *g, s32 idx) {
     if ((u32)idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(g->slots[idx], CraftPlayerCraft);
+    return F5_PTR_GET(g->slots[idx], CraftPlayerObj);
 }
 
 static __inline__ f32 my_floorf(f32 x) {
@@ -1472,7 +1165,7 @@ s32 hud_craft_actor_handler(CraftHudOwner *actor_obj, u16 msg_id, void *event_da
         F5_PTR_SET(g_ui_string_table_offsets, u16, hud->tex_slots);
 
         {
-            CraftPlayerCraft *pc = get_player_craft_slot(((CraftPlayerCraftMgr *)g_player_craft_mgr), hud->playerSlot);
+            CraftPlayerObj *pc = get_player_craft_slot(((CraftPlayerCraftMgr *)g_player_craft_mgr), hud->playerSlot);
             do {
                 hud->craftIdx = pc->craftIdx;
                 name_table_entry_walk(name_buf, F5_PTR_GET(k_hud_craft_model_names[hud->craftIdx], char));
@@ -1612,18 +1305,18 @@ s32 hud_craft_actor_handler(CraftHudOwner *actor_obj, u16 msg_id, void *event_da
         hud->colors[9] = k_hud_craft_weapon_colors[hud->weaponColor];
         hud->sprites[9].x = my_floorf(hud->sprites[9].x);
         hud->alpha = 0;
-        hud->render_state = 0;
+        *(u32 *)&hud->gauge_blink_t = 0;
         hud->sprites[9].y = hud->sprites[4].y;
         hud->scale = 1.0f;
 
         model_asset_load_by_name("ps");
         model_asset_load_by_name("ps_over");
-        F5_PTR_SET(hud->model_a, void, NULL);
-        F5_PTR_SET(hud->model_b, void, NULL);
-        hud->state = 0;
-        hud->model_count = 0;
+        F5_PTR_SET(hud->model_a, CraftModelInst, NULL);
+        F5_PTR_SET(hud->model_b, CraftModelInst, NULL);
+        F5_PTR_SET(hud->state, void, NULL);
+        F5_PTR_SET(hud->model_count, CraftMeshNodeRef, NULL);
         ui_fonts_load(0, 1, g_is_low_ram_4mb == 0);
-        hud->emitter = 0;
+        F5_PTR_SET(hud->pause_slots, CraftTextStyle, NULL);
         hud->active = 0;
         hud->tex_wb = tex_load_single("ov/ov_wb", 0, 0);
         hud->tex_wp = tex_load_single("ov/ov_wp", 0, 0);
@@ -1635,9 +1328,9 @@ s32 hud_craft_actor_handler(CraftHudOwner *actor_obj, u16 msg_id, void *event_da
     case ACTOR_MSG_HUD_RESET: {
         s32 idx = g_hud_craft_font_index[0];
         hud->alpha = 0;
-        hud->render_state = 0;
-        hud->render_state2 = 0;
-        hud->render_state3 = 0;
+        *(u32 *)&hud->gauge_blink_t = 0;
+        *(u32 *)&hud->gauge_flash_t = 0;
+        *(u32 *)&hud->prev_shield_ratio = 0;
         F5_PTR_SET(hud->sprites[1].tex, void, &hud->secfont[idx]);
         break;
     }
@@ -1654,13 +1347,13 @@ s32 hud_craft_actor_handler(CraftHudOwner *actor_obj, u16 msg_id, void *event_da
             hob_inst_destroy(model_a);
         }
         model_b = F5_PTR_GET(hud->model_b, void);
-        F5_PTR_SET(hud->model_a, void, NULL);
+        F5_PTR_SET(hud->model_a, CraftModelInst, NULL);
         if (model_b != NULL) {
             hob_inst_destroy(model_b);
         }
-        F5_PTR_SET(hud->model_b, void, NULL);
-        hud->state = 0;
-        hud->model_count = 0;
+        F5_PTR_SET(hud->model_b, CraftModelInst, NULL);
+        F5_PTR_SET(hud->state, void, NULL);
+        F5_PTR_SET(hud->model_count, CraftMeshNodeRef, NULL);
         heap_free(F5_PTR_GET(hud->flags2, void));
         if (F5_PTR_GET(g_ui_fonts[0], void) != NULL) {
             heap_free(F5_PTR_GET(g_ui_fonts[0], void));
@@ -1798,7 +1491,7 @@ s32 hud_craft_actor_handler(CraftHudOwner *actor_obj, u16 msg_id, void *event_da
             hud_craft_pause_init(hud, *(f32 *)event_data);
             {
                 s32 sw3;
-                no_scale = F5_PTR_GET(get_player_craft_slot(((CraftPlayerCraftMgr *)g_player_craft_mgr), hud->playerSlot)->sub, CraftAmmoState)->ammo;
+                no_scale = F5_PTR_GET(get_player_craft_slot(((CraftPlayerCraftMgr *)g_player_craft_mgr), hud->playerSlot)->sub, CraftPilotSub)->ammo;
                 if (no_scale >= 100) {
                     no_scale = 99;
                 }
@@ -1985,44 +1678,44 @@ static __inline__ MenuItem *get_menu_table(u8 page) {
                        : k_hud_craft_menu_page_3;
 }
 
-static __inline__ void init_slot_a(CraftMenuSlot *s) {
-    s->r = s->g = s->b = s->a = 0xFF;
+static __inline__ void init_slot_a(CraftTextStyle *s) {
+    s->color.r = s->color.g = s->color.b = s->color.a = 0xFF;
     s->x = 0.0f;
     s->y = 0.0f;
     s->z = 0.0f;
-    s->sx = s->sy = 1.0f;
+    s->scale_x = s->scale_y = 1.0f;
 }
 
-static __inline__ void init_slot_b(CraftMenuSlot *s) {
-    s->flags_r = 0;
+static __inline__ void init_slot_b(CraftTextStyle *s) {
+    s->bg_color.r = 0;
     s->flags = 1;
-    s->w = 8;
-    s->h = 0x10;
+    s->char_w = 8;
+    s->char_h = 0x10;
 }
 
-void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
+void hud_craft_pause_init(CraftHudState *craft, f32 dt) {
 
     s32 i;
-    if (craft->state == 0) {
+    if (craft->active == 0) {
         if (g_camera_mode != CAM_MODE_COCKPIT) {
             return;
         }
         g_hud_craft_light_anim_t = 0.0f;
-        F5_PTR_SET(craft->slots, CraftMenuSlot, heap_alloc(16 * sizeof(CraftMenuSlot), 0));
+        F5_PTR_SET(craft->pause_slots, CraftTextStyle, heap_alloc(16 * sizeof(CraftTextStyle), 0));
         for (i = 0; i < 16; i++) {
-            init_slot_a(&F5_PTR_GET(craft->slots, CraftMenuSlot)[i]);
-            init_slot_b(&F5_PTR_GET(craft->slots, CraftMenuSlot)[i]);
-            F5_PTR_GET(craft->slots, CraftMenuSlot)[i].flags_g = 0;
-            F5_PTR_GET(craft->slots, CraftMenuSlot)[i].flags_b = 0;
-            F5_PTR_GET(craft->slots, CraftMenuSlot)[i].flags_a = 0xFF;
-            F5_PTR_GET(craft->slots, CraftMenuSlot)[i].alpha = 1;
-            F5_PTR_GET(craft->slots, CraftMenuSlot)[i].flags2 = 0;
-            F5_PTR_GET(craft->slots, CraftMenuSlot)[i].index = 0x12;
+            init_slot_a(&F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i]);
+            init_slot_b(&F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i]);
+            F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i].bg_color.g = 0;
+            F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i].bg_color.b = 0;
+            F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i].bg_color.a = 0xFF;
+            F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i].alpha = 1;
+            F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i].flags3 = 0;
+            F5_PTR_GET(craft->pause_slots, CraftTextStyle)[i].index = 0x12;
         }
-        ui_text_slots_alloc(16, F5_PTR_GET(craft->slots, CraftMenuSlot));
-        craft->state = 1;
-        craft->fade = 0.0f;
-        craft->anim_phase = 0.0f;
+        ui_text_slots_alloc(16, F5_PTR_GET(craft->pause_slots, CraftTextStyle));
+        craft->active = 1;
+        craft->pause_fade = 0.0f;
+        craft->pause_anim_phase = 0.0f;
         craft->sel_idx = 0;
         craft->page = 0;
         craft->btn_held = 1;
@@ -2031,52 +1724,52 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
         craft->anim_t = 0.0f;
         craft->repeat_timer = 0.0f;
         craft->light_ang = 0.0f;
-        F5_PTR_SET(craft->model_a, void, hob_inst_create(&k_hud_craft_model_ps, 0));
-        F5_PTR_SET(craft->model_b, void, hob_inst_create(&k_str_ps_over_2, 0));
-        F5_PTR_SET(craft->model_count, void, hob_inst_find_tag_by_name(F5_PTR_GET(craft->model_a, void), (void *)"chrome", 0));
+        F5_PTR_SET(craft->model_a, CraftModelInst, hob_inst_create(&k_hud_craft_model_ps, 0));
+        F5_PTR_SET(craft->model_b, CraftModelInst, hob_inst_create(&k_str_ps_over_2, 0));
+        F5_PTR_SET(craft->model_count, CraftMeshNodeRef, hob_inst_find_tag_by_name(F5_PTR_GET(craft->model_a, void), (void *)"chrome", 0));
         sndFXAssignVolGroup2FXId(0x59, 0xA);
         sndFXAssignVolGroup2FXId(0x5A, 0xA);
         sndVolume(0x7F, 0, 0xA);
         craft->page2 = 0;
-        craft->scale = 8.0f;
+        craft->pause_scale = 8.0f;
         for (i = 0; i < 2; i++) {
             craft->saved_pad_buttons[i] = g_hud_craft_saved_pad_buttons[i];
             g_hud_craft_saved_pad_buttons[i] = ((u16 *)g_pad_slots)[i * 3];
         }
     }
 
-    craft->anim_phase += dt * 0.25f * PI_F;
-    if (craft->state == 1) {
-        craft->fade += 2.0f * dt;
-        if (craft->fade >= 1.0f) {
-            craft->state = 3;
-            craft->fade = 1.0f;
+    craft->pause_anim_phase += dt * 0.25f * PI_F;
+    if (craft->active == 1) {
+        craft->pause_fade += 2.0f * dt;
+        if (craft->pause_fade >= 1.0f) {
+            craft->active = 3;
+            craft->pause_fade = 1.0f;
         }
         return;
-    } else if (craft->state == 2) {
-        craft->fade -= 2.0f * dt;
-        if (craft->fade <= 0.0f) {
-            craft->state = 0;
+    } else if (craft->active == 2) {
+        craft->pause_fade -= 2.0f * dt;
+        if (craft->pause_fade <= 0.0f) {
+            craft->active = 0;
             g_pause_request_flags |= PAUSE_REQ_EXIT;
-            heap_free(F5_PTR_GET(craft->slots, CraftMenuSlot));
-            F5_PTR_SET(craft->slots, CraftMenuSlot, NULL);
+            heap_free(F5_PTR_GET(craft->pause_slots, CraftTextStyle));
+            F5_PTR_SET(craft->pause_slots, CraftTextStyle, NULL);
             ui_text_slots_free();
             hob_inst_destroy(F5_PTR_GET(craft->model_a, void));
-            F5_PTR_SET(craft->model_a, void, NULL);
+            F5_PTR_SET(craft->model_a, CraftModelInst, NULL);
             hob_inst_destroy(F5_PTR_GET(craft->model_b, void));
-            F5_PTR_SET(craft->model_b, void, NULL);
-            F5_PTR_SET(craft->state2, void, NULL);
-            F5_PTR_SET(craft->model_count, void, NULL);
+            F5_PTR_SET(craft->model_b, CraftModelInst, NULL);
+            F5_PTR_SET(craft->state, void, NULL);
+            F5_PTR_SET(craft->model_count, CraftMeshNodeRef, NULL);
             sndFXAssignVolGroup2FXId(0x59, 0xFE);
             sndFXAssignVolGroup2FXId(0x5A, 0xFE);
             for (i = 0; i < 2; i++) {
                 g_hud_craft_saved_pad_buttons[i] = craft->saved_pad_buttons[i];
             }
         }
-        if (g_pause_restores_hud_bit != 0 && (g_mission_flags & MISSION_FLAG_HUD_HIDDEN) && craft->fade < 0.0f) {
+        if (g_pause_restores_hud_bit != 0 && (g_mission_flags & MISSION_FLAG_HUD_HIDDEN) && craft->pause_fade < 0.0f) {
             g_mission_flags &= ~MISSION_FLAG_HUD_HIDDEN;
         }
-    } else if (craft->state == 3) {
+    } else if (craft->active == 3) {
         MenuItem *table;
         MenuItem *cur;
         s32 count;
@@ -2108,21 +1801,21 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
             craft->light_ang -= dt;
             craft->anim_t += dt * 0.75f;
 
-            if (hud_craft_menu_init(craft->ctrl, 5) != 0 && craft->page == 0) {
+            if (hud_craft_menu_init(craft->playerSlot, 5) != 0 && craft->page == 0) {
                 if (craft->btn_held == 0) {
                     craft->btn_held = 1;
-                    craft->state = 2;
+                    craft->active = 2;
                     sndFXStartEx(0x59, 0x7F, 0x40, 0);
                 }
-            } else if ((hud_craft_menu_init(craft->ctrl, 4) != 0 || hud_craft_menu_init(craft->ctrl, 5) != 0) && craft->page != 0 && craft->btn_held == 0) {
+            } else if ((hud_craft_menu_init(craft->playerSlot, 4) != 0 || hud_craft_menu_init(craft->playerSlot, 5) != 0) && craft->page != 0 && craft->btn_held == 0) {
                 craft->btn_held = 1;
                 craft->page = 0;
                 craft->sel_idx = 0;
                 craft->page2 = 0;
-                craft->scale = 8.0f;
+                craft->pause_scale = 8.0f;
                 count = 1;
             } else {
-                if (hud_craft_menu_init(craft->ctrl, 6) != 0) {
+                if (hud_craft_menu_init(craft->playerSlot, 6) != 0) {
                     if (craft->btn_held == 0) {
                         craft->btn_held = 1;
                         if (cur->flags & PMENU_FLAG_SUBMENU) {
@@ -2142,12 +1835,12 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
                             craft->page = (u8)cur->item_val;
                             craft->sel_idx = count - 1;
                             craft->page2 = 0;
-                            craft->scale = 8.0f;
+                            craft->pause_scale = 8.0f;
                         } else if (cur->flags & PMENU_FLAG_EXIT_LEVEL) {
                             g_hud_craft_exit_clear_flag = 0;
                             g_hud_craft_exit_set_flag = 1;
                             level_request_exit(0);
-                            craft->state = 2;
+                            craft->active = 2;
                         } else if (cur->flags & PMENU_FLAG_TOGGLE_OPT) {
                             u16 bit = cur->item_val;
                             g_game_ctx.flags[(s16)bit >> 5] ^= 1 << (bit & BITSET_WORD_MASK);
@@ -2156,7 +1849,7 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
                             g_mission_flags ^= MISSION_FLAG_PAUSED << cur->item_val;
                             craft->save_delay = 3;
                         } else if (cur->flags & PMENU_FLAG_RESUME) {
-                            craft->state = 2;
+                            craft->active = 2;
                         }
                         sndFXStartEx(0x59, 0x7F, 0x40, 0);
                     }
@@ -2175,13 +1868,13 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
                 } else {
                     v = (f32)g_game_ctx.vol[2];
                 }
-                if (hud_craft_menu_init(craft->ctrl, 2) != 0) {
+                if (hud_craft_menu_init(craft->playerSlot, 2) != 0) {
                     v -= dt * 32.0f;
                     if (v < 0.0f) {
                         v = 0.0f;
                     }
                     changed = 1;
-                } else if (hud_craft_menu_init(craft->ctrl, 3) != 0) {
+                } else if (hud_craft_menu_init(craft->playerSlot, 3) != 0) {
                     v += dt * 32.0f;
                     if (v > 127.0f) {
                         v = 127.0f;
@@ -2201,7 +1894,7 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
                 }
             }
 
-            if (hud_craft_menu_init(craft->ctrl, 0) != 0 || (cur->id == PMENU_ID_SIDE_RIGHT && hud_craft_menu_init(craft->ctrl, 2) != 0)) {
+            if (hud_craft_menu_init(craft->playerSlot, 0) != 0 || (cur->id == PMENU_ID_SIDE_RIGHT && hud_craft_menu_init(craft->playerSlot, 2) != 0)) {
                 if (craft->repeat_timer <= 0.0f) {
                     craft->repeat_timer = 0.5f;
                     craft->pulse_t = 0.25f;
@@ -2211,7 +1904,7 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
                     }
                     sndFXStartEx(0x5A, 0x80, 0x40, 0);
                 }
-            } else if (hud_craft_menu_init(craft->ctrl, 1) != 0 || (cur->id == PMENU_ID_SIDE_LEFT && hud_craft_menu_init(craft->ctrl, 3) != 0)) {
+            } else if (hud_craft_menu_init(craft->playerSlot, 1) != 0 || (cur->id == PMENU_ID_SIDE_LEFT && hud_craft_menu_init(craft->playerSlot, 3) != 0)) {
                 if (craft->repeat_timer <= 0.0f) {
                     craft->repeat_timer = 0.5f;
                     craft->pulse_t = 0.25f;
@@ -2232,7 +1925,7 @@ void hud_craft_pause_init(CraftPauseMenu *craft, f32 dt) {
             }
             player_craft_sync_option_flags(((s32 *)g_player_craft_mgr), 0);
             if (g_camera_mode != CAM_MODE_COCKPIT) {
-                craft->state = 2;
+                craft->active = 2;
             }
     }
 }
@@ -2244,7 +1937,7 @@ static __inline__ s32 round_f32_to_s32(f32 x) {
     return -(s32)(0.5 - (f64)x);
 }
 
-void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
+void hud_craft_pause_render(CraftDrawCtx *viewport, CraftHudState *menu) {
 
     u8 buf[0x80];
     VecPad40 rot_vec;
@@ -2300,22 +1993,22 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
     y = 0;
     max_w = 0;
     for (i = 0; i < 16; i++) {
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].flags = 0;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].flags2 = 0;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].y = 0.0f;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].scale_x = scale_x;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].scale_y = scale_y;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].color.r = F5_PTR_GET(menu->styles, CraftTextStyle)[i].color.g = F5_PTR_GET(menu->styles, CraftTextStyle)[i].color.b = F5_PTR_GET(menu->styles, CraftTextStyle)[i].color.a = 0xFF;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].color2 = 1;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].char_w = (s16)(s32)(scale_x * 8.0f);
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].char_h = (s16)(s32)(scale_y * 16.0f);
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].r = 0;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].g = 0;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].b = 0;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].a = 0xFF;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].alpha = 1;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].flags3 = -5;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].index = 0x1A;
+        *(s32 *)&F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].x = 0;
+        *(s32 *)&F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].y = 0;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].z = 0.0f;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].scale_x = scale_x;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].scale_y = scale_y;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].color.r = F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].color.g = F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].color.b = F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].color.a = 0xFF;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].flags = 1;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].char_w = (s16)(s32)(scale_x * 8.0f);
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].char_h = (s16)(s32)(scale_y * 16.0f);
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].bg_color.r = 0;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].bg_color.g = 0;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].bg_color.b = 0;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].bg_color.a = 0xFF;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].alpha = 1;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].flags3 = -5;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].index = 0x1A;
         F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), i, CraftTextLayer)->count = 0;
     }
 
@@ -2332,7 +2025,7 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
         item_color.c.g = 0xAF;
         item_color.c.b = 0;
         item_color.c.a = 0xFF;
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].color = item_color.c;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].color = item_color.c;
         layer = F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), i, CraftTextLayer);
 
         if (item->flags & PMENU_FLAG_DIMMED) {
@@ -2352,7 +2045,7 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             }
             sel_count++;
         }
-        F5_PTR_GET(menu->styles, CraftTextStyle)[i].color = item_color.c;
+        F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].color = item_color.c;
 
         flags = item->flags;
         if (flags & PMENU_FLAG_OBJECTIVE) {
@@ -2397,7 +2090,7 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
                 }
                 buf[k] = 0;
             }
-            F5_PTR_GET(menu->styles, CraftTextStyle)[i].y = (f32)y;
+            F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].z = (f32)y;
             ui_text_layout(i, (char *)buf, 1.0f, -1);
             layer->color = item_color.c;
             if ((((MissionObjState *)g_mission_objectives)->obj_done_mask >> item->id) & 1) {
@@ -2415,7 +2108,7 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             split_y = y + line_h;
             if (wrapped != 0) {
                 s32 sy = split_y + 2;
-                s32 extra = line_h + ((s8)(u8)F5_PTR_GET(menu->styles, CraftTextStyle)[i].flags3 / 2);
+                s32 extra = line_h + ((s8)(u8)F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].flags3 / 2);
                 s32 y2;
                 split_y = sy + extra;
                 y2 = y + 2;
@@ -2444,31 +2137,31 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             }
             label = string_table_get(item->id);
             sprintf((char *)buf, "%s\n%sAAA", label, string_table_get(opt_val ? 0x43 : 0x44));
-            F5_PTR_GET(menu->styles, CraftTextStyle)[i].y = (f32)y;
+            F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].z = (f32)y;
             ui_text_layout(i, (char *)buf, 1.0f, -1);
             layer->count -= 2;
         } else if (flags & PMENU_FLAG_SLIDER_LABEL) {
             char *label_left = string_table_get(0x4F);
             sprintf((char *)buf, "%sAA\nA%sAA", label_left, string_table_get(0x50));
-            F5_PTR_GET(menu->styles, CraftTextStyle)[i].y = (f32)y;
+            F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].z = (f32)y;
             ui_text_layout(i, (char *)buf, 1.0f, -1);
             y -= line_h;
             layer->count -= 2;
         } else if (flags & PMENU_FLAG_SLIDER_BAR) {
-            F5_PTR_GET(menu->styles, CraftTextStyle)[i].y = (f32)y;
-            F5_PTR_GET(menu->styles, CraftTextStyle)[i].color2 = 0;
+            F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].z = (f32)y;
+            F5_PTR_GET(menu->pause_slots, CraftTextStyle)[i].flags = 0;
             sprintf((char *)buf, "O");
             ui_text_layout(i, (char *)buf, 1.0f, -1);
-            F5_PTR_GET(layer->chars, u16)[0] = menu->flags;
+            F5_PTR_GET(layer->chars, u16)[0] = menu->tex_wb;
             layer->y += (base_h - layer->scale_y * 10.0f) * 0.5f;
             if (item->item_val == 0) {
                 f32 sx;
                 if (item->id == 0) {
-                    opt_val = ((SaveVols *)&g_game_ctx)->vol0;
+                    opt_val = g_game_ctx.vol[0];
                 } else if (item->id == 1) {
-                    opt_val = ((SaveVols *)&g_game_ctx)->vol1;
+                    opt_val = g_game_ctx.vol[1];
                 } else {
-                    opt_val = ((SaveVols *)&g_game_ctx)->vol2;
+                    opt_val = g_game_ctx.vol[2];
                 }
                 sx = (((f32)slider_w * 0.0625f) / 127.0f) * (f32)opt_val;
                 layer->color.a = 0xFF;
@@ -2514,11 +2207,11 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
         y += line_h;
     }
 
-    screen_h = F5_PTR_GET(viewport->screen, ScreenInfo)->screen_h;
+    screen_h = F5_PTR_GET(viewport->view, RenderView)->h;
     margin = (f32)screen_h / 4.1f;
     if (menu->page == 0) {
         if (split_y == 0) {
-            split_y = (s32)menu->scale;
+            split_y = (s32)menu->pause_split_y;
         }
     }
     if (split_y > 0) {
@@ -2601,18 +2294,18 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
         layer->x = (f32)round_f32_to_s32(layer->x);
     }
 
-    if (i > 0 && menu->state == 3) {
-        DrawNode *head;
-        DrawNode *tail;
+    if (i > 0 && menu->active == 3) {
+        CraftRadarDrawNode *head;
+        CraftRadarDrawNode *tail;
 
         F5_PTR_SET(F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, CraftTextLayer)->next, struct CraftTextLayer, NULL);
-        head = (DrawNode *)ui_text_slots_build_list();
+        head = (CraftRadarDrawNode *)ui_text_slots_build_list();
         tail = head;
-        while (F5_PTR_GET(tail->next, struct DrawNode) != NULL) {
-            tail = F5_PTR_GET(tail->next, struct DrawNode);
+        while (F5_PTR_GET(tail->next, struct CraftRadarDrawNode) != NULL) {
+            tail = F5_PTR_GET(tail->next, struct CraftRadarDrawNode);
         }
-        F5_PTR_SET(tail->next, struct DrawNode, F5_PTR_GET(F5_PTR_GET(viewport->screen, ScreenInfo)->list, DrawNode));
-        F5_PTR_SET(F5_PTR_GET(viewport->screen, ScreenInfo)->list, DrawNode, head);
+        F5_PTR_SET(tail->next, struct CraftRadarDrawNode, F5_PTR_GET(F5_PTR_GET(viewport->view, RenderView)->listHead, CraftRadarDrawNode));
+        F5_PTR_SET(F5_PTR_GET(viewport->view, RenderView)->listHead, void, head);
     }
 
     mscale_y = 0.032136f;
@@ -2625,15 +2318,15 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
         mscale_x *= 1.02f;
         pos_x = 0.02f;
     }
-    pos_x += (__cosf(menu->anim_t * PI_F) + 1.0f) * 0.5f * (-1.0f - pos_x);
-    rot_y = (__cosf(menu->anim_t * PI_F) + 1.0f) * 0.5f * 180.0f;
+    pos_x += (__cosf(menu->pause_fade * PI_F) + 1.0f) * 0.5f * (-1.0f - pos_x);
+    rot_y = (__cosf(menu->pause_fade * PI_F) + 1.0f) * 0.5f * 180.0f;
 
     if (mscale_y > 0.0005f) {
         s32 n;
         CraftModelPart *part;
 
-        g_hud_craft_light.dir.x = __sinf(menu->light_ang);
-        g_hud_craft_light.dir.y = __cosf(menu->light_ang);
+        g_hud_craft_light.dir.x = __sinf(menu->pause_anim_phase);
+        g_hud_craft_light.dir.y = __cosf(menu->pause_anim_phase);
         g_hud_craft_light.dir.z = 0.0f;
         vec3_normalize(&g_hud_craft_light.dir);
 
@@ -2643,17 +2336,17 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             void *mat0;
             if (rot_y > 90.0f) {
                 if (menu != NULL) {
-                    m0 = F5_PTR_GET(menu->model0, CraftModelInst);
+                    m0 = F5_PTR_GET(menu->model_a, CraftModelInst);
                 }
             }
-            m0 = F5_PTR_GET(menu->model0, CraftModelInst);
+            m0 = F5_PTR_GET(menu->model_a, CraftModelInst);
             rot_vec.v.x = 0.0f;
             rot_vec.v.y = rot_y;
             rot_vec.v.z = 0.0f;
             scale0 = F5_PTR_GET(m0->def, ModelDef)->scale;
             mat0 = &m0->u.m.mat;
             matrix_scale_init(mat0, mscale_x * scale0 * 0.01f, mscale_y * scale0 * 0.01f, mscale_y * scale0 * 0.01f);
-            if (hob_inst_get_hardpoint(F5_PTR_GET(menu->model0, CraftModelInst), "p", 0, &pivot_hp, 0, 0) == 0) {
+            if (hob_inst_get_hardpoint(F5_PTR_GET(menu->model_a, CraftModelInst), "p", 0, &pivot_hp, 0, 0) == 0) {
                 matrix_scatter_copy_orthonormalize(&pivot_hp, mat0);
             }
             vec3_add_inplace(mat0, pivot_hp.pos.x, pivot_hp.pos.y, pivot_hp.pos.z);
@@ -2665,7 +2358,7 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
         }
 
         {
-            CraftModelInst *m1 = F5_PTR_GET(menu->model1, CraftModelInst);
+            CraftModelInst *m1 = F5_PTR_GET(menu->model_b, CraftModelInst);
             f32 scale1 = F5_PTR_GET(m1->def, ModelDef)->scale;
             void *mat1 = &m1->u.m.mat;
             matrix_scale_init(mat1, mscale_x * scale1 * 0.01f, mscale_y * scale1 * 0.01f, mscale_y * scale1 * 0.01f);
@@ -2676,11 +2369,11 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             vec3_add_inplace(mat1, pos_x, 0.0f, 1.0f);
         }
 
-        hob_inst_enqueue_draw(viewport, F5_PTR_GET(menu->model0, CraftModelInst), 1, 5);
-        hob_inst_enqueue_draw(viewport, F5_PTR_GET(menu->model1, CraftModelInst), 1, 5);
+        hob_inst_enqueue_draw(viewport, F5_PTR_GET(menu->model_a, CraftModelInst), 1, 5);
+        hob_inst_enqueue_draw(viewport, F5_PTR_GET(menu->model_b, CraftModelInst), 1, 5);
 
-        n = *F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(menu->model0, CraftModelInst)->def, ModelDef)->part_count, u16);
-        part = F5_PTR_GET(menu->model0, CraftModelInst)->u.parts;
+        n = *F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(menu->model_a, CraftModelInst)->def, ModelDef)->part_count, u16);
+        part = F5_PTR_GET(menu->model_a, CraftModelInst)->u.parts;
         while (n > 0) {
             CraftMeshNode *node = F5_PTR_GET(part->head, CraftMeshNode);
             n--;
@@ -2692,8 +2385,8 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             }
         }
 
-        n = *F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(menu->model1, CraftModelInst)->def, ModelDef)->part_count, u16);
-        part = F5_PTR_GET(menu->model1, CraftModelInst)->u.parts;
+        n = *F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(menu->model_b, CraftModelInst)->def, ModelDef)->part_count, u16);
+        part = F5_PTR_GET(menu->model_b, CraftModelInst)->u.parts;
         while (n > 0) {
             CraftMeshNode *node = F5_PTR_GET(part->head, CraftMeshNode);
             n--;
@@ -2705,8 +2398,8 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
             }
         }
 
-        if (F5_PTR_GET(menu->model2, CraftMeshNodeRef) != NULL) {
-            F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(menu->model2, CraftMeshNodeRef)->node, CraftMeshNode)->model, void, &g_hud_craft_light);
+        if (F5_PTR_GET(menu->model_count, CraftMeshNodeRef) != NULL) {
+            F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(menu->model_count, CraftMeshNodeRef)->node, CraftMeshNode)->model, void, &g_hud_craft_light);
             g_hud_craft_light_anim_t += viewport->dt;
             rot_vec.v.x = __sinf(g_hud_craft_light_anim_t * 0.8f) * 0.0625f;
             rot_vec.v.y = __cosf(g_hud_craft_light_anim_t * 0.8f) * 0.0625f;
@@ -2716,18 +2409,18 @@ void hud_craft_pause_render(CraftRenderCtx *viewport, CraftPauseMenuAlt *menu) {
     }
 }
 
-static __inline__ CraftObj *hud_craft_player_obj(CraftGlobalPlayer *g, u32 idx) {
+static __inline__ CraftPlayerObj *hud_craft_player_obj(CraftPlayerCraftMgr *g, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(g->objs[idx], CraftObj);
+    return F5_PTR_GET(g->slots[idx], CraftPlayerObj);
 }
 
-static __inline__ CraftObj *get_player_objs(F5_PTR_CELL(CraftObj) *objs, u32 idx) {
+static __inline__ CraftPlayerObj *get_player_objs(F5_PTR_CELL(CraftPlayerObj) *objs, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(objs[idx], CraftObj);
+    return F5_PTR_GET(objs[idx], CraftPlayerObj);
 }
 
 static __inline__ s32 hud_craft_flag_bit(s32 x, s32 b) {
@@ -2737,17 +2430,17 @@ static __inline__ s32 hud_craft_flag_bit(s32 x, s32 b) {
 f32 hud_craft_player_bit(u32 player_idx) {
 
     f32 max_val;
-    F5_PTR_CELL(CraftObj) *objs;
+    F5_PTR_CELL(CraftPlayerObj) *objs;
 
-    if (F5_PTR_GET(hud_craft_player_obj(((CraftGlobalPlayer *)g_player_craft_mgr), player_idx)->sub, CraftSub)->scale <= 0.0f) {
+    if (F5_PTR_GET(hud_craft_player_obj(((CraftPlayerCraftMgr *)g_player_craft_mgr), player_idx)->sub, CraftPilotSub)->shield <= 0.0f) {
         return 0.0f;
     }
-    max_val = F5_PTR_GET(((CraftGlobalPlayer *)g_player_craft_mgr)->objs[0], CraftObj)->scale;
-    objs = ((CraftGlobalPlayer *)g_player_craft_mgr)->objs;
-    if (hud_craft_flag_bit(((CraftGlobalPlayer *)g_player_craft_mgr)->flags, 1)) {
+    max_val = F5_PTR_GET(((CraftPlayerCraftMgr *)g_player_craft_mgr)->slots[0], CraftPlayerObj)->max_shield;
+    objs = ((CraftPlayerCraftMgr *)g_player_craft_mgr)->slots;
+    if (hud_craft_flag_bit(((CraftPlayerCraftMgr *)g_player_craft_mgr)->flags, 1)) {
         max_val /= 1.1f;
     }
-    return F5_PTR_GET(get_player_objs(objs, player_idx)->sub, CraftSub)->scale / max_val;
+    return F5_PTR_GET(get_player_objs(objs, player_idx)->sub, CraftPilotSub)->shield / max_val;
 }
 
 s32 hud_craft_name_walk(void *dst_name, void *src_name) {
@@ -2759,18 +2452,18 @@ s32 hud_craft_name_walk(void *dst_name, void *src_name) {
     return 0;
 }
 
-void hud_craft_layer_update_a(BfLayerRec *layer, f32 scale) {
-    layer->scale_x = layer->scale_y = scale;
-    layer->pos_x *= scale;
-    layer->pos_y *= scale;
+void hud_craft_layer_update_a(CraftHudSprite *layer, f32 scale) {
+    layer->sx = layer->sy = scale;
+    layer->x *= scale;
+    layer->y *= scale;
 }
 
-void hud_craft_layer_update_b(BfLayerRec *src_layer, BfLayerRec *shadow_layer) {
+void hud_craft_layer_update_b(CraftHudSprite *src_layer, CraftHudSprite *shadow_layer) {
     *shadow_layer = *src_layer;
-    F5_PTR_SET(src_layer->next, struct BfLayerRec, shadow_layer);
+    F5_PTR_SET(src_layer->next, struct CraftHudSprite, shadow_layer);
     shadow_layer->color.r = shadow_layer->color.g = shadow_layer->color.b = 0;
-    shadow_layer->pos_x += 1.0f;
-    shadow_layer->pos_y += 1.0f;
+    shadow_layer->x += 1.0f;
+    shadow_layer->y += 1.0f;
 }
 
 void hud_craft_actor_create(void) {
@@ -2784,7 +2477,7 @@ void hud_craft_actor_create(void) {
         }
     }
 
-    ((CraftStruct *)g_mission_objectives)->flags = count;
+    ((MissionObjState *)g_mission_objectives)->obj_count = count;
     g_hud_craft_actor_id = actor_create(hud_craft_actor_handler, 0, 4, 0x64);
     hud_craft_actor_message();
 }
@@ -2801,7 +2494,7 @@ void hud_craft_color_set(F5ColorRGBA *color, f32 fade_speed) {
     actor_send_msg(F5_PTR(void, g_hud_craft_actor_id), ACTOR_MSG_DAMAGE, &fade_speed);
 }
 
-void hud_craft_minimap_init(CraftMinimap *mm, s32 col) {
+void hud_craft_minimap_init(CraftRadarObj *mm, s32 col) {
     extern u8 k_hud_craft_nibble_lut[];
 
     s32 y;
@@ -2817,14 +2510,14 @@ void hud_craft_minimap_init(CraftMinimap *mm, s32 col) {
         return;
     }
 
-    fx1 = (s32)((col * mm->scale_x + mm->off_x) * 256.0f);
-    fx2 = fx1 + (s32)(mm->scale_x * 256.0f);
-    fy = (s32)(((mm->center_y - 0x20) * mm->scale_y + mm->off_y) * 256.0f);
-    y = mm->center_y - 0x20;
-    dfy = (s32)(mm->scale_y * 256.0f);
-    hmap = F5_PTR_GET(F5_PTR(CraftTerrain, g_terrain_state)->heightmap, u8);
-    dst_rows = (u8 (*)[32])&mm->map[0][(col >> 1) & RADAR_COL_BYTE_MASK];
-    y_end = mm->center_y + RADAR_HALF_SPAN;
+    fx1 = (s32)((col * mm->map_scale_x + mm->map_off_x) * 256.0f);
+    fx2 = fx1 + (s32)(mm->map_scale_x * 256.0f);
+    fy = (s32)(((mm->center_z - 0x20) * mm->map_scale_y + mm->map_off_y) * 256.0f);
+    y = mm->center_z - 0x20;
+    dfy = (s32)(mm->map_scale_y * 256.0f);
+    hmap = F5_PTR_GET(F5_PTR(CraftTerrainState, g_terrain_state)->heightmap, u8);
+    dst_rows = (u8 (*)[32])&mm->tex[(col >> 1) & RADAR_COL_BYTE_MASK];
+    y_end = mm->center_z + RADAR_HALF_SPAN;
 
     if (y >= y_end) {
         return;
@@ -2874,7 +2567,7 @@ void hud_craft_minimap_init(CraftMinimap *mm, s32 col) {
     } while (y < y_end);
 }
 
-void hud_craft_minimap_update(CraftMinimapAlt *mm, s32 col) {
+void hud_craft_minimap_update(CraftRadarObj *mm, s32 col) {
     s32 x1;
     s32 x2;
     s32 cx1;
@@ -2887,43 +2580,43 @@ void hud_craft_minimap_update(CraftMinimapAlt *mm, s32 col) {
     u8 mask2;
     u8 *dst;
 
-    x1 = (s32)(((col * mm->scale_x + mm->off_x) * 256.0f + 512.0f) * FX_INV_256);
-    x2 = (s32)((((col + 1) * mm->scale_x + mm->off_x) * 256.0f + 512.0f) * FX_INV_256);
+    x1 = (s32)(((col * mm->map_scale_x + mm->map_off_x) * 256.0f + 512.0f) * FX_INV_256);
+    x2 = (s32)((((col + 1) * mm->map_scale_x + mm->map_off_x) * 256.0f + 512.0f) * FX_INV_256);
 
     cx1 = 0;
     if (x1 >= 0) {
-        cx1 = (x1 < mm->w) ? x1 : (mm->w - 1);
+        cx1 = (x1 < mm->map_width) ? x1 : (mm->map_width - 1);
     }
     cx2 = 0;
     if (x2 >= 0) {
-        cx2 = (x2 < mm->w) ? x2 : (mm->w - 1);
+        cx2 = (x2 < mm->map_width) ? x2 : (mm->map_width - 1);
     }
 
-    fy = (s32)(((mm->center_y - 0x20) * mm->scale_y + mm->off_y) * 256.0f) + 0x80;
+    fy = (s32)(((mm->center_z - 0x20) * mm->map_scale_y + mm->map_off_y) * 256.0f) + 0x80;
     x2 = cx2;
     x1 = cx1 >> 3;
     mask1 = RADAR_BIT_MSB >> (cx1 & 7);
     mask2 = RADAR_BIT_MSB >> (x2 & 7);
     x2 >>= 3;
-    y = mm->center_y - RADAR_HALF_SPAN;
-    dfy = (s32)(mm->scale_y * 256.0f);
-    dst = &mm->map[0][(col >> 1) & RADAR_COL_BYTE_MASK];
-    y_end = mm->center_y + RADAR_HALF_SPAN;
+    y = mm->center_z - RADAR_HALF_SPAN;
+    dfy = (s32)(mm->map_scale_y * 256.0f);
+    dst = &mm->tex[(col >> 1) & RADAR_COL_BYTE_MASK];
+    y_end = mm->center_z + RADAR_HALF_SPAN;
 
     for (; y < y_end; y++) {
         s32 iy = fy >> 8;
-        u8 *bits = F5_PTR_GET(mm->bits, u8);
+        u8 *bits = F5_PTR_GET(mm->bits_b, u8);
         u8 *row;
         u8 *out;
         u8 px;
         u8 out_px;
 
         if (iy >= 0) {
-            u32 stride = mm->w >> 3;
-            if (iy < mm->h) {
+            u32 stride = mm->map_width >> 3;
+            if (iy < mm->map_height) {
                 row = bits + iy * stride;
             } else {
-                row = bits + (mm->h - 1) * stride;
+                row = bits + (mm->map_height - 1) * stride;
             }
         } else {
             row = bits;
@@ -2982,7 +2675,7 @@ static inline u16 sample_packed(u8 *hmap, s32 x0, s32 x1, s32 y) {
     return (u16)(((((s8)*sample_left + RADAR_HMAP_BIAS) << 8) & RADAR_PACKED_HI_MASK) | (((s8)*row + RADAR_HMAP_BIAS) & RADAR_PACKED_LO_MASK));
 }
 
-void hud_craft_radar_init(CraftRadar *radar, s32 row_z) {
+void hud_craft_radar_init(CraftRadarObj *radar, s32 row_z) {
     extern u8 k_hud_craft_nibble_lut[16];
 
     f32 sx;
@@ -3001,15 +2694,15 @@ void hud_craft_radar_init(CraftRadar *radar, s32 row_z) {
         return;
     }
 
-    sx = radar->scale_x;
+    sx = radar->map_scale_x;
     x_start = radar->center_x - 32;
-    sy = radar->scale_y;
-    x0 = (s32)((((f32)x_start * sx) + radar->off_x) * 256.0f);
-    y0 = (s32)((((f32)row_z * sy) + radar->off_y) * 256.0f);
+    sy = radar->map_scale_y;
+    x0 = (s32)((((f32)x_start * sx) + radar->map_off_x) * 256.0f);
+    y0 = (s32)((((f32)row_z * sy) + radar->map_off_y) * 256.0f);
     y1 = y0 + (s32)(sy * 256.0f);
     dx = (s32)(sx * 256.0f);
     i = x_start / 2;
-    hmap = F5_PTR_GET(F5_PTR(CraftLevel, g_terrain_state)->hmap, u8);
+    hmap = F5_PTR_GET(F5_PTR(CraftTerrainState, g_terrain_state)->heightmap, u8);
     dst = radar->tex + ((row_z & RADAR_ROW_MASK) << 5);
     end = i + 32;
 
@@ -3025,8 +2718,8 @@ void hud_craft_radar_init(CraftRadar *radar, s32 row_z) {
     }
 }
 
-void hud_craft_radar_update(CraftRadarAlt *radar, s32 row_z) {
-    f32 sx = radar->scale_x;
+void hud_craft_radar_update(CraftRadarObj *radar, s32 row_z) {
+    f32 sx = radar->map_scale_x;
     f32 fx0;
     f32 sx256;
     s32 x0;
@@ -3039,28 +2732,28 @@ void hud_craft_radar_update(CraftRadarAlt *radar, s32 row_z) {
     s32 i;
     s32 end;
 
-    fx0 = (((f32)(radar->center_x - 32) * sx) + radar->off_x) * 256.0f + 512.0f;
+    fx0 = (((f32)(radar->center_x - 32) * sx) + radar->map_off_x) * 256.0f + 512.0f;
     sx256 = sx * 256.0f;
-    y0 = (s32)((((f32)row_z * radar->scale_y) + radar->off_y) * 256.0f) + RADAR_HMAP_BIAS;
+    y0 = (s32)((((f32)row_z * radar->map_scale_y) + radar->map_off_y) * 256.0f) + RADAR_HMAP_BIAS;
     x0 = (s32)fx0;
     x1 = x0 + (s32)sx256;
     step = (s32)(2.0f * sx256);
 
     if (y0 < 0) {
-        row0 = F5_PTR_GET(radar->bitmap, u8);
-    } else if ((y0 >> 8) >= radar->height) {
-        row0 = F5_PTR_GET(radar->bitmap, u8) + (radar->height - 1) * (radar->width >> 3);
+        row0 = F5_PTR_GET(radar->bits_b, u8);
+    } else if ((y0 >> 8) >= radar->map_height) {
+        row0 = F5_PTR_GET(radar->bits_b, u8) + (radar->map_height - 1) * (radar->map_width >> 3);
     } else {
-        row0 = F5_PTR_GET(radar->bitmap, u8) + (y0 >> 8) * (radar->width >> 3);
+        row0 = F5_PTR_GET(radar->bits_b, u8) + (y0 >> 8) * (radar->map_width >> 3);
     }
 
-    y0 += (s32)(radar->scale_y * 256.0f);
+    y0 += (s32)(radar->map_scale_y * 256.0f);
     if (y0 < 0) {
-        row1 = F5_PTR_GET(radar->bitmap, u8);
-    } else if ((y0 >> 8) >= radar->height) {
-        row1 = F5_PTR_GET(radar->bitmap, u8) + (radar->height - 1) * (radar->width >> 3);
+        row1 = F5_PTR_GET(radar->bits_b, u8);
+    } else if ((y0 >> 8) >= radar->map_height) {
+        row1 = F5_PTR_GET(radar->bits_b, u8) + (radar->map_height - 1) * (radar->map_width >> 3);
     } else {
-        row1 = F5_PTR_GET(radar->bitmap, u8) + (y0 >> 8) * (radar->width >> 3);
+        row1 = F5_PTR_GET(radar->bits_b, u8) + (y0 >> 8) * (radar->map_width >> 3);
     }
 
     i = (radar->center_x - 32) / 2;
@@ -3069,14 +2762,14 @@ void hud_craft_radar_update(CraftRadarAlt *radar, s32 row_z) {
     for (; i < end; i++) {
         u8 px_row0;
         u8 px_row1;
-        if (x0 > 0 && (x0 >> 8) < radar->width) {
+        if (x0 > 0 && (x0 >> 8) < radar->map_width) {
             px_row0 = (row0[x0 >> 11] & (RADAR_BIT_MSB >> ((x0 >> 8) & 7))) ? RADAR_WALL_PX_HI : 0;
             px_row1 = (row1[x0 >> 11] & (RADAR_BIT_MSB >> ((x0 >> 8) & 7))) ? RADAR_WALL_PX_HI : 0;
         } else {
             px_row1 = 0;
             px_row0 = 0;
         }
-        if (x1 > 0 && (x1 >> 8) < radar->width) {
+        if (x1 > 0 && (x1 >> 8) < radar->map_width) {
             if (row0[x1 >> 11] & (RADAR_BIT_MSB >> ((x1 >> 8) & 7))) {
                 px_row0 |= RADAR_WALL_PX_LO;
             }
@@ -3111,12 +2804,12 @@ CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_C
     F5_PTR_SET(g_hud_craft_radar_obj, void, (void *)(r));
     mem_zero_dcache(r, sizeof(CraftRadarObj));
     if (g_is_indoor_sector_level != 0) {
-        r->scale_c = 0.33333334f;
-        r->scale_b = 0.33333334f;
-        r->scale_d = 0.768f;
-        r->scale_e = 0.768f;
-        r->scale_f = F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_x * -10.0f;
-        r->scale_g = F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_y * -10.0f;
+        r->world_scale_z = 0.33333334f;
+        r->world_scale_x = 0.33333334f;
+        r->map_scale_x = 0.768f;
+        r->map_scale_y = 0.768f;
+        r->map_off_x = F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_x * -10.0f;
+        r->map_off_y = F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_y * -10.0f;
         g_hud_craft_radar_map_height = 0;
         g_hud_craft_radar_map_stride = 0;
         for (i = 0; i < RADAR_TEX_SIZE; i++) {
@@ -3132,10 +2825,10 @@ CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_C
         i = (hdr[0xB] << 8) | hdr[0xA];
         F5_PTR_SET(r->bits_b, u8, hdr + i);
         half_h = (u32)r->map_height >> 1;
-        r->scale_f = (((f32)r->map_width * -0.5f * 1000.0f * FX_INV_256) - (F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_x * 10.0f)) * -0.256f;
+        r->map_off_x = (((f32)r->map_width * -0.5f * 1000.0f * FX_INV_256) - (F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_x * 10.0f)) * -0.256f;
         r->map_width = (r->map_width + 0x1F) & -0x20;
         stride = (u32)r->map_width >> 3;
-        r->scale_g = (((f32)r->map_height * -0.5f * 1000.0f * FX_INV_256) - (F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_y * 10.0f)) * -0.256f;
+        r->map_off_y = (((f32)r->map_height * -0.5f * 1000.0f * FX_INV_256) - (F5_PTR_GET(F5_PTR_GET(g_world_sector, CraftWorldSector)->origin, CraftWorldOrigin)->scale_y * 10.0f)) * -0.256f;
         for (i = 0; (u32)i < half_h; i++) {
             c_memcpy(rowbuf, F5_PTR_GET(r->bits_b, u8) + i * stride, stride);
             c_memcpy(F5_PTR_GET(r->bits_b, u8) + i * stride, F5_PTR_GET(r->bits_b, u8) + (r->map_height - i - 1) * stride, stride);
@@ -3145,16 +2838,16 @@ CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_C
         g_hud_craft_radar_distance_far = 70.0f;
     } else {
         if (g_has_heightmap_terrain == 0) {
-            r->scale_b = r->scale_c = 0.025f;
+            r->world_scale_x = r->world_scale_z = 0.025f;
         } else {
-            r->scale_b = r->scale_c = 0.05f;
+            r->world_scale_x = r->world_scale_z = 0.05f;
         }
-        r->scale_d = (1.0f / r->scale_b) * (1.0f / (F5_PTR(CraftMapInfo, g_terrain_state)->off_x * 4.0f));
-        r->scale_e = (1.0f / r->scale_c) * (1.0f / (F5_PTR(CraftMapInfo, g_terrain_state)->off_y * 4.0f));
-        r->scale_f = F5_PTR(CraftMapInfo, g_terrain_state)->scale_x * (1.0f / (F5_PTR(CraftMapInfo, g_terrain_state)->off_x * 4.0f));
-        r->scale_g = F5_PTR(CraftMapInfo, g_terrain_state)->scale_y * (1.0f / (F5_PTR(CraftMapInfo, g_terrain_state)->off_y * 4.0f));
-        g_hud_craft_radar_map_stride = F5_PTR(CraftMapInfo, g_terrain_state)->w + 1;
-        g_hud_craft_radar_map_height = F5_PTR(CraftMapInfo, g_terrain_state)->h + 1;
+        r->map_scale_x = (1.0f / r->world_scale_x) * (1.0f / (F5_PTR(CraftTerrainState, g_terrain_state)->off_x * 4.0f));
+        r->map_scale_y = (1.0f / r->world_scale_z) * (1.0f / (F5_PTR(CraftTerrainState, g_terrain_state)->off_y * 4.0f));
+        r->map_off_x = F5_PTR(CraftTerrainState, g_terrain_state)->scale_x * (1.0f / (F5_PTR(CraftTerrainState, g_terrain_state)->off_x * 4.0f));
+        r->map_off_y = F5_PTR(CraftTerrainState, g_terrain_state)->scale_y * (1.0f / (F5_PTR(CraftTerrainState, g_terrain_state)->off_y * 4.0f));
+        g_hud_craft_radar_map_stride = F5_PTR(CraftTerrainState, g_terrain_state)->w + 1;
+        g_hud_craft_radar_map_height = F5_PTR(CraftTerrainState, g_terrain_state)->h + 1;
         g_hud_craft_radar_distance_near = 50.0f;
         g_hud_craft_radar_distance_far = 150.0f;
     }
@@ -3185,13 +2878,13 @@ CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_C
     r->render_state6 = 0;
     r->render_state4 = 0x02770000;
     F5_PTR_SET(r->model_c, void, &r->flags3);
-    F5_PTR_SET(r->model_d, void, r->vtx);
+    F5_PTR_SET(r->verts, RadarVtx, r->vtx);
     r->emitter = 0;
     node_pending_pair_clear(&r->render_state2);
     r->flags4 = 0;
     r->flags3 = 0;
-    F5_PTR_SET(r->model_e, void, r->tris);
-    r->state = 8;
+    F5_PTR_SET(r->quad_start, CraftRadarTri, r->tris);
+    r->quad_count = 8;
     for (tri = r->tris; i < 16; i++, tri++) {
         tri->flags2 = 0x090C8005;
         tri->tex_addr = 0;
@@ -3207,16 +2900,16 @@ CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_C
         tri->uv_v2 = 0;
         if (i >= 8) {
             tex_id = r->alpha;
-            tri->r = 0xFF;
-            tri->g = 0xFF;
-            tri->b = 0xFF;
-            tri->a = 0xD2;
+            tri->color.r = 0xFF;
+            tri->color.g = 0xFF;
+            tri->color.b = 0xFF;
+            tri->color.a = 0xD2;
         } else {
             tex_id = r->flags2;
-            tri->r = 0xFF;
-            tri->g = 0x8F;
-            tri->b = 0x20;
-            tri->a = 0xFF;
+            tri->color.r = 0xFF;
+            tri->color.g = 0x8F;
+            tri->color.b = 0x20;
+            tri->color.a = 0xFF;
         }
         tri->tex_addr = F5_PACK_MAT_ONLY(tex_id);
     }
@@ -3233,17 +2926,17 @@ CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_C
     r->index_c = 0;
     r->flags5 = 0;
     F5_PTR_SET(*out_node, void, &r->scale_x);
-    F5_PTR_SET(*out_mtx, void, r->mtx854);
+    F5_PTR_SET(*out_mtx, void, &r->mat_src);
     if (g_is_indoor_sector_level != 0) {
-        matrix_scale_init(r->mtx854, 0.212f, 0.212f, 0.212f);
-        vec3_add_inplace(r->mtx854, 0.885f, -0.54f, 1.2f);
+        matrix_scale_init(&r->mat_src, 0.212f, 0.212f, 0.212f);
+        vec3_add_inplace(&r->mat_src, 0.885f, -0.54f, 1.2f);
     } else {
-        matrix_scale_init(r->mtx854, 0.112f, 0.112f, 0.112f);
-        vec3_add_inplace(r->mtx854, 0.475f, -0.295f, 1.2f);
+        matrix_scale_init(&r->mat_src, 0.112f, 0.112f, 0.112f);
+        vec3_add_inplace(&r->mat_src, 0.475f, -0.295f, 1.2f);
     }
-    r->count = 0;
-    r->index_d = -1;
-    r->scale_a = 2.0f;
+    r->num_blips = 0;
+    r->waypoint_idx = -1;
+    r->timer = 2.0f;
     g_hud_craft_radar_blink_enable = 0;
     g_hud_craft_radar_blink_phase = 0;
     g_hud_craft_radar_blink_t = 0.0f;
@@ -3257,8 +2950,8 @@ CraftRadarObj *hud_craft_radar_assets_init(F5_PTR_CELL(void) *out_node, F5_PTR_C
     return r;
 }
 
-void hud_craft_radar_rotate(CraftRadarRotate *radar, CraftVec3f *player_pos, f32 fwd_x, f32 fwd_z, f32 fade_alpha) {
-    CraftSlice *slice = radar->slices;
+void hud_craft_radar_rotate(CraftRadarObj *radar, Vec3f *player_pos, f32 fwd_x, f32 fwd_z, f32 fade_alpha) {
+    CraftRadarTri *slice = &radar->tris[8];
     u16 cx;
     u16 cz;
     u16 px;
@@ -3268,8 +2961,8 @@ void hud_craft_radar_rotate(CraftRadarRotate *radar, CraftVec3f *player_pos, f32
     f32 c;
     s32 i;
 
-    cx = (s32)float_fmod_wrap(player_pos->x * radar->inv_scale_x * 64.0f, 4096.0f) + 0x1000;
-    cz = (s32)float_fmod_wrap(player_pos->z * radar->inv_scale_z * 64.0f, 4096.0f) + 0x1000;
+    cx = (s32)float_fmod_wrap(player_pos->x * radar->world_scale_x * 64.0f, 4096.0f) + 0x1000;
+    cz = (s32)float_fmod_wrap(player_pos->z * radar->world_scale_z * 64.0f, 4096.0f) + 0x1000;
 
     s = fsin(-0.3926990926f);
     c = fcos(-0.3926990926f);
@@ -3299,12 +2992,12 @@ void hud_craft_radar_rotate(CraftRadarRotate *radar, CraftVec3f *player_pos, f32
 
         slice->uv_u2 = nx;
         slice->uv_v2 = nz;
-        slice->alpha = (u8)(fade_alpha * 210.0f);
+        slice->color.a = (u8)(fade_alpha * 210.0f);
         slice++;
     }
 }
 
-void hud_craft_radar_blips_update(CraftRadarBlips *radar, CraftVec3 *player_pos) {
+void hud_craft_radar_blips_update(CraftRadarObj *radar, Vec3f *player_pos) {
 
     s32 iter;
     s32 min_x;
@@ -3331,9 +3024,9 @@ void hud_craft_radar_blips_update(CraftRadarBlips *radar, CraftVec3 *player_pos)
 
         while (ent_id != INVALID_IDX_U16) {
             CraftEnt *ent = actor_get_entry(ent_id);
-            if (ent != NULL && F5_PTR_GET(ent->pos, CraftVec3) != NULL) {
-                s32 ex = (s32)(F5_PTR_GET(ent->pos, CraftVec3)->x * radar->world_scale_x - 1.0f);
-                s32 ez = (s32)(F5_PTR_GET(ent->pos, CraftVec3)->z * radar->world_scale_z - 1.0f);
+            if (ent != NULL && F5_PTR_GET(ent->pos, Vec3f) != NULL) {
+                s32 ex = (s32)(F5_PTR_GET(ent->pos, Vec3f)->x * radar->world_scale_x - 1.0f);
+                s32 ez = (s32)(F5_PTR_GET(ent->pos, Vec3f)->z * radar->world_scale_z - 1.0f);
                 if (ex > min_x && ex < max_x && ez > min_z && ez < max_z) {
                     s32 off = ((ex & RADAR_ROW_MASK) >> 1) | ((ez & RADAR_ROW_MASK) << 5);
                     u8 col;
@@ -3427,9 +3120,9 @@ static __inline__ s32 has_ent_id(s32 raw) {
     return res;
 }
 
-void hud_craft_radar_object_update(CraftRadarRuleObj *radar, Vec3f *player_pos, void *unused_fwd, f32 dt) {
+void hud_craft_radar_object_update(CraftRadarObj *radar, Vec3f *player_pos, void *unused_fwd, f32 dt) {
 
-    Vec3Pad diff;
+    VecPad40 diff;
     s32 best_idx = -1;
     f32 best_dsq;
     f32 dsq;
@@ -3513,39 +3206,39 @@ void hud_craft_radar_object_update(CraftRadarRuleObj *radar, Vec3f *player_pos, 
                 best_dsq = dsq;
             }
         } else {
-            if (i == radar->index) {
-                radar->index = -1;
+            if (i == radar->waypoint_idx) {
+                radar->waypoint_idx = -1;
             }
         }
     }
 
-    if (radar->index >= 0) {
-        if (best_idx != radar->index) {
-            Waypoint *cur = F5_PTR_GET(g_hud_craft_waypoint_ptrs[radar->index], Waypoint);
+    if (radar->waypoint_idx >= 0) {
+        if (best_idx != radar->waypoint_idx) {
+            Waypoint *cur = F5_PTR_GET(g_hud_craft_waypoint_ptrs[radar->waypoint_idx], Waypoint);
             diff.v.x = cur->pos.x - player_pos->x;
             diff.v.z = cur->pos.z - player_pos->z;
             dsq = diff.v.x * diff.v.x + diff.v.z * diff.v.z;
             dsq *= 1.5625f;
             if (best_idx >= 0 && best_dsq < dsq) {
-                radar->index = best_idx;
-                radar->scale_d = 0.0f;
+                radar->waypoint_idx = best_idx;
+                radar->timer = 0.0f;
             }
         } else {
             if (best_idx >= 0) {
                 goto have_target;
             }
-            radar->index = best_idx;
-            radar->scale_d = 0.0f;
+            radar->waypoint_idx = best_idx;
+            radar->timer = 0.0f;
         }
     } else {
-        radar->index = best_idx;
-        radar->scale_d = 0.0f;
+        radar->waypoint_idx = best_idx;
+        radar->timer = 0.0f;
     }
 
-    if (radar->index >= 0) {
+    if (radar->waypoint_idx >= 0) {
         Waypoint *cur;
     have_target:
-        cur = F5_PTR_GET(g_hud_craft_waypoint_ptrs[radar->index], Waypoint);
+        cur = F5_PTR_GET(g_hud_craft_waypoint_ptrs[radar->waypoint_idx], Waypoint);
         diff.v.x = cur->pos.x - player_pos->x;
         diff.v.z = cur->pos.z - player_pos->z;
         dsq = sqrtf(diff.v.x * diff.v.x + diff.v.z * diff.v.z);
@@ -3554,13 +3247,13 @@ void hud_craft_radar_object_update(CraftRadarRuleObj *radar, Vec3f *player_pos, 
                 dsq = g_hud_craft_radar_distance_far;
             }
             dsq = 1.0f - ((dsq - g_hud_craft_radar_distance_near) / (g_hud_craft_radar_distance_far - g_hud_craft_radar_distance_near));
-            radar->scale_a = math_atan2_pos(diff.v.x, diff.v.z) * RAD2DEG_F;
-            radar->scale_b = (dsq * 145.0f) + 15.0f;
-            radar->scale_c = (1.0f - dsq) * dt;
+            radar->angle_center = math_atan2_pos(diff.v.x, diff.v.z) * RAD2DEG_F;
+            radar->angle_half = (dsq * 145.0f) + 15.0f;
+            radar->alpha_scale = (1.0f - dsq) * dt;
             return;
         }
     }
-    radar->scale_c = 0.0f;
+    radar->alpha_scale = 0.0f;
 }
 
 static __inline__ f32 fracf(f32 x) {
@@ -3571,15 +3264,15 @@ static __inline__ s32 mod8(s32 x) {
     return x % 8;
 }
 
-void hud_craft_shield_update(ShieldObj *radar, void *unused, f32 fwd_x, f32 fwd_z) {
-    CraftColorRGBA8 col;
-    ShieldQuad *quad;
+void hud_craft_shield_update(CraftRadarObj *radar, void *unused, f32 fwd_x, f32 fwd_z) {
+    Rgba col;
+    CraftRadarTri *quad;
     s32 count;
-    ShieldVtx *verts;
+    RadarVtx *verts;
 
-    quad = &radar->last_quad;
+    quad = &radar->tris[7];
     count = 0;
-    verts = F5_PTR_GET(radar->verts, ShieldVtx);
+    verts = F5_PTR_GET(radar->verts, RadarVtx);
 
     if (radar->alpha_scale > 0.0f) {
         f32 phase_val;
@@ -3634,49 +3327,49 @@ void hud_craft_shield_update(ShieldObj *radar, void *unused, f32 fwd_x, f32 fwd_
 
             frac -= (f32)(s32)frac;
             vert0 = ((s32)(start_ang + 0.5f)) % 8;
-            quad->vtx0 = vert0;
+            quad->vtx1 = vert0;
             vert0_next = vert0 + 1;
             vert1 = mod8(vert0_next);
-            quad->vtx1 = vert1;
+            quad->vtx2 = vert1;
 
             if (count == 0) {
                 verts[8].x = verts[vert0].x + (s32)((f32)(verts[vert1].x - verts[vert0].x) * frac);
                 verts[8].y = verts[vert0].y + (s32)((f32)(verts[vert1].y - verts[vert0].y) * frac);
                 verts[8].z = verts[vert0].z + (s32)((f32)(verts[vert1].z - verts[vert0].z) * frac);
-                quad->vtx0 = 8;
+                quad->vtx1 = 8;
             }
             if (((u32)vert0_next << 1) & 1U) {
                 radar->quad_count = vert0_next;
             }
 
-            quad->uv_u0 = (s16)(s32)((cur_span / total_span) * 4096.0f);
+            quad->uv_u1 = (s16)(s32)((cur_span / total_span) * 4096.0f);
             step = 1.0f - frac;
             cur_span += step;
             if (cur_span > total_span) {
                 cur_span = total_span;
             }
-            quad->uv_u1 = (s16)(s32)((cur_span / total_span) * 4096.0f);
+            quad->uv_u2 = (s16)(s32)((cur_span / total_span) * 4096.0f);
 
             start_ang += step;
             if (start_ang > end_ang) {
                 s32 off1;
-                ShieldVtx *vtx_hi;
+                RadarVtx *vtx_hi;
                 s32 off0;
-                ShieldVtx *vtx_lo;
+                RadarVtx *vtx_lo;
                 u32 blk5;
 
                 frac = end_ang + 0.5f;
                 frac -= (f32)(s32)frac;
                 off1 = vert1 << 3;
                 off0 = vert0 << 3;
-                vtx_lo = (ShieldVtx *)(off0 + (unsigned long)verts);
-                vtx_hi = (ShieldVtx *)(off1 + (unsigned long)verts);
+                vtx_lo = (RadarVtx *)(off0 + (unsigned long)verts);
+                vtx_hi = (RadarVtx *)(off1 + (unsigned long)verts);
                 blk5 = (u32)vtx_lo ^ 3U;
                 verts[9].x = (s32)((f32)(vtx_hi->x - vtx_lo->x) * frac) + vtx_lo->x;
                 verts[9].y = (s32)((f32)(vtx_hi->y - vtx_lo->y) * frac) + vtx_lo->y;
                 verts[9].z = (s32)((f32)(vtx_hi->z - vtx_lo->z) * frac) + vtx_lo->z;
                 start_ang = end_ang;
-                quad->vtx1 = 9;
+                quad->vtx2 = 9;
                 if ((blk5 << 1) & 1U) {
                     do {
                         radar->quad_count = vtx_lo->x + (s32)blk5;
@@ -3693,20 +3386,20 @@ void hud_craft_shield_update(ShieldObj *radar, void *unused, f32 fwd_x, f32 fwd_
         }
     }
 
-    F5_PTR_SET(radar->quad_start, ShieldQuad, quad + 1);
+    F5_PTR_SET(radar->quad_start, CraftRadarTri, quad + 1);
     radar->quad_count = count + 8;
 }
 
-f32 hud_craft_arg_eval(CraftArgState *craft) {
+f32 hud_craft_arg_eval(CraftRadarObj *craft) {
 
-    CraftSubRadar *sub = F5_PTR_GET(F5_PTR(CraftGlobalRadar, g_player_ship)->sub, CraftSubRadar);
-    f32 angle = math_atan2_pos(sub->scale_x, sub->scale_y) * RAD2DEG_F;
+    CraftPilotSub *sub = F5_PTR_GET(F5_PTR(CraftPlayerObj, g_player_ship)->sub, CraftPilotSub);
+    f32 angle = math_atan2_pos(sub->fwd.x, sub->fwd.z) * RAD2DEG_F;
     f32 diff;
 
-    if (craft->scale_b == 0.0f) {
+    if (craft->alpha_scale == 0.0f) {
         return 1.0f;
     }
-    diff = fabsf(craft->scale_a - angle);
+    diff = fabsf(craft->angle_center - angle);
     if (diff < 30.0f) {
         if (diff < 10.0f) {
             return 1.0f;
@@ -3716,16 +3409,16 @@ f32 hud_craft_arg_eval(CraftArgState *craft) {
     return 0.0f;
 }
 
-void hud_craft_radar_reset(CraftRadarReset *radar) {
+void hud_craft_radar_reset(CraftRadarObj *radar) {
 
-    CraftEntState *st = F5_PTR_GET(F5_PTR(CraftPlayer, g_player_ship)->state, CraftEntState);
+    CraftPilotSub *st = F5_PTR_GET(F5_PTR(CraftPlayerObj, g_player_ship)->sub, CraftPilotSub);
     s32 i;
     s32 px;
     s32 pz;
     f32 len;
     f32 scale;
 
-    for (i = radar->num_blips - 1; i >= 0; i--) {
+    for (i = (u16)radar->num_blips - 1; i >= 0; i--) {
         u16 off = radar->blips[i].offset;
         radar->tex[off] = radar->blips[i].b0;
         radar->tex[(off + 1) & RADAR_TEX_ADDR_MASK] = radar->blips[i].b1;
@@ -3769,43 +3462,43 @@ void hud_craft_radar_reset(CraftRadarReset *radar) {
         radar->center_z += 2;
     }
 
-    F5_PTR_SET(radar->model, void, radar->data);
+    F5_PTR_SET(radar->verts, RadarVtx, radar->vtx);
     len = sqrtf(st->fwd.x * st->fwd.x + st->fwd.z * st->fwd.z);
     radar->mat_dst = radar->mat_src;
 
     scale = g_hud_craft_fade;
-    hud_craft_radar_rotate(radar, st, st->fwd.x / len, st->fwd.z / len, scale);
-    hud_craft_radar_object_update(radar, st, &st->fwd, scale);
-    hud_craft_shield_update(radar, st, st->fwd.x / len, st->fwd.z / len);
-    hud_craft_radar_blips_update(radar, st);
-    hud_craft_mem_copy((u32)radar->flags, radar);
+    hud_craft_radar_rotate(radar, &st->pos, st->fwd.x / len, st->fwd.z / len, scale);
+    hud_craft_radar_object_update(radar, &st->pos, &st->fwd, scale);
+    hud_craft_shield_update(radar, &st->pos, st->fwd.x / len, st->fwd.z / len);
+    hud_craft_radar_blips_update(radar, &st->pos);
+    hud_craft_mem_copy(F5_PTR_GET(radar->tex_ptr, u8), radar->tex);
 }
 
 void hud_craft_radar_clear(void) {
 
-    CraftRadarState *radar;
-    CraftEntState *ship_state;
+    CraftRadarObj *radar;
+    CraftPilotSub *ship_state;
     s32 i;
 
-    radar = ((CraftRadarState *)F5_PTR_GET(g_hud_craft_radar_obj, void));
-    ship_state = F5_PTR_GET(F5_PTR(CraftPlayer, g_player_ship)->state, CraftEntState);
-    radar->flags = (s32)(ship_state->pos.x * radar->scale_b) & ~1;
-    radar->state = (s32)(ship_state->pos.z * radar->scale_c) & ~1;
+    radar = ((CraftRadarObj *)F5_PTR_GET(g_hud_craft_radar_obj, void));
+    ship_state = F5_PTR_GET(F5_PTR(CraftPlayerObj, g_player_ship)->sub, CraftPilotSub);
+    radar->center_x = (s32)(ship_state->pos.x * radar->world_scale_x) & ~1;
+    radar->center_z = (s32)(ship_state->pos.z * radar->world_scale_z) & ~1;
     if (g_is_indoor_sector_level != 0) {
         for (i = -RADAR_HALF_SPAN; i < RADAR_HALF_SPAN; i += 2) {
-            hud_craft_minimap_update(radar, radar->flags + i);
+            hud_craft_minimap_update(radar, radar->center_x + i);
         }
     } else if (g_has_heightmap_terrain != 0) {
         for (i = -RADAR_HALF_SPAN; i < RADAR_HALF_SPAN; i += 2) {
-            hud_craft_minimap_init(radar, radar->flags + i);
+            hud_craft_minimap_init(radar, radar->center_x + i);
         }
     } else {
         mem_zero_dcache(radar, RADAR_TEX_SIZE);
     }
-    radar->count = 0;
-    hud_craft_mem_copy(F5_PTR_GET(radar->tex, void), radar);
-    radar->index = -1;
-    radar->scale_a = 0;
+    radar->num_blips = 0;
+    hud_craft_mem_copy(F5_PTR_GET(radar->tex_ptr, void), radar->tex);
+    radar->waypoint_idx = -1;
+    *(s32 *)&radar->timer = 0;
 }
 
 u16 hud_craft_radar_flags_a(s32 rule_id) {
@@ -3821,11 +3514,11 @@ u16 hud_craft_radar_flags_a(s32 rule_id) {
     return 0;
 }
 
-u8 hud_craft_radar_flags_b(CraftRadarState *radar) {
-    return radar->flags2;
+u8 hud_craft_radar_flags_b(CraftRadarObj *radar) {
+    return radar->flags5;
 }
 
-void hud_craft_radar_emit_update(ShieldObj *radar, f32 dt) {
+void hud_craft_radar_emit_update(CraftRadarObj *radar, f32 dt) {
     f32 timer;
     f32 radar_blink;
 

@@ -9,6 +9,7 @@ typedef struct {
     Vec3f v;
     u8 pad[0x40 - 0xC];
 } Vec3f64;
+
 typedef struct {
     Vec3f pos;
     f32 fwd_x;
@@ -22,218 +23,173 @@ typedef struct {
     f32 vel_z;
     u8 pad[0x40 - 0x30];
 } Pose64;
-typedef struct {
-    u8 pad0[0x10];
-    Vec3f pos;
-    u8 pad1C[0xC];
-    Vec3f size;
-    u8 pad34[0x6C - 0x34];
-    s32 explo_enable;
-    f32 explo_size;
-    s32 ion_enable;
-    f32 ion_size;
-    f32 ion_duration;
-    s32 cluster_enable;
-    f32 cluster_size;
-    s32 cluster_min;
-    s32 cluster_max;
-    s32 shock_enable;
-    s32 shock_ground;
-    s32 shock_type;
-    f32 shock_inner;
-    f32 shock_speed;
-    s32 debris_enable;
-    s32 debris_min;
-    s32 debris_max;
-    f32 debris_size_min;
-    f32 debris_size_max;
-    f32 debris_speed;
-} DestructExploCfg;
+
 typedef struct {
     u8 bytes[4];
 } RgbaBytes;
+
 typedef struct {
     f32 m[16];
 } Mat4x4;
-typedef struct {
-    RgbaBytes color;
-    f32 scale;
-    f32 grow_rate;
-    f32 gravity;
-    F5_PTR_CELL(Vec3f) pos;
-    s32 attach_id;
-    F5_PTR_CELL(Vec3f) vel;
-} DebrisSmokeInit;
-typedef struct DebrisSmokeData {
-    f32 scale_x;
-    f32 scale_y;
-    RgbaBytes color;
-    u16 tex_id;
-    u16 draw_flags;
-    s16 sx;
-    s16 sy;
-    s16 sz;
-    u8 pad16[0x28 - 0x16];
-    F5_PTR_CELL(void) render_next;
-    Vec3f pos;
-    f32 age;
-    f32 alpha;
-    f32 grow_rate;
-    f32 gravity;
-    Vec3f vel;
-    Vec3f offset;
-    Vec3f local_pos;
-    s32 attach_id;
-} DebrisSmokeData;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(DebrisSmokeData) data;
-    u8 pad8[0x14 - 8];
-    s32 id;
-} DebrisSmokeActor;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(Vec3f) cam_pos;
-    u8 pad8[0xC8 - 8];
-    union {
-        F5_PTR_CELL(DebrisSmokeData) head;
-        s16 alias_s16;
-    } uC8;
-} DebrisSmokeRenderCtx;
-typedef struct {
-    RgbaBytes color;
-    f32 scale;
-    f32 grow_rate;
-    f32 gravity;
-    F5_PTR_CELL(Vec3f) pos;
-    s32 attach_id;
-    F5_PTR_CELL(void) vel;
-    u8 pad[0x40 - 0x1C];
-} DebrisSmokeSpawnArg;
-typedef struct {
-    u8 pad0[0x38];
-    s32 actor_id;
-} DestructLevelObj;
-typedef struct {
-    u8 pad0[0x10];
-    Vec3f pos;
-    u8 pad1C[0x28 - 0x1C];
-    f32 size_x;
-    f32 size_y;
-    f32 size_z;
-    u8 pad34[0x6C - 0x34];
-    s32 link_idx;
-    u8 pad70[0x74 - 0x70];
-    s32 spark_enable;
-    f32 spark_size;
-    f32 spark_count;
-    f32 spark_a;
-    f32 spark_b;
-    s32 chunk_enable;
-    f32 chunk_size;
-    f32 chunk_count;
-    f32 chunk_a;
-    f32 chunk_b;
-    s32 burn_enable;
-    f32 burn_size;
-    f32 burn_b;
-    f32 burn_a;
-    s32 dust_enable;
-    f32 dust_w_scale;
-    f32 dust_h_scale;
-    f32 dust_life;
-    s32 smoke_enable;
-    f32 smoke_size;
-    s32 smoke_r;
-    s32 smoke_g;
-    s32 smoke_b;
-    s32 smoke_a;
-    s32 splash_enable;
-    f32 splash_speed;
-} DestructDebrisCfg;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(DestructDebrisCfg) cfg;
-} DestructDebrisData;
+
 typedef struct {
     s32 a;
     s32 b;
     s32 c;
 } Vec3i;
+
 typedef struct {
-    u8 pad0[0x10];
-    Vec3i pos;
-    f32 rot_x;
-    f32 rot_y;
-    f32 rot_z;
-    Vec3f size;
-    u8 pad34[0x68 - 0x34];
-    f32 delay;
-} DebrisTriggerSpawn;
+    /* 0x00 */ u8 pad0[0x10];
+    /* 0x10 */ Vec3f pos;
+    /* 0x1C */ u8 pad1C[0xC];
+    /* 0x28 */ Vec3f size;
+    /* 0x34 */ u8 pad34[0x68 - 0x34];
+    /* 0x68 */ f32 delay;
+    /* 0x6C */ s32 explo_enable;
+    /* 0x70 */ f32 explo_size;
+    /* 0x74 */ s32 ion_enable;
+    /* 0x78 */ f32 ion_size;
+    /* 0x7C */ f32 ion_duration;
+    /* 0x80 */ s32 cluster_enable;
+    /* 0x84 */ f32 cluster_size;
+    /* 0x88 */ s32 cluster_min;
+    /* 0x8C */ s32 cluster_max;
+    /* 0x90 */ s32 shock_enable;
+    /* 0x94 */ s32 shock_ground;
+    /* 0x98 */ s32 shock_type;
+    /* 0x9C */ f32 shock_inner;
+    /* 0xA0 */ f32 shock_speed;
+    /* 0xA4 */ s32 debris_enable;
+    /* 0xA8 */ s32 debris_min;
+    /* 0xAC */ s32 debris_max;
+    /* 0xB0 */ f32 debris_size_min;
+    /* 0xB4 */ f32 debris_size_max;
+    /* 0xB8 */ f32 debris_speed;
+} DestructExploCfg;
+
 typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(DebrisTriggerSpawn) spawn;
-    f32 timer;
-    Vec3i pose;
-    u8 pad18[0x30 - 0x18];
-    Vec3f size;
+    /* 0x00 */ u8 pad0[0x10];
+    /* 0x10 */ union {
+        Vec3f f;
+        Vec3i i;
+    } pos_u;
+    /* 0x1C */ f32 rot_x;
+    /* 0x20 */ f32 rot_y;
+    /* 0x24 */ f32 rot_z;
+    /* 0x28 */ Vec3f size;
+    /* 0x34 */ u8 pad34[0x68 - 0x34];
+    /* 0x68 */ f32 delay;
+    /* 0x6C */ s32 link_idx;
+    /* 0x70 */ u8 pad70[0x74 - 0x70];
+    /* 0x74 */ s32 spark_enable;
+    /* 0x78 */ f32 spark_size;
+    /* 0x7C */ f32 spark_count;
+    /* 0x80 */ f32 spark_a;
+    /* 0x84 */ f32 spark_b;
+    /* 0x88 */ s32 chunk_enable;
+    /* 0x8C */ f32 chunk_size;
+    /* 0x90 */ f32 chunk_count;
+    /* 0x94 */ f32 chunk_a;
+    /* 0x98 */ f32 chunk_b;
+    /* 0x9C */ s32 burn_enable;
+    /* 0xA0 */ f32 burn_size;
+    /* 0xA4 */ f32 burn_b;
+    /* 0xA8 */ f32 burn_a;
+    /* 0xAC */ s32 dust_enable;
+    /* 0xB0 */ f32 dust_w_scale;
+    /* 0xB4 */ f32 dust_h_scale;
+    /* 0xB8 */ f32 dust_life;
+    /* 0xBC */ s32 smoke_enable;
+    /* 0xC0 */ f32 smoke_size;
+    /* 0xC4 */ s32 smoke_r;
+    /* 0xC8 */ s32 smoke_g;
+    /* 0xCC */ s32 smoke_b;
+    /* 0xD0 */ s32 smoke_a;
+    /* 0xD4 */ s32 splash_enable;
+    /* 0xD8 */ f32 splash_speed;
+} DestructDebrisCfg;
+
+typedef struct {
+    /* 0x00 */ RgbaBytes color;
+    /* 0x04 */ f32 scale;
+    /* 0x08 */ f32 grow_rate;
+    /* 0x0C */ f32 gravity;
+    /* 0x10 */ F5_PTR_CELL(Vec3f) pos;
+    /* 0x14 */ s32 attach_id;
+    /* 0x18 */ F5_PTR_CELL(Vec3f) vel;
+    /* 0x1C */ u8 pad[0x40 - 0x1C];
+} DebrisSmokeSpawnArg;
+
+typedef struct DebrisSmokeData {
+    /* 0x00 */ f32 scale_x;
+    /* 0x04 */ f32 scale_y;
+    /* 0x08 */ RgbaBytes color;
+    /* 0x0C */ u16 tex_id;
+    /* 0x0E */ u16 draw_flags;
+    /* 0x10 */ s16 sx;
+    /* 0x12 */ s16 sy;
+    /* 0x14 */ s16 sz;
+    /* 0x16 */ u8 pad16[0x28 - 0x16];
+    /* 0x28 */ F5_PTR_CELL(void) render_next;
+    /* 0x2C */ Vec3f pos;
+    /* 0x38 */ f32 age;
+    /* 0x3C */ f32 alpha;
+    /* 0x40 */ f32 grow_rate;
+    /* 0x44 */ f32 gravity;
+    /* 0x48 */ Vec3f vel;
+    /* 0x54 */ Vec3f offset;
+    /* 0x60 */ Vec3f local_pos;
+    /* 0x6C */ s32 attach_id;
+} DebrisSmokeData;
+
+typedef struct {
+    /* 0x00 */ u8 pad0[4];
+    /* 0x04 */ F5_PTR_CELL(void) data;
+    /* 0x08 */ F5_PTR_CELL(void) pose_ptr;
+    /* 0x0C */ u8 padC[0x14 - 0xC];
+    /* 0x14 */ s32 id;
+} DestructFxActor;
+
+typedef struct {
+    /* 0x00 */ u8 pad0[4];
+    /* 0x04 */ F5_PTR_CELL(Vec3f) cam_pos;
+    /* 0x08 */ u8 pad8[0xC8 - 8];
+    /* 0xC8 */ union {
+        F5_PTR_CELL(DebrisSmokeData) head;
+        s16 alias_s16;
+    } uC8;
+} DebrisSmokeRenderCtx;
+
+typedef struct {
+    /* 0x00 */ u8 pad0[0x38];
+    /* 0x38 */ s32 actor_id;
+} DestructLevelObj;
+
+typedef struct {
+    /* 0x00 */ u8 pad0[4];
+    /* 0x04 */ F5_PTR_CELL(DestructDebrisCfg) cfg;
+    /* 0x08 */ f32 timer;
+    /* 0x0C */ Vec3i pose;
+    /* 0x18 */ u8 pad18[0x30 - 0x18];
+    /* 0x30 */ Vec3f size;
 } DebrisTriggerData;
+
 typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(DebrisTriggerData) data;
-    F5_PTR_CELL(void) pose_ptr;
-    u8 padC[0x14 - 0xC];
-    s32 id;
-} DebrisTriggerActor;
-typedef struct {
-    s32 src_id;
-    s32 attacker_id;
-    s16 dmg;
-    u16 weapon_id;
-    Vec3f impulse;
-    F5_PTR_CELL(void) impact;
-    s32 flags;
-    u8 pad20[0x40 - 0x20];
-} DestructHitMsg;
-typedef struct {
-    RgbaBytes color;
-    f32 scale;
-    f32 grow_rate;
-    f32 gravity;
-    F5_PTR_CELL(Vec3f) pos;
-    s32 attach_id;
-    F5_PTR_CELL(Vec3f) vel;
-    u8 pad[0x40 - 0x1C];
-} DebrisSmokeSpawnArgExt;
-typedef struct {
-    f32 x, y, z;
-} DestructVec3;
-typedef struct {
-    F5_PTR_CELL(void) spawn;
-    u8 pad4[4];
-    f32 timer;
+    /* 0x00 */ F5_PTR_CELL(void) spawn;
+    /* 0x04 */ u8 pad4[4];
+    /* 0x08 */ f32 timer;
 } ExploTriggerData;
+
 typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(ExploTriggerData) data;
-    u8 pad8[0x14 - 8];
-    s32 id;
-} ExploTriggerActor;
-typedef struct {
-    f32 dt;
-    u8 pad4[0x68 - 4];
-    f32 delay;
-} ExploTriggerArg;
-typedef struct {
-    s32 src_id;
-    s32 attacker_id;
-    s16 dmg;
-    u16 weapon_id;
-    DestructVec3 impulse;
-    F5_PTR_CELL(void) impact;
-    s32 flags;
-    u8 pad20[0x40 - 0x20];
-} ExploTriggerHitMsg;
+    /* 0x00 */ s32 src_id;
+    /* 0x04 */ s32 attacker_id;
+    /* 0x08 */ s16 dmg;
+    /* 0x0A */ u16 weapon_id;
+    /* 0x0C */ Vec3f impulse;
+    /* 0x18 */ F5_PTR_CELL(void) impact;
+    /* 0x1C */ s32 flags;
+    /* 0x20 */ u8 pad20[0x40 - 0x20];
+} DestructHitMsg;
 
 extern u8 g_current_level_id;
 extern s32 k_space_explosion_sfx_ids[];
@@ -414,13 +370,13 @@ static inline void vec3_zero(Vec3f *v) {
     v->z = 0.0f;
 }
 
-s32 actor_debris_smoke_handler(DebrisSmokeActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_debris_smoke_handler(DestructFxActor *actor_obj, u16 msg_id, void *event_data) {
 
     DebrisSmokeData *smoke = F5_PTR_GET(actor_obj->data, DebrisSmokeData);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
-        DebrisSmokeInit *init = (DebrisSmokeInit *)event_data;
+        DebrisSmokeSpawnArg *init = (DebrisSmokeSpawnArg *)event_data;
         f32 scale;
         smoke->draw_flags = 0x300;
         smoke->draw_flags |= fx_rand_int() & 0x1C00;
@@ -518,8 +474,8 @@ kill:
 #undef MAX3
 #define MAX3(d, out)                                                  \
     do {                                                              \
-        f32 _m = ((d)->size_y < (d)->size_x) ? (d)->size_x : (d)->size_y; \
-        f32 _z = (d)->size_z;                                          \
+        f32 _m = ((d)->size.y < (d)->size.x) ? (d)->size.x : (d)->size.y; \
+        f32 _z = (d)->size.z;                                          \
         (out) = (_z < _m) ? _m : _z;                                  \
     } while (0)
 static inline void debris_smoke_set_defaults(DebrisSmokeSpawnArg *arg) {
@@ -528,7 +484,7 @@ static inline void debris_smoke_set_defaults(DebrisSmokeSpawnArg *arg) {
     arg->attach_id = 0xFFFF;
 }
 
-void destruct_fx_spawn_debris(void *actor, DestructDebrisData *state) {
+void destruct_fx_spawn_debris(void *actor, DebrisTriggerData *state) {
 
     Vec3f spawn_pos;
     RgbaBytes smoke_color;
@@ -536,7 +492,7 @@ void destruct_fx_spawn_debris(void *actor, DestructDebrisData *state) {
     Vec3f *attach_pose;
     s32 attach_id;
 
-    spawn_pos = F5_PTR_GET(state->cfg, DestructDebrisCfg)->pos;
+    spawn_pos = F5_PTR_GET(state->cfg, DestructDebrisCfg)->pos_u.f;
     attach_id = 0xFFFF;
     if (F5_PTR_GET(state->cfg, DestructDebrisCfg)->link_idx != INVALID_IDX_U16) {
         DestructLevelObj *level_obj = level_obj_get_by_index((u16)F5_PTR_GET(state->cfg, DestructDebrisCfg)->link_idx);
@@ -582,13 +538,13 @@ void destruct_fx_spawn_debris(void *actor, DestructDebrisData *state) {
         f32 splash_height;
         spawn_pos.y = ground_height_sample(spawn_pos.x, spawn_pos.z, 1);
         cfg = F5_PTR_GET(state->cfg, DestructDebrisCfg);
-        horiz_radius = (cfg->size_z < cfg->size_x) ? cfg->size_x : cfg->size_z;
+        horiz_radius = (cfg->size.z < cfg->size.x) ? cfg->size.x : cfg->size.z;
         horiz_radius *= 0.008f;
         splash_width = horiz_radius * cfg->dust_w_scale;
         if (splash_width <= 0.0001f) {
             splash_width = 0.0001f;
         }
-        vert_height = cfg->size_y * 0.5f;
+        vert_height = cfg->size.y * 0.5f;
         if (vert_height < 0.0001f) {
             vert_height = 0.0001f;
         }
@@ -617,7 +573,7 @@ void destruct_fx_spawn_debris(void *actor, DestructDebrisData *state) {
         smoke_arg.scale = fx_size;
         smoke_arg.color = smoke_color;
         debris_smoke_set_defaults(&smoke_arg);
-        F5_PTR_SET(smoke_arg.vel, void, NULL);
+        F5_PTR_SET(smoke_arg.vel, Vec3f, NULL);
         actor_create(&actor_debris_smoke_handler, &smoke_arg, 1, 0xA);
     }
     if (F5_PTR_GET(state->cfg, DestructDebrisCfg)->splash_enable != 0) {
@@ -627,9 +583,9 @@ void destruct_fx_spawn_debris(void *actor, DestructDebrisData *state) {
         if (burst_speed <= 0.0001f) {
             burst_speed = 0.0001f;
         }
-        size_z = cfg->size_z;
+        size_z = cfg->size.z;
         do {
-            size_x = cfg->size_x;
+            size_x = cfg->size.x;
         } while (0);
         burst_radius = (size_z < size_x) ? size_x : size_z;
         burst_radius *= 0.008f;
@@ -646,19 +602,19 @@ static inline void vec3_set(Vec3f *dst, f32 x, f32 y, f32 z) {
     dst->z = z;
 }
 
-s32 actor_debris_trigger_handler(DebrisTriggerActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_debris_trigger_handler(DestructFxActor *actor_obj, u16 msg_id, void *event_data) {
 
     DebrisTriggerData *trigger = F5_PTR_GET(actor_obj->data, DebrisTriggerData);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
-        DebrisTriggerSpawn *spawn_cfg = (DebrisTriggerSpawn *) event_data;
-        F5_PTR_SET(trigger->spawn, DebrisTriggerSpawn, spawn_cfg);
+        DestructDebrisCfg *spawn_cfg = (DestructDebrisCfg *) event_data;
+        F5_PTR_SET(trigger->cfg, DestructDebrisCfg, spawn_cfg);
         trigger->timer = spawn_cfg->delay;
-        trigger->pose = spawn_cfg->pos;
+        trigger->pose = spawn_cfg->pos_u.i;
         pose_set_euler(&trigger->pose, spawn_cfg->rot_x, spawn_cfg->rot_y, spawn_cfg->rot_z);
         F5_PTR_SET(actor_obj->pose_ptr, void, &trigger->pose);
-        vec3_set(&trigger->size, F5_PTR_GET(trigger->spawn, DebrisTriggerSpawn)->size.x, F5_PTR_GET(trigger->spawn, DebrisTriggerSpawn)->size.y, F5_PTR_GET(trigger->spawn, DebrisTriggerSpawn)->size.z);
+        vec3_set(&trigger->size, F5_PTR_GET(trigger->cfg, DestructDebrisCfg)->size.x, F5_PTR_GET(trigger->cfg, DestructDebrisCfg)->size.y, F5_PTR_GET(trigger->cfg, DestructDebrisCfg)->size.z);
         actor_list_add(g_entity_list_targetable, actor_obj);
         return 1;
     }
@@ -702,7 +658,7 @@ s32 actor_debris_trigger_handler(DebrisTriggerActor *actor_obj, u16 msg_id, void
 }
 
 void debris_smoke_spawn(Vec3f *pos, f32 scale, RgbaBytes *color, f32 gravity, f32 grow_rate, s32 attach_id, Vec3f *vel) {
-    DebrisSmokeSpawnArgExt spawn_arg;
+    DebrisSmokeSpawnArg spawn_arg;
 
     F5_PTR_SET(spawn_arg.pos, Vec3f, pos);
     spawn_arg.scale = scale;
@@ -714,21 +670,21 @@ void debris_smoke_spawn(Vec3f *pos, f32 scale, RgbaBytes *color, f32 gravity, f3
     actor_create(&actor_debris_smoke_handler, &spawn_arg, 1, 0xA);
 }
 
-s32 actor_explo_trigger_handler(ExploTriggerActor *actor_obj, u16 msg_id, ExploTriggerArg *event_data) {
+s32 actor_explo_trigger_handler(DestructFxActor *actor_obj, u16 msg_id, void *event_data) {
 
     ExploTriggerData *trigger = F5_PTR_GET(actor_obj->data, ExploTriggerData);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT:
         F5_PTR_SET(trigger->spawn, void, event_data);
-        trigger->timer = event_data->delay;
+        trigger->timer = ((DestructExploCfg *)event_data)->delay;
         actor_list_add(g_entity_list_targetable, actor_obj);
         return 1;
     case ACTOR_MSG_UPDATE:
         if (trigger->timer >= 0.0f) {
-            trigger->timer -= event_data->dt;
+            trigger->timer -= *(f32 *)event_data;
             if (trigger->timer <= 0.0f) {
-                ExploTriggerHitMsg msg;
+                DestructHitMsg msg;
                 F5_PTR_SET(msg.impact, void, NULL);
                 msg.impulse.z = 0.0f;
                 msg.impulse.y = 0.0f;

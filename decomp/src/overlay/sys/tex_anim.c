@@ -48,7 +48,6 @@ typedef struct {
     f32 alpha_speed;
     u8 base_alpha;
     u8 cur_alpha;
-    u8 pad6E[2];
 } TexAnimSlotSoft;
 typedef struct {
     s32 primary_list;
@@ -77,7 +76,6 @@ typedef struct {
     f32 alpha_speed;
     u8 base_alpha;
     u8 cur_alpha;
-    u8 pad6E[2];
 } TexAnimSlotStrong;
 typedef struct {
     s32 tex_data;
@@ -101,7 +99,6 @@ typedef struct {
     f32 alpha_speed;
     u8 base_alpha;
     u8 cur_alpha;
-    u8 pad6E[2];
 } TexAnimInitSlot;
 typedef struct MatNode {
     F5_PTR_CELL(struct MatNode) next;
@@ -110,7 +107,6 @@ typedef struct MatNode {
     u32 geo_flags;
     u8 pad10[0xC];
     u8 prim_alpha;
-    u8 pad1D[3];
 } MatNode;
 typedef struct {
     F5_PTR_CELL(struct MatNode) primary_list;

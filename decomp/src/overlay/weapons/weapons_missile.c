@@ -69,7 +69,6 @@ typedef struct {
 } ClusterTargetQuery;
 typedef struct {
     s16 cmd;
-    u16 pad2;
     s32 target;
     s32 steer_interval;
     f32 lifetime;
@@ -99,7 +98,6 @@ typedef struct {
 } MissileMotionPad;
 typedef struct {
     u16 type;       /* 0x00 */
-    u16 pad2;
     Vec3f pos;      /* 0x04 */
     u8 pad10[0x1C];
     u16 sector;     /* 0x2C */
@@ -182,14 +180,12 @@ typedef struct {
 } MissileInit;
 typedef struct {
     s16 cmd;          /* 0x00 */
-    s16 pad2;
     s32 target_id;    /* 0x04 */
     f32 steer_interval;         /* 0x08 */
     f32 lifetime;     /* 0x0C */
     f32 max_speed;    /* 0x10 */
     f32 turn_rate;    /* 0x14 */
     u8 terrain_avoid;         /* 0x18 */
-    u8 pad19[3];
     f32 value;        /* 0x1C */
 } MissileCmd;
 typedef struct {

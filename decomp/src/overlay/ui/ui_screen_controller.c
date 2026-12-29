@@ -1,8 +1,9 @@
 /* Merged Pure-C TU: overlay/ui/ui_screen_controller (10 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
-
+#include "ovl_types.h"
 #include "bfn_constants.h"
 #include "n64_pad.h"
+#include "f5_shared_types.h"
 typedef enum ControllerScreenState {
     CTRL_SCREEN_FRAME_SLIDE   = 0,
     CTRL_SCREEN_INPUT         = 1,
@@ -20,10 +21,11 @@ enum {
 typedef struct {
     u8 pad_00[0x18];
     f32 y;
-    u8 pad_1C[0x34 - 0x1C];
+    u8 pad_1C[0x2B - 0x1C];
+    u8 alpha;
+    u8 pad_2C[0x34 - 0x2C];
     u8 alpha_alt;
-    u8 pad_35[0x3B - 0x35];
-} ControllerHudSprite;
+} ControllerTextSlot;
 typedef struct {
     u8 pad_00[0x808];
     u8 line_height;
@@ -37,17 +39,9 @@ typedef struct {
     f32 pos_x;
     f32 pos_y;
     u8 pad_1c[0x0C];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
+    ColorRGBA color;
     u8 pad_2c[0x3C - 0x2C];
 } ControllerLayerRec;
-typedef struct {
-    u8 pad_00[0x7C];
-    u8 pending;
-    u8 pad_7D[0x160 - 0x7D];
-} ControllerElem;
 typedef struct {
     F5_PTR_CELL(void) head;
     s32 aux_head;
@@ -55,17 +49,9 @@ typedef struct {
     s32 layer_head;
 } ControllerCanvasCtx;
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} ControllerVec3f;
-typedef struct {
     u8 pad_00[0x14];
-} ControllerLightPrefix;
-typedef struct {
-    u8 pad_00[0x14];
-    ControllerVec3f dir;
-    ControllerVec3f color;
+    Vec3f dir;
+    Vec3f color;
 } ControllerLight;
 typedef struct ControllerRenderSub {
     u8 pad_00[0x10];
@@ -87,21 +73,6 @@ typedef struct {
     F5_PTR_CELL(ControllerMtxNode) mtx_node;
 } ControllerNodeOwner;
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} ControllerVec3;
-typedef struct {
-    ControllerVec3 v;
-    u8 pad[0x34];
-} ControllerVec3Pad;
-typedef union {
-    struct {
-        u8 r, g, b, a;
-    } c;
-    u8 raw[4];
-} ControllerColorRGBA;
-typedef struct {
     s32 flags;
     s32 render_state;
     s32 tex_addr;
@@ -109,7 +80,7 @@ typedef struct {
     s16 vtx1;
     s16 vtx2;
     s16 vtx3;
-    ControllerColorRGBA color;
+    ColorRGBA color;
 } ControllerPrim;
 typedef struct {
     f32 x0;
@@ -123,62 +94,40 @@ typedef union {
     F5_PTR_CELL(void) p;
     u8 b[4];
 } ControllerPtrAlias;
-typedef struct {
-    u8 pad_00[0x20];
-    f32 anchor_x;
-    f32 anchor_y;
-    f32 x1;
-    f32 y1;
-    f32 x0;
-    f32 y0;
-    u8 pad_38[0x0C];
-    F5_PTR_CELL(void) next;
-    F5_PTR_CELL(void) list;
-    f32 mtx[12];           /* 0x4C..0x7B */
+typedef struct ControllerItem {
+    char label[0x20];       /* 0x00..0x1F */
+    f32 anchor_x;           /* 0x20 */
+    f32 anchor_y;           /* 0x24 */
+    f32 x1;                 /* 0x28 */
+    f32 y1;                 /* 0x2C */
+    f32 x0;                 /* 0x30 */
+    f32 y0;                 /* 0x34 */
+    F5_PTR_CELL(struct ControllerItem) render_next; /* 0x38 */
+    u8 pad_3C[0x08];
+    F5_PTR_CELL(void) next; /* 0x44 */
+    F5_PTR_CELL(void) list; /* 0x48 */
+    f32 mtx[12];            /* 0x4C..0x7B */
     u8 pending[0x08];       /* 0x7C */
-    s32 render_flags;
-    s32 render_state;
+    s32 render_flags;       /* 0x84 */
+    s32 render_state;       /* 0x88 */
     u8 pad_8C[0x04];
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 color_a;
+    ColorRGBA color;        /* 0x90..0x93 */
     u8 pad_94[0x08];
-    ControllerPtrAlias quad0_ptr;
-    ControllerPtrAlias quad1_ptr;
+    ControllerPtrAlias quad0_ptr; /* 0x9C */
+    ControllerPtrAlias quad1_ptr; /* 0xA0 */
     u8 pad_A4[0x1C];
-    u8 quad0_storage[0x08];       /* 0xC0 */
-    F5_PTR_CELL(ControllerPrim) prim;
-    s32 prim_count;
+    u8 quad0_storage[0x08]; /* 0xC0 */
+    F5_PTR_CELL(ControllerPrim) prim; /* 0xC8 */
+    s32 prim_count;         /* 0xCC */
     ControllerPrim prims[2]; /* 0xD0..0xFF */
-    ControllerVec3 quad0[4]; /* 0x100..0x12F */
-    ControllerVec3 quad1[4]; /* 0x130..0x15F */
+    Vec3f quad0[4];         /* 0x100..0x12F */
+    Vec3f quad1[4];         /* 0x130..0x15F */
 } ControllerItem;
 typedef struct {
     u16 id;
     u16 slot;
     s32 button_mask;
 } ControllerMapEntry;
-typedef struct ControllerFadeElem {
-    u8 pad_00[0x38];
-    F5_PTR_CELL(struct ControllerFadeElem) next;
-    u8 pad_3c[0x93 - 0x3C];
-    u8 alpha;
-    u8 pad_94[0x160 - 0x94];
-} ControllerFadeElem;
-typedef struct {
-    u8 pad_00[0x2B];
-    u8 alpha;
-} ControllerHudSpriteA;
-typedef struct {
-    u8 pad_00[0x2B];
-    u8 alpha;
-    u8 pad_2c[0x3C - 0x2C];
-} ControllerHudLayer;
-typedef struct {
-    u8 pad_00[0x2B];
-    u8 alpha;
-} ControllerHudSpriteB;
 
 extern u8 g_game_ctx[];
 extern f32 g_frame_dt;
@@ -195,12 +144,12 @@ extern s32 g_controller_return_code;
 extern f32 g_controller_fade_t;
 extern f32 g_controller_transition_t;
 extern u32 g_controller_model_a;
-extern F5_PTR_CELL(ControllerElem) g_controller_items;
+extern F5_PTR_CELL(ControllerItem) g_controller_items;
 extern s32 g_controller_layer_cfg;
 extern const char k_str_layer_d[];
-extern ControllerVec3f g_controller_light_dir;
+extern Vec3f g_controller_light_dir;
 extern s32 g_controller_light_cfg;
-extern ControllerColorRGBA g_controller_color;
+extern ColorRGBA g_controller_color;
 extern ControllerTableEntry g_controller_table_entries[];
 extern u16 k_ctrl_preset_mappings[][18];
 extern u16 g_controller_binding_ids[];
@@ -240,9 +189,9 @@ extern void rot_matrix_angle_neg_call(void *, f32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill(void *, f32);
-extern void vec3_normalize(ControllerVec3f *);
+extern void vec3_normalize(Vec3f *);
 extern void c_memcpy(void *, void *, s32);
-extern void mtx34_transform_point(void *, ControllerVec3f *, ControllerVec3f *);
+extern void mtx34_transform_point(void *, Vec3f *, Vec3f *);
 extern f32 __sinf(f32);
 extern void sprintf(char *, const char *, ...);
 extern ControllerNode *hob_inst_find_node_by_name(void *, char *, void *);
@@ -251,7 +200,7 @@ extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
 extern void node_pending_pair_clear(void *);
 extern void record_emit_driver(void *);
-extern void vec3_cross(ControllerVec3 *, ControllerVec3 *, ControllerVec3 *);
+extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern char *name_table_entry_walk(char *, const char *);
 extern s32 strlen(const char *);
 extern u32 input_pressed_buttons(s32);
@@ -264,7 +213,7 @@ void ui_screen_controller_layer_init(void);
 void ui_screen_controller_model_update(f32 fade_t, f32 transition_t);
 void *ui_screen_controller_items_init(void);
 void ui_screen_controller_bindings_update(char binding_labels[][0x160], u8 preset_idx);
-void ui_screen_controller_fade_nodes(ControllerFadeElem *elems, f32 fade_t);
+void ui_screen_controller_fade_nodes(ControllerItem *elems, f32 fade_t);
 void ui_screen_controller_input(s32 *state_out);
 void ui_screen_controller_alpha_update(f32 alpha);
 void ui_screen_controller_text_init(void);
@@ -290,7 +239,7 @@ s32 ui_screen_controller_run(void) {
     f32 back_alpha;
     s32 i;
     f32 half_transition_t;
-    ControllerElem *elems;
+    ControllerItem *elems;
 
     ui_screen_begin(1, 0x33, 7, 0x12, 7, 7, g_controller_screen_cfg_a, &g_controller_font_cfg, g_controller_screen_cfg_b, g_controller_screen_cfg_c);
     done = 0;
@@ -299,7 +248,7 @@ s32 ui_screen_controller_run(void) {
     ui_screen_controller_models_load();
     ui_anim_begin_in();
     elems = ui_screen_controller_items_init();
-    F5_PTR_SET(g_controller_items, ControllerElem, elems);
+    F5_PTR_SET(g_controller_items, ControllerItem, elems);
     state = CTRL_SCREEN_FRAME_SLIDE;
     g_controller_fade_t = 0.0f;
     g_frame_dt = 0.0f;
@@ -352,7 +301,7 @@ s32 ui_screen_controller_run(void) {
             }
             if (g_controller_transition_t > 0.5f && g_game_ctx[1] != g_controller_preset) {
                 g_game_ctx[1] = g_controller_preset;
-                ui_screen_controller_bindings_update(F5_PTR_GET(g_controller_items, ControllerElem), g_controller_preset);
+                ui_screen_controller_bindings_update(F5_PTR_GET(g_controller_items, ControllerItem), g_controller_preset);
             }
             break;
         case CTRL_SCREEN_PRESET_PREV:
@@ -363,7 +312,7 @@ s32 ui_screen_controller_run(void) {
             }
             if (g_controller_transition_t < 0.5f && g_game_ctx[1] != g_controller_preset) {
                 g_game_ctx[1] = g_controller_preset;
-                ui_screen_controller_bindings_update(F5_PTR_GET(g_controller_items, ControllerElem), g_controller_preset);
+                ui_screen_controller_bindings_update(F5_PTR_GET(g_controller_items, ControllerItem), g_controller_preset);
             }
             break;
         case CTRL_SCREEN_INPUT:
@@ -373,8 +322,8 @@ s32 ui_screen_controller_run(void) {
         if (state != CTRL_SCREEN_FRAME_SLIDE && state != CTRL_SCREEN_PANEL_SLIDE && state != CTRL_SCREEN_ALPHA_TRANS) {
             ui_anim_track_eval(6, &back_alpha);
             ui_text_layout(0x10, string_table_get(0xE5), 1.2f, -1);
-            F5_PTR_AT(ControllerHudSprite, g_ui_text_slots, 0x10)->alpha_alt = (u32)back_alpha;
-            F5_PTR_AT(ControllerHudSprite, g_ui_text_slots, 0x10)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, ControllerFont)->font_data, ControllerFontData)->line_height - 6) * 0.5f * g_controller_font_cfg.line_scale * 0.20000005f;
+            F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 0x10)->alpha_alt = (u32)back_alpha;
+            F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 0x10)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, ControllerFont)->font_data, ControllerFontData)->line_height - 6) * 0.5f * g_controller_font_cfg.line_scale * 0.20000005f;
         }
         if (done != 0) {
             break;
@@ -388,10 +337,10 @@ s32 ui_screen_controller_run(void) {
             half_transition_t = g_controller_transition_t;
         }
         if (g_controller_fade_t > 0.025f) {
-            ui_screen_controller_fade_nodes(F5_PTR_GET(g_controller_items, ControllerElem), g_controller_fade_t * (1.0f - (2.0f * half_transition_t)));
+            ui_screen_controller_fade_nodes(F5_PTR_GET(g_controller_items, ControllerItem), g_controller_fade_t * (1.0f - (2.0f * half_transition_t)));
             ui_screen_controller_model_update(g_controller_fade_t, g_controller_transition_t);
         } else {
-            ui_screen_controller_fade_nodes(F5_PTR_GET(g_controller_items, ControllerElem), 0.0f);
+            ui_screen_controller_fade_nodes(F5_PTR_GET(g_controller_items, ControllerItem), 0.0f);
         }
         ring_cursor_zeroer();
         dl_segment_begin(((ControllerCanvasCtx *)g_ui_canvas_ctx));
@@ -401,9 +350,9 @@ s32 ui_screen_controller_run(void) {
 
     present_barrier_and_frame_record_drain();
     for (i = CTRL_CALLOUT_COUNT - 1; i >= 0; i--) {
-        desc_chunk_list_append(&F5_PTR_GET(g_controller_items, ControllerElem)[i].pending);
+        desc_chunk_list_append(F5_PTR_GET(g_controller_items, ControllerItem)[i].pending);
     }
-    heap_free(F5_PTR_GET(g_controller_items, ControllerElem));
+    heap_free(F5_PTR_GET(g_controller_items, ControllerItem));
     hob_inst_destroy(F5_PTR(void, g_controller_model_b));
     hob_inst_destroy(F5_PTR(void, g_controller_model_a));
     save_options_commit();
@@ -421,19 +370,19 @@ void ui_screen_controller_layer_init(void) {
     ui_layer_place(0, 4, 0, 0, 9, 3, 0x02400000, NULL);
     color_rgb_bytes_store(g_controller_color_table[8], g_controller_color_table[9], g_controller_color_table[10]);
     ui_layer_place(1, 0, 1, 0xFF, 1, 1, 0x02400003, NULL);
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].r = 0;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].g = 0;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].b = 0;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].a = 0xFF;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.r = 0;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.g = 0;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.b = 0;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.a = 0xFF;
     ui_layer_place(2, 1, 2, 0x28, 1, 7, 0x02400000, NULL);
     ui_layer_place(3, 1, 3, 0x28, 1, 7, 0x02402000, NULL);
     ui_layer_place(4, 2, 4, 0x28, 4, 1, 0x02402000, NULL);
     ui_layer_place(5, 2, 5, 0x28, 4, 1, 0x02404000, NULL);
     ui_layer_place(6, 3, 6, 0xA, 1, 1, 0x02401013, &g_controller_layer_cfg);
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].r = 0xFF;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].g = 0xFF;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].b = 0xFF;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].a = 0;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.r = 0xFF;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.g = 0xFF;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.b = 0xFF;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.a = 0;
 }
 
 void ui_screen_controller_model_update(f32 fade_t, f32 transition_t) {
@@ -477,7 +426,7 @@ void ui_screen_controller_model_update(f32 fade_t, f32 transition_t) {
         g_controller_light_dir.y = 1.0f;
         rot_matrix_angle_fill(model_mtx, __sinf(g_frame_dt) * 60.0f);
         mtx34_transform_point(model_mtx, &g_controller_light_dir, &g_controller_light_dir);
-        light = (ControllerLight *)(((ControllerLightPrefix *)&g_controller_light_dir) - 1);
+        light = (ControllerLight *)((u8 *)&g_controller_light_dir - 0x14);
         light->dir.z = 0.5f;
         light->color.y = (__sinf(g_frame_dt) * 0.1f) + 0.85f;
         light->color.z = (__sinf(g_frame_dt) * 0.2f) + 0.75f;
@@ -486,11 +435,11 @@ void ui_screen_controller_model_update(f32 fade_t, f32 transition_t) {
 }
 
 void *ui_screen_controller_items_init(void) {
-    ControllerVec3Pad perp;
-    ControllerVec3Pad dir;
-    ControllerVec3Pad zaxis;
-    ControllerVec3Pad start_pt;
-    ControllerVec3Pad end_pt;
+    F5Vec3fPadded perp;
+    F5Vec3fPadded dir;
+    F5Vec3fPadded zaxis;
+    F5Vec3fPadded start_pt;
+    F5Vec3fPadded end_pt;
     ControllerItem *items;
     ControllerItem *it;
     u32 i;
@@ -501,8 +450,8 @@ void *ui_screen_controller_items_init(void) {
 
     it = items;
     for (i = 0; i < CTRL_CALLOUT_COUNT; it++, i++) {
-        ControllerVec3 *q0;
-        ControllerVec3 *q1;
+        Vec3f *q0;
+        Vec3f *q1;
         ControllerPrim *pr;
 
         F5_PTR_SET(it->list, void, it->pending);
@@ -511,10 +460,10 @@ void *ui_screen_controller_items_init(void) {
         q0 = it->quad0;
         F5_PTR_SET(it->quad0_ptr.p, void, it->quad0_storage);
         F5_PTR_SET(it->quad1_ptr.p, void, q0);
-        it->color_r = 0xFF;
-        it->color_g = 0xFF;
-        it->color_b = 0xFF;
-        it->color_a = 0;
+        it->color.r = 0xFF;
+        it->color.g = 0xFF;
+        it->color.b = 0xFF;
+        it->color.a = 0;
 
         it->x0 = g_controller_table_entries[i].x0;
         it->y0 = g_controller_table_entries[i].y0 - 224.0f + 64.0f;
@@ -523,44 +472,44 @@ void *ui_screen_controller_items_init(void) {
         it->anchor_x = g_controller_table_entries[i].anchor_x;
         it->anchor_y = g_controller_table_entries[i].anchor_y;
 
-        start_pt.v.x = it->anchor_x;
-        start_pt.v.y = it->anchor_y;
-        start_pt.v.z = 0.0f;
+        start_pt.x = it->anchor_x;
+        start_pt.y = it->anchor_y;
+        start_pt.z = 0.0f;
 
-        end_pt.v.x = it->x0 * 0.015625f + it->x1;
-        end_pt.v.y = it->y0 * 0.03125f + it->y1;
-        end_pt.v.z = 0.0f;
+        end_pt.x = it->x0 * 0.015625f + it->x1;
+        end_pt.y = it->y0 * 0.03125f + it->y1;
+        end_pt.z = 0.0f;
 
         it->render_flags = 0x360001;
         it->render_state = 0x11;
         F5_PTR_SET(it->prim, ControllerPrim, it->prims);
         it->prim_count = 2;
 
-        dir.v.z = end_pt.v.z - start_pt.v.z;
-        dir.v.x = (end_pt.v.x - start_pt.v.x) * 0.28531203f;
-        dir.v.y = (end_pt.v.y - start_pt.v.y) * 0.114199996f;
-        vec3_normalize(&dir.v);
+        dir.z = end_pt.z - start_pt.z;
+        dir.x = (end_pt.x - start_pt.x) * 0.28531203f;
+        dir.y = (end_pt.y - start_pt.y) * 0.114199996f;
+        vec3_normalize((Vec3f *)&dir);
 
-        zaxis.v.x = 0.0f;
-        zaxis.v.y = 0.0f;
-        zaxis.v.z = 1.0f;
-        vec3_cross(&perp.v, &dir.v, &zaxis.v);
+        zaxis.x = 0.0f;
+        zaxis.y = 0.0f;
+        zaxis.z = 1.0f;
+        vec3_cross((Vec3f *)&perp, (Vec3f *)&dir, (Vec3f *)&zaxis);
 
-        perp.v.x *= 0.005f;
-        perp.v.y *= 0.005f;
-        perp.v.z *= 0.005f;
-        perp.v.x /= 0.28531203f;
-        perp.v.y /= 0.114199996f;
+        perp.x *= 0.005f;
+        perp.y *= 0.005f;
+        perp.z *= 0.005f;
+        perp.x /= 0.28531203f;
+        perp.y /= 0.114199996f;
 
         q1 = it->quad1;
-        q1[0].x = start_pt.v.x - perp.v.x;
-        q1[0].y = start_pt.v.y - perp.v.y;
-        q1[1].x = start_pt.v.x + perp.v.x;
-        q1[1].y = start_pt.v.y + perp.v.y;
-        q1[2].x = end_pt.v.x - perp.v.x;
-        q1[2].y = end_pt.v.y - perp.v.y;
-        q1[3].x = end_pt.v.x + perp.v.x;
-        q1[3].y = end_pt.v.y + perp.v.y;
+        q1[0].x = start_pt.x - perp.x;
+        q1[0].y = start_pt.y - perp.y;
+        q1[1].x = start_pt.x + perp.x;
+        q1[1].y = start_pt.y + perp.y;
+        q1[2].x = end_pt.x - perp.x;
+        q1[2].y = end_pt.y - perp.y;
+        q1[3].x = end_pt.x + perp.x;
+        q1[3].y = end_pt.y + perp.y;
 
         q0[0].x = it->anchor_x - 0.04f;
         q0[0].y = it->anchor_y - 0.08f;
@@ -583,7 +532,7 @@ void *ui_screen_controller_items_init(void) {
             pr[j].vtx1 = j * 4 + 3;
             pr[j].vtx2 = j * 4 + 1;
             pr[j].vtx3 = j * 4;
-            pr[j].color.c = g_controller_color.c;
+            pr[j].color = g_controller_color;
         }
         record_emit_driver(it->pending);
     }
@@ -635,20 +584,20 @@ void ui_screen_controller_bindings_update(char binding_labels[][0x160], u8 prese
     ui_text_layout(15, buf, 1.0f, -1);
 }
 
-void ui_screen_controller_fade_nodes(ControllerFadeElem *elems, f32 fade_t) {
+void ui_screen_controller_fade_nodes(ControllerItem *elems, f32 fade_t) {
 
     u8 callout_alpha = (u32)(math_ease_in_out_quad(fade_t) * 0.35f * 255.0f);
     u32 i;
 
     if (fade_t > 0.05f) {
         for (i = 0; i < CTRL_CALLOUT_COUNT; i++) {
-            elems[i].alpha = callout_alpha;
-            F5_PTR_SET(elems[i].next, struct ControllerFadeElem, F5_PTR_GET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, ControllerFadeElem));
-            F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, &elems[i].next);
+            elems[i].color.a = callout_alpha;
+            F5_PTR_SET(elems[i].render_next, struct ControllerItem, F5_PTR_GET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, ControllerItem));
+            F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, &elems[i].render_next);
         }
     }
-    F5_PTR_AT(ControllerHudSpriteA, g_ui_text_slots, 15)->alpha = (u32)(fade_t * 255.0f);
-    F5_PTR_AT(ControllerHudSpriteA, g_ui_text_slots, 1)->alpha = (u32)(fade_t * 255.0f);
+    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 15)->alpha = (u32)(fade_t * 255.0f);
+    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 1)->alpha = (u32)(fade_t * 255.0f);
 }
 
 void ui_screen_controller_input(s32 *state_out) {
@@ -671,10 +620,10 @@ void ui_screen_controller_input(s32 *state_out) {
 
 void ui_screen_controller_alpha_update(f32 alpha) {
 
-    F5_PTR_AT(ControllerHudSpriteB, g_ui_text_slots, 17)->alpha = (u32)alpha;
-    F5_PTR_AT(ControllerHudSpriteB, g_ui_text_slots, 15)->alpha = (u32)alpha;
-    F5_PTR_AT(ControllerHudSpriteB, g_ui_text_slots, 16)->alpha = (u32)alpha;
-    F5_PTR(ControllerHudLayer, g_ui_layer_pool)[6].alpha = (u32)alpha;
+    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 17)->alpha = (u32)alpha;
+    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 15)->alpha = (u32)alpha;
+    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 16)->alpha = (u32)alpha;
+    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.a = (u32)alpha;
 }
 
 void ui_screen_controller_text_init(void) {
@@ -682,7 +631,7 @@ void ui_screen_controller_text_init(void) {
     ui_text_layout(0, string_table_get(0xE3), 1.0f, -1);
     ui_text_layout(0x11, string_table_get(0xE9), 1.0f, -1);
     ui_text_layout(0x10, string_table_get(0xE5), 1.0f, -1);
-    F5_PTR_AT(ControllerHudSpriteB, g_ui_text_slots, 0x10)->alpha = 0;
+    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 0x10)->alpha = 0;
 }
 
 void ui_screen_controller_models_load(void) {

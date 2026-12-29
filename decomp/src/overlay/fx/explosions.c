@@ -33,201 +33,96 @@ typedef enum IonSparkMode {
 } IonSparkMode;
 
 typedef struct {
-    f32 sx;
-    f32 sy;
-    u32 rgba;
-    u16 tex;
-    u16 flags;
-    s16 dx;
-    s16 dy;
-    s16 dz;
-    u8 pad16[0x12];
-    F5_PTR_CELL(void) next;
-    Vec3f pos;
-    f32 frame;
-    u8 pad3C[0x11];
-    u8 is_bright;
-    u8 pad4E[2];
-    f32 delay;
-    s32 snd;
-} ExplSpriteState;
+    /* 0x00 */ f32 sx;
+    /* 0x04 */ f32 sy;
+    /* 0x08 */ u8 r;
+    /* 0x09 */ u8 g;
+    /* 0x0A */ u8 b;
+    /* 0x0B */ u8 a;
+    /* 0x0C */ u16 tex;
+    /* 0x0E */ u16 flags;
+    /* 0x10 */ s16 dx;
+    /* 0x12 */ s16 dy;
+    /* 0x14 */ s16 dz;
+    /* 0x16 */ u8 pad16[0xA];
+    /* 0x20 */ s32 vel_pad;
+    /* 0x24 */ u8 pad24[0x4];
+    /* 0x28 */ F5_PTR_CELL(void) next;
+    /* 0x2C */ Vec3f pos;
+    /* 0x38 */ f32 frame;
+    /* 0x3C */ f32 age;
+    /* 0x40 */ f32 alpha;
+    /* 0x44 */ f32 size;
+    /* 0x48 */ f32 size_rate;
+    /* 0x4C */ u8 mode;
+    /* 0x4D */ u8 is_bright;
+    /* 0x50 */ f32 delay;
+    /* 0x54 */ s32 snd;
+} FxExplParticle;
+
 typedef struct {
-    u32 flags;
-    F5_PTR_CELL(ExplSpriteState) state;
-    u8 pad8[0xC];
-    u32 actor_id;
-} ExplSpriteActor;
+    /* 0x00 */ u32 flags;
+    /* 0x04 */ F5_PTR_CELL(FxExplParticle) state;
+    /* 0x08 */ u8 pad08[0xC];
+    /* 0x14 */ u32 actor_id;
+} FxExplActor;
+
 typedef struct {
-    F5_PTR_CELL(Vec3f) pos;
-    u32 pad4;
-    f32 scale;
-    u32 scale2;
-    u8 is_bright;
-    u8 pad11[3];
-    f32 delay;
-    s32 snd;
-} ExplSpriteInitArg;
-typedef struct {
-    u32 pad0;
-    F5_PTR_CELL(Vec3f) cam;
-    u8 pad8[0xA8];
-    u32 render_flags;
-    u8 padB4[0x14];
-    union {
-        F5_PTR_CELL(ExplSpriteState) sprite_head;
+    /* 0x00 */ f32 dt;
+    /* 0x04 */ F5_PTR_CELL(Vec3f) cam_pos;
+    /* 0x08 */ u8 pad08[0xA8];
+    /* 0xB0 */ u32 render_flags;
+    /* 0xB4 */ u8 padB4[0x14];
+    /* 0xC8 */ union {
+        F5_PTR_CELL(FxExplParticle) head;
         s16 alias_s16;
     } uC8;
-} ExplSpriteDrawCtx;
+    /* 0xCC */ u8 padCC[0x194];
+    /* 0x260 */ f32 dt4;
+} FxDrawCtx;
+
 typedef struct {
-    f32 sx;
-    f32 sy;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    u16 tex;
-    u16 flags;
-    s16 dx;
-    s16 dy;
-    s16 dz;
-    u16 pad16;
-    u8 pad18[0x10];
-    F5_PTR_CELL(void) next;
-    Vec3f pos;
-    f32 frame;
-    f32 age;
-    f32 alpha;
-    f32 size;
-    f32 sizeRate;
-    u8 mode;
-} IonSparkState;
-typedef struct {
-    u8 pad0[0x4];
-    F5_PTR_CELL(IonSparkState) part;
-    u8 pad8[0xC];
-    s32 id;
-} IonSparkActor;
-typedef struct {
-    F5_PTR_CELL(Vec3f) pos;
-    F5_PTR_CELL(u8) rgb;
-    f32 scale0;
-    f32 scale1;
-    u8 mode;
-} IonSparkInitArg;
-typedef struct {
-    f32 dt;
-    F5_PTR_CELL(Vec3f) camPos;
-    u8 pad8[0xC0];
-    union {
-        F5_PTR_CELL(IonSparkState) head;
-        s16 alias_s16;
-    } uC8;
-} IonSparkDrawCtx;
-typedef struct {
-    f32 sx;
-    f32 sy;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    u16 tex;
-    u16 flags;
-    s16 dx;
-    s16 dy;
-    s16 dz;
-    u16 pad16;
-    u8 pad18[0x8];
-    s32 vel_pad;
-    u8 pad24[0x4];
-    F5_PTR_CELL(void) next;
-    Vec3f pos;
-    s32 frame_pad;
-    f32 age;
-    f32 alpha;
-    u8 pad44[0xC];
-    f32 delay;
-} SmokePuffState;
-typedef struct {
-    u8 pad0[0x4];
-    F5_PTR_CELL(SmokePuffState) part;
-    u8 pad8[0xC];
-    s32 id;
-} SmokePuffActor;
-typedef struct {
-    F5_PTR_CELL(Vec3f) pos;
-    f32 scale;
-    F5_PTR_CELL(u8) rgba;
-    f32 delay;
-} SmokePuffInitArg;
-typedef struct {
-    f32 dt;
-    F5_PTR_CELL(Vec3f) camPos;
-    u8 pad8[0xC0];
-    union {
-        F5_PTR_CELL(SmokePuffState) head;
-        s16 alias_s16;
-    } uC8;
-    u8 padCC[0x194];
-    f32 dt4;
-} SmokePuffDrawCtx;
-typedef struct {
-    f32 x, y, z;
-} ExplSpawnVec3f;
-typedef struct {
-    F5_PTR_CELL(ExplSpawnVec3f) pos;
-    s32 pad04;
-    f32 scale1;
-    f32 scale2;
-    u8 is_bright;
-    u8 pad11[3];
-    f32 delay;
-    s32 snd;
+    /* 0x00 */ F5_PTR_CELL(Vec3f) pos;
+    /* 0x04 */ s32 pad04;
+    /* 0x08 */ f32 scale1;
+    /* 0x0C */ f32 scale2;
+    /* 0x10 */ u8 is_bright;
+    /* 0x14 */ f32 delay;
+    /* 0x18 */ s32 snd;
 } ExplSpawnArgs;
+
 typedef struct {
-    f32 x, y, z;
-} ExplBrightVec3f;
+    /* 0x00 */ F5_PTR_CELL(Vec3f) pos;
+    /* 0x04 */ s32 pad04;
+    /* 0x08 */ f32 scale0;
+    /* 0x0C */ s32 scale1;
+    /* 0x10 */ s8 is_bright;
+    /* 0x14 */ s32 delay;
+    /* 0x18 */ u8 pad18[0x20];
+} ExplTinyArgs;
+
 typedef struct {
-    F5_PTR_CELL(ExplBrightVec3f) pos;
-    s32 pad04;
-    f32 scale1;
-    f32 scale2;
-    u8 is_bright;
-    u8 pad11[3];
-    f32 delay;
-    s32 snd;
-} ExplBrightArgs;
+    /* 0x00 */ F5_PTR_CELL(Vec3f) pos;
+    /* 0x04 */ F5_PTR_CELL(u8) rgb;
+    /* 0x08 */ f32 scale0;
+    /* 0x0C */ f32 scale1;
+    /* 0x10 */ u8 mode;
+    /* 0x11 */ u8 pad11[0x27];
+} IonSparkSpawnArgs;
+
+typedef struct {
+    /* 0x00 */ F5_PTR_CELL(Vec3f) pos;
+    /* 0x04 */ f32 scale;
+    /* 0x08 */ F5_PTR_CELL(u8) rgba;
+    /* 0x0C */ f32 delay;
+} SmokePuffInitArg;
+
 typedef struct {
     u8 r;
     u8 g;
     u8 b;
     u8 a;
 } ExplPaletteRgba;
-typedef struct {
-    s32 pos;
-    s32 pad04;
-    f32 scale0;
-    s32 scale1;
-    s8 is_bright;
-    u8 pad11[3];
-    s32 delay;
-    u8 pad18[0x20];
-} ExplTinyArgs;
-typedef struct {
-    s32 pos;
-    s32 rgb_ptr;
-    f32 scale0;
-    f32 scale1;
-    s8 is_flash;
-    u8 pad11[0x27];
-} IonSparkSpawnArgs;
-typedef struct {
-    s32 pos;
-    s32 rgb_ptr;
-    f32 scale0;
-    f32 scale1;
-    s8 is_flash;
-    u8 pad11[0x27];
-} IonFlashSpawnArgs;
 
 extern u8 g_current_level_id;
 extern u8 g_is_low_ram_4mb;
@@ -241,8 +136,8 @@ extern ExplPaletteRgba g_dust_ramp_secondary[16];
 
 extern s32 fx_rand_int(void);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
-extern void billboard_explo_spawn(ExplSpawnVec3f *, f32, f32, s32);
-extern void billboard_explo_spawn_alt(ExplBrightVec3f *, f32, f32, s32);
+extern void billboard_explo_spawn(Vec3f *, f32, f32, s32);
+extern void billboard_explo_spawn_alt(Vec3f *, f32, f32, s32);
 extern void heap_free(void *);
 extern s32 heap_largest_free_cell_size(void);
 extern ExplPaletteRgba *asset_load_file(const char *, s32);
@@ -259,17 +154,17 @@ extern s32 actor_create(s32, s32, s32, u8);
 extern void *camera_get_active(s32);
 extern s32 dyn_light_spawn_flash(void *, f32, f32, s32, f32);
 
-s32 explosion_sprite_actor_handler(ExplSpriteActor *actor_obj, u16 msg_id, void *event_data) {
+s32 explosion_sprite_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data) {
 
-    ExplSpriteState *expl = F5_PTR_GET(actor_obj->state, ExplSpriteState);
+    FxExplParticle *expl = F5_PTR_GET(actor_obj->state, FxExplParticle);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
-        ExplSpriteInitArg *msg = (ExplSpriteInitArg *)event_data;
+        ExplSpawnArgs *msg = (ExplSpawnArgs *)event_data;
         f32 sz;
         expl->flags = EXPL_SPRITE_FLAG_ACTIVE;
         expl->flags |= fx_rand_int() & EXPL_SPRITE_ORIENT_MASK;
-        sz = ((f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK) / 255.0f + 2.5f) * msg->scale;
+        sz = ((f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK) / 255.0f + 2.5f) * msg->scale1;
         expl->sy = sz;
         expl->sx = sz;
         expl->pos = *F5_PTR_GET(msg->pos, Vec3f);
@@ -299,7 +194,7 @@ s32 explosion_sprite_actor_handler(ExplSpriteActor *actor_obj, u16 msg_id, void 
         return 1;
     }
     case ACTOR_MSG_DRAW: {
-        ExplSpriteDrawCtx *draw_ctx = (ExplSpriteDrawCtx *)event_data;
+        FxDrawCtx *draw_ctx = (FxDrawCtx *)event_data;
         s32 idx;
         Vec3f *cam;
         if (expl->delay > 0.0f) {
@@ -314,7 +209,7 @@ s32 explosion_sprite_actor_handler(ExplSpriteActor *actor_obj, u16 msg_id, void 
                     expl->tex = ((u16 *)g_explo_hi_texmat_ids)[idx];
                 }
             }
-            cam = F5_PTR_GET(draw_ctx->cam, Vec3f);
+            cam = F5_PTR_GET(draw_ctx->cam_pos, Vec3f);
             {
                 f32 dx = (expl->pos.x - cam->x) * 16.0f;
                 f32 dy = (expl->pos.y - cam->y) * 16.0f;
@@ -323,8 +218,8 @@ s32 explosion_sprite_actor_handler(ExplSpriteActor *actor_obj, u16 msg_id, void 
                 expl->dy = (s16)dy;
                 expl->dz = (s16)dz;
             }
-            F5_PTR_SET(expl->next, void, F5_PTR_GET(draw_ctx->uC8.sprite_head, void));
-            F5_PTR_SET(draw_ctx->uC8.sprite_head, void, expl);
+            F5_PTR_SET(expl->next, void, F5_PTR_GET(draw_ctx->uC8.head, void));
+            F5_PTR_SET(draw_ctx->uC8.head, void, expl);
             if (expl->is_bright != 0) {
                 draw_ctx->render_flags |= DRAW_CTX_FLAG_BRIGHT_FLASH;
             }
@@ -335,13 +230,13 @@ s32 explosion_sprite_actor_handler(ExplSpriteActor *actor_obj, u16 msg_id, void 
     return 1;
 }
 
-s32 ion_spark_actor_handler(IonSparkActor *actor_obj, u16 msg_id, void *event_data) {
+s32 ion_spark_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data) {
 
-    IonSparkState *p = F5_PTR_GET(actor_obj->part, IonSparkState);
+    FxExplParticle *p = F5_PTR_GET(actor_obj->state, FxExplParticle);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
-        IonSparkInitArg *init = (IonSparkInitArg *)event_data;
+        IonSparkSpawnArgs *init = (IonSparkSpawnArgs *)event_data;
         p->flags = EXPL_SPRITE_FLAG_LIT;
         p->flags |= fx_rand_int() & EXPL_SPRITE_ORIENT_MASK;
         p->b = 0xFF;
@@ -360,7 +255,7 @@ s32 ion_spark_actor_handler(IonSparkActor *actor_obj, u16 msg_id, void *event_da
             break;
         }
         p->size = (((f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK) / 255.0f) + 2.5f) * init->scale0;
-        p->sizeRate = ((((f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK) / 255.0f) + 2.5f) * init->scale1) - p->size;
+        p->size_rate = ((((f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK) / 255.0f) + 2.5f) * init->scale1) - p->size;
         p->sy = p->size;
         p->sx = p->size;
         if (F5_PTR_GET(init->rgb, u8) != NULL) {
@@ -386,7 +281,7 @@ s32 ion_spark_actor_handler(IonSparkActor *actor_obj, u16 msg_id, void *event_da
         case ION_SPARK_MODE_STANDARD:
         default:
             p->frame += *dt * 120.0f;
-            p->size += p->sizeRate * *dt;
+            p->size += p->size_rate * *dt;
             p->sy = p->size;
             p->sx = p->size;
             if (p->age >= 0.5f) {
@@ -395,26 +290,26 @@ s32 ion_spark_actor_handler(IonSparkActor *actor_obj, u16 msg_id, void *event_da
                     p->a = (u8)(u32)p->alpha;
                     return 1;
                 }
-                actor_destroy(actor_obj->id);
+                actor_destroy(actor_obj->actor_id);
                 return 1;
             }
             return 1;
         case ION_SPARK_MODE_FAST_POP:
             p->frame = 2.0f * (p->age * 8.0f);
             p->alpha = 255.0f - (2.0f * (p->age * 255.0f));
-            p->size += 2.0f * (p->sizeRate * *dt);
+            p->size += 2.0f * (p->size_rate * *dt);
             p->sy = p->size;
             p->sx = p->size;
             if (p->age <= 0.5f) {
                 p->a = (u8)(u32)p->alpha;
                 return 1;
             }
-            actor_destroy(actor_obj->id);
+            actor_destroy(actor_obj->actor_id);
             return 1;
         }
     }
     case ACTOR_MSG_DRAW: {
-        IonSparkDrawCtx *draw_ctx = (IonSparkDrawCtx *)event_data;
+        FxDrawCtx *draw_ctx = (FxDrawCtx *)event_data;
         if (hob_sphere_frustum_cull(draw_ctx, &p->pos, 1.0f) != 0) {
             switch (p->mode) {
             case ION_SPARK_MODE_STANDARD:
@@ -425,9 +320,9 @@ s32 ion_spark_actor_handler(IonSparkActor *actor_obj, u16 msg_id, void *event_da
                 p->tex = g_ion_exp2_texmat_ids.ids[(s32)p->frame % 8];
                 break;
             }
-            p->dx = (s16)(s32)((p->pos.x - F5_PTR_GET(draw_ctx->camPos, Vec3f)->x) * 16.0f);
-            p->dy = (s16)(s32)((p->pos.y - F5_PTR_GET(draw_ctx->camPos, Vec3f)->y) * 16.0f);
-            p->dz = (s16)(s32)((p->pos.z - F5_PTR_GET(draw_ctx->camPos, Vec3f)->z) * 16.0f);
+            p->dx = (s16)(s32)((p->pos.x - F5_PTR_GET(draw_ctx->cam_pos, Vec3f)->x) * 16.0f);
+            p->dy = (s16)(s32)((p->pos.y - F5_PTR_GET(draw_ctx->cam_pos, Vec3f)->y) * 16.0f);
+            p->dz = (s16)(s32)((p->pos.z - F5_PTR_GET(draw_ctx->cam_pos, Vec3f)->z) * 16.0f);
             F5_PTR_SET(p->next, void, F5_PTR_GET(draw_ctx->uC8.head, void));
             F5_PTR_SET(draw_ctx->uC8.head, void, p);
         }
@@ -440,9 +335,9 @@ s32 ion_spark_actor_handler(IonSparkActor *actor_obj, u16 msg_id, void *event_da
     return 1;
 }
 
-s32 smoke_puff_actor_handler(SmokePuffActor *actor_obj, u16 msg_id, void *event_data) {
+s32 smoke_puff_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data) {
 
-    SmokePuffState *p = F5_PTR_GET(actor_obj->part, SmokePuffState);
+    FxExplParticle *p = F5_PTR_GET(actor_obj->state, FxExplParticle);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
@@ -461,7 +356,7 @@ s32 smoke_puff_actor_handler(SmokePuffActor *actor_obj, u16 msg_id, void *event_
         p->sy = s;
         p->sx = s;
         p->pos = *F5_PTR_GET(init->pos, Vec3f);
-        p->frame_pad = 0;
+        p->frame = 0.0f;
         p->age = 0.0f;
         p->delay = init->delay;
         actor_list_add(((s32 *)g_entity_list_targetable)[0], actor_obj);
@@ -481,18 +376,18 @@ s32 smoke_puff_actor_handler(SmokePuffActor *actor_obj, u16 msg_id, void *event_
             if (p->alpha > 0.0f) {
                 p->a = (u8)(u32)p->alpha;
             } else {
-                actor_destroy(actor_obj->id);
+                actor_destroy(actor_obj->actor_id);
             }
         }
         return 1;
     }
     case ACTOR_MSG_DRAW: {
-        SmokePuffDrawCtx *draw_ctx = (SmokePuffDrawCtx *)event_data;
+        FxDrawCtx *draw_ctx = (FxDrawCtx *)event_data;
         p->delay -= draw_ctx->dt4;
         if (!(p->delay > 0.0f) && hob_sphere_frustum_cull(draw_ctx, &p->pos, 1.0f) != 0) {
-            f32 dx = (p->pos.x - F5_PTR_GET(draw_ctx->camPos, Vec3f)->x) * 16.0f;
-            f32 dy = (p->pos.y - F5_PTR_GET(draw_ctx->camPos, Vec3f)->y) * 16.0f;
-            f32 dz = (p->pos.z - F5_PTR_GET(draw_ctx->camPos, Vec3f)->z) * 16.0f;
+            f32 dx = (p->pos.x - F5_PTR_GET(draw_ctx->cam_pos, Vec3f)->x) * 16.0f;
+            f32 dy = (p->pos.y - F5_PTR_GET(draw_ctx->cam_pos, Vec3f)->y) * 16.0f;
+            f32 dz = (p->pos.z - F5_PTR_GET(draw_ctx->cam_pos, Vec3f)->z) * 16.0f;
             p->tex = g_smoke_exp_texmat_id;
             p->dx = (s16)(s32)dx;
             p->dy = (s16)(s32)dy;
@@ -507,11 +402,11 @@ s32 smoke_puff_actor_handler(SmokePuffActor *actor_obj, u16 msg_id, void *event_
     }
 }
 
-void explosion_spawn(ExplSpawnVec3f *origin, f32 scale, s32 spawn_flash, f32 delay, s32 sfx_id) {
+void explosion_spawn(Vec3f *origin, f32 scale, s32 spawn_flash, f32 delay, s32 sfx_id) {
 
     ExplSpawnArgs args;
-    ExplSpawnVec3f diff;
-    ExplSpawnVec3f *cam;
+    Vec3f diff;
+    Vec3f *cam;
     f32 dist_sq;
 
     cam = camera_get_active(0);
@@ -533,7 +428,7 @@ void explosion_spawn(ExplSpawnVec3f *origin, f32 scale, s32 spawn_flash, f32 del
             return;
         }
     }
-    F5_PTR_SET(args.pos, ExplSpawnVec3f, origin);
+    F5_PTR_SET(args.pos, Vec3f, origin);
     if (g_is_indoor_sector_level == 0) {
         args.scale1 = scale * 0.33f;
         args.scale2 = scale * 0.33f;
@@ -547,11 +442,11 @@ void explosion_spawn(ExplSpawnVec3f *origin, f32 scale, s32 spawn_flash, f32 del
     actor_create(&explosion_sprite_actor_handler, &args, 1, 0xA);
 }
 
-void explosion_spawn_bright(ExplBrightVec3f *origin, f32 scale, s32 spawn_flash, f32 delay, s32 sfx_id) {
+void explosion_spawn_bright(Vec3f *origin, f32 scale, s32 spawn_flash, f32 delay, s32 sfx_id) {
 
-    ExplBrightArgs args;
-    ExplBrightVec3f diff;
-    ExplBrightVec3f *cam;
+    ExplSpawnArgs args;
+    Vec3f diff;
+    Vec3f *cam;
     f32 dist_sq;
 
     cam = camera_get_active(0);
@@ -573,7 +468,7 @@ void explosion_spawn_bright(ExplBrightVec3f *origin, f32 scale, s32 spawn_flash,
             return;
         }
     }
-    F5_PTR_SET(args.pos, ExplBrightVec3f, origin);
+    F5_PTR_SET(args.pos, Vec3f, origin);
     if (g_is_indoor_sector_level == 0) {
         args.scale1 = scale * 0.33f;
         args.scale2 = scale * 0.33f;
@@ -654,7 +549,7 @@ void explosion_spawn_tiny(s32 pos_ptr) {
 
     ExplTinyArgs init_data;
 
-    init_data.pos = pos_ptr;
+    F5_PTR_SET(init_data.pos, Vec3f, F5_PTR(Vec3f, pos_ptr));
     init_data.delay = 0;
     init_data.is_bright = 0;
     init_data.scale0 = 0.05f;
@@ -665,9 +560,9 @@ void ion_spark_spawn(s32 pos_ptr, f32 scale, s32 rgb_ptr) {
 
     IonSparkSpawnArgs init_data;
 
-    init_data.pos = pos_ptr;
-    init_data.rgb_ptr = rgb_ptr;
-    init_data.is_flash = 0;
+    F5_PTR_SET(init_data.pos, Vec3f, F5_PTR(Vec3f, pos_ptr));
+    F5_PTR_SET(init_data.rgb, u8, F5_PTR(u8, rgb_ptr));
+    init_data.mode = 0;
     init_data.scale0 = scale;
     init_data.scale1 = 2.0f * scale;
     actor_create(&ion_spark_actor_handler, &init_data, 1, 0xA);
@@ -675,27 +570,23 @@ void ion_spark_spawn(s32 pos_ptr, f32 scale, s32 rgb_ptr) {
 
 s32 ion_flash_spawn(s32 pos_ptr, f32 start_scale, f32 end_scale, s32 rgb_ptr) {
 
-    IonFlashSpawnArgs init_data;
+    IonSparkSpawnArgs init_data;
 
-    init_data.pos = pos_ptr;
+    F5_PTR_SET(init_data.pos, Vec3f, F5_PTR(Vec3f, pos_ptr));
     init_data.scale0 = start_scale;
     init_data.scale1 = end_scale;
-    init_data.rgb_ptr = rgb_ptr;
-    init_data.is_flash = 1;
+    F5_PTR_SET(init_data.rgb, u8, F5_PTR(u8, rgb_ptr));
+    init_data.mode = 1;
     return actor_create(&ion_spark_actor_handler, &init_data, 1, 0xA);
 }
 
 void smoke_puff_spawn(s32 pos_ptr, f32 scale, s32 rgba_ptr, f32 delay) {
 
-    struct {
-        s32 pos;
-        f32 scale;
-        s32 rgba;
-        f32 delay;
-    } init_data;
-    init_data.pos = pos_ptr;
+    SmokePuffInitArg init_data;
+
+    F5_PTR_SET(init_data.pos, Vec3f, F5_PTR(Vec3f, pos_ptr));
     init_data.scale = scale;
-    init_data.rgba = rgba_ptr;
+    F5_PTR_SET(init_data.rgba, u8, F5_PTR(u8, rgba_ptr));
     init_data.delay = delay;
     actor_create(&smoke_puff_actor_handler, &init_data, 1, 0xA);
 }

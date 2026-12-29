@@ -29,7 +29,6 @@ typedef struct {
     u16 prev_idx;
     u16 next_idx;
     u16 gen;
-    u16 pad6;
     F5_PTR_CELL(void) obj;
 } ActorListNode;
 typedef struct {
@@ -55,27 +54,23 @@ typedef struct {
     u16 prev;
     u16 next;
     u16 gen;
-    u16 pad6;
     F5_PTR_CELL(ActorTaskObj) obj;
 } ActorAddNode;
 typedef struct {
     u16 prev;
     u16 next;
     u16 gen;
-    u16 pad6;
     F5_PTR_CELL(ActorTaskObj) obj;
 } ActorRemNode;
 typedef struct {
     u16 prev;
     u16 next;
     u16 gen;
-    u16 pad6;
     F5_PTR_CELL(ActorTaskObj) obj;
 } ActorMsgNode;
 typedef struct ActorBufAllocPage {
     s8 top;
     s8 stack[0x40];
-    u8 pad41[3];
     F5_PTR_CELL(struct ActorBufAllocPage) prev;
     F5_PTR_CELL(struct ActorBufAllocPage) next;
     u8 data[0x2000];
@@ -91,7 +86,6 @@ typedef struct {
 typedef struct PoolPage {
     s8 top;
     s8 free_stack[0x40];
-    u8 pad41[3];
     F5_PTR_CELL(struct PoolPage) prev;
     F5_PTR_CELL(struct PoolPage) next;
 } PoolPage;
@@ -99,7 +93,6 @@ typedef struct {
     u16 prev;
     u16 next;
     u16 gen;
-    u16 pad6;
     F5_PTR_CELL(ActorTaskObj) obj;
 } ActorFreeNode;
 typedef struct {
@@ -115,7 +108,6 @@ typedef struct {
     u16 next;
     u16 prev;
     u16 tag;
-    u16 pad6;
     F5_PTR_CELL(void) obj;
 } ActorDestroyAllNode;
 typedef struct {
@@ -135,7 +127,6 @@ typedef struct {
     u16 prev;
     u16 next;
     u16 gen;
-    u16 pad6;
     F5_PTR_CELL(ActorSpawnObj) obj;
 } ActorSpawnNode;
 typedef struct 
@@ -207,7 +198,6 @@ typedef struct {
     u16 prev;
     u16 next;
     u16 gen;
-    u16 pad6;
     u32 obj;
 } ActorIterNode;
 typedef struct {
@@ -223,7 +213,6 @@ typedef struct {
     u16 prev_idx;
     u16 next_idx;
     u16 gen;
-    u16 pad6;
     u32 obj;
 } ActorNextIterNode;
 typedef struct 
@@ -245,7 +234,6 @@ typedef struct {
     u16 prev_idx;
     u16 next_idx;
     u16 gen;
-    u16 pad6;
     u32 obj;
 } ActorPoseNextNode;
 

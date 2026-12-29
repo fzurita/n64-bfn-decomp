@@ -2,8 +2,7 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
-#include "ovl_enums.h"
-#include "bfn_vec3f.h"
+#include "ovl_types.h"
 
 typedef enum ControlsCraftFlagBits {
     CRAFT_FLAG_AIRBORNE           = 0x00000004,
@@ -24,233 +23,144 @@ typedef enum ControlsCraftFlagBits {
 } ControlsCraftFlagBits;
 
 typedef struct {
+    f32 m[3][3];
+} Mtx3x3;
+
+typedef struct {
+    f32 m[3][4];
+} Mtx3x4;
+
+typedef struct {
     Vec3f pos;      /* 0x00 */
     Vec3f fwd;      /* 0x0C */
     Vec3f up;       /* 0x18 */
     Vec3f vel;      /* 0x24 */
-} CraftAimXform;
+} CraftPose;
+
 typedef struct {
-    f32 m[3][4];
-} Mtx3x4;
+    CraftPose p;
+    u8 pad[0x10];
+} PaddedPose;
+
 typedef struct {
-    CraftAimXform xform; /* 0x00 */
-    F5_PTR_CELL(void) node;          /* 0x30 */
-    u8 pad34[0x2CC];
-    f32 turret_pitch;          /* 0x300 */
-    u8 pad304[4];
-    u8 turret_hp_main;           /* 0x308 */
-    u8 pad309;
-    u8 turret_hp_alt;           /* 0x30A */
-    u8 turret_hp_gunboat;           /* 0x30B */
-} CraftAimState;
+    Vec3f v;
+    u8 pad[0x34];
+} PaddedVec3;
+
 typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(CraftAimState) craft; /* 0x6C */
-    u8 pad70[0xA8];
-    s32 type;             /* 0x118 */
-    u8 pad11C[4];
-    u32 flags;            /* 0x120 */
-} CraftAimObj;
+    u8 data[0x40];
+} MtxBuf40;
+
 typedef struct {
-    u32 fire_mask;
-    u32 secondary_fire_mask;
-    u32 roll_axis;
-    u32 roll_neg_mask;
-    u32 roll_pos_mask;
-    f32 roll_btn_scale;
-    u32 pitch_axis;
-    u32 pitch_pos_mask;
-    u32 pitch_neg_mask;
-    f32 pitch_btn_scale;
-    u32 accel_mask;
-    u32 brake_mask1;
-    u32 brake_mask2;
-    u32 lock_mask;
-    u32 cam_toggle_mask;
-    u32 pad3C[3];
-    u32 roll_mod_mask;
-    f32 roll_mod_scale;
-    u32 boost_mask;
-    f32 boost_scale;
-    u32 hold_mask;
-    u32 roll_alt_mask1;
-    u32 roll_alt_mask2;
-    u32 pad64;
-    f32 speed_scale;
-    u32 invert_pitch;
-    f32 deadzone_x;
-    f32 deadzone_y;
-    f32 curve_x;
-    f32 curve_y;
-    f32 sens_x;
-    f32 sens_y;
-} CtrlPresetCfgA;
+    u32 w[4];
+} AutoaimTargetTypes;
+
 typedef struct {
-    u32 fire_mask;
-    u32 secondary_fire_mask;
-    u32 roll_axis;
-    u32 roll_neg_mask;
-    u32 roll_pos_mask;
-    f32 roll_btn_scale;
-    u32 pitch_axis;
-    u32 pitch_pos_mask;
-    u32 pitch_neg_mask;
-    f32 pitch_btn_scale;
-    u32 accel_mask;
-    u32 brake_mask1;
-    u32 brake_mask2;
-    u32 lock_mask;
-    u32 cam_toggle_mask;
-    u32 pad3C[3];
-    u32 roll_mod_mask;
-    f32 roll_mod_scale;
-    u32 boost_mask;
-    f32 boost_scale;
-    u32 hold_mask;
-    u32 roll_alt_mask1;
-    u32 roll_alt_mask2;
-    u32 pad64;
-    f32 speed_scale;
-    u32 invert_pitch;
-    f32 deadzone_x;
-    f32 deadzone_y;
-    f32 curve_x;
-    f32 curve_y;
-    f32 sens_x;
-    f32 sens_y;
-} CtrlPresetCfgB;
+    f32 xy;
+    f32 z;
+    f32 speed;
+} CraftLaserCfg;
+
 typedef struct {
-    u32 fire_mask;
-    u32 secondary_fire_mask;
-    u32 roll_axis;
-    u32 roll_neg_mask;
-    u32 roll_pos_mask;
-    f32 roll_btn_scale;
-    u32 pitch_axis;
-    u32 pitch_pos_mask;
-    u32 pitch_neg_mask;
-    f32 pitch_btn_scale;
-    u32 accel_mask;
-    u32 brake_mask1;
-    u32 brake_mask2;
-    u32 lock_mask;
-    u32 cam_toggle_mask;
-    u32 pad3C[3];
-    u32 roll_mod_mask;
-    f32 roll_mod_scale;
-    u32 boost_mask;
-    f32 boost_scale;
-    u32 hold_mask;
-    u32 roll_alt_mask1;
-    u32 roll_alt_mask2;
-    u32 pad64;
-    f32 speed_scale;
-    u32 invert_pitch;
-    f32 deadzone_x;
-    f32 deadzone_y;
-    f32 curve_x;
-    f32 curve_y;
-    f32 sens_x;
-    f32 sens_y;
-} CtrlPresetCfgC;
+    s16 msg_type;
+    u8 pad2[0x1A];
+    f32 damage;
+    u8 pad20[0x20];
+} SecondaryMsgEvt;
+
 typedef struct {
-    u32 fire_mask, secondary_fire_mask, roll_axis, roll_neg_mask, roll_pos_mask;
-    f32 roll_btn_scale;
-    u32 pitch_axis, pitch_pos_mask, pitch_neg_mask;
-    f32 pitch_btn_scale;
-    u32 accel_mask, brake_mask1, brake_mask2, lock_mask, cam_toggle_mask, pad3C[3];
-    u32 roll_mod_mask;
-    f32 roll_mod_scale;
-    u32 boost_mask;
-    f32 boost_scale;
-    u32 hold_mask, roll_alt_mask1, roll_alt_mask2, pad64;
-    f32 speed_scale;
-    u32 invert_pitch;
-    f32 deadzone_x, deadzone_y, curve_x, curve_y, sens_x, sens_y;
-} CtrlPresetCfg;
-typedef struct {
-    /* 0x00 */ s32 fire_mask;
-    /* 0x04 */ s32 secondary_fire_mask;
-    /* 0x08 */ s32 roll_axis;
-    /* 0x0C */ s32 roll_neg_mask;
-    /* 0x10 */ s32 roll_pos_mask;
-    /* 0x14 */ f32 roll_btn_scale;
-    /* 0x18 */ s32 pitch_axis;
-    /* 0x1C */ s32 pitch_pos_mask;
-    /* 0x20 */ s32 pitch_neg_mask;
-    /* 0x24 */ f32 pitch_btn_scale;
-    /* 0x28 */ s32 accel_mask;
-    /* 0x2C */ s32 brake_mask1;
-    /* 0x30 */ s32 brake_mask2;
-    /* 0x34 */ s32 lock_mask;
-    /* 0x38 */ s32 cam_toggle_mask;
-    /* 0x3C */ s32 cam_mode6_mask;
-    /* 0x40 */ s32 cam_mode5_mask;
-    /* 0x44 */ s32 cam_mode1_mask;
-    /* 0x48 */ s32 roll_mod_mask;
-    /* 0x4C */ f32 roll_mod_scale;
-    /* 0x50 */ s32 boost_mask;
-    /* 0x54 */ f32 boost_scale;
-    /* 0x58 */ s32 hold_mask;
-    /* 0x5C */ s32 roll_alt_mask1;
-    /* 0x60 */ s32 roll_alt_mask2;
-    /* 0x64 */ s32 stick_throttle;
-    /* 0x68 */ f32 speed_scale;
-    /* 0x6C */ s32 invert_pitch;
-    /* 0x70 */ f32 deadzone_x;
-    /* 0x74 */ f32 deadzone_y;
-    /* 0x78 */ f32 curve_x;
-    /* 0x7C */ f32 curve_y;
-    /* 0x80 */ f32 sens_x;
-    /* 0x84 */ f32 sens_y;
-} CtrlLoadCfg;
+    /* 0x00 */ Vec3f vel;
+    /* 0x0C */ f32 timer;
+    /* 0x10 */ s32 active;
+    /* 0x14 */ s32 weapon_type;
+} RecoilSlot;
+
 typedef struct {
     u16 f[18];
 } CtrlPresetMap;
+
 typedef struct {
-    u8 pad0[0x120];
+    u8 pad0[4];
+    Mtx3x4 mtx;
+} PartMtxNode;
+
+typedef struct {
+    u8 pad0[0xC];
+    F5_PTR_CELL(PartMtxNode) sub;
+} PartHolder;
+
+typedef struct {
+    u8 pad0[0x14];
+    Mtx3x4 mat;
+} PartResetSrc;
+
+typedef struct {
+    u8 pad0[0x44];
     s32 flags;
-} CtrlApplyCraftObj;
+    f32 x, y, z;
+} PartRotOwner;
+
 typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(CtrlApplyCraftObj) sub;
-} CtrlApplyMgr;
+    u8 pad0[0xE];
+    u16 actor_id;
+    u8 pad10[0xC];
+    F5_PTR_CELL(u8) part_table;
+} CraftModelNode;
+
 typedef struct {
-    u8 pad0[0x54];
-    f32 boost_scale;
-    u8 pad58[0xC];
-    s32 stick_throttle;
-} CtrlApplyCfg;
-typedef struct {
-    /* 0x000 */ u8 pad000[0x10];
-    /* 0x010 */ f32 fwd_y;
-    /* 0x014 */ u8 pad014[0x08];
-    /* 0x01C */ f32 up_y;
-    /* 0x020 */ u8 pad020[0x04];
-    /* 0x024 */ Vec3f vel;
-    /* 0x030 */ u8 pad030[0x20];
-    /* 0x050 */ f32 roll_rate;
-    /* 0x054 */ f32 pitch_rate;
-    /* 0x058 */ f32 yaw_rate;
-    /* 0x05C */ u8 pad05C[0x1C];
+    /* 0x000 */ CraftPose pose;
+    /* 0x030 */ F5_PTR_CELL(CraftModelNode) model_node;
+    /* 0x034 */ u8 pad34[0x1C];
+    /* 0x050 */ Vec3f euler;
+    /* 0x05C */ u8 pad5C[0x1C];
     /* 0x078 */ f32 speed;
     /* 0x07C */ f32 speed2;
-    /* 0x080 */ u8 pad080[0xB8];
+    /* 0x080 */ u8 pad80[0xB8];
     /* 0x138 */ s32 pad_idx;
-    /* 0x13C */ u8 pad13C[0x14];
+    /* 0x13C */ f32 fire_timer;
+    /* 0x140 */ u8 pad140[4];
+    /* 0x144 */ u8 shot_cnt;
+    /* 0x145 */ u8 barrel_idx;
+    /* 0x146 */ u8 pad146[2];
+    /* 0x148 */ s32 secondary_ammo;
+    /* 0x14C */ u8 pad14C[4];
     /* 0x150 */ f32 boost_energy;
-    /* 0x154 */ u8 pad154[0x224];
+    /* 0x154 */ u8 pad154[0x1AC];
+    /* 0x300 */ f32 turret_pitch;
+    /* 0x304 */ f32 turret_yaw;
+    /* 0x308 */ union {
+        u8 hardpoints[0x24];
+        struct {
+            u8 hp_main;
+            u8 hp_pad;
+            u8 hp_alt;
+            u8 hp_gunboat;
+            F5_PTR_CELL(void) partsA[4];
+            F5_PTR_CELL(void) partsB[4];
+        } turret;
+    } hp;
+    /* 0x32C */ s32 gunboat_mode;
+    /* 0x330 */ s32 target_id;
+    /* 0x334 */ Vec3f target_pos;
+    /* 0x340 */ f32 model_scale;
+    /* 0x344 */ u8 pad344[0x34];
     /* 0x378 */ f32 hover_roll_bias;
-    /* 0x37C */ u8 pad37C[0x5C];
+    /* 0x37C */ u8 pad37C[0x50];
+    /* 0x3CC */ f32 recoil_timer;
+    /* 0x3D0 */ f32 recoil_scale;
+    /* 0x3D4 */ u8 pad3D4[4];
     /* 0x3D8 */ f32 speed_override;
-} FlightCraftState;
+    /* 0x3DC */ u8 pad3DC[0xC];
+    /* 0x3E8 */ RecoilSlot recoil[5];
+} PlayerCraftState;
+
 typedef struct {
     /* 0x000 */ Vec3f accel;
     /* 0x00C */ Vec3f rot_input;
     /* 0x018 */ Vec3f rot_rate_scale;
     /* 0x024 */ f32 throttle;
     /* 0x028 */ u8 pad028[0x44];
-                F5_PTR_CELL(FlightCraftState) ship;
+    /* 0x06C */ F5_PTR_CELL(PlayerCraftState) ship;
     /* 0x070 */ f32 minSpeed;
     /* 0x074 */ f32 maxSpeed;
     /* 0x078 */ f32 cruiseSpeed;
@@ -270,395 +180,77 @@ typedef struct {
     /* 0x0C4 */ f32 yaw_max_rate;
     /* 0x0C8 */ f32 yaw_damping;
     /* 0x0CC */ f32 yaw_stick_gain;
-    /* 0x0D0 */ u8 pad0D0[0x48];
-    /* 0x118 */ s32 type;
-    /* 0x11C */ s32 sub_type;
-    /* 0x120 */ u32 flags;
-} FlightCraftObj;
-typedef struct {
-    /* 0x00 */ u8 pad00[0x08];
-    /* 0x08 */ u32 rollAxis;
-    /* 0x0C */ u32 rollNegMask;
-    /* 0x10 */ u32 rollPosMask;
-    /* 0x14 */ f32 rollBtnScale;
-    /* 0x18 */ u32 pitchAxis;
-    /* 0x1C */ u32 pitchPosMask;
-    /* 0x20 */ u32 pitchNegMask;
-    /* 0x24 */ f32 pitchBtnScale;
-    /* 0x28 */ u32 accelMask;
-    /* 0x2C */ u32 brakeMask1;
-    /* 0x30 */ u32 brakeMask2;
-    /* 0x34 */ u32 lockMask;
-    /* 0x38 */ u8 pad38[0x10];
-    /* 0x48 */ u32 rollModMask;
-    /* 0x4C */ f32 rollModScale;
-    /* 0x50 */ u32 boostMask;
-    /* 0x54 */ f32 boostScale;
-    /* 0x58 */ u32 holdMask;
-    /* 0x5C */ u8 pad5C[0x08];
-    /* 0x64 */ u32 stickThrottle;
-    /* 0x68 */ u8 pad68[0x20];
-} FlightCtrlCfg;
-typedef struct {
-    /* 0x000 */ u8 pad000[0x2C];
-    /* 0x02C */ FlightCtrlCfg ctrl[2];
-    /* 0x13C */ u8 pad13C[0x74];
-                F5_PTR_CELL(FlightCraftObj) players[2];
-} FlightCraftMgr;
-typedef struct {
-    u16 btns;
-    s8 stick_x;
-    s8 stick_y;
-    u8 status;
-    u8 pad5;
-} BfPadSlotRec;
-typedef struct {
-    u8 pad0[0x1C];
-    F5_PTR_CELL(u8) part_table;
-} TurretModelNode;
-typedef struct {
-    /* 0x000 */ u8 pad0[0x24];
-    /* 0x024 */ f32 velX;
-    /* 0x028 */ f32 velY;
-    /* 0x02C */ f32 velZ;
-                F5_PTR_CELL(TurretModelNode) model_node;
-    /* 0x034 */ u8 pad34[0x48];
-    /* 0x07C */ f32 speed2;
-    /* 0x080 */ u8 pad80[0xB8];
-    /* 0x138 */ s32 padIdx;
-    /* 0x13C */ f32 fireTimer;
-    /* 0x140 */ u8 pad140[0x8];
-    /* 0x148 */ s32 secondary_ammo;
-    /* 0x14C */ u8 pad14C[0x1B4];
-    /* 0x300 */ f32 turretPitch;
-    /* 0x304 */ f32 turretYaw;
-    /* 0x308 */ u8 pad308[0x4];
-    /* 0x30C */ u32 partsA[4];
-    /* 0x31C */ u32 partsB[4];
-    /* 0x32C */ s32 gunboat_mode;
-    /* 0x330 */ u8 pad330[0x10];
-    /* 0x340 */ f32 autoaim_lock_timer;
-    /* 0x344 */ u8 pad344[0x88];
-    /* 0x3CC */ f32 recoilTimer;
-    /* 0x3D0 */ f32 recoilScale;
-} TurretCraftState;
-typedef struct {
-    /* 0x000 */ u8 pad0[0x6C];
-                F5_PTR_CELL(TurretCraftState) ship;
-    /* 0x070 */ u8 pad70[0x60];
     /* 0x0D0 */ f32 turret_yaw_speed;
     /* 0x0D4 */ f32 turret_yaw_min;
     /* 0x0D8 */ f32 turret_yaw_max;
     /* 0x0DC */ f32 turret_pitch_speed;
     /* 0x0E0 */ f32 turret_pitch_min;
     /* 0x0E4 */ f32 turret_pitch_max;
-    /* 0x0E8 */ u8 padE8[0x30];
-    /* 0x118 */ s32 type;
-    /* 0x11C */ u8 pad11C[4];
-    /* 0x120 */ u32 flags;
-} TurretCraftObj;
-typedef struct {
-    /* 0x00 */ u32 fireMask;
-    /* 0x04 */ u32 secondary_fire_mask;
-    /* 0x08 */ u32 rollAxisType;
-    /* 0x0C */ u32 rollNegMask;
-    /* 0x10 */ u32 rollPosMask;
-    /* 0x14 */ f32 rollBtnScale;
-    /* 0x18 */ u32 pitchAxisType;
-    /* 0x1C */ u32 pitchPosMask;
-    /* 0x20 */ u32 pitchNegMask;
-    /* 0x24 */ f32 pitchBtnScale;
-    /* 0x28 */ u32 accel_mask;
-    /* 0x2C */ u32 brakeMask1;
-    /* 0x30 */ u32 brakeMask2;
-    /* 0x34 */ u32 lock_mask;
-    /* 0x38 */ u32 camToggleMask;
-    /* 0x3C */ u32 camMode6Mask;
-    /* 0x40 */ u32 camMode5Mask;
-    /* 0x44 */ u32 camMode1Mask;
-    /* 0x48 */ u8 pad48[0x1C];
-    /* 0x64 */ u32 brakeStickEnable;
-    /* 0x68 */ u8 pad68[0x20];
-} TurretCtrlCfg;
-typedef struct {
-    f32 fireRateScale;
-    u8 pad4[0x2C];
-} TurretWeaponSlot;
-typedef struct {
-    /* 0x000 */ u8 pad0[0x2C];
-    /* 0x02C */ TurretCtrlCfg ctrl[2];
-    /* 0x13C */ u8 pad13C[0x8];
-    /* 0x144 */ u16 upgrade_flags;
-    /* 0x146 */ u8 pad146[0x26];
-    /* 0x16C */ TurretWeaponSlot weapons[1];
-    /* 0x19C */ u8 pad19C[0x14];
-                F5_PTR_CELL(TurretCraftObj) players[2];
-} TurretCraftMgr;
-typedef struct {
-    u16 btns;
-    s8 stick_x;
-    s8 stick_y;
-    u8 status;
-    u8 pad5;
-} TurretPadSlotRec;
-struct AutoaimCraftObj_s;
-struct AutoaimCraftState_s;
-struct PrimaryFireCraftObj_s;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} AutoaimVec3f;
-typedef struct {
-    u32 w[9];
-    AutoaimVec3f vel;
-} AutoaimXform;
-typedef struct {
-    u8 pad0[0x40];
-} AutoaimMtx40;
-typedef struct {
-    u32 w[4];
-} AutoaimTargetTypes;
-typedef struct {
-    u8 pad0[0xE];
-    u16 actor_id;
-} AutoaimModelNode;
-typedef struct AutoaimCraftState_s {
-    AutoaimXform xf;
-    F5_PTR_CELL(AutoaimModelNode) model_node;
-    u8 pad34[0x110];
-    u8 shot_cnt;
-    u8 pad145[0x1BB];
-    f32 turret_pitch;
-    f32 turret_yaw;
-    u8 hardpoints[0x28];
-    s32 target_id;
-    u8 target_pos[0x10];
-} AutoaimCraftState;
-typedef struct AutoaimCraftObj_s {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(AutoaimCraftState) sub;
-    u8 pad70[0xA8];
-    s32 type;
-    u8 pad11C[0x4];
-    u32 flags;
-} AutoaimCraftObj;
-typedef struct {
-    f32 m[3][3];
-    AutoaimVec3f vel;
-} PrimaryFirePose;
-typedef struct {
-    f32 m[3][3];
-} PrimaryFireRot3x3;
-typedef struct {
-    f32 xy;
-    f32 z;
-    f32 speed;
-} CraftLaserCfg;
-typedef struct {
-    f32 dmg_scale;
-    u8 pad04[0x2C];
-} PrimaryWeaponSlot;
-typedef struct {
-    u8 pad0[0x144];
-    u16 flags144;
-    u16 pad146;
-    PrimaryWeaponSlot entries[8];
-} PrimaryFireMgr;
-typedef struct {
-    PrimaryFirePose mtx;    /* 0x000 */
-    F5_PTR_CELL(void) model;         /* 0x030 */
-    u8 pad034[0x104];
-    s32 idx138;          /* 0x138 */
-    u8 pad13C[8];
-    u8 shot_cnt;         /* 0x144 */
-    u8 pad145[0x1BB];
-    f32 pitch;           /* 0x300 */
-    u8 pad304[4];
-    u8 hardpoints[0x24]; /* 0x308 */
-    s32 gunboat_mode;          /* 0x32C */
-    s32 target_id;       /* 0x330 */
-    AutoaimVec3f target_pos;    /* 0x334 */
-    u8 pad340[0x8C];
-    f32 recoil_timer;          /* 0x3CC */
-    f32 recoil_scale;          /* 0x3D0 */
-} PrimaryFireState;
-typedef struct PrimaryFireCraftObj_s {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(PrimaryFireState) sub;  /* 0x6C */
-    u8 pad70[0xA8];
-    s32 type;            /* 0x118 */
-    u8 pad11C[4];
-    u32 flags;           /* 0x120 */
-} PrimaryFireCraftObj;
-typedef struct {
-    Vec3f pos;
-    Vec3f fwd;
-    Vec3f up;
-    Vec3f vel;
-} SecondaryFirePose;
-typedef struct {
-    SecondaryFirePose p;
-    u8 pad[0x10];
-} PaddedPose;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3;
-typedef struct {
-    u8 data[0x40];
-} SecondaryMtxBuf;
-typedef struct {
-    s16 msg_type;
-    u8 pad2[0x1A];
-    f32 damage;
-    u8 pad20[0x20];
-} SecondaryMsgEvt;
-typedef struct {
-    /* 0x00 */ Vec3f vel;
-    /* 0x0C */ f32 timer;
-    /* 0x10 */ s32 active;
-    /* 0x14 */ s32 weapon_type;
-} RecoilSlot;
-typedef struct {
-    /* 0x000 */ SecondaryFirePose pose;
-    /* 0x030 */ u32 model_node;
-    /* 0x034 */ u8 pad34[0x111];
-    /* 0x145 */ u8 barrelIdx;
-    /* 0x146 */ u8 pad146[2];
-    /* 0x148 */ s32 ammo;
-    /* 0x14C */ u8 pad14C[0x1B4];
-    /* 0x300 */ f32 pitch;
-    /* 0x304 */ u8 pad304[4];
-    /* 0x308 */ u8 bones[0x24];
-    /* 0x32C */ s32 gunboat_mode;
-    /* 0x330 */ s32 targetId;
-    /* 0x334 */ Vec3f targetPos;
-    /* 0x340 */ u8 pad340[0x8C];
-    /* 0x3CC */ f32 recoil_timer;
-    /* 0x3D0 */ f32 recoil_scale;
-    /* 0x3D4 */ u8 pad3D4[0x14];
-    /* 0x3E8 */ RecoilSlot recoil[5];
-} SecondaryFireState;
-typedef struct {
-    /* 0x000 */ u8 pad0[0x6C];
-                F5_PTR_CELL(SecondaryFireState) ship;
-    /* 0x070 */ u8 pad70[0xA0];
+    /* 0x0E8 */ u8 pad0E8[0x28];
     /* 0x110 */ s32 secondary_weapon_type;
     /* 0x114 */ u8 pad114[4];
-    /* 0x118 */ s32 craft_type;
-    /* 0x11C */ u8 pad11C[4];
+    /* 0x118 */ s32 type;
+    /* 0x11C */ s32 sub_type;
     /* 0x120 */ u32 flags;
-} SecondaryFireCraftObj;
+} PlayerCraftSlot;
+
 typedef struct {
-    u32 fire_mask;
-    u32 mask;
-} SecondaryBtnCfg;
+    /* 0x00 */ u32 fire_mask;
+    /* 0x04 */ u32 secondary_fire_mask;
+    /* 0x08 */ u32 roll_axis;
+    /* 0x0C */ u32 roll_neg_mask;
+    /* 0x10 */ u32 roll_pos_mask;
+    /* 0x14 */ f32 roll_btn_scale;
+    /* 0x18 */ u32 pitch_axis;
+    /* 0x1C */ u32 pitch_pos_mask;
+    /* 0x20 */ u32 pitch_neg_mask;
+    /* 0x24 */ f32 pitch_btn_scale;
+    /* 0x28 */ u32 accel_mask;
+    /* 0x2C */ u32 brake_mask1;
+    /* 0x30 */ u32 brake_mask2;
+    /* 0x34 */ u32 lock_mask;
+    /* 0x38 */ u32 cam_toggle_mask;
+    /* 0x3C */ u32 cam_mode6_mask;
+    /* 0x40 */ u32 cam_mode5_mask;
+    /* 0x44 */ u32 cam_mode1_mask;
+    /* 0x48 */ u32 roll_mod_mask;
+    /* 0x4C */ f32 roll_mod_scale;
+    /* 0x50 */ u32 boost_mask;
+    /* 0x54 */ f32 boost_scale;
+    /* 0x58 */ u32 hold_mask;
+    /* 0x5C */ u32 roll_alt_mask1;
+    /* 0x60 */ u32 roll_alt_mask2;
+    /* 0x64 */ u32 stick_throttle;
+    /* 0x68 */ f32 speed_scale;
+    /* 0x6C */ s32 invert_pitch;
+    /* 0x70 */ f32 deadzone_x;
+    /* 0x74 */ f32 deadzone_y;
+    /* 0x78 */ f32 curve_x;
+    /* 0x7C */ f32 curve_y;
+    /* 0x80 */ f32 sens_x;
+    /* 0x84 */ f32 sens_y;
+} CraftCtrlCfg;
+
 typedef struct {
-    u32 x;
-    u32 y;
-    u32 z;
-} Vec3u;
+    f32 dmg_scale;       /* +0x00 */
+    f32 stat_04[8];      /* +0x04 */
+    f32 fire_rate_scale; /* +0x24 */
+    f32 stat_28[2];      /* +0x28 */
+} CraftStatBlock;
+
 typedef struct {
-    u8 pad0[0x6C];
-    s32 invert_pitch;
-    f32 deadzone_x;
-    f32 deadzone_y;
-    u8 pad78[8];
-    f32 sens_x;
-    f32 sens_y;
-} CtrlQueryCfg;
-typedef struct {
-    f32 x, y, z;
-} HardpointVec3f;
-typedef struct {
-    f32 m[3][4];
-} Mtx34;
-typedef struct {
-    HardpointVec3f pos;
-    HardpointVec3f fwd;
-    HardpointVec3f up;
-    HardpointVec3f vel;
-} HardpointXform;
-typedef struct {
-    HardpointXform xform;
-    u32 model_node;
-    u8 pad34[0x2CC];
-    f32 turret_pitch;
-    u8 pad304[4];
-    u8 hardpoints[8];
-} HardpointCraftState;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(HardpointCraftState) sub;
-    u8 pad70[0xB0];
-    s32 flags;
-} HardpointCraftObj;
-typedef struct {
-    f32 m[3][4];
-} Mat3x4;
-typedef struct {
-    u8 pad0[4];
-    Mat3x4 mat;
-} PartResetDst;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(PartResetDst) dst;
-} PartResetTarget;
-typedef struct {
-    u8 pad0[0x14];
-    Mat3x4 mat;
-} PartResetSrc;
-typedef struct {
-    u8 pad0[0x44];
-    s32 flags;
-    f32 x, y, z;
-} PartRotOwner;
-typedef struct {
-    u8 pad0[4];
-    Mtx34 mtx;
-} PartRotNode;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(PartRotNode) sub;
-} PartRotHolder;
-typedef struct {
-    f32 x, y, z, w;
-} Quat;
-typedef struct {
-    u8 pad0[0x44];
-    s32 flags;
-    f32 x, y, z;
-} PartSlerpOwner;
-typedef struct {
-    u8 pad0[4];
-    Mtx34 mtx;
-} PartSlerpNode;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(PartSlerpNode) sub;
-} PartSlerpHolder;
-typedef struct {
-    f32 x, y, z;
-} PartTransVec3f;
-typedef struct {
-    PartTransVec3f right;
-    PartTransVec3f up;
-    PartTransVec3f fwd;
-    PartTransVec3f pos;
-} PartTransXform;
-typedef struct {
-    u8 pad0[4];
-    PartTransXform mtx;
-} PartTransNode;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(PartTransNode) sub;
-} PartTransHolder;
+    /* 0x000 */ u8 pad000[0x2C];
+    /* 0x02C */ CraftCtrlCfg ctrl[2];
+    /* 0x13C */ u8 pad13C[8];
+    /* 0x144 */ u16 upgrade_flags;
+    /* 0x148 */ CraftStatBlock stats[2];
+    /* 0x1A8 */ u8 pad1A8[8];
+    /* 0x1B0 */ F5_PTR_CELL(PlayerCraftSlot) players[2];
+} PlayerCraftMgr;
 
 extern CtrlPresetMap k_ctrl_preset_mappings[];
 extern u8 g_game_ctx[];
-extern BfPadSlotRec g_pad_slots[];
+extern PadSlotRec g_pad_slots[];
 extern s32 g_cam_toggle_btn_held;
 extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
@@ -672,7 +264,7 @@ extern u8 k_craft_primary_hardpoints[][2];
 extern CraftLaserCfg k_craft_laser_cfg_indoor[];
 extern CraftLaserCfg k_craft_laser_cfg_terrain[];
 extern CraftLaserCfg k_craft_laser_cfg_space[];
-extern SecondaryBtnCfg g_player_ctrl_cfg;
+extern CraftCtrlCfg g_player_ctrl_cfg;
 extern u8 k_craft_secondary_hardpoints[];
 
 extern f32 float_fmod_wrap(f32, f32);
@@ -681,33 +273,33 @@ extern void camera_switch_player_mode(u32, s32);
 extern void camera_exit_turret_mode(s32);
 extern void camera_enter_turret_mode(s32, s32);
 extern f32 __cosf(f32);
-extern s32 sound_play_3d_weapon_sfx(PrimaryFirePose *, s32);
-extern s32 weapon_fire_projectile(s32, s32, PrimaryFirePose *, AutoaimVec3f *, s32, f32, f32);
-extern s32 weapon_find_autoaim_target(u16, AutoaimXform *, void *, s32, f32, f32, f32, AutoaimTargetTypes *, u8);
+extern s32 sound_play_3d_weapon_sfx(CraftPose *, s32);
+extern s32 weapon_fire_projectile(s32, s32, CraftPose *, Vec3f *, s32, f32, f32);
+extern s32 weapon_find_autoaim_target(u16, CraftPose *, void *, s32, f32, f32, f32, AutoaimTargetTypes *, u8);
 extern f32 vec3_normalize(Vec3f *);
 extern s32 actor_send_msg(s32, s32, void *);
 extern s32 hud_target_update(s32, f32, void *, u8, void *);
-extern s32 hud_target_fire(u8, s32, SecondaryFireState *, void *, s32, s32);
+extern s32 hud_target_fire(u8, s32, PlayerCraftState *, void *, s32, s32);
 extern void *memcpy(void *, const void *, u32);
-extern void matrix_identity_init(Mtx34 *);
-extern void sincos_rotate_buffer_scaled(Mtx34 *, f32);
-extern void rot_matrix_angle_neg_call(Mtx34 *, f32);
-extern void rot_matrix_angle_scaled_call(Mtx34 *, f32);
-extern void mtx34_mul(Mtx34 *, Mtx34 *, Mtx34 *);
-extern void quat_to_matrix_convert(Quat *, Mtx34 *);
+extern void matrix_identity_init(Mtx3x4 *);
+extern void sincos_rotate_buffer_scaled(Mtx3x4 *, f32);
+extern void rot_matrix_angle_neg_call(Mtx3x4 *, f32);
+extern void rot_matrix_angle_scaled_call(Mtx3x4 *, f32);
+extern void mtx34_mul(Mtx3x4 *, Mtx3x4 *, Mtx3x4 *);
+extern void quat_to_matrix_convert(Quat *, Mtx3x4 *);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
-extern void matrix_to_quat(Mtx34 *, Quat *);
-void craft_update_autoaim_target(AutoaimCraftObj *ship, AutoaimCraftState *craft);
-void craft_fire_primary_weapon(PrimaryFireCraftObj *ship);
-void craft_update_secondary_weapon(SecondaryFireCraftObj *craft, f32 dt);
-f32 ctrl_cfg_get_invert_pitch(CtrlQueryCfg *cfg, void *pad);
-f32 ctrl_cfg_get_deadzone_x(CtrlQueryCfg *cfg);
-f32 ctrl_cfg_get_deadzone_y(CtrlQueryCfg *cfg);
-f32 ctrl_cfg_get_sens_x(CtrlQueryCfg *cfg);
-f32 ctrl_cfg_get_sens_y(CtrlQueryCfg *cfg);
-void craft_part_reset_matrix(PartResetTarget *target, PartResetSrc *src);
-void craft_part_rotate_axis(PartRotOwner *owner, PartRotHolder *holder, f32 angle_deg, u32 axis);
-void craft_part_translate_axis(s32 unused_owner, PartTransHolder *holder, f32 dist, u8 axis, s32 use_local);
+extern void matrix_to_quat(Mtx3x4 *, Quat *);
+void craft_update_autoaim_target(PlayerCraftSlot *ship, PlayerCraftState *craft);
+void craft_fire_primary_weapon(PlayerCraftSlot *ship);
+void craft_update_secondary_weapon(PlayerCraftSlot *craft, f32 dt);
+f32 ctrl_cfg_get_invert_pitch(CraftCtrlCfg *cfg, void *pad);
+f32 ctrl_cfg_get_deadzone_x(CraftCtrlCfg *cfg);
+f32 ctrl_cfg_get_deadzone_y(CraftCtrlCfg *cfg);
+f32 ctrl_cfg_get_sens_x(CraftCtrlCfg *cfg);
+f32 ctrl_cfg_get_sens_y(CraftCtrlCfg *cfg);
+void craft_part_reset_matrix(PartHolder *target, PartResetSrc *src);
+void craft_part_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis);
+void craft_part_translate_axis(s32 unused_owner, PartHolder *holder, f32 dist, u8 axis, s32 use_local);
 
 extern s32 hob_inst_get_hardpoint_indexed(void *, void *, s32, void *, void *, void *, s32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
@@ -721,16 +313,16 @@ extern void weapon_aim_towards_point(void *, void *, f32);
 extern s32 dyn_light_spawn_anim_at(void *, f32, s32, f32, s32, u32, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 
-static inline void get_bone_xform(CraftAimObj *craft_obj, CraftAimXform *out, u8 bone_idx) {
+static inline void get_bone_xform(PlayerCraftSlot *craft_obj, CraftPose *out, u8 bone_idx) {
 
-    CraftAimState *craft = F5_PTR_GET(craft_obj->craft, CraftAimState);
+    PlayerCraftState *craft = F5_PTR_GET(craft_obj->ship, PlayerCraftState);
     s32 bone = bone_idx;
 
     if (bone == INVALID_IDX_U8) {
-        *out = craft->xform;
+        *out = craft->pose;
     } else {
-        hob_inst_get_hardpoint_indexed(F5_PTR_GET(craft->node, void), 0, 0, &bone, out, 0, 0);
-        out->vel = craft->xform.vel;
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(craft->model_node, void), 0, 0, &bone, out, 0, 0);
+        out->vel = craft->pose.vel;
     }
 
     if (craft_obj->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
@@ -747,27 +339,27 @@ static inline void get_bone_xform(CraftAimObj *craft_obj, CraftAimXform *out, u8
     }
 }
 
-void craft_get_aim_hardpoint_xform(CraftAimObj *craft_obj, CraftAimXform *out_xform) {
+void craft_get_aim_hardpoint_xform(PlayerCraftSlot *craft_obj, CraftPose *out_xform) {
 
     if (craft_obj->type == CRAFT_GIAN_SPEEDER || craft_obj->type == CRAFT_AAT_TANK || craft_obj->type == CRAFT_TF_GUNBOAT || craft_obj->type == CRAFT_FLASH_SPEEDER || craft_obj->type == CRAFT_SWAMP_SPEEDER) {
         if (craft_obj->type == CRAFT_AAT_TANK || (craft_obj->type == CRAFT_TF_GUNBOAT && hud_target_weapon_select(0) == 0) || craft_obj->type == CRAFT_FLASH_SPEEDER) {
             if (craft_obj->type == CRAFT_TF_GUNBOAT) {
-                get_bone_xform(craft_obj, out_xform, F5_PTR_GET(craft_obj->craft, CraftAimState)->turret_hp_gunboat);
+                get_bone_xform(craft_obj, out_xform, F5_PTR_GET(craft_obj->ship, PlayerCraftState)->hp.turret.hp_gunboat);
             } else {
-                get_bone_xform(craft_obj, out_xform, F5_PTR_GET(craft_obj->craft, CraftAimState)->turret_hp_main);
+                get_bone_xform(craft_obj, out_xform, F5_PTR_GET(craft_obj->ship, PlayerCraftState)->hp.turret.hp_main);
             }
         } else {
-            get_bone_xform(craft_obj, out_xform, F5_PTR_GET(craft_obj->craft, CraftAimState)->turret_hp_alt);
+            get_bone_xform(craft_obj, out_xform, F5_PTR_GET(craft_obj->ship, PlayerCraftState)->hp.turret.hp_alt);
         }
         if (craft_obj->type != CRAFT_AAT_TANK && craft_obj->type != CRAFT_TF_GUNBOAT) {
-            out_xform->pos = F5_PTR_GET(craft_obj->craft, CraftAimState)->xform.pos;
+            out_xform->pos = F5_PTR_GET(craft_obj->ship, PlayerCraftState)->pose.pos;
         }
     } else {
-        *out_xform = F5_PTR_GET(craft_obj->craft, CraftAimState)->xform;
+        *out_xform = F5_PTR_GET(craft_obj->ship, PlayerCraftState)->pose;
     }
 }
 
-void ctrl_cfg_init_preset_0(CtrlPresetCfgA *cfg) {
+void ctrl_cfg_init_preset_0(CraftCtrlCfg *cfg) {
     cfg->fire_mask = A_BUTTON;
     cfg->secondary_fire_mask = B_BUTTON;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -800,7 +392,7 @@ void ctrl_cfg_init_preset_0(CtrlPresetCfgA *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_preset_1(CtrlPresetCfgB *cfg) {
+void ctrl_cfg_init_preset_1(CraftCtrlCfg *cfg) {
     cfg->fire_mask = Z_TRIG;
     cfg->secondary_fire_mask = R_TRIG;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -833,7 +425,7 @@ void ctrl_cfg_init_preset_1(CtrlPresetCfgB *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_preset_2(CtrlPresetCfgC *cfg) {
+void ctrl_cfg_init_preset_2(CraftCtrlCfg *cfg) {
     cfg->fire_mask = A_BUTTON;
     cfg->secondary_fire_mask = L_CBUTTONS;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -866,7 +458,7 @@ void ctrl_cfg_init_preset_2(CtrlPresetCfgC *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_preset_3(CtrlPresetCfg *cfg) {
+void ctrl_cfg_init_preset_3(CraftCtrlCfg *cfg) {
     cfg->fire_mask = Z_TRIG;
     cfg->secondary_fire_mask = B_BUTTON;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -899,7 +491,7 @@ void ctrl_cfg_init_preset_3(CtrlPresetCfg *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_preset_4(CtrlPresetCfg *cfg) {
+void ctrl_cfg_init_preset_4(CraftCtrlCfg *cfg) {
     cfg->fire_mask = B_BUTTON;
     cfg->secondary_fire_mask = D_CBUTTONS;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -932,7 +524,7 @@ void ctrl_cfg_init_preset_4(CtrlPresetCfg *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_preset_5(CtrlPresetCfg *cfg) {
+void ctrl_cfg_init_preset_5(CraftCtrlCfg *cfg) {
     cfg->fire_mask = B_BUTTON;
     cfg->secondary_fire_mask = U_CBUTTONS;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -965,7 +557,7 @@ void ctrl_cfg_init_preset_5(CtrlPresetCfg *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_preset_6(CtrlPresetCfg *cfg) {
+void ctrl_cfg_init_preset_6(CraftCtrlCfg *cfg) {
     cfg->fire_mask = Z_TRIG;
     cfg->secondary_fire_mask = L_CBUTTONS;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -998,7 +590,7 @@ void ctrl_cfg_init_preset_6(CtrlPresetCfg *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_preset_7(CtrlPresetCfg *cfg) {
+void ctrl_cfg_init_preset_7(CraftCtrlCfg *cfg) {
     cfg->fire_mask = B_BUTTON;
     cfg->secondary_fire_mask = L_CBUTTONS;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -1031,7 +623,7 @@ void ctrl_cfg_init_preset_7(CtrlPresetCfg *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_init_default(CtrlPresetCfg *cfg) {
+void ctrl_cfg_init_default(CraftCtrlCfg *cfg) {
     cfg->fire_mask = B_BUTTON;
     cfg->secondary_fire_mask = L_CBUTTONS;
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -1064,7 +656,7 @@ void ctrl_cfg_init_default(CtrlPresetCfg *cfg) {
     cfg->speed_scale = 1.0f;
 }
 
-void ctrl_cfg_load_preset(CtrlLoadCfg *cfg, s32 preset_idx) {
+void ctrl_cfg_load_preset(CraftCtrlCfg *cfg, s32 preset_idx) {
     CtrlPresetMap *src;
 
     cfg->roll_axis = F5_PAD_AXIS_X;
@@ -1103,17 +695,17 @@ void ctrl_cfg_load_preset(CtrlLoadCfg *cfg, s32 preset_idx) {
     cfg->cam_mode1_mask = src->f[6];
 }
 
-void ctrl_cfg_apply_for_craft(CtrlApplyCfg *cfg, s32 preset_idx) {
+void ctrl_cfg_apply_for_craft(CraftCtrlCfg *cfg, s32 preset_idx) {
 
     ctrl_cfg_load_preset(cfg, preset_idx);
-    if (F5_PTR_GET(((CtrlApplyMgr *)g_player_craft_mgr)->sub, CtrlApplyCraftObj) != NULL) {
-        F5_PTR_GET(((CtrlApplyMgr *)g_player_craft_mgr)->sub, CtrlApplyCraftObj)->flags |= CRAFT_FLAG_TURRET_AUTO_CENTER;
-        if (F5_PTR_GET(((CtrlApplyMgr *)g_player_craft_mgr)->sub, CtrlApplyCraftObj)->flags & CRAFT_FLAG_STICK_THROTTLE) {
+    if (F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot) != NULL) {
+        F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags |= CRAFT_FLAG_TURRET_AUTO_CENTER;
+        if (F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags & CRAFT_FLAG_STICK_THROTTLE) {
             cfg->stick_throttle = F5_PAD_AXIS_Y;
         } else {
             cfg->stick_throttle = 0;
         }
-        if (F5_PTR_GET(((CtrlApplyMgr *)g_player_craft_mgr)->sub, CtrlApplyCraftObj)->flags & CRAFT_FLAG_DRIFT_GRIP) {
+        if (F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags & CRAFT_FLAG_DRIFT_GRIP) {
             cfg->boost_scale = 1.5f;
         } else {
             cfg->boost_scale = 2.0f;
@@ -1134,18 +726,18 @@ void ctrl_cfg_apply_for_craft(CtrlApplyCfg *cfg, s32 preset_idx) {
             (out_s) = (_v > 1.0f) ? 1.0f : _v;        \
         }                                             \
     }
-static __inline__ FlightCraftObj *get_player(FlightCraftMgr *w, u32 idx) {
+static __inline__ PlayerCraftSlot *get_player(PlayerCraftMgr *w, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(w->players[idx], FlightCraftObj);
+    return F5_PTR_GET(w->players[idx], PlayerCraftSlot);
 }
 
-static __inline__ FlightCraftObj *get_player_arr(F5_PTR_CELL(FlightCraftObj) *players, u32 idx) {
+static __inline__ PlayerCraftSlot *get_player_arr(F5_PTR_CELL(PlayerCraftSlot) *players, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(players[idx], FlightCraftObj);
+    return F5_PTR_GET(players[idx], PlayerCraftSlot);
 }
 
 static __inline__ f32 fmax_lt(f32 a, f32 b) {
@@ -1155,7 +747,7 @@ static __inline__ f32 fmax_lt(f32 a, f32 b) {
     return a;
 }
 
-static __inline__ s32 has_flag(FlightCraftObj *p, u32 mask) {
+static __inline__ s32 has_flag(PlayerCraftSlot *p, u32 mask) {
     return (p->flags & mask) == mask;
 }
 
@@ -1165,15 +757,15 @@ static __inline__ void vec3_add(Vec3f *dst, Vec3f *src) {
     dst->z += src->z;
 }
 
-static __inline__ f32 read_accel(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
+static __inline__ f32 read_accel(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 accel = 0.0f;
-        if (cfg->accelMask != 0 && (pad->btns & cfg->accelMask)) {
+        if (cfg->accel_mask != 0 && (pad->btns & cfg->accel_mask)) {
             accel = 1.0f;
         }
-        if (cfg->stickThrottle != 0) {
+        if (cfg->stick_throttle != 0) {
             s8 raw = pad->stick_y;
             f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
             f32 s;
@@ -1190,22 +782,22 @@ static __inline__ f32 read_accel(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
     }
 }
 
-static __inline__ f32 read_brake(BfPadSlotRec *pad, FlightCtrlCfg *cfg) {
+static __inline__ f32 read_brake(PadSlotRec *pad, CraftCtrlCfg *cfg) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 brake = 0.0f;
-        if (cfg->brakeMask1 != 0 && (pad->btns & cfg->brakeMask1)) {
+        if (cfg->brake_mask1 != 0 && (pad->btns & cfg->brake_mask1)) {
             brake = 1.0f;
         }
-        if (brake == 0.0f && cfg->brakeMask2 != 0) {
+        if (brake == 0.0f && cfg->brake_mask2 != 0) {
             f32 t = 0.0f;
-            if (pad->btns & cfg->brakeMask2) {
+            if (pad->btns & cfg->brake_mask2) {
                 t = 1.0f;
             }
             brake += t;
         }
-        if (cfg->stickThrottle != 0) {
+        if (cfg->stick_throttle != 0) {
             s8 raw = pad->stick_y;
             f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
             f32 s;
@@ -1222,10 +814,10 @@ static __inline__ f32 read_brake(BfPadSlotRec *pad, FlightCtrlCfg *cfg) {
     }
 }
 
-static __inline__ f32 read_lock(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
-    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->lockMask != 0) {
+static __inline__ f32 read_lock(CraftCtrlCfg *cfg, PadSlotRec *pad) {
+    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->lock_mask != 0) {
         f32 lock_on = 0.0f;
-        if (pad->btns & cfg->lockMask) {
+        if (pad->btns & cfg->lock_mask) {
             lock_on = 1.0f;
         }
         return lock_on;
@@ -1233,13 +825,13 @@ static __inline__ f32 read_lock(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
     return 0.0f;
 }
 
-static __inline__ s32 check_brake_stop(F5_PTR_CELL(FlightCraftObj) *players, u32 idx) {
+static __inline__ s32 check_brake_stop(F5_PTR_CELL(PlayerCraftSlot) *players, u32 idx) {
 
-    FlightCraftState *s = F5_PTR_GET(get_player_arr(players, idx)->ship, FlightCraftState);
-    f32 horiz = sqrtf(s->vel.x * s->vel.x + s->vel.z * s->vel.z);
+    PlayerCraftState *s = F5_PTR_GET(get_player_arr(players, idx)->ship, PlayerCraftState);
+    f32 horiz = sqrtf(s->pose.vel.x * s->pose.vel.x + s->pose.vel.z * s->pose.vel.z);
 
     if ((s->speed2 < 0.1f) ||
-        (read_brake(&g_pad_slots[s->pad_idx], &((FlightCraftMgr *)g_player_craft_mgr)->ctrl[s->pad_idx]) != 0.0f && horiz <= 1.0f)) {
+        (read_brake(&g_pad_slots[s->pad_idx], &((PlayerCraftMgr *)g_player_craft_mgr)->ctrl[s->pad_idx]) != 0.0f && horiz <= 1.0f)) {
         return 1;
     }
     return 0;
@@ -1247,13 +839,13 @@ static __inline__ s32 check_brake_stop(F5_PTR_CELL(FlightCraftObj) *players, u32
 
 static __inline__ s32 is_steering_blocked(u32 idx) {
 
-    if (has_flag(get_player(((FlightCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
+    if (has_flag(get_player(((PlayerCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
         return 0;
     }
     {
-        FlightCraftMgr *w = ((FlightCraftMgr *)g_player_craft_mgr);
-        F5_PTR_CELL(FlightCraftObj) *players = w->players;
-        switch (F5_PTR_GET(players[0], FlightCraftObj)->type) {
+        PlayerCraftMgr *w = ((PlayerCraftMgr *)g_player_craft_mgr);
+        F5_PTR_CELL(PlayerCraftSlot) *players = w->players;
+        switch (F5_PTR_GET(players[0], PlayerCraftSlot)->type) {
             case CRAFT_AAT_TANK:
                 if (check_brake_stop(players, idx) && hud_target_weapon_select(idx) != 0) {
                     return 1;
@@ -1269,19 +861,19 @@ static __inline__ s32 is_steering_blocked(u32 idx) {
     return 0;
 }
 
-static __inline__ f32 read_pitch(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
+static __inline__ f32 read_pitch(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 axis_val = 0.0f;
-        if (cfg->pitchPosMask != 0 && (pad->btns & cfg->pitchPosMask)) {
-            axis_val += cfg->pitchBtnScale;
+        if (cfg->pitch_pos_mask != 0 && (pad->btns & cfg->pitch_pos_mask)) {
+            axis_val += cfg->pitch_btn_scale;
         }
-        if (cfg->pitchNegMask != 0 && (pad->btns & cfg->pitchNegMask)) {
-            axis_val -= cfg->pitchBtnScale;
+        if (cfg->pitch_neg_mask != 0 && (pad->btns & cfg->pitch_neg_mask)) {
+            axis_val -= cfg->pitch_btn_scale;
         }
-        if (cfg->pitchAxis != 0) {
-            if (cfg->pitchAxis == F5_PAD_AXIS_X) {
+        if (cfg->pitch_axis != 0) {
+            if (cfg->pitch_axis == F5_PAD_AXIS_X) {
                 s8 raw = pad->stick_x;
                 f32 dz = ctrl_cfg_get_deadzone_x(cfg) * 128.0f;
                 f32 s;
@@ -1290,7 +882,7 @@ static __inline__ f32 read_pitch(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
                     s *= fabsf(s);
                     axis_val += s * ctrl_cfg_get_sens_x(cfg);
                 }
-            } else if (cfg->pitchAxis == F5_PAD_AXIS_Y) {
+            } else if (cfg->pitch_axis == F5_PAD_AXIS_Y) {
                 s8 raw = pad->stick_y;
                 f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
                 f32 s;
@@ -1308,19 +900,19 @@ static __inline__ f32 read_pitch(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
     }
 }
 
-static __inline__ f32 read_roll(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
+static __inline__ f32 read_roll(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 axis_val = 0.0f;
-        if (cfg->rollNegMask != 0 && (pad->btns & cfg->rollNegMask)) {
-            axis_val -= cfg->rollBtnScale;
+        if (cfg->roll_neg_mask != 0 && (pad->btns & cfg->roll_neg_mask)) {
+            axis_val -= cfg->roll_btn_scale;
         }
-        if (cfg->rollPosMask != 0 && (pad->btns & cfg->rollPosMask)) {
-            axis_val += cfg->rollBtnScale;
+        if (cfg->roll_pos_mask != 0 && (pad->btns & cfg->roll_pos_mask)) {
+            axis_val += cfg->roll_btn_scale;
         }
-        if (cfg->rollAxis != 0) {
-            if (cfg->rollAxis == F5_PAD_AXIS_X) {
+        if (cfg->roll_axis != 0) {
+            if (cfg->roll_axis == F5_PAD_AXIS_X) {
                 s8 raw = pad->stick_x;
                 f32 dz = ctrl_cfg_get_deadzone_x(cfg) * 128.0f;
                 f32 s;
@@ -1332,7 +924,7 @@ static __inline__ f32 read_roll(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
                     s *= fabsf(s);
                     axis_val += s * ctrl_cfg_get_sens_x(cfg);
                 }
-            } else if (cfg->rollAxis == F5_PAD_AXIS_Y) {
+            } else if (cfg->roll_axis == F5_PAD_AXIS_Y) {
                 s8 raw = pad->stick_y;
                 f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
                 f32 s;
@@ -1350,12 +942,12 @@ static __inline__ f32 read_roll(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
     }
 }
 
-static __inline__ f32 read_roll_mod(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
+static __inline__ f32 read_roll_mod(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
-    } else if (cfg->rollModMask != 0) {
+    } else if (cfg->roll_mod_mask != 0) {
         f32 mod_val = 0.0f;
-        if (pad->btns & cfg->rollModMask) {
+        if (pad->btns & cfg->roll_mod_mask) {
             mod_val = 1.0f;
         }
         return mod_val;
@@ -1364,27 +956,27 @@ static __inline__ f32 read_roll_mod(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
     }
 }
 
-static __inline__ s32 is_zero_speed(FlightCraftState *ship) {
+static __inline__ s32 is_zero_speed(PlayerCraftState *ship) {
     return (ship->speed == 0.0f) ? 1 : 0;
 }
 
-static __inline__ f32 get_roll_mod_scale(FlightCtrlCfg *cfg) {
+static __inline__ f32 get_roll_mod_scale(CraftCtrlCfg *cfg) {
     f32 ret = 1.0f;
-    if (cfg->rollModMask != 0) {
-        ret = cfg->rollModScale;
+    if (cfg->roll_mod_mask != 0) {
+        ret = cfg->roll_mod_scale;
     }
     return ret;
 }
 
-static __inline__ f32 read_boost(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
+static __inline__ f32 read_boost(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 boost_val = 0.0f;
-        if (cfg->boostMask != 0 && (pad->btns & cfg->boostMask)) {
+        if (cfg->boost_mask != 0 && (pad->btns & cfg->boost_mask)) {
             boost_val = 1.0f;
         }
-        if (cfg->stickThrottle != 0) {
+        if (cfg->stick_throttle != 0) {
             s8 raw = pad->stick_y;
             f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
             f32 s;
@@ -1401,32 +993,32 @@ static __inline__ f32 read_boost(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
     }
 }
 
-static __inline__ f32 get_boost_scale(FlightCtrlCfg *cfg) {
+static __inline__ f32 get_boost_scale(CraftCtrlCfg *cfg) {
     f32 ret = 1.0f;
-    if (cfg->boostMask != 0) {
-        ret = cfg->boostScale;
+    if (cfg->boost_mask != 0) {
+        ret = cfg->boost_scale;
     }
     return ret;
 }
 
-static __inline__ f32 read_hold(FlightCtrlCfg *cfg, BfPadSlotRec *pad) {
+static __inline__ f32 read_hold(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     f32 hold_val = 0.0f;
-    if (cfg->holdMask != 0 && (pad->btns & cfg->holdMask)) {
+    if (cfg->hold_mask != 0 && (pad->btns & cfg->hold_mask)) {
         hold_val = 1.0f;
     }
     return hold_val;
 }
 
-void craft_read_flight_controls(FlightCraftMgr *mgr, u32 idx) {
-    FlightCraftObj *player;
-    FlightCraftState *ship;
+void craft_read_flight_controls(PlayerCraftMgr *mgr, u32 idx) {
+    PlayerCraftSlot *player;
+    PlayerCraftState *ship;
 
-    u32 pad_off = idx * sizeof(BfPadSlotRec);
-    if (((BfPadSlotRec *)(pad_off + (u8 *)g_pad_slots))->status != 1) {
+    u32 pad_off = idx * sizeof(PadSlotRec);
+    if (((PadSlotRec *)(pad_off + (u8 *)g_pad_slots))->status != 1) {
         return;
     }
-    player = F5_PTR_GET(mgr->players[idx], FlightCraftObj);
-    ship = F5_PTR_GET(player->ship, FlightCraftState);
+    player = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+    ship = F5_PTR_GET(player->ship, PlayerCraftState);
     if (ship->boost_energy > 0.0f) {
         return;
     }
@@ -1457,7 +1049,7 @@ void craft_read_flight_controls(FlightCraftMgr *mgr, u32 idx) {
             player->rot_rate_scale.y = roll * player->roll_stick_gain;
             player->rot_rate_scale.z = roll * player->pitch_up_gain;
 
-            if ((has_flag(player, CRAFT_FLAG_NO_HOVER_BOB) && fabsf(fabsf(ship->roll_rate) - 90.0f) <= player->yaw_stick_gain) ||
+            if ((has_flag(player, CRAFT_FLAG_NO_HOVER_BOB) && fabsf(fabsf(ship->euler.x) - 90.0f) <= player->yaw_stick_gain) ||
                 read_roll_mod(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
                 player->rot_rate_scale.y = 0.0f;
                 if (read_roll_mod(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
@@ -1465,10 +1057,10 @@ void craft_read_flight_controls(FlightCraftMgr *mgr, u32 idx) {
                 }
             }
 
-            if (ship->up_y >= 0.0f &&
-                ((ship->yaw_rate > 0.0f && roll < 0.0f) || (ship->yaw_rate < 0.0f && roll > 0.0f))) {
+            if (ship->pose.up.y >= 0.0f &&
+                ((ship->euler.z > 0.0f && roll < 0.0f) || (ship->euler.z < 0.0f && roll > 0.0f))) {
                 player->rot_rate_scale.y *= player->yaw_damping;
-                player->rot_rate_scale.z *= player->yaw_max_rate * (fabsf(ship->yaw_rate) / player->pitch_stick_gain) + player->yaw_max_rate;
+                player->rot_rate_scale.z *= player->yaw_max_rate * (fabsf(ship->euler.z) / player->pitch_stick_gain) + player->yaw_max_rate;
             }
 
             if (player->type != CRAFT_STAP) {
@@ -1505,11 +1097,11 @@ void craft_read_flight_controls(FlightCraftMgr *mgr, u32 idx) {
             }
 
             if (player->flags & CRAFT_FLAG_AIRBORNE) {
-                if (fabsf(ship->fwd_y) > 0.8f && ship->up_y > 0.0f) {
-                    f32 t = ((0.8f - fabsf(ship->up_y)) / 0.8f) * player->pitch_damping;
+                if (fabsf(ship->pose.fwd.y) > 0.8f && ship->pose.up.y > 0.0f) {
+                    f32 t = ((0.8f - fabsf(ship->pose.up.y)) / 0.8f) * player->pitch_damping;
                     f32 m = fmax_lt(player->pitch_damping, t);
                     player->rot_rate_scale.x *= m + 1.0f;
-                } else if (ship->up_y <= 0.0f) {
+                } else if (ship->pose.up.y <= 0.0f) {
                     player->rot_rate_scale.x *= player->pitch_damping + 1.0f;
                     ship->hover_roll_bias = 2.0f;
                 } else if (ship->hover_roll_bias > 0.0f) {
@@ -1524,37 +1116,37 @@ void craft_read_flight_controls(FlightCraftMgr *mgr, u32 idx) {
     }
 }
 
-static __inline__ s32 turret_has_flag(TurretCraftObj *p, u32 mask) {
+static __inline__ s32 turret_has_flag(PlayerCraftSlot *p, u32 mask) {
     return (p->flags & mask) == mask;
 }
 
-static __inline__ TurretCraftObj *get_turret_player(TurretCraftMgr *w, u32 idx) {
+static __inline__ PlayerCraftSlot *get_turret_player(PlayerCraftMgr *w, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
-    return F5_PTR_GET(w->players[idx], TurretCraftObj);
+    return F5_PTR_GET(w->players[idx], PlayerCraftSlot);
 }
 
-static __inline__ TurretCraftObj *get_turret_player_arr(F5_PTR_CELL(TurretCraftObj) *players, u32 idx) {
+static __inline__ PlayerCraftSlot *get_turret_player_arr(F5_PTR_CELL(PlayerCraftSlot) *players, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
-    return F5_PTR_GET(players[idx], TurretCraftObj);
+    return F5_PTR_GET(players[idx], PlayerCraftSlot);
 }
 
-static __inline__ f32 read_pitch_axis(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
+static __inline__ f32 read_pitch_axis(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 axis_val = 0.0f;
-        if (cfg->pitchPosMask != 0 && (pad->btns & cfg->pitchPosMask)) {
-            axis_val += cfg->pitchBtnScale;
+        if (cfg->pitch_pos_mask != 0 && (pad->btns & cfg->pitch_pos_mask)) {
+            axis_val += cfg->pitch_btn_scale;
         }
-        if (cfg->pitchNegMask != 0 && (pad->btns & cfg->pitchNegMask)) {
-            axis_val -= cfg->pitchBtnScale;
+        if (cfg->pitch_neg_mask != 0 && (pad->btns & cfg->pitch_neg_mask)) {
+            axis_val -= cfg->pitch_btn_scale;
         }
-        if (cfg->pitchAxisType != 0) {
-            if (cfg->pitchAxisType == F5_PAD_AXIS_X) {
+        if (cfg->pitch_axis != 0) {
+            if (cfg->pitch_axis == F5_PAD_AXIS_X) {
                 s8 raw = pad->stick_x;
                 f32 dz = ctrl_cfg_get_deadzone_x(cfg) * 128.0f;
                 f32 v = (f32)(s32)raw;
@@ -1571,7 +1163,7 @@ static __inline__ f32 read_pitch_axis(TurretCtrlCfg *cfg, TurretPadSlotRec *pad)
                 if (s != 0.0f) {
                     axis_val += s * ctrl_cfg_get_sens_x(cfg);
                 }
-            } else if (cfg->pitchAxisType == F5_PAD_AXIS_Y) {
+            } else if (cfg->pitch_axis == F5_PAD_AXIS_Y) {
                 s8 raw = pad->stick_y;
                 f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
                 f32 v = (f32)(s32)raw;
@@ -1597,19 +1189,19 @@ static __inline__ f32 read_pitch_axis(TurretCtrlCfg *cfg, TurretPadSlotRec *pad)
     }
 }
 
-static __inline__ f32 read_roll_axis(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
+static __inline__ f32 read_roll_axis(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 axis_val = 0.0f;
-        if (cfg->rollNegMask != 0 && (pad->btns & cfg->rollNegMask)) {
-            axis_val -= cfg->rollBtnScale;
+        if (cfg->roll_neg_mask != 0 && (pad->btns & cfg->roll_neg_mask)) {
+            axis_val -= cfg->roll_btn_scale;
         }
-        if (cfg->rollPosMask != 0 && (pad->btns & cfg->rollPosMask)) {
-            axis_val += cfg->rollBtnScale;
+        if (cfg->roll_pos_mask != 0 && (pad->btns & cfg->roll_pos_mask)) {
+            axis_val += cfg->roll_btn_scale;
         }
-        if (cfg->rollAxisType != 0) {
-            if (cfg->rollAxisType == F5_PAD_AXIS_X) {
+        if (cfg->roll_axis != 0) {
+            if (cfg->roll_axis == F5_PAD_AXIS_X) {
                 s8 raw = pad->stick_x;
                 f32 dz = ctrl_cfg_get_deadzone_x(cfg) * 128.0f;
                 f32 v = (f32)(s32)raw;
@@ -1630,7 +1222,7 @@ static __inline__ f32 read_roll_axis(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) 
                     s *= fabsf(s);
                     axis_val += s * ctrl_cfg_get_sens_x(cfg);
                 }
-            } else if (cfg->rollAxisType == F5_PAD_AXIS_Y) {
+            } else if (cfg->roll_axis == F5_PAD_AXIS_Y) {
                 s8 raw = pad->stick_y;
                 f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
                 f32 v = (f32)(s32)raw;
@@ -1657,22 +1249,22 @@ static __inline__ f32 read_roll_axis(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) 
     }
 }
 
-static __inline__ f32 read_turret_brake(TurretPadSlotRec *pad, TurretCtrlCfg *cfg) {
+static __inline__ f32 read_turret_brake(PadSlotRec *pad, CraftCtrlCfg *cfg) {
     if (g_game_ctx[0x10] != 0 || pad->status != 1) {
         return 0.0f;
     } else {
         f32 brake_val = 0.0f;
-        if (cfg->brakeMask1 != 0 && (pad->btns & cfg->brakeMask1)) {
+        if (cfg->brake_mask1 != 0 && (pad->btns & cfg->brake_mask1)) {
             brake_val = 1.0f;
         }
-        if (brake_val == 0.0f && cfg->brakeMask2 != 0) {
+        if (brake_val == 0.0f && cfg->brake_mask2 != 0) {
             f32 b2 = 0.0f;
-            if (pad->btns & cfg->brakeMask2) {
+            if (pad->btns & cfg->brake_mask2) {
                 b2 = 1.0f;
             }
             brake_val += b2;
         }
-        if (cfg->brakeStickEnable != 0) {
+        if (cfg->stick_throttle != 0) {
             s8 raw = pad->stick_y;
             f32 dz = ctrl_cfg_get_deadzone_y(cfg) * 128.0f;
             f32 v = (f32)(s32)raw;
@@ -1698,11 +1290,11 @@ static __inline__ f32 read_turret_brake(TurretPadSlotRec *pad, TurretCtrlCfg *cf
     }
 }
 
-static __inline__ s32 is_stopped_with_brake(F5_PTR_CELL(TurretCraftObj) *players, u32 idx) {
+static __inline__ s32 is_stopped_with_brake(F5_PTR_CELL(PlayerCraftSlot) *players, u32 idx) {
 
-    TurretCraftState *s = F5_PTR_GET(get_turret_player_arr(players, idx)->ship, TurretCraftState);
-    f32 spd = sqrtf(s->velX * s->velX + s->velZ * s->velZ);
-    if ((s->speed2 < 0.1f) || (read_turret_brake(&((TurretPadSlotRec *)g_pad_slots)[s->padIdx], &((TurretCraftMgr *)((FlightCraftMgr *)g_player_craft_mgr))->ctrl[s->padIdx]) != 0.0f && spd <= 1.0f)) {
+    PlayerCraftState *s = F5_PTR_GET(get_turret_player_arr(players, idx)->ship, PlayerCraftState);
+    f32 spd = sqrtf(s->pose.vel.x * s->pose.vel.x + s->pose.vel.z * s->pose.vel.z);
+    if ((s->speed2 < 0.1f) || (read_turret_brake(&((PadSlotRec *)g_pad_slots)[s->pad_idx], &((PlayerCraftMgr *)((PlayerCraftMgr *)g_player_craft_mgr))->ctrl[s->pad_idx]) != 0.0f && spd <= 1.0f)) {
         return 1;
     }
     return 0;
@@ -1710,13 +1302,13 @@ static __inline__ s32 is_stopped_with_brake(F5_PTR_CELL(TurretCraftObj) *players
 
 static __inline__ s32 is_turret_mode(u32 idx) {
 
-    if (turret_has_flag(get_turret_player((TurretCraftMgr *)((FlightCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
+    if (turret_has_flag(get_turret_player((PlayerCraftMgr *)((PlayerCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
         return 0;
     }
     {
-        TurretCraftMgr *w = (TurretCraftMgr *)((FlightCraftMgr *)g_player_craft_mgr);
-        F5_PTR_CELL(TurretCraftObj) *players = w->players;
-        switch (F5_PTR_GET(players[0], TurretCraftObj)->type) {
+        PlayerCraftMgr *w = (PlayerCraftMgr *)((PlayerCraftMgr *)g_player_craft_mgr);
+        F5_PTR_CELL(PlayerCraftSlot) *players = w->players;
+        switch (F5_PTR_GET(players[0], PlayerCraftSlot)->type) {
             case CRAFT_AAT_TANK:
                 if (is_stopped_with_brake(players, idx) && hud_target_weapon_select(idx) != 0) {
                     return 1;
@@ -1732,10 +1324,10 @@ static __inline__ s32 is_turret_mode(u32 idx) {
     return 0;
 }
 
-static __inline__ f32 read_fire_btn(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
+static __inline__ f32 read_fire_btn(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] == 0) {
         f32 ret = 0.0f;
-        if (pad->status == 1 && cfg->fireMask != 0 && (pad->btns & cfg->fireMask)) {
+        if (pad->status == 1 && cfg->fire_mask != 0 && (pad->btns & cfg->fire_mask)) {
             ret = 1.0f;
         }
         return ret;
@@ -1743,10 +1335,10 @@ static __inline__ f32 read_fire_btn(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
     return 0.0f;
 }
 
-static __inline__ f32 read_cam_toggle(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
-    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->camToggleMask != 0) {
+static __inline__ f32 read_cam_toggle(CraftCtrlCfg *cfg, PadSlotRec *pad) {
+    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->cam_toggle_mask != 0) {
         f32 ret = 0.0f;
-        if (pad->btns & cfg->camToggleMask) {
+        if (pad->btns & cfg->cam_toggle_mask) {
             ret = 1.0f;
         }
         return ret;
@@ -1754,10 +1346,10 @@ static __inline__ f32 read_cam_toggle(TurretCtrlCfg *cfg, TurretPadSlotRec *pad)
     return 0.0f;
 }
 
-static __inline__ f32 read_cam6(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
+static __inline__ f32 read_cam6(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] == 0) {
         f32 ret = 0.0f;
-        if (pad->status == 1 && cfg->camMode6Mask != 0 && (pad->btns & cfg->camMode6Mask)) {
+        if (pad->status == 1 && cfg->cam_mode6_mask != 0 && (pad->btns & cfg->cam_mode6_mask)) {
             ret = 1.0f;
         }
         return ret;
@@ -1765,10 +1357,10 @@ static __inline__ f32 read_cam6(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
     return 0.0f;
 }
 
-static __inline__ f32 read_cam5(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
+static __inline__ f32 read_cam5(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     if (g_game_ctx[0x10] == 0) {
         f32 ret = 0.0f;
-        if (pad->status == 1 && cfg->camMode5Mask != 0 && (pad->btns & cfg->camMode5Mask)) {
+        if (pad->status == 1 && cfg->cam_mode5_mask != 0 && (pad->btns & cfg->cam_mode5_mask)) {
             ret = 1.0f;
         }
         return ret;
@@ -1776,11 +1368,11 @@ static __inline__ f32 read_cam5(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
     return 0.0f;
 }
 
-static __inline__ f32 read_cam1(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
+static __inline__ f32 read_cam1(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     f32 ret = 0.0f;
-    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->camMode1Mask != 0) {
+    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->cam_mode1_mask != 0) {
         f32 pressed = 0.0f;
-        if (pad->btns & cfg->camMode1Mask) {
+        if (pad->btns & cfg->cam_mode1_mask) {
             pressed = 1.0f;
         }
         ret = pressed;
@@ -1788,32 +1380,32 @@ static __inline__ f32 read_cam1(TurretCtrlCfg *cfg, TurretPadSlotRec *pad) {
     return ret;
 }
 
-static __inline__ void apply_turret_pitch(TurretCraftObj *player, TurretCraftState *ship, f32 pitch) {
+static __inline__ void apply_turret_pitch(PlayerCraftSlot *player, PlayerCraftState *ship, f32 pitch) {
     if (player->type == CRAFT_GIAN_SPEEDER) {
-        craft_part_rotate_axis(ship->partsA[0], ship->partsB[0], pitch, AXIS_X);
-        craft_part_rotate_axis(ship->partsA[1], ship->partsB[1], pitch, AXIS_X);
-        craft_part_rotate_axis(ship->partsA[2], ship->partsB[2], pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[1], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[1], PartHolder), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[2], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[2], PartHolder), pitch, AXIS_X);
     } else if (player->type == CRAFT_AAT_TANK) {
-        craft_part_rotate_axis(ship->partsA[0], ship->partsB[0], pitch, AXIS_X);
-        craft_part_rotate_axis(ship->partsA[1], ship->partsB[1], pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[1], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[1], PartHolder), pitch, AXIS_X);
     } else {
-        craft_part_rotate_axis(ship->partsA[0], ship->partsB[0], pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), pitch, AXIS_X);
         if (player->type == CRAFT_TF_GUNBOAT) {
-            craft_part_rotate_axis(ship->partsA[2], ship->partsB[2], pitch, AXIS_X);
+            craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[2], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[2], PartHolder), pitch, AXIS_X);
         }
     }
 }
 
-void craft_update_turrets_weapons_cam(TurretCraftMgr *mgr, u32 idx, f32 dt) {
-    u32 pad_off = idx * sizeof(TurretPadSlotRec);
+void craft_update_turrets_weapons_cam(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
+    u32 pad_off = idx * sizeof(PadSlotRec);
 
-    if (((TurretPadSlotRec *)(pad_off + (u8 *)((TurretPadSlotRec *)g_pad_slots)))->status == 1) {
-        TurretCraftObj *player = F5_PTR_GET(mgr->players[idx], TurretCraftObj);
+    if (((PadSlotRec *)(pad_off + (u8 *)((PadSlotRec *)g_pad_slots)))->status == 1) {
+        PlayerCraftSlot *player = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
         if (!turret_has_flag(player, CRAFT_FLAG_DEAD) && !turret_has_flag(player, CRAFT_FLAG_DYING)) {
-            TurretCraftState *ship = F5_PTR_GET(player->ship, TurretCraftState);
+            PlayerCraftState *ship = F5_PTR_GET(player->ship, PlayerCraftState);
             s32 ptype;
 
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model_node, TurretModelNode)->part_table, u8) + 4, ship, ship->autoaim_lock_timer);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model_node, CraftModelNode)->part_table, u8) + 4, ship, ship->model_scale);
             ptype = player->type;
             if (ptype == CRAFT_GIAN_SPEEDER || ptype == CRAFT_AAT_TANK || ptype == CRAFT_TF_GUNBOAT || ptype == CRAFT_FLASH_SPEEDER || ptype == CRAFT_SWAMP_SPEEDER) {
                 u32 i;
@@ -1821,11 +1413,11 @@ void craft_update_turrets_weapons_cam(TurretCraftMgr *mgr, u32 idx, f32 dt) {
                 f32 tmpVal;
 
                 for (i = 0; i < 4; i++) {
-                    if (ship->partsB[i] != 0) {
-                        craft_part_reset_matrix(ship->partsB[i], ship->partsA[i]);
+                    if (F5_PTR_GET(ship->hp.turret.partsB[i], PartHolder) != NULL) {
+                        craft_part_reset_matrix(F5_PTR_GET(ship->hp.turret.partsB[i], PartHolder), F5_PTR_GET(ship->hp.turret.partsA[i], PartResetSrc));
                     }
                 }
-                pitchIn = read_pitch_axis(&mgr->ctrl[idx], &((TurretPadSlotRec *)g_pad_slots)[idx]);
+                pitchIn = read_pitch_axis(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]);
                 if (is_turret_mode(idx) || pitchIn != 0.0f) {
                     f32 target;
                     f32 diff;
@@ -1834,7 +1426,7 @@ void craft_update_turrets_weapons_cam(TurretCraftMgr *mgr, u32 idx, f32 dt) {
                     } else {
                         target = -pitchIn * player->turret_yaw_min;
                     }
-                    diff = target - ship->turretPitch;
+                    diff = target - ship->turret_pitch;
                     if (fabsf(diff) > 0.1f) {
                         f32 maxStep;
                         tmpVal = player->turret_yaw_max;
@@ -1847,109 +1439,109 @@ void craft_update_turrets_weapons_cam(TurretCraftMgr *mgr, u32 idx, f32 dt) {
                             }
                         }
                         {
-                            f32 next = ship->turretPitch + diff;
+                            f32 next = ship->turret_pitch + diff;
                             if (next > player->turret_yaw_speed) {
-                                ship->turretPitch = player->turret_yaw_speed;
+                                ship->turret_pitch = player->turret_yaw_speed;
                             } else if (next < player->turret_yaw_min) {
-                                ship->turretPitch = player->turret_yaw_min;
+                                ship->turret_pitch = player->turret_yaw_min;
                             } else {
-                                ship->turretPitch = next;
+                                ship->turret_pitch = next;
                             }
                         }
                     }
-                    diff = ship->turretPitch;
+                    diff = ship->turret_pitch;
                     apply_turret_pitch(player, ship, diff);
                 } else {
-                    if ((player->flags & CRAFT_FLAG_TURRET_AUTO_CENTER) && ship->turretPitch != 0.0f) {
+                    if ((player->flags & CRAFT_FLAG_TURRET_AUTO_CENTER) && ship->turret_pitch != 0.0f) {
                         f32 delta;
                         f32 next;
-                        if (ship->turretPitch > 0.0f) {
+                        if (ship->turret_pitch > 0.0f) {
                             delta = -player->turret_yaw_max * dt;
                         } else {
                             delta = player->turret_yaw_max * dt;
                         }
-                        if (fabsf(delta) > fabsf(ship->turretPitch)) {
-                            delta = -ship->turretPitch;
+                        if (fabsf(delta) > fabsf(ship->turret_pitch)) {
+                            delta = -ship->turret_pitch;
                         }
-                        next = ship->turretPitch + delta;
-                        ship->turretPitch = next;
+                        next = ship->turret_pitch + delta;
+                        ship->turret_pitch = next;
                         if (!(fabsf(next) < 0.0001f)) {
                             apply_turret_pitch(player, ship, next);
                         }
                     }
                 }
-                if (ship->recoilTimer > 0.0f) {
-                    f32 off = ship->recoilTimer;
+                if (ship->recoil_timer > 0.0f) {
+                    f32 off = ship->recoil_timer;
                     off /= 0.3f;
                     off *= off;
-                    off *= ship->recoilScale;
+                    off *= ship->recoil_scale;
                     switch (player->type) {
                         case CRAFT_FLASH_SPEEDER:
-                            craft_part_translate_axis(ship->partsA[0], ship->partsB[0], -off, AXIS_Z, 1);
+                            craft_part_translate_axis((s32)F5_PTR_ADDR(F5_PTR_GET(ship->hp.turret.partsA[0], void)), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), -off, AXIS_Z, 1);
                             break;
                         case CRAFT_AAT_TANK:
-                            craft_part_translate_axis(ship->partsA[0], ship->partsB[0], off, AXIS_Y, 1);
+                            craft_part_translate_axis((s32)F5_PTR_ADDR(F5_PTR_GET(ship->hp.turret.partsA[0], void)), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), off, AXIS_Y, 1);
                             break;
                     }
                 }
             }
 
             if (player->type == CRAFT_AAT_TANK || player->type == CRAFT_TF_GUNBOAT) {
-                f32 rollIn = read_roll_axis(&mgr->ctrl[idx], &((TurretPadSlotRec *)g_pad_slots)[idx]);
+                f32 rollIn = read_roll_axis(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]);
                 if (is_turret_mode(idx)) {
-                    camera_enter_turret_mode(ship->padIdx, ship->gunboat_mode);
+                    camera_enter_turret_mode(ship->pad_idx, ship->gunboat_mode);
                     if (rollIn != 0.0f) {
-                        f32 cur = ship->turretYaw;
+                        f32 cur = ship->turret_yaw;
                         f32 diff = ((rollIn * player->turret_pitch_min * dt) + cur) - cur;
                         if (fabsf(diff) > 0.1f) {
                             f32 next = cur + diff;
                             if (next < player->turret_pitch_speed && next > -player->turret_pitch_speed) {
-                                ship->turretYaw = next;
+                                ship->turret_yaw = next;
                             }
                         }
                     }
                 } else {
-                    camera_exit_turret_mode(ship->padIdx);
-                    if (ship->turretYaw != 0.0f) {
+                    camera_exit_turret_mode(ship->pad_idx);
+                    if (ship->turret_yaw != 0.0f) {
                         f32 delta;
-                        if (ship->turretYaw > 0.0f) {
+                        if (ship->turret_yaw > 0.0f) {
                             delta = 2.0f * (-player->turret_pitch_min * dt);
                         } else {
                             delta = 2.0f * (player->turret_pitch_min * dt);
                         }
-                        if (fabsf(delta) > fabsf(ship->turretYaw)) {
-                            delta = -ship->turretYaw;
+                        if (fabsf(delta) > fabsf(ship->turret_yaw)) {
+                            delta = -ship->turret_yaw;
                         }
-                        ship->turretYaw += delta;
+                        ship->turret_yaw += delta;
                     }
                 }
                 {
-                    f32 yaw = float_fmod_wrap(ship->turretYaw + 180.0f, 360.0f);
+                    f32 yaw = float_fmod_wrap(ship->turret_yaw + 180.0f, 360.0f);
                     if (yaw < 0.0f) {
                         yaw += 180.0f;
                     } else {
                         yaw -= 180.0f;
                     }
-                    ship->turretYaw = yaw;
-                    craft_part_rotate_axis(ship->partsA[3], ship->partsB[3], yaw, AXIS_Y);
+                    ship->turret_yaw = yaw;
+                    craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[3], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[3], PartHolder), yaw, AXIS_Y);
                 }
             }
 
-            craft_update_autoaim_target((struct AutoaimCraftObj_s *)player, (struct AutoaimCraftState_s *)ship);
-            ship->fireTimer -= dt;
-            if (ship->fireTimer <= 0.0f) {
-                if (read_fire_btn(&mgr->ctrl[idx], &((TurretPadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+            craft_update_autoaim_target(player, ship);
+            ship->fire_timer -= dt;
+            if (ship->fire_timer <= 0.0f) {
+                if (read_fire_btn(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
                     s32 flags = mgr->upgrade_flags;
                     f32 mult;
                     if (((flags >> 9) & 1) == 0) {
                         mult = 1.0f;
                     } else {
-                        mult = idx[mgr->weapons].fireRateScale;
+                        mult = idx[mgr->stats].fire_rate_scale;
                     }
-                    ship->fireTimer = player->turret_pitch_max * mult;
-                    craft_fire_primary_weapon((struct PrimaryFireCraftObj_s *)player);
+                    ship->fire_timer = player->turret_pitch_max * mult;
+                    craft_fire_primary_weapon(player);
                 } else {
-                    ship->fireTimer = 0.0f;
+                    ship->fire_timer = 0.0f;
                 }
             }
 
@@ -1958,18 +1550,18 @@ void craft_update_turrets_weapons_cam(TurretCraftMgr *mgr, u32 idx, f32 dt) {
                 ship->secondary_ammo = 0;
             }
 
-            if (read_cam_toggle(&mgr->ctrl[idx], &idx[(TurretPadSlotRec *)g_pad_slots]) != 0.0f) {
+            if (read_cam_toggle(&mgr->ctrl[idx], &idx[(PadSlotRec *)g_pad_slots]) != 0.0f) {
                 if (g_cam_toggle_btn_held == 0) {
                     camera_cycle_player_view(idx);
                 }
                 g_cam_toggle_btn_held = 1;
             } else {
                 g_cam_toggle_btn_held = 0;
-                if (read_cam6(&mgr->ctrl[idx], &((TurretPadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+                if (read_cam6(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
                     camera_switch_player_mode(idx, CAM_MODE_COCKPIT_ALT);
-                } else if (read_cam5(&mgr->ctrl[idx], &((TurretPadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+                } else if (read_cam5(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
                     camera_switch_player_mode(idx, CAM_MODE_COCKPIT);
-                } else if (read_cam1(&mgr->ctrl[idx], &((TurretPadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+                } else if (read_cam1(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
                     camera_switch_player_mode(idx, CAM_MODE_CHASE);
                 }
             }
@@ -1977,29 +1569,29 @@ void craft_update_turrets_weapons_cam(TurretCraftMgr *mgr, u32 idx, f32 dt) {
     }
 }
 
-static inline s32 call_find_autoaim_target(u16 sector_id, AutoaimXform *xf, void *out_pos, s32 locked_id, f32 range, f32 min_cos, f32 lead_dist, AutoaimTargetTypes *target_types, u8 vert_filter) {
+static inline s32 call_find_autoaim_target(u16 sector_id, CraftPose *xf, void *out_pos, s32 locked_id, f32 range, f32 min_cos, f32 lead_dist, AutoaimTargetTypes *target_types, u8 vert_filter) {
     AutoaimTargetTypes blk = *target_types;
     return weapon_find_autoaim_target(sector_id, xf, out_pos, locked_id, range, min_cos, lead_dist, &blk, vert_filter);
 }
 
-static inline void get_weapon_xf(AutoaimCraftObj *ship, u8 idx, AutoaimXform *out) {
+static inline void get_weapon_xf(PlayerCraftSlot *ship, u8 idx, CraftPose *out) {
 
-    AutoaimCraftState *sub = F5_PTR_GET(ship->sub, AutoaimCraftState);
+    PlayerCraftState *sub = F5_PTR_GET(ship->ship, PlayerCraftState);
     if (idx == INVALID_IDX_U8) {
-        *out = sub->xf;
+        *out = sub->pose;
     } else {
-        s32 node = sub->hardpoints[idx];
+        s32 node = sub->hp.hardpoints[idx];
         if (node == INVALID_IDX_U8) {
-            *out = sub->xf;
+            *out = sub->pose;
         } else {
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model_node, AutoaimModelNode), 0, 0, &node, out, 0, 0);
-            out->vel = sub->xf.vel;
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model_node, CraftModelNode), 0, 0, &node, out, 0, 0);
+            out->vel = sub->pose.vel;
         }
     }
     if (ship->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
-        AutoaimMtx40 mtx;
-        AutoaimMtx40 pos;
-        AutoaimVec3f rot;
+        MtxBuf40 mtx;
+        MtxBuf40 pos;
+        Vec3f rot;
         pose_to_mtx34_scaled(&mtx, out, 1.0f);
         mtx43_decompose_pos_euler(&mtx, &pos, &rot);
         rot.y = -sub->turret_pitch;
@@ -2009,9 +1601,9 @@ static inline void get_weapon_xf(AutoaimCraftObj *ship, u8 idx, AutoaimXform *ou
     }
 }
 
-void craft_update_autoaim_target(AutoaimCraftObj *ship, AutoaimCraftState *craft) {
+void craft_update_autoaim_target(PlayerCraftSlot *ship, PlayerCraftState *craft) {
 
-    AutoaimXform xf;
+    CraftPose xf;
     f32 range;
     f32 deg;
     f32 cos_val;
@@ -2048,89 +1640,89 @@ void craft_update_autoaim_target(AutoaimCraftObj *ship, AutoaimCraftState *craft
         }
     }
     {
-        AutoaimXform *xfp = &xf;
+        CraftPose *xfp = &xf;
         u16 id;
         u8 flg = 0;
-        id = F5_PTR_GET(craft->model_node, AutoaimModelNode)->actor_id;
+        id = F5_PTR_GET(craft->model_node, CraftModelNode)->actor_id;
         if (ship->flags & CRAFT_FLAG_GROUND_HOVER) {
             flg = 3;
         }
-        craft->target_id = call_find_autoaim_target(id, xfp, craft->target_pos, craft->target_id, range, cos_val, dist, &k_autoaim_target_types, flg);
+        craft->target_id = call_find_autoaim_target(id, xfp, &craft->target_pos, craft->target_id, range, cos_val, dist, &k_autoaim_target_types, flg);
     }
 }
 
-static inline void get_hardpoint(PrimaryFireCraftObj *ship, u8 slot, PrimaryFirePose *out) {
+static inline void get_hardpoint(PlayerCraftSlot *ship, u8 slot, CraftPose *out) {
 
-    PrimaryFireState *sub = F5_PTR_GET(ship->sub, PrimaryFireState);
+    PlayerCraftState *sub = F5_PTR_GET(ship->ship, PlayerCraftState);
 
     if (slot == INVALID_IDX_U8) {
-        *out = sub->mtx;
+        *out = sub->pose;
     } else {
-        s32 bone = sub->hardpoints[slot];
+        s32 bone = sub->hp.hardpoints[slot];
         if (bone == INVALID_IDX_U8) {
-            *out = sub->mtx;
+            *out = sub->pose;
         } else {
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model, void), 0, 0, &bone, out, 0, 0);
-            out->vel = sub->mtx.vel;
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model_node, void), 0, 0, &bone, out, 0, 0);
+            out->vel = sub->pose.vel;
         }
     }
 
     if (ship->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
-        PrimaryFireRot3x3 rot_mtx;
-        AutoaimVec3f pos_tmp;
-        AutoaimVec3f euler;
+        Mtx3x3 rot_mtx;
+        Vec3f pos_tmp;
+        Vec3f euler;
         pose_to_mtx34_scaled(&rot_mtx, out, 1.0f);
         mtx43_decompose_pos_euler(&rot_mtx, &pos_tmp, &euler);
-        euler.y = -sub->pitch;
+        euler.y = -sub->turret_pitch;
         mtx33_from_euler_deg(&rot_mtx, euler.x, euler.y, euler.z);
         matrix_scatter_copy_orthonormalize(out, &rot_mtx);
         basis_orthonormalize(out);
     }
 }
 
-static inline void get_hardpoint_alt(PrimaryFireCraftObj *ship, u8 shot_cnt, PrimaryFirePose *out) {
+static inline void get_hardpoint_alt(PlayerCraftSlot *ship, u8 shot_cnt, CraftPose *out) {
 
     u8 *tbl = &k_craft_primary_hardpoints[0][0];
     s32 idx = ship->type * 2;
     u8 slot;
-    PrimaryFireState *sub;
+    PlayerCraftState *sub;
 
     if (((shot_cnt ^ 1) & 1) != 0) {
         idx += 1;
     }
     slot = tbl[idx];
-    sub = F5_PTR_GET(ship->sub, PrimaryFireState);
+    sub = F5_PTR_GET(ship->ship, PlayerCraftState);
 
     if (slot == INVALID_IDX_U8) {
-        *out = sub->mtx;
+        *out = sub->pose;
     } else {
-        s32 bone = sub->hardpoints[slot];
+        s32 bone = sub->hp.hardpoints[slot];
         if (bone == INVALID_IDX_U8) {
-            *out = sub->mtx;
+            *out = sub->pose;
         } else {
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model, void), 0, 0, &bone, out, 0, 0);
-            out->vel = sub->mtx.vel;
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model_node, void), 0, 0, &bone, out, 0, 0);
+            out->vel = sub->pose.vel;
         }
     }
 
     if (ship->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
-        PrimaryFireRot3x3 rot_mtx;
-        AutoaimVec3f pos_tmp;
-        AutoaimVec3f euler;
+        Mtx3x3 rot_mtx;
+        Vec3f pos_tmp;
+        Vec3f euler;
         pose_to_mtx34_scaled(&rot_mtx, out, 1.0f);
         mtx43_decompose_pos_euler(&rot_mtx, &pos_tmp, &euler);
-        euler.y = -sub->pitch;
+        euler.y = -sub->turret_pitch;
         mtx33_from_euler_deg(&rot_mtx, euler.x, euler.y, euler.z);
         matrix_scatter_copy_orthonormalize(out, &rot_mtx);
         basis_orthonormalize(out);
     }
 }
 
-void craft_fire_primary_weapon(PrimaryFireCraftObj *ship) {
+void craft_fire_primary_weapon(PlayerCraftSlot *ship) {
 
-    PrimaryFirePose mtx;
-    AutoaimVec3f scale;
-    PrimaryFireState *sub;
+    CraftPose mtx;
+    Vec3f scale;
+    PlayerCraftState *sub;
     f32 speed;
     f32 aim;
     f32 mult;
@@ -2138,7 +1730,7 @@ void craft_fire_primary_weapon(PrimaryFireCraftObj *ship) {
     s32 type;
     s32 sfx;
 
-    sub = F5_PTR_GET(ship->sub, PrimaryFireState);
+    sub = F5_PTR_GET(ship->ship, PlayerCraftState);
     if (g_is_indoor_sector_level != 0) {
         scale.x = scale.y = k_craft_laser_cfg_indoor[ship->type].xy;
         scale.z = k_craft_laser_cfg_indoor[ship->type].z;
@@ -2153,7 +1745,7 @@ void craft_fire_primary_weapon(PrimaryFireCraftObj *ship) {
     get_hardpoint(ship, k_craft_primary_hardpoints[ship->type][sub->shot_cnt & 1], &mtx);
 
     {
-        AutoaimVec3f target;
+        Vec3f target;
         s32 idx138;
 
         if (g_is_indoor_sector_level != 0) {
@@ -2175,11 +1767,11 @@ void craft_fire_primary_weapon(PrimaryFireCraftObj *ship) {
         }
 
         type = ship->type;
-        idx138 = sub->idx138;
-        if (!(((PrimaryFireMgr *)((FlightCraftMgr *)g_player_craft_mgr))->flags144 & 1)) {
+        idx138 = sub->pad_idx;
+        if (!(((PlayerCraftMgr *)g_player_craft_mgr)->upgrade_flags & 1)) {
             mult = 1.0f;
         } else {
-            mult = ((PrimaryFireMgr *)((FlightCraftMgr *)g_player_craft_mgr))->entries[idx138].dmg_scale;
+            mult = ((PlayerCraftMgr *)g_player_craft_mgr)->stats[idx138].dmg_scale;
         }
         dmg = k_craft_primary_damage[type] * mult;
 
@@ -2279,7 +1871,7 @@ void craft_fire_primary_weapon(PrimaryFireCraftObj *ship) {
     sub->shot_cnt++;
 }
 
-static __inline__ s32 has_flag_u13(SecondaryFireCraftObj *p, u32 mask) {
+static __inline__ s32 has_flag_u13(PlayerCraftSlot *p, u32 mask) {
     return (p->flags & mask) == mask;
 }
 
@@ -2309,11 +1901,11 @@ static __inline__ u8 get_alt_barrel(s32 craft_type, u8 barrelIdx) {
 }
 
 static __inline__ f32 get_pad_trigger(void) {
-    BfPadSlotRec *pad = g_pad_slots;
-    SecondaryBtnCfg *cfg = &g_player_ctrl_cfg;
-    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->mask != 0) {
+    PadSlotRec *pad = g_pad_slots;
+    CraftCtrlCfg *cfg = &g_player_ctrl_cfg;
+    if (g_game_ctx[0x10] == 0 && pad->status == 1 && cfg->secondary_fire_mask != 0) {
         f32 ret = 0.0f;
-        if (g_pad_slots[0].btns & cfg->mask) {
+        if (g_pad_slots[0].btns & cfg->secondary_fire_mask) {
             ret = 1.0f;
         }
         return ret;
@@ -2321,103 +1913,103 @@ static __inline__ f32 get_pad_trigger(void) {
     return 0.0f;
 }
 
-static __inline__ void get_muzzle_pose(SecondaryFireCraftObj *craft, u8 idx, PaddedPose *out) {
+static __inline__ void get_muzzle_pose(PlayerCraftSlot *craft, u8 idx, PaddedPose *out) {
 
-    SecondaryFireState *ship = F5_PTR_GET(craft->ship, SecondaryFireState);
+    PlayerCraftState *ship = F5_PTR_GET(craft->ship, PlayerCraftState);
     if (idx == INVALID_IDX_U8) {
         out->p = ship->pose;
     } else {
-        s32 bone = ship->bones[idx];
+        s32 bone = ship->hp.hardpoints[idx];
         if (bone == INVALID_IDX_U8) {
             out->p = ship->pose;
         } else {
-            hob_inst_get_hardpoint_indexed(ship->model_node, 0, 0, &bone, out, 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(ship->model_node, void), 0, 0, &bone, out, 0, 0);
             out->p.vel = ship->pose.vel;
         }
     }
     if (craft->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
-        SecondaryMtxBuf mtx;
-        SecondaryMtxBuf pos;
+        MtxBuf40 mtx;
+        MtxBuf40 pos;
         PaddedVec3 rot;
         pose_to_mtx34_scaled(&mtx, out, 1.0f);
         mtx43_decompose_pos_euler(&mtx, &pos, &rot);
-        rot.v.y = -ship->pitch;
+        rot.v.y = -ship->turret_pitch;
         mtx33_from_euler_deg(&mtx, rot.v.x, rot.v.y, rot.v.z);
         matrix_scatter_copy_orthonormalize(out, &mtx);
         basis_orthonormalize(out);
     }
 }
 
-void craft_update_secondary_weapon(SecondaryFireCraftObj *craft, f32 dt) {
+void craft_update_secondary_weapon(PlayerCraftSlot *craft, f32 dt) {
 
     PaddedPose muzzle_pose;
-    SecondaryFireState *ship = F5_PTR_GET(craft->ship, SecondaryFireState);
+    PlayerCraftState *ship = F5_PTR_GET(craft->ship, PlayerCraftState);
     f32 aim_range;
     f32 scale_val;
     f32 vx;
     s32 no_autoaim;
     u8 idx0;
 
-    idx0 = k_craft_secondary_hardpoints[(ship->barrelIdx & 1) + craft->craft_type * 2];
+    idx0 = k_craft_secondary_hardpoints[(ship->barrel_idx & 1) + craft->type * 2];
     get_muzzle_pose(craft, idx0, &muzzle_pose);
 
     no_autoaim = 0;
-    aim_range = k_craft_autoaim_lead[craft->craft_type];
+    aim_range = k_craft_autoaim_lead[craft->type];
     if (craft->secondary_weapon_type == SEC_WPN_SEEKER_TORPEDO || craft->secondary_weapon_type == SEC_WPN_SEEKER_MISSILE || craft->secondary_weapon_type == SEC_WPN_ION_HOMING) {
         no_autoaim = 1;
     }
 
-    switch (craft->craft_type) {
+    switch (craft->type) {
         case CRAFT_N1_STARFIGHTER:
         case CRAFT_POLICE_CRUISER:
-            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->targetId) != 0) {
-                if (!no_autoaim && ship->targetId != INVALID_IDX_U16) {
-                    weapon_aim_towards_point(&muzzle_pose, &ship->targetPos, aim_range);
+            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->target_id) != 0) {
+                if (!no_autoaim && ship->target_id != INVALID_IDX_U16) {
+                    weapon_aim_towards_point(&muzzle_pose, &ship->target_pos, aim_range);
                 }
-                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
-                ship->barrelIdx++;
-                ship->ammo--;
+                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
+                ship->barrel_idx++;
+                ship->secondary_ammo--;
             }
             break;
 
         case CRAFT_GIAN_SPEEDER:
-            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->targetId) != 0) {
+            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->target_id) != 0) {
                 s32 proj;
-                if (!no_autoaim && ship->targetId != INVALID_IDX_U16) {
-                    weapon_aim_towards_point(&muzzle_pose, &ship->targetPos, aim_range);
+                if (!no_autoaim && ship->target_id != INVALID_IDX_U16) {
+                    weapon_aim_towards_point(&muzzle_pose, &ship->target_pos, aim_range);
                 }
-                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
-                ship->barrelIdx++;
+                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
+                ship->barrel_idx++;
                 dyn_light_spawn_anim_at(&muzzle_pose, 10.0f, 1, 60.0f, proj, 4, 0.35f);
             }
             break;
 
         case CRAFT_SWAMP_SPEEDER:
-            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->targetId) != 0) {
+            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->target_id) != 0) {
                 s32 proj;
                 s32 col;
                 u8 idx1;
-                if (!no_autoaim && ship->targetId != INVALID_IDX_U16) {
-                    weapon_aim_towards_point(&muzzle_pose, &ship->targetPos, aim_range);
+                if (!no_autoaim && ship->target_id != INVALID_IDX_U16) {
+                    weapon_aim_towards_point(&muzzle_pose, &ship->target_pos, aim_range);
                 }
-                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
+                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
                 dyn_light_spawn_anim_at(&muzzle_pose, 10.0f, 1, 60.0f, proj, 4, 0.35f);
-                ship->barrelIdx++;
-                idx1 = get_alt_barrel(craft->craft_type, ship->barrelIdx);
+                ship->barrel_idx++;
+                idx1 = get_alt_barrel(craft->type, ship->barrel_idx);
                 get_muzzle_pose(craft, idx1, &muzzle_pose);
-                if (ship->targetId != INVALID_IDX_U16) {
-                    weapon_aim_towards_point(&muzzle_pose, &ship->targetPos, aim_range);
+                if (ship->target_id != INVALID_IDX_U16) {
+                    weapon_aim_towards_point(&muzzle_pose, &ship->target_pos, aim_range);
                 }
-                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
+                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
                 dyn_light_spawn_anim_at(&muzzle_pose, 10.0f, 1, 60.0f, proj, 4, 0.35f);
             }
             break;
 
         case CRAFT_AAT_TANK:
-            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->targetId) != 0) {
-                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
-                ship->barrelIdx++;
-                ship->ammo--;
+            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->target_id) != 0) {
+                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
+                ship->barrel_idx++;
+                ship->secondary_ammo--;
                 if (!has_flag_u13(craft, CRAFT_FLAG_NO_RECOIL)) {
                     PaddedVec3 recoil_vec;
                     u32 i;
@@ -2465,24 +2057,24 @@ void craft_update_secondary_weapon(SecondaryFireCraftObj *craft, f32 dt) {
 
         case CRAFT_TF_GUNBOAT:
         case CRAFT_NABOO_BOMBER:
-            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->targetId) != 0) {
-                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
-                ship->barrelIdx++;
-                ship->ammo--;
+            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->target_id) != 0) {
+                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
+                ship->barrel_idx++;
+                ship->secondary_ammo--;
             }
             break;
 
         case CRAFT_FLASH_SPEEDER:
-            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->targetId) != 0) {
+            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->target_id) != 0) {
                 s32 proj;
                 if (!no_autoaim) {
-                    if (ship->targetId != INVALID_IDX_U16) {
-                        weapon_aim_towards_point(&muzzle_pose, &ship->targetPos, aim_range);
+                    if (ship->target_id != INVALID_IDX_U16) {
+                        weapon_aim_towards_point(&muzzle_pose, &ship->target_pos, aim_range);
                     } else {
                         PaddedPose hp_pose;
-                        s32 bone = k_craft_autoaim_hardpoint[craft->craft_type];
-                        bone = ship->bones[bone];
-                        hob_inst_get_hardpoint_indexed(ship->model_node, 0, 0, &bone, &hp_pose, 0, 0);
+                        s32 bone = k_craft_autoaim_hardpoint[craft->type];
+                        bone = ship->hp.hardpoints[bone];
+                        hob_inst_get_hardpoint_indexed(F5_PTR_GET(ship->model_node, void), 0, 0, &bone, &hp_pose, 0, 0);
                         vec3_scale(&hp_pose.p.fwd, 200.0f);
                         hp_pose.p.pos.x += hp_pose.p.fwd.x;
                         hp_pose.p.pos.y += hp_pose.p.fwd.y;
@@ -2490,14 +2082,14 @@ void craft_update_secondary_weapon(SecondaryFireCraftObj *craft, f32 dt) {
                         weapon_aim_towards_point(&muzzle_pose, &hp_pose.p.pos, 1.0f);
                     }
                 }
-                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
+                proj = hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
                 if (proj != INVALID_IDX_U16) {
                     SecondaryMsgEvt msg;
                     msg.msg_type = PROJ_CMD_SET_BLAST_RADIUS;
                     msg.damage = 10.0f;
                     actor_send_msg(proj, ACTOR_MSG_CUSTOM_CMD, &msg);
-                    ship->barrelIdx++;
-                    ship->ammo--;
+                    ship->barrel_idx++;
+                    ship->secondary_ammo--;
                     if (!has_flag_u13(craft, CRAFT_FLAG_NO_RECOIL)) {
                         PaddedVec3 recoil_dir;
                         s32 is_zero = 0;
@@ -2531,19 +2123,19 @@ void craft_update_secondary_weapon(SecondaryFireCraftObj *craft, f32 dt) {
             }
             /* fallthrough */
         default:
-            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->targetId) != 0) {
-                if (!no_autoaim && ship->targetId != INVALID_IDX_U16) {
-                    weapon_aim_towards_point(&muzzle_pose, &ship->targetPos, aim_range);
+            if (hud_target_update(0, dt, &muzzle_pose, (u8)(u32)get_pad_trigger(), &ship->target_id) != 0) {
+                if (!no_autoaim && ship->target_id != INVALID_IDX_U16) {
+                    weapon_aim_towards_point(&muzzle_pose, &ship->target_pos, aim_range);
                 }
-                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->targetId);
-                ship->barrelIdx++;
-                ship->ammo--;
+                hud_target_fire(0, ship->gunboat_mode, ship, &muzzle_pose, craft->secondary_weapon_type, ship->target_id);
+                ship->barrel_idx++;
+                ship->secondary_ammo--;
             }
             break;
     }
 }
 
-f32 ctrl_cfg_get_invert_pitch(CtrlQueryCfg *cfg, void *pad) {
+f32 ctrl_cfg_get_invert_pitch(CraftCtrlCfg *cfg, void *pad) {
     f32 ret = 1.0f;
     if (cfg->invert_pitch == 0) {
         ret = 0.0f;
@@ -2551,40 +2143,40 @@ f32 ctrl_cfg_get_invert_pitch(CtrlQueryCfg *cfg, void *pad) {
     return ret;
 }
 
-f32 ctrl_cfg_get_deadzone_x(CtrlQueryCfg *cfg) {
+f32 ctrl_cfg_get_deadzone_x(CraftCtrlCfg *cfg) {
     return cfg->deadzone_x;
 }
 
-f32 ctrl_cfg_get_deadzone_y(CtrlQueryCfg *cfg) {
+f32 ctrl_cfg_get_deadzone_y(CraftCtrlCfg *cfg) {
     return cfg->deadzone_y;
 }
 
-f32 ctrl_cfg_get_sens_x(CtrlQueryCfg *cfg) {
+f32 ctrl_cfg_get_sens_x(CraftCtrlCfg *cfg) {
     return cfg->sens_x;
 }
 
-f32 ctrl_cfg_get_sens_y(CtrlQueryCfg *cfg) {
+f32 ctrl_cfg_get_sens_y(CraftCtrlCfg *cfg) {
     return cfg->sens_y;
 }
 
-void craft_get_hardpoint_xform(HardpointCraftObj *craft, s32 hp_slot, HardpointXform *out_hardpoint) {
+void craft_get_hardpoint_xform(PlayerCraftSlot *craft, s32 hp_slot, CraftPose *out_hardpoint) {
 
-    Mtx34 mtx;
-    HardpointVec3f pos_tmp;
-    HardpointVec3f euler;
+    Mtx3x4 mtx;
+    Vec3f pos_tmp;
+    Vec3f euler;
     s32 hp_idx;
-    HardpointCraftState *inner;
+    PlayerCraftState *inner;
 
-    inner = F5_PTR_GET(craft->sub, HardpointCraftState);
+    inner = F5_PTR_GET(craft->ship, PlayerCraftState);
     if (hp_slot == INVALID_IDX_U8) {
-        *out_hardpoint = inner->xform;
+        *out_hardpoint = inner->pose;
     } else {
-        hp_idx = inner->hardpoints[hp_slot];
+        hp_idx = inner->hp.hardpoints[hp_slot];
         if (hp_idx == INVALID_IDX_U8) {
-            *out_hardpoint = inner->xform;
+            *out_hardpoint = inner->pose;
         } else {
-            hob_inst_get_hardpoint_indexed(inner->model_node, 0, 0, &hp_idx, out_hardpoint, 0, 0);
-            out_hardpoint->vel = inner->xform.vel;
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(inner->model_node, void), 0, 0, &hp_idx, out_hardpoint, 0, 0);
+            out_hardpoint->vel = inner->pose.vel;
         }
     }
     if (craft->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
@@ -2597,14 +2189,14 @@ void craft_get_hardpoint_xform(HardpointCraftObj *craft, s32 hp_slot, HardpointX
     }
 }
 
-void craft_part_reset_matrix(PartResetTarget *target, PartResetSrc *src) {
-    F5_PTR_GET(target->dst, PartResetDst)->mat = src->mat;
+void craft_part_reset_matrix(PartHolder *target, PartResetSrc *src) {
+    F5_PTR_GET(target->sub, PartMtxNode)->mtx = src->mat;
 }
 
-void craft_part_rotate_axis(PartRotOwner *owner, PartRotHolder *holder, f32 angle_deg, u32 axis) {
+void craft_part_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis) {
 
-    Mtx34 m1;
-    Mtx34 m2;
+    Mtx3x4 m1;
+    Mtx3x4 m2;
 
     matrix_identity_init(&m1);
     if (owner->flags & 1) {
@@ -2624,14 +2216,14 @@ void craft_part_rotate_axis(PartRotOwner *owner, PartRotHolder *holder, f32 angl
     if (owner->flags & 1) {
         vec3_add_inplace(&m1, owner->x, owner->y, owner->z);
     }
-    mtx34_mul(&F5_PTR_GET(holder->sub, PartRotNode)->mtx, &m1, &m2);
-    F5_PTR_GET(holder->sub, PartRotNode)->mtx = m2;
+    mtx34_mul(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, &m1, &m2);
+    F5_PTR_GET(holder->sub, PartMtxNode)->mtx = m2;
 }
 
-void craft_part_slerp_rotate_axis(PartSlerpOwner *owner, PartSlerpHolder *holder, f32 angle_deg, u32 axis) {
+void craft_part_slerp_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis) {
 
-    Mtx34 m1;
-    Mtx34 m2;
+    Mtx3x4 m1;
+    Mtx3x4 m2;
     Quat q1;
     Quat q2;
     Quat q3;
@@ -2654,27 +2246,27 @@ void craft_part_slerp_rotate_axis(PartSlerpOwner *owner, PartSlerpHolder *holder
     if (owner->flags & 1) {
         vec3_add_inplace(&m1, owner->x, owner->y, owner->z);
     }
-    mtx34_mul(&F5_PTR_GET(holder->sub, PartSlerpNode)->mtx, &m1, &m2);
+    mtx34_mul(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, &m1, &m2);
     matrix_to_quat(&m2, &q1);
-    matrix_to_quat(&F5_PTR_GET(holder->sub, PartSlerpNode)->mtx, &q2);
+    matrix_to_quat(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, &q2);
     quat_slerp_step(&q1, &q2, 0.1f, &q3);
     quat_to_matrix_convert(&q3, &m2);
-    F5_PTR_GET(holder->sub, PartSlerpNode)->mtx = m2;
+    F5_PTR_GET(holder->sub, PartMtxNode)->mtx = m2;
 }
 
-static __inline__ void vec3_scale_u19(PartTransVec3f *v, f32 s) {
+static __inline__ void vec3_scale_u19(Vec3f *v, f32 s) {
     v->x *= s;
     v->y *= s;
     v->z *= s;
 }
 
-void craft_part_translate_axis(s32 unused_owner, PartTransHolder *holder, f32 dist, u8 axis, s32 use_local) {
+void craft_part_translate_axis(s32 unused_owner, PartHolder *holder, f32 dist, u8 axis, s32 use_local) {
 
-    PartTransVec3f dir;
-    PartTransXform xf;
-    PartTransVec3f *pdir;
+    Vec3f dir;
+    CraftPose xf;
+    Vec3f *pdir;
 
-    matrix_scatter_copy_orthonormalize(&xf, &F5_PTR_GET(holder->sub, PartTransNode)->mtx);
+    matrix_scatter_copy_orthonormalize(&xf, &F5_PTR_GET(holder->sub, PartMtxNode)->mtx);
     switch (axis) {
     case AXIS_X:
         if (use_local == 0) {
@@ -2686,7 +2278,7 @@ void craft_part_translate_axis(s32 unused_owner, PartTransHolder *holder, f32 di
         break;
     case AXIS_Y:
         if (use_local != 0) {
-            dir = xf.fwd;
+            dir = xf.up;
         } else {
             pdir = &dir;
             dir.x = 0.0f;
@@ -2696,7 +2288,7 @@ void craft_part_translate_axis(s32 unused_owner, PartTransHolder *holder, f32 di
         break;
     case AXIS_Z:
         if (use_local != 0) {
-            dir = xf.up;
+            dir = xf.fwd;
         } else {
             pdir = &dir;
             dir.x = 0.0f;
@@ -2706,5 +2298,5 @@ void craft_part_translate_axis(s32 unused_owner, PartTransHolder *holder, f32 di
         break;
     }
     vec3_scale_u19(&dir, dist);
-    vec3_add_inplace(&F5_PTR_GET(holder->sub, PartTransNode)->mtx, dir.x, dir.y, dir.z);
+    vec3_add_inplace(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, dir.x, dir.y, dir.z);
 }

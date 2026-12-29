@@ -1,5 +1,6 @@
 /* Merged Pure-C TU: overlay/ui/ui_screen_mission_select (15 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "ovl_types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "n64_pad.h"
@@ -14,47 +15,17 @@ typedef enum MissionSelectState {
 } MissionSelectState;
 
 typedef struct {
-    u8 pad_00[0x1C];
-    F5_PTR_CELL(char) path_0;
-    u8 pad_20[0x14];
-    F5_PTR_CELL(char) path_1;
-    u8 pad_38[0x14];
-    F5_PTR_CELL(char) path_2;
-} MissionBgInfo;
-typedef struct {
     F5_PTR_CELL(void) head;
     u8 pad_04[0x04];
     s32 text_head;
     s32 layer_head;
 } MissionCanvasCtx;
 typedef struct {
-    u8 pad_00[0x10];
-    F5_PTR_CELL(void) next;
-} MissionNode;
-typedef struct {
     u32 flags;
     F5_PTR_CELL(char) name;
     u8 pad_08[0xC];
     u16 string_index;
-    u16 pad_16;
 } MissionBgSlot;
-typedef struct MissionEntry {
-    /* 0x00 */ u8 pad_00[0x14];
-    /* 0x14 */ u16 string_index;
-    /* 0x16 */ u16 pad_16;
-} MissionEntry;
-typedef struct MissionObj {
-    /* 0x00 */ u8 pad_00[0x44];
-               F5_PTR_CELL(u16) text;
-} MissionObj;
-typedef struct MissionPart {
-               F5_PTR_CELL(void) item;
-    /* 0x04 */ f32 mtx[16];
-} MissionPart;
-typedef struct MissionInst {
-    /* 0x00 */ u8 pad_00[0xC];
-               F5_PTR_CELL(MissionPart) part;
-} MissionInst;
 typedef struct {
     /* 0x00 */ u8 pad_00[0x18];
     /* 0x18 */ u8 table[32];
@@ -65,14 +36,6 @@ typedef struct {
     /* 0x10 */ u8 pad_10[0x10];
     /* 0x20 */ f32 scale;
 } MissionHudItem;
-typedef struct {
-    /* 0x000 */ u8 pad_000[0xF4];
-    /* 0x0F4 */ s16 active;
-    /* 0x0F6 */ u8 pad_f6[2];
-                F5_PTR_CELL(u16) text;
-    /* 0x0FC */ u8 pad_fc[8];
-    /* 0x104 */ f32 y;
-} MissionHudCtx;
 typedef union {
     u32 w;
     struct {
@@ -89,71 +52,50 @@ typedef union {
     } h;
 } MissionWordHalf;
 typedef struct {
-    u8 pad_00[0x14];
-    f32 pos_x;
-    f32 pos_y;
+    u8 pad_00[0x04];
+    s16 active;             /* 0x04 */
+    F5_PTR_CELL(u16) text;  /* 0x08 */
+    u8 pad_0C[0x08];
+    f32 pos_x;              /* 0x14 */
+    f32 pos_y;              /* 0x18 */
     u8 pad_1c[0x0C];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
+    ColorRGBA color;        /* 0x28..0x2B */
     u8 pad_2c[0x3C - 0x2C];
 } MissionHudLayer;
-typedef struct MissionModelNode {
-               F5_PTR_CELL(struct MissionModelNode) next;
+typedef struct MissionLight {
+               F5_PTR_CELL(struct MissionLight) next;
     /* 0x04 */ s8 flag_04;
-    /* 0x05 */ u8 pad_05[0x4B];
-} MissionModelNode;
+    /* 0x05 */ u8 pad_05[0x0F];
+    /* 0x14 */ Vec3f dir;
+    /* 0x20 */ Vec3f col;
+    /* 0x2C */ u8 pad_2C[0x24];
+} MissionLight;
 typedef struct MissionTextItem {
     /* 0x00 */ u8 pad_00[0x10];
                F5_PTR_CELL(void) model_ptr;
 } MissionTextItem;
-typedef struct MissionTextSub {
+typedef struct MissionModelPart {
                F5_PTR_CELL(MissionTextItem) item;
-    /* 0x04 */ u8 pad_04[0x40];
-} MissionTextSub;
+    /* 0x04 */ f32 mtx[16];
+} MissionModelPart;
 typedef struct MissionTextHdr {
     /* 0x00 */ u8 pad_00[0x14];
                F5_PTR_CELL(u16) count_ptr;
 } MissionTextHdr;
 typedef struct MissionModel {
                F5_PTR_CELL(MissionTextHdr) hdr;
-    /* 0x04 */ u8 pad_04[0x1C];
-    /* 0x20 */ MissionTextSub subs[1];
+    /* 0x04 */ u8 pad_04[0x0C];
+    /* 0x10 */ F5_PTR_CELL(void) next;
+    /* 0x14 */ u8 pad_14[0x0C];
+    /* 0x20 */ MissionModelPart subs[1];
 } MissionModel;
-typedef struct MissionModelPart {
-               F5_PTR_CELL(MissionTextItem) item;
-    /* 0x04 */ f32 mtx[16];
-} MissionModelPart;
 typedef struct MissionModelInst {
     /* 0x00 */ u8 pad_00[0xC];
                F5_PTR_CELL(MissionModelPart) part;
 } MissionModelInst;
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} MissionVec3;
-typedef struct {
-    MissionVec3 v;
-    u8 pad[0x34];
-} MissionVec3Pad;
-typedef struct {
     f32 m[4][4];
 } MissionMtx44;
-typedef struct {
-    u8 pad_00[0x14];
-    MissionVec3 dir0;
-    MissionVec3 col0;
-    u8 pad_2C[0x44];
-    MissionVec3 col_base;
-    u8 pad_7C[0x38];
-    MissionVec3 dir1;
-    MissionVec3 col1;
-    u8 pad_CC[0x38];
-    MissionVec3 dir2;
-    MissionVec3 col2;
-} MissionLightSet;
 typedef struct {
     s16 x;
     s16 y;
@@ -169,16 +111,13 @@ typedef struct {
     s16 vtx2;
     s16 vtx3;
     s16 uv[8];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
+    ColorRGBA color;
 } MissionGridQuad;
 typedef struct {
     u8 pad_00[0x0C];
     F5_PTR_CELL(void) next;
     F5_PTR_CELL(void) list;
-    u8 mtx[0x30];
+    f32 mtx[12];
     u8 pending[0x08];
     s32 render_flags;
     u8 pad_50[0x14];
@@ -191,22 +130,6 @@ typedef struct {
     MissionGridVtx vtx[56];
     MissionGridQuad quads[7][6];
 } MissionGridObj;
-typedef struct {
-    u8 pad_00[0x2C];
-    u16 string_index;
-} MissionHudInfo;
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 z;
-    s16 pad_06;
-} MissionGridVert;
-typedef struct {
-    u8 pad_00[0x14];
-    f32 mtx[16];
-    u8 pad_54[0x44];
-    MissionGridVert grid[56];
-} MissionGridObjB;
 
 extern f32 g_frame_dt;
 extern s32 g_mission_screen_cfg_a;
@@ -233,7 +156,7 @@ extern s32 g_mission_layer_cfg;
 extern f32 g_mission_logo_axis[3];
 extern f32 g_mission_logo_scale[3];
 extern f32 g_mission_logo_time;
-extern MissionVec3 g_medals_camera;
+extern Vec3f g_medals_camera;
 
 extern void pad_records_pump(void);
 extern void ring_cursor_zeroer(void);
@@ -273,7 +196,7 @@ extern MissionModelInst *hob_inst_find_node_by_name(MissionModel *, const char *
 extern void rot_matrix_angle_neg_call(MissionMtx44 *, f32);
 extern void rot_matrix_angle_scaled_call(MissionMtx44 *, f32);
 extern void sincos_rotate_buffer_apply(MissionMtx44 *, f32);
-extern void mtx34_transform_point(MissionMtx44 *, MissionVec3 *, MissionVec3 *);
+extern void mtx34_transform_point(MissionMtx44 *, Vec3f *, Vec3f *);
 extern f32 sinf(f32);
 extern void node_pending_pair_clear(void *);
 extern void matrix_identity_init(void *);
@@ -393,8 +316,8 @@ s32 ui_screen_mission_select_run(u8 initial_level) {
         ui_screen_mission_select_logo_update();
         ui_screen_mission_select_lighting_update();
         ui_screen_mission_select_grid_update();
-        F5_PTR_SET(((MissionNode *)F5_PTR_GET(g_mission_model, void))->next, void, F5_PTR_GET(g_ui_canvas_ctx.head, void));
-        F5_PTR_SET(g_ui_canvas_ctx.head, void, &((MissionNode *)F5_PTR_GET(g_mission_model, void))->next);
+        F5_PTR_SET(((MissionModel *)F5_PTR_GET(g_mission_model, void))->next, void, F5_PTR_GET(g_ui_canvas_ctx.head, void));
+        F5_PTR_SET(g_ui_canvas_ctx.head, void, &((MissionModel *)F5_PTR_GET(g_mission_model, void))->next);
         ring_cursor_zeroer();
         dl_segment_begin(&g_ui_canvas_ctx);
         dl_frame_seal();
@@ -482,16 +405,16 @@ void ui_screen_mission_select_anim_update(s32 *state_out) {
     f32 rot_deg;
 
     {
-        MissionObj *obj = F5_PTR(MissionObj, g_ui_layer_pool);
-        MissionEntry *base = (MissionEntry *)g_mission_bg_cfg;
+        MissionHudLayer *obj = F5_PTR(MissionHudLayer, g_ui_layer_pool);
+        MissionBgSlot *base = g_mission_bg_cfg;
         u32 idx = (((*(u32 *)g_mission_level) - 1) % 3) + 1;
-        F5_PTR_SET(obj->text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[idx[base].string_index]);
+        F5_PTR_SET(obj[1].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[idx[base].string_index]);
     }
     norm_t = g_mission_anim_t / 0.8f;
     rot_deg = math_ease_in_out_quad((norm_t < 1.0f) ? norm_t : 1.0f);
     rot_deg *= (*state_out == MISSSEL_STATE_TRANS_NEXT) ? 240.0f : -240.0f;
-    rot_matrix_angle_fill(F5_PTR_GET(((MissionInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionPart)->mtx, rot_deg + 30.0f);
-    matrix_scale_mul(F5_PTR_GET(((MissionInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionPart)->mtx, 0.3f, 0.3f, 0.3f);
+    rot_matrix_angle_fill(F5_PTR_GET(((MissionModelInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionModelPart)->mtx, rot_deg + 30.0f);
+    matrix_scale_mul(F5_PTR_GET(((MissionModelInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionModelPart)->mtx, 0.3f, 0.3f, 0.3f);
     if (g_mission_anim_t > 0.8f) {
         *state_out = MISSSEL_STATE_INPUT;
     }
@@ -534,12 +457,12 @@ void ui_screen_mission_select_text_update(void) {
     medal_slot = medal_idx;
     medal_tier = ((MissionHudTable *)g_game_ctx)->table[medal_slot];
     if (medal_tier == MEDAL_NONE) {
-        F5_PTR(MissionHudCtx, g_ui_layer_pool)->active = 0;
+        F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].active = 0;
         return;
     }
-    F5_PTR_SET(F5_PTR(MissionHudCtx, g_ui_layer_pool)->text, u16, F5_PTR_GET(g_ui_string_table_offsets, u16) + (g_mission_text_base + (medal_tier - 1) * 2));
-    F5_PTR(MissionHudCtx, g_ui_layer_pool)->y = (g_mission_text_y + (*F5_PTR_GET(F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->text, s16) * F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->scale)) - 30.0f;
-    F5_PTR(MissionHudCtx, g_ui_layer_pool)->active = 1;
+    F5_PTR_SET(F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].text, u16, F5_PTR_GET(g_ui_string_table_offsets, u16) + (g_mission_text_base + (medal_tier - 1) * 2));
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].pos_x = (g_mission_text_y + (*F5_PTR_GET(F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->text, s16) * F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->scale)) - 30.0f;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].active = 1;
 }
 
 void ui_screen_mission_select_layer_init(void) {
@@ -549,20 +472,20 @@ void ui_screen_mission_select_layer_init(void) {
     ui_layer_place(1, (((*(u32 *)g_mission_level) - 1) % 3) + 1, 1, 0xA, 6, 7, 0x02400000, NULL);
     ui_layer_place(2, 4, 2, 0xA, 1, 0x10, 0x02400000, NULL);
     ui_layer_place(3, 5, 3, 0x14, 1, 1, 0x02400003, NULL);
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].r = 0;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].g = 0;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].b = 0;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].a = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.r = 0;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.g = 0;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.b = 0;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.a = 0xFF;
     ui_layer_place(4, 6, 4, 0x28, 0, 2, 0x02400003, NULL);
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].r = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].g = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].b = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].a = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.r = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.g = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.b = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.a = 0xFF;
     ui_layer_place(5, 7, 5, 0xA, 2, 1, 0x02401013, &g_mission_layer_cfg);
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].r = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].g = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].b = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].a = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.r = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.g = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.b = 0xFF;
+    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.a = 0xFF;
 }
 
 void ui_screen_mission_select_models_init(void) {
@@ -576,29 +499,29 @@ void ui_screen_mission_select_models_init(void) {
     rot_matrix_angle_fill(F5_PTR_GET(((MissionModelInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionModelPart)->mtx, 30.0f);
     matrix_scale_mul(F5_PTR_GET(((MissionModelInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionModelPart)->mtx, 0.3f, 0.3f, 0.3f);
     F5_PTR_SET(g_mission_light_set, void, (void *)(heap_alloc(0x140, 0)));
-    mem_zero_dcache(((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void)), 0x140);
-    ((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[0].flag_04 = 1;
-    ((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[1].flag_04 = 0;
-    ((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[2].flag_04 = 1;
-    ((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[3].flag_04 = 1;
-    F5_PTR_SET(((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[0].next, struct MissionModelNode, &((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[1]);
-    F5_PTR_SET(((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[1].next, struct MissionModelNode, &((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[2]);
-    F5_PTR_SET(((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[2].next, struct MissionModelNode, &((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[3]);
+    mem_zero_dcache(((MissionLight *)F5_PTR_GET(g_mission_light_set, void)), 0x140);
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[0].flag_04 = 1;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[1].flag_04 = 0;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2].flag_04 = 1;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[3].flag_04 = 1;
+    F5_PTR_SET(((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[0].next, struct MissionLight, &((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[1]);
+    F5_PTR_SET(((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[1].next, struct MissionLight, &((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2]);
+    F5_PTR_SET(((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2].next, struct MissionLight, &((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[3]);
     for (i = 1; i <= *F5_PTR_GET(F5_PTR_GET(((MissionModel *)F5_PTR_GET(g_mission_model, void))->hdr, MissionTextHdr)->count_ptr, u16); i++) {
         if (F5_PTR_GET(((MissionModel *)F5_PTR_GET(g_mission_model, void))->subs[i].item, MissionTextItem) != NULL) {
-            F5_PTR_SET(F5_PTR_GET(((MissionModel *)F5_PTR_GET(g_mission_model, void))->subs[i].item, MissionTextItem)->model_ptr, void, &((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void))[1]);
+            F5_PTR_SET(F5_PTR_GET(((MissionModel *)F5_PTR_GET(g_mission_model, void))->subs[i].item, MissionTextItem)->model_ptr, void, &((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[1]);
         }
     }
-    F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((MissionModelInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionModelPart)->item, MissionTextItem)->model_ptr, void, ((MissionModelNode *)F5_PTR_GET(g_mission_light_set, void)));
+    F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((MissionModelInst *)F5_PTR_GET(g_mission_model_inst, void))->part, MissionModelPart)->item, MissionTextItem)->model_ptr, void, ((MissionLight *)F5_PTR_GET(g_mission_light_set, void)));
 }
 
-static __inline__ void mission_vec3_set(MissionVec3 *v, f32 x, f32 y, f32 z) {
+static __inline__ void mission_vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
 }
 
-static __inline__ void mission_vec3_norm(MissionVec3 *v) {
+static __inline__ void mission_vec3_norm(Vec3f *v) {
     f32 inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
     v->x *= inv;
     v->y *= inv;
@@ -607,56 +530,56 @@ static __inline__ void mission_vec3_norm(MissionVec3 *v) {
 
 void ui_screen_mission_select_lighting_update(void) {
 
-    MissionVec3Pad base;
-    MissionVec3Pad rot_vec;
+    F5Vec3fPadded base;
+    F5Vec3fPadded rot_vec;
     MissionMtx44 mtx;
     f32 wave;
 
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col_base.x = 0.3f;
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col_base.y = 0.3f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[1].col.x = 0.3f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[1].col.y = 0.3f;
     wave = sinf(g_frame_dt);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col_base.z = wave * 0.05f + 0.3f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[1].col.z = wave * 0.05f + 0.3f;
 
-    mission_vec3_set(&base.v, 1.0f, 0.0f, 0.0f);
+    mission_vec3_set((Vec3f *)&base, 1.0f, 0.0f, 0.0f);
     sincos_rotate_buffer_apply(&mtx, g_frame_dt * 10.56f);
     rot_matrix_angle_neg_call(&mtx, g_frame_dt * 20.7f);
     rot_matrix_angle_scaled_call(&mtx, g_frame_dt * -30.2f);
-    mtx34_transform_point(&mtx, &base.v, &rot_vec.v);
+    mtx34_transform_point(&mtx, (Vec3f *)&base, (Vec3f *)&rot_vec);
 
-    mission_vec3_set(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir1, rot_vec.v.x, rot_vec.v.y, rot_vec.v.z * 0.2f);
-    mission_vec3_norm(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir1);
+    mission_vec3_set(&((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2].dir, rot_vec.x, rot_vec.y, rot_vec.z * 0.2f);
+    mission_vec3_norm(&((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2].dir);
 
     wave = sinf(g_frame_dt * 2.7f);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col1.x = wave * 0.03f + 0.4f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2].col.x = wave * 0.03f + 0.4f;
     wave = sinf(g_frame_dt * -3.0f);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col1.y = wave * 0.03f + 0.4f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2].col.y = wave * 0.03f + 0.4f;
     wave = sinf(g_frame_dt * 1.25f);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col1.z = wave * 0.05f + 0.4f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[2].col.z = wave * 0.05f + 0.4f;
 
     rot_matrix_angle_neg_call(&mtx, g_frame_dt * -10.2f);
-    mtx34_transform_point(&mtx, &base.v, &rot_vec.v);
+    mtx34_transform_point(&mtx, (Vec3f *)&base, (Vec3f *)&rot_vec);
 
-    mission_vec3_set(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir2, rot_vec.v.x * 0.2f, rot_vec.v.y * 0.2f, rot_vec.v.z * rot_vec.v.z + 0.2f);
-    mission_vec3_norm(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir2);
+    mission_vec3_set(&((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[3].dir, rot_vec.x * 0.2f, rot_vec.y * 0.2f, rot_vec.z * rot_vec.z + 0.2f);
+    mission_vec3_norm(&((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[3].dir);
 
     wave = sinf(g_frame_dt);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col2.x = wave * 0.03f + 0.4f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[3].col.x = wave * 0.03f + 0.4f;
     wave = sinf(g_frame_dt * 2.3f);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col2.y = wave * 0.03f + 0.4f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[3].col.y = wave * 0.03f + 0.4f;
     wave = sinf(g_frame_dt * 3.0f);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col2.z = wave * 0.05f + 0.4f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[3].col.z = wave * 0.05f + 0.4f;
 
-    mission_vec3_set(&base.v, 1.0f, 0.0f, 2.0f);
+    mission_vec3_set((Vec3f *)&base, 1.0f, 0.0f, 2.0f);
     rot_matrix_angle_fill(&mtx, g_frame_dt * -80.2f);
-    mtx34_transform_point(&mtx, &base.v, &((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir0);
-    mission_vec3_norm(&((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->dir0);
+    mtx34_transform_point(&mtx, (Vec3f *)&base, &((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[0].dir);
+    mission_vec3_norm(&((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[0].dir);
 
     wave = sinf(g_frame_dt);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col0.x = wave * 0.1f + 0.8f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[0].col.x = wave * 0.1f + 0.8f;
     wave = sinf(g_frame_dt);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col0.y = wave * 0.1f + 0.8f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[0].col.y = wave * 0.1f + 0.8f;
     wave = sinf(g_frame_dt);
-    ((MissionLightSet *)F5_PTR_GET(g_mission_light_set, void))->col0.z = wave * 0.1f + 0.8f;
+    ((MissionLight *)F5_PTR_GET(g_mission_light_set, void))[0].col.z = wave * 0.1f + 0.8f;
 }
 
 void ui_screen_mission_select_grid_init(void) {
@@ -704,10 +627,10 @@ void ui_screen_mission_select_grid_init(void) {
             q->uv[5] = 0x1000;
             q->uv[6] = 0x1000;
             q->uv[7] = 0;
-            q->r = 0xFF;
-            q->g = 0xFF;
-            q->b = 0xFF;
-            q->a = 0xFF;
+            q->color.r = 0xFF;
+            q->color.g = 0xFF;
+            q->color.b = 0xFF;
+            q->color.a = 0xFF;
             q->vtx0 = x + cur_row;
             q->vtx1 = x + next_row;
             q->vtx2 = x + (next_row + 1);
@@ -722,16 +645,16 @@ void ui_screen_mission_select_grid_update(void) {
     u32 x;
     f32 scale = 0.0f;
 
-    matrix_scale_init(((MissionGridObjB *)F5_PTR_GET(g_mission_grid, void))->mtx, 7.0f / 6.0f, 1.0f, 1.0f);
-    vec3_add_inplace(((MissionGridObjB *)F5_PTR_GET(g_mission_grid, void))->mtx, -3.002f, -3.422f, -4.61f);
+    matrix_scale_init(((MissionGridObj *)F5_PTR_GET(g_mission_grid, void))->mtx, 7.0f / 6.0f, 1.0f, 1.0f);
+    vec3_add_inplace(((MissionGridObj *)F5_PTR_GET(g_mission_grid, void))->mtx, -3.002f, -3.422f, -4.61f);
     for (y = 0; y < 8; y++) {
         for (x = 0; x < 7; x++) {
             s32 jx = (s32)((fx_rand_int() - 16384.0f) * scale);
             s32 jy = (s32)((fx_rand_int() - 16384.0f) * scale);
-            MissionGridObjB *shifted = (MissionGridObjB *)((y * 7 + x) * sizeof(MissionGridVert) + (ulong)F5_PTR_GET(g_mission_grid, MissionGridObjB));
-            MissionGridVert *vert;
-            shifted->grid[0].x = (x << 8) + jx;
-            vert = &shifted->grid[0];
+            MissionGridObj *shifted = (MissionGridObj *)((y * 7 + x) * sizeof(MissionGridVtx) + (ulong)F5_PTR_GET(g_mission_grid, MissionGridObj));
+            MissionGridVtx *vert;
+            shifted->vtx[0].x = (x << 8) + jx;
+            vert = &shifted->vtx[0];
             vert->z = 0;
             vert->y = (y << 8) + jy;
         }

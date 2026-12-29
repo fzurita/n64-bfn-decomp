@@ -171,7 +171,6 @@ typedef struct MeshSubDescHdr {
     u32 layout;
     u16 mat_idx;
     u8 vert_count;
-    u8 pad_0b;
 } MeshSubDescHdr;
 
 typedef struct 
@@ -413,7 +412,6 @@ typedef struct TexMatRec {
     s16 dir_x;
     s16 dir_y;
     s16 dir_z;
-    s16 pad1E;
     f32 angle_deg;
     s16 pivot_x;
     s16 pivot_y;

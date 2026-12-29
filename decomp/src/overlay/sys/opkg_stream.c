@@ -124,7 +124,6 @@ typedef struct {
 } OpkgRegNode;
 typedef struct {
     u16 count;
-    u16 pad2;
     F5_PTR_CELL(OpkgRegNode) nodes[1];
 } OpkgRegNodeList;
 typedef struct {
@@ -177,7 +176,6 @@ typedef struct {
 } OpkgEvictSkipEntry;
 typedef struct {
     u16 count;
-    u16 pad2;
     F5_PTR_CELL(void) ptrs[1];
 } OpkgEvictNodeList;
 typedef struct {

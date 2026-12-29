@@ -36,7 +36,6 @@ typedef struct PadSlotRec {
     s8 stick_x;
     s8 stick_y;
     u8 status;
-    u8 pad05;
 } PadSlotRec;
 
 #endif /* BFN_OVL_TYPES_H */

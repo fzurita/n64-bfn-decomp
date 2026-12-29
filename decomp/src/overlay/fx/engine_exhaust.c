@@ -145,7 +145,6 @@ typedef struct {
     F5_PTR_CELL(ExhaustModelNode) eng_nodes[4];
     Vec3s16 eng_centers[4];
     s8 count;
-    u8 pad29C1[3];
     s32 state;
 } ExhaustMgr;
 typedef struct {

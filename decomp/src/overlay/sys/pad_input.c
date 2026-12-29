@@ -13,7 +13,6 @@ typedef struct BfPadSlotRec {
     /* 0x02 */ s8 stick_x;
     /* 0x03 */ s8 stick_y;
     /* 0x04 */ u8 status;
-    /* 0x05 */ u8 pad_05;
 } BfPadSlotRec;
 
 extern u8 g_game_paused;

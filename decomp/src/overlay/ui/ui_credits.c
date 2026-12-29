@@ -66,7 +66,6 @@ typedef struct BfCreditsCtx {
     /* 0x14 */ u8 step_state;
     /* 0x15 */ u8 alloc_pending_flag;
     /* 0x16 */ u8 done_flag;
-    /* 0x17 */ u8 pad_17;
                F5_PTR_CELL(u8) line_buf_0;
                F5_PTR_CELL(u8) line_buf_1;
                F5_PTR_CELL(u8) line_bufs[14];

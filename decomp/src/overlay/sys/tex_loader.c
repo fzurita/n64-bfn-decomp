@@ -46,7 +46,6 @@ typedef struct {
     u8 r;
     u8 g;
     u8 b;
-    u8 padF;
 } TexRmFileHdr;
 typedef struct {
     F5_PTR_CELL(void) data;
@@ -56,7 +55,6 @@ typedef struct {
     u16 width;
     u16 height;
     u8 mips;
-    u8 pad2D[3];
     u32 flags;
     u8 r;
     u8 g;

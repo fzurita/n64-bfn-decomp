@@ -40,7 +40,6 @@ typedef struct ProfilerTimer {
     /* 0x12 */ u8 r;
     /* 0x13 */ u8 g;
     /* 0x14 */ u8 b;
-    /* 0x15 */ u8 pad_15[3];
     /* 0x18 */ u32 sample_count;
     /* 0x1C */ u32 target_time;
     /* 0x20 */ u32 label;

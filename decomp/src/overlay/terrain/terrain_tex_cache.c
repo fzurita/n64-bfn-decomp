@@ -51,7 +51,6 @@ typedef struct {
 
 typedef struct {
     u16 tag;
-    u16 pad2;
     s32 flags;
 } TerrainTexPackEntry;
 

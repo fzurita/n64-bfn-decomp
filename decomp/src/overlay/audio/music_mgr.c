@@ -48,7 +48,6 @@ typedef struct {
     /* 0x10 */ u8 pad_10[0x0D];
     /* 0x1D */ u8 cur_vol;
     /* 0x1E */ u8 next_vol;
-    /* 0x1F */ u8 pad_1F;
 } MusicSeqSlot;
 typedef struct {
     /* 0x00 */ u32 flags;
@@ -66,7 +65,6 @@ typedef struct {
     u8 crossfade;
     u8 cur_vol;
     u8 next_vol;
-    u8 pad_1F;
 } MusicChannel;
 typedef struct {
     s32 flags;
@@ -84,7 +82,6 @@ typedef struct {
     u8 crossfade;       /* 0x1C */
     u8 pad_1D;          /* 0x1D */
     u8 vol;             /* 0x1E */
-    u8 pad_1F;          /* 0x1F */
 } MusicTransSlot;
 typedef struct {
     s32 flags;          /* 0x00 */
@@ -96,10 +93,8 @@ typedef struct {
 typedef struct {
     s32 old_handle;     /* 0x00 */
     u16 fade_out;       /* 0x04 */
-    u16 pad_06;         /* 0x06 */
     s32 new_handle;     /* 0x08 */
     u16 fade_in;        /* 0x0C */
-    u16 pad_0E;         /* 0x0E */
     s32 song_data;      /* 0x10 */
     s16 group_id;       /* 0x14 */
     u16 seq_id;         /* 0x16 */
@@ -111,7 +106,6 @@ typedef struct {
 typedef struct {
     u32 flags;
     u16 cur_song_id;
-    u16 pad_06;
     s32 seq_id;
     u8 pad_0c[0x14];
 } MusicStopSlot;
@@ -131,7 +125,6 @@ typedef struct MusicChannelState {
     u8 crossfade;
     u8 cur_vol;
     s8 next_vol;
-    u8 pad_1F;
 } MusicChannelState;
 typedef struct {
     s32 flags;
@@ -145,7 +138,6 @@ typedef struct {
     u8 crossfade;
     u8 cur_vol;
     u8 next_vol;
-    u8 pad_1F;
 } MusicBaseCh;
 typedef struct {
     s32 flags;
@@ -159,7 +151,6 @@ typedef struct {
     u8 crossfade;
     u8 cur_vol;
     s8 next_vol;
-    u8 pad_1F;
 } MusicStingerCh;
 typedef struct {
     s32 flags;

@@ -70,7 +70,6 @@ typedef struct {
     s8 stickX;
     s8 stickY;
     u8 connected;
-    u8 pad5;
 } StapPadSlot;
 typedef struct {
     u32 fire_mask;

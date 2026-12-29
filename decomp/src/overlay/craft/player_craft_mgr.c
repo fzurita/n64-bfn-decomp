@@ -1,60 +1,18 @@
 /* Merged Pure-C TU: overlay/fx/player_craft_mgr (11 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
-#include "ovl_enums.h"
+#include "ovl_types.h"
 #include "f5_fpu_intrinsics.h"
 #include "craft_types.h"
 #include "level_ids.h"
-#include "bfn_vec3f.h"
 
-typedef struct {
-    u8 pad0[0xC];
-    Vec3f forward;
-    f32 up_x;
-    f32 up_y;
-} CraftOrientBasis;
-typedef struct {
-    u8 pad0[0x24];
-    f32 step_dt;
-    f32 prev_dt;
-    u8 ctrl[2][0x88];
-    f32 min_y;
-    f32 max_y;
-    s16 bonus_flags;
-    u8 pad146[2];
-    f32 stat_mults[2][12];
-    s32 active_flags[2];
-    s32 craft_slots[2];
-    s32 actor_ids[2];
-    s32 lives[2];
-} PlayerCraftMgrInit;
-typedef struct {
-    u8 pad0[0x118];
-    u32 type;
-} PlayerCraftTypeInfo;
-typedef struct {
-    u8 pad0[0x20];
-    f32 gravity;
-    u8 pad24[0x18C];
-    F5_PTR_CELL(PlayerCraftTypeInfo) sub;
-} PlayerCraftGravMgr;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} CraftVec3;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 w;
-} Quat;
 typedef struct {
     f32 m[3][3];
 } Mtx3x3;
+
 typedef struct {
     u8 pad0[0x10];
-    CraftVec3 pos;
+    Vec3f pos;
 #ifdef F5_HOST_PORT
     /* F5_HOST_PORT: craft_sample_ground_surface() writes a full 0x40-byte hit struct; N64 matches GCC 2.95.1's exact 0x30-byte local slot (padded by unused stack space), whereas x86-64 packs locals tightly and would overflow the stack without the extra 0x10 bytes. */
     u8 pad1C[0x24];
@@ -62,43 +20,46 @@ typedef struct {
     u8 pad1C[0x14];
 #endif
 } SurfHit;
+
 typedef struct {
     u8 pad0[0xE];
     u16 vis_id;
     u8 pad10[0xC];
     F5_PTR_CELL(u8) transform_data;
 } CraftModelNode;
+
 typedef struct {
     f32 val;
     u8 pad4[0x14];
 } CraftPushTimer;
+
 typedef struct {
-    CraftVec3 pos;          /* 0x000 */
-    CraftVec3 forward;      /* 0x00C */
-    CraftVec3 up;           /* 0x018 */
-    CraftVec3 vel;          /* 0x024 */
+    Vec3f pos;          /* 0x000 */
+    Vec3f forward;      /* 0x00C */
+    Vec3f up;           /* 0x018 */
+    Vec3f vel;          /* 0x024 */
     F5_PTR_CELL(CraftModelNode) node; /* 0x030 */
     f32 shield;         /* 0x034 */
     u8 pad38[0xC];
-    CraftVec3 right;        /* 0x044 */
-    CraftVec3 euler;        /* 0x050 */
+    Vec3f right;        /* 0x044 */
+    Vec3f euler;        /* 0x050 */
     u8 pad5C[0xC];
     Quat quat;          /* 0x068 */
     u8 pad78[0x10];
-    u8 engine_emitter[0x88];     /* 0x088 */
-    u8 has_engine_snd;          /* 0x110 */
+    u8 engine_emitter[0x88]; /* 0x088 */
+    u8 has_engine_snd;  /* 0x110 */
     u8 pad111[7];
-    CraftVec3 ground_pos;   /* 0x118 */
+    Vec3f ground_pos;   /* 0x118 */
     f32 ground_dist;    /* 0x124 */
     f32 ground_y;       /* 0x128 */
-    CraftVec3 surf_norm;    /* 0x12C */
+    Vec3f surf_norm;    /* 0x12C */
     u8 pad138[0x10];
     s32 ammo;           /* 0x148 */
     f32 ammo_timer;     /* 0x14C */
     f32 slerp_timer;    /* 0x150 */
     Quat target_quat;   /* 0x154 */
     u8 pad164[0x1DC];
-    f32 model_scale;         /* 0x340 */
+    f32 model_scale;    /* 0x340 */
     u8 pad344[0x34];
     f32 timer378;       /* 0x378 */
     u8 pad37C[0x50];
@@ -108,76 +69,44 @@ typedef struct {
     f32 timer3D8;       /* 0x3D8 */
     u8 pad3DC[0x18];
     CraftPushTimer timers[5]; /* 0x3F4 */
-    s32 engine_sfx_id;         /* 0x46C */
-    f32 idle_timer;         /* 0x470 */
+    s32 engine_sfx_id;  /* 0x46C */
+    f32 idle_timer;     /* 0x470 */
 } PlayerCraftState;
+
 typedef struct {
-    CraftVec3 vec0;         /* 0x000 */
-    CraftVec3 vecC;         /* 0x00C */
-    CraftVec3 vec18;        /* 0x018 */
-    f32 step_dt;          /* 0x024 */
+    Vec3f vec0;         /* 0x000 */
+    Vec3f vecC;         /* 0x00C */
+    Vec3f vec18;        /* 0x018 */
+    f32 step_dt;        /* 0x024 */
     u8 pad28[0x44];
     F5_PTR_CELL(PlayerCraftState) craft; /* 0x06C */
     u8 pad70[0x78];
     u16 max_ammo;       /* 0x0E8 */
-    u8 padEA[2];
     f32 max_shield;     /* 0x0EC */
     f32 shield_rate;    /* 0x0F0 */
     u8 padF4[4];
     f32 hover_min;      /* 0x0F8 */
-    u8 padFC[0x24];
+    u8 padFC[0x1C];
+    u32 craft_type;     /* 0x118 */
+    u8 pad11C[4];
     u32 flags;          /* 0x120 */
 } PlayerCraftSlot;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(PlayerCraftSlot) objs[2];
-} PlayerCraftWorld;
-typedef struct {
-    f32 m[3][3];
-} Mtx33;
-typedef struct {
-    u8 pad0[0xC];
-    Vec3f forward;
-    Vec3f up_vec;
-} BasisVecPair;
+
 typedef struct {
     u8 pad0[0x20];
-    f32 gravity;
-} PlayerCraftGravSetter;
-typedef struct {
-    u8 pad0[0x34];
-    f32 shield;
-} ShieldCraftState;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(ShieldCraftState) craft;
-    u8 pad70[0x7C];
-    f32 max_shield;
-    f32 shield_rate;
-    u8 padF4[0x2C];
-    u32 flags;
-} ShieldCraftSlot;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(ShieldCraftSlot) slots[2];
-} ShieldCraftMgr;
-typedef struct {
-    u8 pad0[0x148];
-    s32 ammo;
-    f32 ammo_timer;
-} AmmoCraftState;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(AmmoCraftState) craft;
-    u8 pad70[0x78];
-    u16 max_ammo;
-    u8 padEA[0x36];
-    u32 flags;
-} AmmoCraftSlot;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(AmmoCraftSlot) slots[2];
-} AmmoCraftMgr;
+    f32 gravity;        /* 0x020 */
+    f32 step_dt;        /* 0x024 */
+    f32 prev_dt;        /* 0x028 */
+    u8 ctrl[2][0x88];   /* 0x02C */
+    f32 min_y;          /* 0x13C */
+    f32 max_y;          /* 0x140 */
+    s16 bonus_flags;    /* 0x144 */
+    f32 stat_mults[2][12]; /* 0x148 */
+    s32 active_flags[2];   /* 0x1A8 */
+    F5_PTR_CELL(PlayerCraftSlot) slots[2]; /* 0x1B0 */
+    s32 actor_ids[2];   /* 0x1B8 */
+    s32 lives[2];       /* 0x1C0 */
+} PlayerCraftMgr;
 
 extern s32 g_player_ctrl_preset[2];
 extern u8 g_current_level_id;
@@ -200,29 +129,29 @@ extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern void quat_to_matrix_convert(Quat *, Mtx3x3 *);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern void pose_to_mtx34_scaled(void *, PlayerCraftState *, f32);
-extern s32 sound_emitter_start_actor(void *, PlayerCraftState *, CraftVec3 *, s32);
+extern s32 sound_emitter_start_actor(void *, PlayerCraftState *, Vec3f *, s32);
 extern void sound_player_engine_apply_reverb(u32);
 extern f32 craft_sample_ground_surface(PlayerCraftState *, SurfHit *);
-extern void player_craft_update_death(PlayerCraftWorld *, u32, f32);
-extern void player_craft_speech_tick(PlayerCraftWorld *, f32);
-extern void craft_read_flight_controls(PlayerCraftWorld *, u32);
-extern void craft_update_turrets_weapons_cam(PlayerCraftWorld *, u32, f32);
-extern void craft_update_bounds_and_return(PlayerCraftWorld *, u32, f32);
-extern void craft_update_auto_level(PlayerCraftWorld *, u32, f32);
-extern s32 craft_update_hangar_docking(PlayerCraftWorld *, u32, f32);
-extern void craft_update_hover_and_gravity(PlayerCraftWorld *, u32, f32);
-extern void craft_update_velocity_and_strafe(PlayerCraftWorld *, u32, f32);
-extern void craft_integrate_orientation_and_ground(PlayerCraftWorld *, u32, f32);
-extern void craft_movement_noop(PlayerCraftWorld *, u32);
-extern void craft_coll_noop_frame(PlayerCraftWorld *, u32);
-extern void craft_coll_slide_move(PlayerCraftWorld *, u32, f32);
-extern void coll_clip_velocity(PlayerCraftWorld *, CraftVec3 *, CraftVec3 *, f32);
-extern s32 sector_coll_slide_move(u16, PlayerCraftState *, CraftVec3 *, u16 *, f32, void *, s32);
+extern void player_craft_update_death(PlayerCraftMgr *, u32, f32);
+extern void player_craft_speech_tick(PlayerCraftMgr *, f32);
+extern void craft_read_flight_controls(PlayerCraftMgr *, u32);
+extern void craft_update_turrets_weapons_cam(PlayerCraftMgr *, u32, f32);
+extern void craft_update_bounds_and_return(PlayerCraftMgr *, u32, f32);
+extern void craft_update_auto_level(PlayerCraftMgr *, u32, f32);
+extern s32 craft_update_hangar_docking(PlayerCraftMgr *, u32, f32);
+extern void craft_update_hover_and_gravity(PlayerCraftMgr *, u32, f32);
+extern void craft_update_velocity_and_strafe(PlayerCraftMgr *, u32, f32);
+extern void craft_integrate_orientation_and_ground(PlayerCraftMgr *, u32, f32);
+extern void craft_movement_noop(PlayerCraftMgr *, u32);
+extern void craft_coll_noop_frame(PlayerCraftMgr *, u32);
+extern void craft_coll_slide_move(PlayerCraftMgr *, u32, f32);
+extern void coll_clip_velocity(PlayerCraftMgr *, Vec3f *, Vec3f *, f32);
+extern s32 sector_coll_slide_move(u16, PlayerCraftState *, Vec3f *, u16 *, f32, void *, s32);
 extern s32 player_craft_destroy();
-extern void sincos_rotate_buffer_apply(Mtx33 *, f32);
-extern void rot_matrix_y_deg(Mtx33 *, f32);
-extern void mtx34_transform_point(Mtx33 *, Vec3f *, Vec3f *);
-void player_craft_reset_gravity(PlayerCraftGravMgr *mgr);
+extern void sincos_rotate_buffer_apply(Mtx3x3 *, f32);
+extern void rot_matrix_y_deg(Mtx3x3 *, f32);
+extern void mtx34_transform_point(Mtx3x3 *, Vec3f *, Vec3f *);
+void player_craft_reset_gravity(PlayerCraftMgr *mgr);
 
 extern void vec3_cross(void *, void *, void *);
 extern void ctrl_cfg_apply_for_craft(void *, s32);
@@ -269,7 +198,7 @@ void mtx33_to_euler_deg(Mtx3x3 *mtx, Vec3f *euler_out) {
     euler_out->z = -roll_deg;
 }
 
-void craft_compute_bank_and_pitch_deg(CraftOrientBasis *basis, Vec3f *up_vec, f32 *out_dot, f32 *out_bank_deg, f32 *out_pitch_deg) {
+void craft_compute_bank_and_pitch_deg(PlayerCraftState *basis, Vec3f *up_vec, f32 *out_dot, f32 *out_bank_deg, f32 *out_pitch_deg) {
 
     Vec3f level_up;
     Vec3f level_right;
@@ -301,7 +230,7 @@ void craft_compute_bank_and_pitch_deg(CraftOrientBasis *basis, Vec3f *up_vec, f3
         bank_deg -= 180.0f;
     }
     *out_bank_deg = bank_deg;
-    if (basis->up_y < 0.0f) {
+    if (basis->up.y < 0.0f) {
         *out_bank_deg = ((*out_dot > 0.0f) ? 180.0f : -180.0f) - bank_deg;
     }
     if (fabsf(basis->forward.y) < 0.99f) {
@@ -325,13 +254,13 @@ void craft_compute_bank_and_pitch_deg(CraftOrientBasis *basis, Vec3f *up_vec, f3
     }
 }
 
-void player_craft_mgr_init(PlayerCraftMgrInit *mgr) {
+void player_craft_mgr_init(PlayerCraftMgr *mgr) {
 
     u32 i;
     s32 j;
 
     for (i = 0; i < 2; i++) {
-        mgr->craft_slots[i] = 0;
+        F5_PTR_SET(mgr->slots[i], PlayerCraftSlot, NULL);
         mgr->actor_ids[i] = 0xFFFF;
         ctrl_cfg_apply_for_craft(mgr->ctrl[i], 0);
         g_player_ctrl_preset[i] = 0;
@@ -349,11 +278,11 @@ void player_craft_mgr_init(PlayerCraftMgrInit *mgr) {
     mgr->min_y = -255.0f;
 }
 
-void player_craft_reset_gravity(PlayerCraftGravMgr *mgr) {
-    PlayerCraftTypeInfo *sub = F5_PTR_GET(mgr->sub, PlayerCraftTypeInfo);
+void player_craft_reset_gravity(PlayerCraftMgr *mgr) {
+    PlayerCraftSlot *sub = F5_PTR_GET(mgr->slots[0], PlayerCraftSlot);
 
     if (sub != NULL) {
-        switch (sub->type) {
+        switch (sub->craft_type) {
         case CRAFT_FLASH_SPEEDER:
             if (g_is_indoor_sector_level != 0) {
                 mgr->gravity = 2.0f;
@@ -398,21 +327,21 @@ static inline s32 has_flag(u32 flags, u32 mask) {
     return (flags & mask) == mask;
 }
 
-static inline PlayerCraftSlot *get_obj(PlayerCraftWorld *w, u32 idx) {
+static inline PlayerCraftSlot *get_slot(PlayerCraftMgr *w, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
-    return F5_PTR_GET(w->objs[idx], PlayerCraftSlot);
+    return F5_PTR_GET(w->slots[idx], PlayerCraftSlot);
 }
 
-static inline void update_ground(PlayerCraftWorld *w, u32 idx) {
-    PlayerCraftState *c = F5_PTR_GET(get_obj(w, idx)->craft, PlayerCraftState);
+static inline void update_ground(PlayerCraftMgr *w, u32 idx) {
+    PlayerCraftState *c = F5_PTR_GET(get_slot(w, idx)->craft, PlayerCraftState);
     SurfHit hit;
     c->ground_dist = craft_sample_ground_surface(c, &hit);
     c->ground_pos = hit.pos;
 }
 
-static inline s32 is_zero_vec(CraftVec3 *v) {
+static inline s32 is_zero_vec(Vec3f *v) {
     f32 eps = 0.0001f;
     if (fabsf(v->x) < eps && fabsf(v->y) < eps && fabsf(v->z) < eps) {
         return 1;
@@ -420,14 +349,14 @@ static inline s32 is_zero_vec(CraftVec3 *v) {
     return 0;
 }
 
-static inline void move_craft(PlayerCraftState *c, CraftVec3 *delta) {
+static inline void move_craft(PlayerCraftState *c, Vec3f *delta) {
     if (!is_zero_vec(delta)) {
         if (g_is_indoor_sector_level == 0) {
             c->pos.x += delta->x;
             c->pos.y += delta->y;
             c->pos.z += delta->z;
         } else {
-            CraftVec3 np = c->pos;
+            Vec3f np = c->pos;
             np.x += delta->x;
             np.y += delta->y;
             np.z += delta->z;
@@ -437,9 +366,9 @@ static inline void move_craft(PlayerCraftState *c, CraftVec3 *delta) {
     }
 }
 
-static inline void regen_shield(PlayerCraftWorld *w, u32 idx, f32 dt) {
-    PlayerCraftSlot *obj = get_obj(w, idx);
-    PlayerCraftState *c = F5_PTR_GET(get_obj(w, idx)->craft, PlayerCraftState);
+static inline void regen_shield(PlayerCraftMgr *w, u32 idx, f32 dt) {
+    PlayerCraftSlot *obj = get_slot(w, idx);
+    PlayerCraftState *c = F5_PTR_GET(get_slot(w, idx)->craft, PlayerCraftState);
     if ((obj->flags & 0x40) == 0) {
         return;
     }
@@ -457,9 +386,9 @@ static inline void regen_shield(PlayerCraftWorld *w, u32 idx, f32 dt) {
     }
 }
 
-static inline void regen_ammo(PlayerCraftWorld *w, u32 idx, f32 dt) {
-    PlayerCraftSlot *obj = get_obj(w, idx);
-    PlayerCraftState *c = F5_PTR_GET(get_obj(w, idx)->craft, PlayerCraftState);
+static inline void regen_ammo(PlayerCraftMgr *w, u32 idx, f32 dt) {
+    PlayerCraftSlot *obj = get_slot(w, idx);
+    PlayerCraftState *c = F5_PTR_GET(get_slot(w, idx)->craft, PlayerCraftState);
     if ((obj->flags & 0x80) == 0 || has_flag(obj->flags, 0x100000) || has_flag(obj->flags, 0x80000) || c->ammo >= obj->max_ammo) {
         c->ammo_timer = 30.0f;
         return;
@@ -504,7 +433,7 @@ static inline void apply_quat(PlayerCraftState *craft, Quat *q) {
     }
 }
 
-void player_craft_update(PlayerCraftWorld *mgr, u32 player_idx, f32 dt) {
+void player_craft_update(PlayerCraftMgr *mgr, u32 player_idx, f32 dt) {
     if (g_is_cutscene_active != 0) {
         return;
     }
@@ -518,7 +447,7 @@ void player_craft_update(PlayerCraftWorld *mgr, u32 player_idx, f32 dt) {
         return;
     }
     {
-        PlayerCraftSlot *obj = F5_PTR_GET(mgr->objs[player_idx], PlayerCraftSlot);
+        PlayerCraftSlot *obj = F5_PTR_GET(mgr->slots[player_idx], PlayerCraftSlot);
         PlayerCraftState *craft = F5_PTR_GET(obj->craft, PlayerCraftState);
 
         obj->vec0.x = obj->vec0.y = obj->vec0.z = 0.0f;
@@ -611,13 +540,13 @@ void player_craft_update(PlayerCraftWorld *mgr, u32 player_idx, f32 dt) {
                 f32 py = craft->pos.y;
                 f32 hm = obj->hover_min;
                 if (gy - py < hm) {
-                    CraftVec3 delta;
+                    Vec3f delta;
                     delta.x = 0.0f;
                     delta.y = (gy - hm) - py;
                     delta.z = 0.0f;
                     move_craft(craft, &delta);
                     if (!has_flag(obj->flags, 0x10000)) {
-                        CraftVec3 neg = craft->surf_norm;
+                        Vec3f neg = craft->surf_norm;
                         neg.x = -neg.x;
                         neg.y = -neg.y;
                         neg.z = -neg.z;
@@ -630,8 +559,8 @@ void player_craft_update(PlayerCraftWorld *mgr, u32 player_idx, f32 dt) {
         if (g_is_indoor_sector_level == 0) {
             if (has_flag(obj->flags, 8) && !has_flag(obj->flags, 0x100) && !has_flag(obj->flags, 0x04000000) &&
                 !has_flag(obj->flags, 0x10000) && !has_flag(obj->flags, 0x40000000)) {
-                if (F5_PTR_GET(get_obj(mgr, player_idx)->craft, PlayerCraftState)->surf_norm.y <= 0.8f || craft->ground_y - craft->pos.y > 20.0f) {
-                    PlayerCraftState *c0 = F5_PTR_GET(F5_PTR_GET(mgr->objs[0], PlayerCraftSlot)->craft, PlayerCraftState);
+                if (F5_PTR_GET(get_slot(mgr, player_idx)->craft, PlayerCraftState)->surf_norm.y <= 0.8f || craft->ground_y - craft->pos.y > 20.0f) {
+                    PlayerCraftState *c0 = F5_PTR_GET(F5_PTR_GET(mgr->slots[0], PlayerCraftSlot)->craft, PlayerCraftState);
                     obj->flags |= 0x04000000;
                     c0->fall_start_y = c0->pos.y;
                 }
@@ -668,7 +597,7 @@ void player_craft_mgr_lifecycle(s32 is_init, s32 slot_mask) {
                 remaining -= 1;
                 ctrl_cfg += 0x22;
             } while (remaining != -1);
-            player_craft_mgr_init(base);
+            player_craft_mgr_init((PlayerCraftMgr *)base);
             return;
         }
         {
@@ -682,10 +611,10 @@ void player_craft_mgr_lifecycle(s32 is_init, s32 slot_mask) {
     }
 }
 
-void craft_basis_to_euler_deg(BasisVecPair *basis, Vec3f *euler_out) {
+void craft_basis_to_euler_deg(PlayerCraftState *basis, Vec3f *euler_out) {
     Vec3f rot_fwd;
     Vec3f rot_up;
-    Mtx33 mtx;
+    Mtx3x3 mtx;
     f32 yaw;
     f32 pitch;
 
@@ -693,7 +622,7 @@ void craft_basis_to_euler_deg(BasisVecPair *basis, Vec3f *euler_out) {
     euler_out->y = yaw;
     rot_matrix_y_deg(&mtx, -yaw);
     mtx34_transform_point(&mtx, &basis->forward, &rot_fwd);
-    mtx34_transform_point(&mtx, &basis->up_vec, &rot_up);
+    mtx34_transform_point(&mtx, &basis->up, &rot_up);
     rot_fwd.x = 0.0f;
     pitch = math_atan2_pos(rot_fwd.y, rot_fwd.z) * RAD2DEG_F;
     euler_out->x = -pitch;
@@ -708,58 +637,16 @@ void craft_basis_to_euler_deg(BasisVecPair *basis, Vec3f *euler_out) {
     }
 }
 
-void player_craft_set_gravity(PlayerCraftGravSetter *mgr, f32 gravity) {
+void player_craft_set_gravity(PlayerCraftMgr *mgr, f32 gravity) {
     mgr->gravity = gravity;
 }
 
-static inline ShieldCraftSlot *get_slot(ShieldCraftMgr *obj, u32 idx) {
-    if (idx >= 2) {
-        return NULL;
-    }
-    return F5_PTR_GET(obj->slots[idx], ShieldCraftSlot);
+void player_craft_regen_shield(PlayerCraftMgr *mgr, u32 player_idx, f32 dt) {
+    regen_shield(mgr, player_idx, dt);
 }
 
-void player_craft_regen_shield(ShieldCraftMgr *mgr, u32 player_idx, f32 dt) {
-    ShieldCraftSlot *slot = get_slot(mgr, player_idx);
-    ShieldCraftState *sub = F5_PTR_GET(get_slot(mgr, player_idx)->craft, ShieldCraftState);
-
-    if ((slot->flags & 0x40) == 0) {
-        return;
-    }
-    if (has_flag(slot->flags, 0x100000)) {
-        return;
-    }
-    if (has_flag(slot->flags, 0x80000)) {
-        return;
-    }
-    if (sub->shield != slot->max_shield) {
-        sub->shield += slot->shield_rate * dt;
-        if (sub->shield > slot->max_shield) {
-            sub->shield = slot->max_shield;
-        }
-    }
-}
-
-static inline AmmoCraftSlot *get_slot_u9(AmmoCraftMgr *obj, u32 idx) {
-    if (idx >= 2) {
-        return NULL;
-    }
-    return F5_PTR_GET(obj->slots[idx], AmmoCraftSlot);
-}
-
-void player_craft_regen_ammo(AmmoCraftMgr *mgr, u32 player_idx, f32 dt) {
-    AmmoCraftSlot *slot = get_slot_u9(mgr, player_idx);
-    AmmoCraftState *sub = F5_PTR_GET(get_slot_u9(mgr, player_idx)->craft, AmmoCraftState);
-
-    if ((slot->flags & 0x80) == 0 || has_flag(slot->flags, 0x100000) || has_flag(slot->flags, 0x80000) || sub->ammo >= slot->max_ammo) {
-        sub->ammo_timer = 30.0f;
-        return;
-    }
-    sub->ammo_timer -= dt;
-    if (sub->ammo_timer <= 0.0f) {
-        sub->ammo++;
-        sub->ammo_timer = 30.0f;
-    }
+void player_craft_regen_ammo(PlayerCraftMgr *mgr, u32 player_idx, f32 dt) {
+    regen_ammo(mgr, player_idx, dt);
 }
 
 void player_craft_mgr_startup(void) {

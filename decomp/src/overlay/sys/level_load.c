@@ -33,7 +33,6 @@ typedef struct {
     s8 stick_x;
     s8 stick_y;
     u8 status;
-    u8 pad05;
 } BfPadSlotRec;
 typedef struct {
     u16 w;
@@ -67,7 +66,6 @@ typedef struct {
     s8 lives_remaining;
     u8 pad_15;
     u8 pad_16;
-    u8 pad_17;
 } MissionStats;
 typedef struct {
     F5_PTR_CELL(void) next;

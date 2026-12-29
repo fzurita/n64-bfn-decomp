@@ -59,10 +59,8 @@ typedef struct {
     f32 emit_rate_decay;
     u8 pad4C[0x2C];
     u16 max_particles;
-    u8 pad7A[2];
     s32 render_flags_cfg;
     u16 flags;
-    u8 pad82[2];
     F5_PTR_CELL(void) list_next;
     s32 node_pad88;
     s32 node_flags;
@@ -82,7 +80,6 @@ typedef struct {
     f32 emit_accum;
     f32 dt_accum;
     u16 part_head;
-    u8 pad116[2];
     s32 force_field0;
     u8 pad11C[8];
     s32 attach_actor_id;
@@ -90,7 +87,6 @@ typedef struct {
     Vec3f inherit_vel;
     f32 inherit_vel_scale;
     u8 finished;
-    u8 pad145[3];
 } ParticleEmitterState;
 typedef struct {
     u8 pad0[4];
@@ -182,7 +178,6 @@ typedef struct {
     f32 radiusSq;
     f32 attract;
     u8 type;
-    u8 pad21[3];
 } ForceField;
 typedef struct {
     u8 pad0[4];
@@ -191,7 +186,6 @@ typedef struct {
     f32 drag;
     u8 pad58[0xBC];
     u16 head;
-    u8 pad116[2];
     F5_PTR_CELL(ForceField) fields[1];
 } ParticleSys;
 typedef struct {
@@ -329,14 +323,11 @@ typedef struct {
     s32 color_table;
     u8 tex_count;
     u8 color_count;
-    u8 pad6E[2];
     f32 start_scale;
     f32 end_scale;
     s16 max_particles;
-    s16 pad7A;
     s32 render_flags_cfg;
     s16 flags;
-    s16 pad82;
 } ParticleEmitterCfg;
 
 extern s32 k_str_genrc_part;

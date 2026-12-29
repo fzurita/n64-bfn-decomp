@@ -1,5 +1,6 @@
 /* Merged Pure-C TU: overlay/sys/opkg_mgr (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "f5_shared_types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
@@ -11,222 +12,138 @@
 typedef struct {
     f32 m[4][3];
 } Mat34;
+
 typedef struct {
     Mat34 m[2];
-    u8 pad[0x20];
+    u8 pad_60[0x20];
 } Mat2Buf;
+
 typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3f;
-typedef struct {
-    u8 type;        /* 0x00 */
-    u8 nodeIdx;     /* 0x01 */
-    u16 pad02;      /* 0x02 */
-    Vec3f min;      /* 0x04 (center for cyl) */
-    Vec3f max;      /* 0x10 (x=height, y=radiusSq for cyl) */
-} CollPrim;
-typedef struct {
-    u8 flag;        /* 0x00 */
-    u8 pad01[8];    /* 0x01..0x08 */
-    u8 nodeIdx;     /* 0x09 */
-} CollTag;
-typedef struct {
-    u8 pad00[0x2C];
-    F5_PTR_CELL(CollTag) tags;  /* 0x2C */
-    u8 pad30[0x34];
-    F5_PTR_CELL(CollPrim) prims;/* 0x64 */
-} CollModelHdr;
-typedef struct CollNode {
-    u32 flags;              /* 0x00 */
-    F5_PTR_CELL(struct CollNode) parent;/* 0x04 */
-    u8 pad08[0x0C];         /* 0x08..0x13 */
-    Mat34 mat;              /* 0x14..0x43 */
-} CollNode;
-typedef struct {
-    F5_PTR_CELL(CollModelHdr) hdr;   /* 0x00 */
-    u8 pad04[0x0C]; /* 0x04..0x0F */
-    CollNode nodes[1]; /* 0x10 */
-} CollInst;
-typedef struct {
-    u32 flags;      /* 0x00 */
-    Vec3f pos;      /* 0x04 */
-    Vec3f normal;   /* 0x10 */
-    f32 t;          /* 0x1C */
-    f32 dist;       /* 0x20 */
-    f32 volume;     /* 0x24 */
-    F5_PTR_CELL(CollTag) tag;   /* 0x28 */
-} CollRayHit;
-typedef struct 
-{
-    Vec3f center;
-    f32 radiusSq;
-} Sphere;
-typedef struct 
-{
-    u8 pad0[0x54];
-    u8 bounds_data[0x10];
-    s32 prims_ptr;
-} CollModelBounds;
-typedef struct 
-{
-    F5_PTR_CELL(CollModelBounds) model;
-    u8 pad4[0x4];
-    u16 flags;
-} CollObjRef;
-typedef struct 
-{
-    u8 pad0[0x4];
-    Vec3f hitPos;
-    Vec3f normal;
-    f32 t;
-    f32 dist;
-    f32 volume;
-    s32 tag_ptr;
-} HitInfo;
-typedef struct {
-    s32 a;
-    s32 b;
-} AxisPair;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} VecBuf;
+    Mat34 m;
+    u8 pad_30[0x10];
+} PaddedMat34;
+
 typedef struct {
     Vec3f v[8];
-    u8 pad[0x20];
+    u8 pad_60[0x20];
 } CornersBuf;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 r2;
-} CollSphere;
-typedef struct {
-    u8 type;
-    u8 node_idx;
-    u16 pad02;
-    Vec3f min;
-    Vec3f max;
-} CollBox;
-typedef struct {
-    u8 pad00[0x64];
-    F5_PTR_CELL(CollBox) boxes;
-} CollBoxModel;
-typedef struct CollBoxNode {
-    u32 flags;
-    F5_PTR_CELL(struct CollBoxNode) parent;
-    u8 pad08[0x0C];
-    Mat34 mat;
-} CollBoxNode;
-typedef struct {
-    F5_PTR_CELL(CollBoxModel) model;
-    u8 pad04[0x0C];
-    CollBoxNode nodes[1];
-} CollBoxInst;
-typedef struct {
-    u32 flags;
-    Vec3f hitPos;
-    Vec3f normal;
-    f32 frac;
-    f32 dist;
-    f32 radius;
-} CollSweepHit;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 pad[0x40 - 12];
-} CollVec3f64;
-typedef struct {
-    f32 m[3][4];
-} Mat3x4;
-typedef struct {
-    Mat3x4 m;
-    u8 pad[0x40 - 0x30];
-} PaddedMat34;
+
 typedef struct {
     s16 x;
     s16 y;
     s16 z;
 } Vec3s;
-typedef struct MeshChunk {
-    F5_PTR_CELL(struct MeshChunk) next;
-    u32 pad4;
-    F5_PTR_CELL(u8) polys;
-    u32 poly_count;
-} MeshChunk;
+
 typedef struct {
-    u8 pad0[0x20];
-    F5_PTR_CELL(MeshChunk) chunks;
-    F5_PTR_CELL(Vec3s) verts;
-    u8 pad28[0x1C];
-    u16 vert_count;
+    s32 a;
+    s32 b;
+} AxisPair;
+
+typedef struct {
+    Vec3f center;
+    f32 r2;
+} CollSphere;
+
+typedef struct {
+    /* 0x00 */ u8 type;
+    /* 0x01 */ u8 nodeIdx;
+    /* 0x04 */ Vec3f min;
+    /* 0x10 */ Vec3f max;
+} CollPrim;
+
+typedef struct {
+    /* 0x00 */ u8 flag;
+    /* 0x01 */ u8 pad_01[8];
+    /* 0x09 */ u8 nodeIdx;
+} CollTag;
+
+typedef struct MeshChunk {
+    /* 0x00 */ F5_PTR_CELL(struct MeshChunk) next;
+    /* 0x04 */ u32 pad_04;
+    /* 0x08 */ F5_PTR_CELL(u8) polys;
+    /* 0x0C */ u32 poly_count;
+} MeshChunk;
+
+typedef struct {
+    /* 0x00 */ u8 pad_00[0x20];
+    /* 0x20 */ F5_PTR_CELL(MeshChunk) chunks;
+    /* 0x24 */ F5_PTR_CELL(Vec3s) verts;
+    /* 0x28 */ u8 pad_28[0x1C];
+    /* 0x44 */ u16 vert_count;
 } Part;
+
 typedef struct {
     F5_PTR_CELL(Part) part;
     u32 tag_flags;
     u32 tag_extra;
 } SkipEntry;
+
 typedef struct {
     u16 count;
-    u16 pad2;
     F5_PTR_CELL(Part) parts[1];
 } LodTable;
+
 typedef struct {
-    u8 pad0[0x18];
-    F5_PTR_CELL(LodTable) lod_table;
-    u8 pad1C[0x14];
-    F5_PTR_CELL(SkipEntry) skip_list;
-} Model;
+    /* 0x00 */ u8 pad_00[0x18];
+    /* 0x18 */ F5_PTR_CELL(LodTable) lod_table;
+    /* 0x1C */ u8 pad_1c[0x10];
+    /* 0x2C */ F5_PTR_CELL(CollTag) tags;
+    /* 0x30 */ F5_PTR_CELL(SkipEntry) skip_list;
+    /* 0x34 */ u8 pad_34[0x20];
+    /* 0x54 */ u32 bounds_hdr;
+    /* 0x58 */ Vec3f center;
+    /* 0x64 */ F5_PTR_CELL(CollPrim) prims;
+} CollModelHdr;
+
+typedef struct CollNode {
+    /* 0x00 */ u32 flags;
+    /* 0x04 */ F5_PTR_CELL(struct CollNode) parent;
+    /* 0x08 */ u8 pad_08[0x0C];
+    /* 0x14 */ Mat34 mat;
+} CollNode;
+
 typedef struct {
-    F5_PTR_CELL(Model) model;
-    u8 pad4[0x20];
-    Mat3x4 mat;
-} ObjInst;
+    /* 0x00 */ F5_PTR_CELL(CollModelHdr) hdr;
+    /* 0x04 */ u8 pad_04[0x4];
+    /* 0x08 */ u16 flags;
+    /* 0x0A */ u8 pad_0a[0x6];
+    /* 0x10 */ CollNode nodes[1];
+} CollInst;
+
 typedef struct {
-    F5_PTR_CELL(Vec3f) v[4];
-    Vec3f normal;
+    /* 0x00 */ s16 type;
+    /* 0x02 */ u16 hit_sub_id;
+    /* 0x04 */ Vec3f pos;
+    /* 0x10 */ Vec3f normal;
+    /* 0x1C */ f32 t;
+    /* 0x20 */ f32 dist;
+    /* 0x24 */ f32 volume;
+    /* 0x28 */ F5_PTR_CELL(CollTag) tag;
+    /* 0x2C */ u8 pad_2c[4];
+    /* 0x30 */ s32 objId;
+} CollRayHit;
+
+typedef struct {
+    /* 0x00 */ F5_PTR_CELL(Vec3f) v[4];
+    /* 0x10 */ Vec3f normal;
 } CollPoly;
+
 typedef struct CollMeshLink {
     F5_PTR_CELL(struct CollMesh) next;
 } CollMeshLink;
+
 typedef struct CollMesh {
-    s32 id;
-    Vec3f min;
-    Vec3f max;
-    u32 pad1C;
-    u32 poly_count;
-    F5_PTR_CELL(CollPoly) polys;
-    u32 vert_count;
-    F5_PTR_CELL(Vec3f) verts;
-    CollMeshLink link;
+    /* 0x00 */ s32 id;
+    /* 0x04 */ Vec3f min;
+    /* 0x10 */ Vec3f max;
+    /* 0x1C */ u32 pad_1c;
+    /* 0x20 */ u32 poly_count;
+    /* 0x24 */ F5_PTR_CELL(CollPoly) polys;
+    /* 0x28 */ u32 vert_count;
+    /* 0x2C */ F5_PTR_CELL(Vec3f) verts;
+    /* 0x30 */ CollMeshLink link;
 } CollMesh;
-typedef struct {
-    F5_PTR_CELL(void) verts[4];  /* 0x00..0x10 */
-    Vec3f normal;    /* 0x10..0x1C */
-} CollMeshFace;
-typedef struct CollMeshObj {
-    s32 id;          /* 0x00 */
-    Vec3f min;       /* 0x04 */
-    Vec3f max;       /* 0x10 */
-    u8 pad1C[4];
-    u32 faceCount;   /* 0x20 */
-    F5_PTR_CELL(CollMeshFace) faces; /* 0x24 */
-    u8 pad28[8];
-    F5_PTR_CELL(struct CollMeshObj) next; /* 0x30 */
-} CollMeshObj;
-typedef struct {
-    s16 type;        /* 0x00 */
-    u16 hit_sub_id;        /* 0x02 */
-    Vec3f hitPos;    /* 0x04 */
-    Vec3f normal;    /* 0x10 */
-    f32 frac;        /* 0x1C */
-    f32 dist;        /* 0x20 */
-    f32 volume;      /* 0x24 */
-    u8 pad28[8];
-    s32 objId;       /* 0x30 */
-} CollMeshHit;
+
 typedef struct {
     u32 flags;
     union {
@@ -238,29 +155,15 @@ typedef struct {
              * 16 bits (vertex-index offset) sit at +0x04 before pad06 at +0x06. On little-endian
              * x86-64 the upper 16 bits sit at +0x06, so reverse the halfword order; otherwise
              * coll_mesh_build() reads the lower 16 bits as idx_off and indexes garbage vertices. */
-            u16 pad06;
+            u16 pad_06;
             u16 idx_off;
 #else
             u16 idx_off;
-            u16 pad06;
+            u16 pad_06;
 #endif
         } half;
     } layout;
 } MeshPolyHdr;
-typedef struct {
-    u8 pad0[0x58];
-    Vec3f center;
-} CollModelCenter;
-typedef struct {
-    F5_PTR_CELL(CollModelCenter) model;
-    u8 pad4[0x20];
-    Mat3x4 mat;
-} CollCenterInst;
-typedef struct CollMeshNode {
-    s32 id;
-    u8 pad4[0x2C];
-    F5_PTR_CELL(struct CollMeshNode) next;
-} CollMeshNode;
 
 extern AxisPair k_coll_proj_axes[];
 extern s32 g_coll_poly_vert_count;
@@ -272,11 +175,11 @@ extern f32 vec3_normalize_copy(Vec3f *, Vec3f *);
 extern void mtx34_mul(Mat34 *, Mat34 *, Mat34 *);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
-extern CollSphere *hob_inst_get_bounds(CollBoxInst *);
+extern CollSphere *hob_inst_get_bounds(CollInst *);
 extern void *heap_alloc(u32, s32);
 
 extern void mtx34_transform_point(void *, void *, void *);
-extern void *hob_inst_ray_sphere_test(void *, void *, void *, void *);
+extern CollSphere *hob_inst_ray_sphere_test(void *, void *, void *, void *);
 extern u32 g_coll_poly_normal[];
 extern F5_PTR_CELL(Vec3f) g_coll_poly_verts[];
 extern u32 g_coll_mesh_count;
@@ -294,8 +197,8 @@ static __inline__ f32 mat_col_len2(Mat34 *m, s32 col) {
 s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHit *hit, f32 max_t) {
 
     Mat2Buf mats;
-    PaddedVec3f rel_min;
-    PaddedVec3f rel_max;
+    F5Vec3fPadded rel_min;
+    F5Vec3fPadded rel_max;
     Mat34 *mat;
     CollPrim *prim;
     CollNode *node;
@@ -345,14 +248,14 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
             }
 
             if (prim->type == 0) {
-                mtx34_transform_point(mat, &prim->min, &rel_min.v);
-                rel_min.v.x -= origin->x;
-                rel_min.v.y -= origin->y;
-                rel_min.v.z -= origin->z;
-                mtx34_transform_point(mat, &prim->max, &rel_max.v);
-                rel_max.v.x -= origin->x;
-                rel_max.v.y -= origin->y;
-                rel_max.v.z -= origin->z;
+                mtx34_transform_point(mat, &prim->min, &rel_min);
+                rel_min.x -= origin->x;
+                rel_min.y -= origin->y;
+                rel_min.z -= origin->z;
+                mtx34_transform_point(mat, &prim->max, &rel_max);
+                rel_max.x -= origin->x;
+                rel_max.y -= origin->y;
+                rel_max.z -= origin->z;
 
                 axis_z = 1.0f / sqrtf(mat_col_len2(mat, 0));
                 axis_x = mat->m[0][0] * axis_z;
@@ -362,16 +265,16 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                 if (dir_proj != 0.0f) {
                     if (dir_proj >= 0.0f) {
                         axis = 0;
-                        tMin = (axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z) / dir_proj;
-                        tMax = (axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z) / dir_proj;
+                        tMin = (axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z) / dir_proj;
+                        tMax = (axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z) / dir_proj;
                     } else {
                         axis = 3;
-                        tMax = (axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z) / dir_proj;
-                        tMin = (axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z) / dir_proj;
+                        tMax = (axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z) / dir_proj;
+                        tMin = (axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z) / dir_proj;
                     }
                 } else {
-                    slab_t = axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z;
-                    dir_proj = axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z;
+                    slab_t = axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z;
+                    dir_proj = axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z;
                     if ((slab_t >= 0.0f && dir_proj >= 0.0f) || (slab_t < 0.0f && dir_proj < 0.0f)) {
                         continue;
                     }
@@ -390,21 +293,21 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                 dir_proj = axis_x * dir->x + axis_y * dir->y + axis_z * dir->z;
                 if (dir_proj != 0.0f) {
                     if (dir_proj >= 0.0f) {
-                        slab_t = (axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z) / dir_proj;
+                        slab_t = (axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z) / dir_proj;
                         if (tMin < slab_t) {
                             tMin = slab_t;
                             axis = 1;
                         }
-                        dir_proj = (axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z) / dir_proj;
+                        dir_proj = (axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z) / dir_proj;
                         if (dir_proj < tMax) {
                             tMax = dir_proj;
                         }
                     } else {
-                        slab_t = (axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z) / dir_proj;
+                        slab_t = (axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z) / dir_proj;
                         if (slab_t < tMax) {
                             tMax = slab_t;
                         }
-                        dir_proj = (axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z) / dir_proj;
+                        dir_proj = (axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z) / dir_proj;
                         if (tMin < dir_proj) {
                             tMin = dir_proj;
                             axis = 4;
@@ -414,8 +317,8 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                         continue;
                     }
                 } else {
-                    slab_t = axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z;
-                    dir_proj = axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z;
+                    slab_t = axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z;
+                    dir_proj = axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z;
                     if ((slab_t >= 0.0f && dir_proj >= 0.0f) || (slab_t < 0.0f && dir_proj < 0.0f)) {
                         continue;
                     }
@@ -428,29 +331,29 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                 dir_proj = axis_x * dir->x + axis_y * dir->y + axis_z * dir->z;
                 if (dir_proj != 0.0f) {
                     if (dir_proj >= 0.0f) {
-                        slab_t = (axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z) / dir_proj;
+                        slab_t = (axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z) / dir_proj;
                         if (tMin < slab_t) {
                             tMin = slab_t;
                             axis = 2;
                         }
-                        dir_proj = (axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z) / dir_proj;
+                        dir_proj = (axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z) / dir_proj;
                         if (dir_proj < tMax) {
                             tMax = dir_proj;
                         }
                     } else {
-                        slab_t = (axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z) / dir_proj;
+                        slab_t = (axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z) / dir_proj;
                         if (slab_t < tMax) {
                             tMax = slab_t;
                         }
-                        dir_proj = (axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z) / dir_proj;
+                        dir_proj = (axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z) / dir_proj;
                         if (tMin < dir_proj) {
                             tMin = dir_proj;
                             axis = 5;
                         }
                     }
                 } else {
-                    slab_t = axis_x * rel_min.v.x + axis_y * rel_min.v.y + axis_z * rel_min.v.z;
-                    dir_proj = axis_x * rel_max.v.x + axis_y * rel_max.v.y + axis_z * rel_max.v.z;
+                    slab_t = axis_x * rel_min.x + axis_y * rel_min.y + axis_z * rel_min.z;
+                    dir_proj = axis_x * rel_max.x + axis_y * rel_max.y + axis_z * rel_max.z;
                     if ((slab_t >= 0.0f && dir_proj >= 0.0f) || (slab_t < 0.0f && dir_proj < 0.0f)) {
                         continue;
                     }
@@ -480,10 +383,10 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                             hit->pos.z = origin->z + dir->z * tMin;
                         }
                         hit->dist = tMin * vec3_len(dir);
-                        rel_min.v.x = (prim->max.x - prim->min.x) * sqrtf(mat_col_len2(mat, 0));
-                        rel_min.v.y = (prim->max.y - prim->min.y) * sqrtf(mat_col_len2(mat, 1));
-                        rel_min.v.z = (prim->max.z - prim->min.z) * sqrtf(mat_col_len2(mat, 2));
-                        hit->volume = rel_min.v.x * rel_min.v.y * rel_min.v.z;
+                        rel_min.x = (prim->max.x - prim->min.x) * sqrtf(mat_col_len2(mat, 0));
+                        rel_min.y = (prim->max.y - prim->min.y) * sqrtf(mat_col_len2(mat, 1));
+                        rel_min.z = (prim->max.z - prim->min.z) * sqrtf(mat_col_len2(mat, 2));
+                        hit->volume = rel_min.x * rel_min.y * rel_min.z;
                     fill_tag:
                         {
                             CollTag *tag = F5_PTR_GET(F5_PTR_GET(inst->hdr, CollModelHdr)->tags, CollTag);
@@ -503,17 +406,17 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                     return 1;
                 }
             } else if (prim->type == 1) {
-                mtx34_transform_point(mat, &prim->min, &rel_max.v);
-                rel_min.v.x = rel_max.v.x - origin->x;
-                rel_min.v.y = rel_max.v.y - origin->y;
-                rel_min.v.z = rel_max.v.z - origin->z;
+                mtx34_transform_point(mat, &prim->min, &rel_max);
+                rel_min.x = rel_max.x - origin->x;
+                rel_min.y = rel_max.y - origin->y;
+                rel_min.z = rel_max.z - origin->z;
 
                 axis_z = prim->max.y * mat_col_len2(mat, 0);
                 axis_y = sqrtf(mat_col_len2(mat, 1));
-                axis_y = rel_min.v.y + prim->max.x * axis_y;
+                axis_y = rel_min.y + prim->max.x * axis_y;
 
                 if (dir->y != 0.0f) {
-                    slab_t = rel_min.v.y / dir->y;
+                    slab_t = rel_min.y / dir->y;
                     dir_proj = axis_y / dir->y;
                     if (slab_t < dir_proj) {
                         tMin = slab_t;
@@ -523,8 +426,8 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                         tMax = slab_t;
                     }
                     if (tMin > 0.0f && tMin < max_t) {
-                        axis_x = rel_min.v.x - dir->x * tMin;
-                        axis_y = rel_min.v.z - dir->z * tMin;
+                        axis_x = rel_min.x - dir->x * tMin;
+                        axis_y = rel_min.z - dir->z * tMin;
                         axis_x = axis_x * axis_x + axis_y * axis_y;
                         if (axis_x < axis_z) {
                             if (hit != NULL) {
@@ -548,19 +451,19 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                         }
                     }
                 } else {
-                    if (rel_min.v.y > 0.0f || axis_y < 0.0f) {
+                    if (rel_min.y > 0.0f || axis_y < 0.0f) {
                         continue;
                     }
                     tMin = -1000.0f;
                     tMax = 1000.0f;
                 }
 
-                slab_t = rel_min.v.x * dir->x + rel_min.v.z * dir->z;
-                dir_proj = rel_min.v.x * rel_min.v.x + rel_min.v.z * rel_min.v.z;
-                if (dir_proj < axis_z && rel_min.v.y < 0.0f && axis_y >= 0.0f) {
+                slab_t = rel_min.x * dir->x + rel_min.z * dir->z;
+                dir_proj = rel_min.x * rel_min.x + rel_min.z * rel_min.z;
+                if (dir_proj < axis_z && rel_min.y < 0.0f && axis_y >= 0.0f) {
                     if (hit != NULL) {
-                        f32 nx = -rel_min.v.x;
-                        f32 nz = -rel_min.v.z;
+                        f32 nx = -rel_min.x;
+                        f32 nz = -rel_min.z;
                         hit->dist = 0.0f;
                         hit->t = 0.0f;
                         hit->pos = *origin;
@@ -568,7 +471,7 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                         hit->normal.z = nz;
                         hit->normal.y = 0.0f;
                         vec3_normalize(&hit->normal);
-                        hit->volume = axis_z * PI_F * (axis_y - rel_min.v.y);
+                        hit->volume = axis_z * PI_F * (axis_y - rel_min.y);
                         goto fill_tag;
                     }
                     return 1;
@@ -591,9 +494,9 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                                 hit->pos.x = origin->x + dir->x * slab_t;
                                 hit->pos.y = origin->y + dir->y * slab_t;
                                 hit->pos.z = origin->z + dir->z * slab_t;
-                                hit->normal.x = hit->pos.x - rel_max.v.x;
+                                hit->normal.x = hit->pos.x - rel_max.x;
                                 hit->normal.y = 0.0f;
-                                hit->normal.z = hit->pos.z - rel_max.v.z;
+                                hit->normal.z = hit->pos.z - rel_max.z;
                                 vec3_normalize(&hit->normal);
                                 hit->dist = slab_t * vec3_len(dir);
                                 hit->volume = axis_z * PI_F * prim->max.x * sqrtf(mat_col_len2(mat, 1));
@@ -612,20 +515,20 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
 }
 
 
-s32 coll_ray_vs_model(CollObjRef *actor, Vec3f *origin, Vec3f *dir, HitInfo *hit, f32 max_t)
+s32 coll_ray_vs_model(CollInst *actor, Vec3f *origin, Vec3f *dir, CollRayHit *hit, f32 max_t)
 {
 
     f32 vlen_tmp;
     Vec3f *center;
-    Sphere *sph;
+    CollSphere *sph;
     if (actor->flags & COLL_ACTOR_FLAG_NO_RAYCAST)
     {
         return 0;
     }
-    sph = hob_inst_ray_sphere_test(actor, F5_PTR_GET(actor->model, CollModelBounds)->bounds_data, origin, dir);
+    sph = hob_inst_ray_sphere_test(actor, &F5_PTR_GET(actor->hdr, CollModelHdr)->bounds_hdr, origin, dir);
     if (sph != ((void *) 0))
     {
-        if (F5_PTR_GET(actor->model, CollModelBounds)->prims_ptr == 0)
+        if (F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->prims, CollPrim) == NULL)
         {
             if (hit != ((void *) 0))
             {
@@ -644,25 +547,25 @@ s32 coll_ray_vs_model(CollObjRef *actor, Vec3f *origin, Vec3f *dir, HitInfo *hit
                 f32 hz;
                 vlen = sqrtf(vlen);
                 center = &sph->center;
-                dlenSq = (sph->radiusSq - dlenSq) + proj;
+                dlenSq = (sph->r2 - dlenSq) + proj;
                 root = sqrtf(dlenSq);
                 vlen_tmp = vlen;
                 dot = (dot / vlen) - root;
                 t = dot / vlen_tmp;
                 hit->t = t;
                 hx = origin->x + (dir->x * t);
-                hit->hitPos.x = hx;
+                hit->pos.x = hx;
                 hy = origin->y + (dir->y * t);
-                hit->hitPos.y = hy;
+                hit->pos.y = hy;
                 hz = origin->z + (dir->z * t);
-                hit->hitPos.z = hz;
+                hit->pos.z = hz;
                 hit->normal.x = center->x - hx;
                 hit->normal.y = center->y - hy;
                 hit->normal.z = center->z - hz;
                 vec3_normalize(&hit->normal);
                 hit->dist = sqrtf(((((dir->x * dir->x) + (dir->y * dir->y)) + (dir->z * dir->z)) * hit->t) * hit->t);
-                hit->volume = (sph->radiusSq * 4.1887903f) * sqrtf(sph->radiusSq);
-                hit->tag_ptr = 0;
+                hit->volume = (sph->r2 * 4.1887903f) * sqrtf(sph->r2);
+                F5_PTR_SET(hit->tag, CollTag, NULL);
             }
             return 1;
         }
@@ -791,14 +694,14 @@ static __inline__ f32 vec3_dist2(Vec3f *a, Vec3f *b) {
 
 s32 coll_sphere_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, u32 edge_mask, f32 *out_t, Vec3f *out_normal) {
 
-    PaddedVec3f edge_start;
-    PaddedVec3f edge_end;
-    PaddedVec3f edge_perp;
-    PaddedVec3f rel_origin;
-    PaddedVec3f hit_pt;
-    PaddedVec3f edge_closest;
-    PaddedVec3f edge_dir;
-    PaddedVec3f endpt;
+    F5Vec3fPadded edge_start;
+    F5Vec3fPadded edge_end;
+    F5Vec3fPadded edge_perp;
+    F5Vec3fPadded rel_origin;
+    F5Vec3fPadded hit_pt;
+    F5Vec3fPadded edge_closest;
+    F5Vec3fPadded edge_dir;
+    F5Vec3fPadded endpt;
     s32 res;
     s32 i;
     s32 next;
@@ -821,15 +724,15 @@ s32 coll_sphere_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radiu
             if (i == g_coll_poly_vert_count - 1) {
                 next = 0;
             }
-            edge_start.v = *F5_PTR_IDX_LOAD(g_coll_poly_verts, i, Vec3f);
-            edge_end.v = *F5_PTR_IDX_LOAD(g_coll_poly_verts, next, Vec3f);
-            edge_dir.v = edge_end.v;
-            vec3_sub(&edge_dir.v, &edge_start.v);
-            vec3_cross(&edge_dir.v, dir, &edge_perp.v);
-            if (vec3_normalize(&edge_perp.v) != 0.0f) {
-                rel_origin.v = *origin;
-                vec3_sub(&rel_origin.v, &edge_start.v);
-                dist = vec3_dot(&edge_perp.v, &rel_origin.v);
+            *(Vec3f *)&edge_start = *F5_PTR_IDX_LOAD(g_coll_poly_verts, i, Vec3f);
+            *(Vec3f *)&edge_end = *F5_PTR_IDX_LOAD(g_coll_poly_verts, next, Vec3f);
+            *(Vec3f *)&edge_dir = *(Vec3f *)&edge_end;
+            vec3_sub((Vec3f *)&edge_dir, (Vec3f *)&edge_start);
+            vec3_cross((Vec3f *)&edge_dir, dir, (Vec3f *)&edge_perp);
+            if (vec3_normalize((Vec3f *)&edge_perp) != 0.0f) {
+                *(Vec3f *)&rel_origin = *origin;
+                vec3_sub((Vec3f *)&rel_origin, (Vec3f *)&edge_start);
+                dist = vec3_dot((Vec3f *)&edge_perp, (Vec3f *)&rel_origin);
                 if (dist < 0.0f) {
                     dist = -dist;
                 }
@@ -838,12 +741,12 @@ s32 coll_sphere_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radiu
 
                     dist2 = dist * dist;
                     rad2 = radius * radius;
-                    edge_len = vec3_normalize(&edge_dir.v);
-                    vec3_cross(&edge_dir.v, &edge_perp.v, &hit_pt.v);
+                    edge_len = vec3_normalize((Vec3f *)&edge_dir);
+                    vec3_cross((Vec3f *)&edge_dir, (Vec3f *)&edge_perp, (Vec3f *)&hit_pt);
                     proj = rad2 - dist2;
                     proj = sqrtf(proj);
-                    denom = -vec3_dot(&hit_pt.v, dir);
-                    t = vec3_dot(&hit_pt.v, &rel_origin.v) / denom;
+                    denom = -vec3_dot((Vec3f *)&hit_pt, dir);
+                    t = vec3_dot((Vec3f *)&hit_pt, (Vec3f *)&rel_origin) / denom;
                     proj /= denom;
                     t -= proj;
                     if (t < 0.0f && t > -1.0f) {
@@ -851,11 +754,11 @@ s32 coll_sphere_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radiu
                     }
                     if (!(max_t < t)) {
                         if (t < 0.0f) {
-                            dist = vec3_dot(&edge_dir.v, &rel_origin.v);
+                            dist = vec3_dot((Vec3f *)&edge_dir, (Vec3f *)&rel_origin);
 
-                            hit_pt.v = edge_start.v;
-                            vec3_madd(&hit_pt.v, dist, &edge_dir.v);
-                            dist2 = vec3_dist2(origin, &hit_pt.v);
+                            *(Vec3f *)&hit_pt = *(Vec3f *)&edge_start;
+                            vec3_madd((Vec3f *)&hit_pt, dist, (Vec3f *)&edge_dir);
+                            dist2 = vec3_dist2(origin, (Vec3f *)&hit_pt);
                             if (rad2 < dist2) {
                                 goto next_iter;
                             } else {
@@ -865,40 +768,40 @@ s32 coll_sphere_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radiu
                                         hit = 0;
                                     } else if (dist > edge_len + radius) {
                                         hit = 0;
-                                    } else if (vec3_dist2(origin, &edge_start.v) > rad2 && vec3_dist2(origin, &edge_end.v) > rad2) {
+                                    } else if (vec3_dist2(origin, (Vec3f *)&edge_start) > rad2 && vec3_dist2(origin, (Vec3f *)&edge_end) > rad2) {
                                         hit = 0;
                                     }
                                 }
                                 if (hit) {
                                     *out_t = 0.0f;
                                     *out_normal = (*(Vec3f *)g_coll_poly_normal);
-                                    g_coll_last_hit_pos = hit_pt.v;
+                                    g_coll_last_hit_pos = *(Vec3f *)&hit_pt;
                                     return 2;
                                 }
-                                hit_pt.v = *origin;
+                                *(Vec3f *)&hit_pt = *origin;
                             }
                         } else {
-                            hit_pt.v = *origin;
-                            vec3_madd(&hit_pt.v, t, dir);
+                            *(Vec3f *)&hit_pt = *origin;
+                            vec3_madd((Vec3f *)&hit_pt, t, dir);
                         }
-                        vec3_sub(&hit_pt.v, &edge_start.v);
-                        proj = vec3_dot(&edge_dir.v, &hit_pt.v);
+                        vec3_sub((Vec3f *)&hit_pt, (Vec3f *)&edge_start);
+                        proj = vec3_dot((Vec3f *)&edge_dir, (Vec3f *)&hit_pt);
                         use_endpt = 0;
                         if (proj < 0.0f) {
-                            endpt.v = edge_start.v;
+                            *(Vec3f *)&endpt = *(Vec3f *)&edge_start;
                             use_endpt = 1;
                         } else if (proj > edge_len) {
-                            endpt.v = edge_end.v;
+                            *(Vec3f *)&endpt = *(Vec3f *)&edge_end;
                             use_endpt = 1;
                         }
                         if (use_endpt) {
-                            hit_pt.v = endpt.v;
-                            vec3_sub(&hit_pt.v, origin);
-                            dist = vec3_dot(dir, &hit_pt.v);
+                            *(Vec3f *)&hit_pt = *(Vec3f *)&endpt;
+                            vec3_sub((Vec3f *)&hit_pt, origin);
+                            dist = vec3_dot(dir, (Vec3f *)&hit_pt);
                             if (!(dist < 0.0f) && !(max_t < dist)) {
-                                hit_pt.v = *origin;
-                                vec3_madd(&hit_pt.v, dist, dir);
-                                dist2 = vec3_dist2(&hit_pt.v, &endpt.v);
+                                *(Vec3f *)&hit_pt = *origin;
+                                vec3_madd((Vec3f *)&hit_pt, dist, dir);
+                                dist2 = vec3_dist2((Vec3f *)&hit_pt, (Vec3f *)&endpt);
                                 if (dist2 < rad2) {
                                     proj = rad2 - dist2;
                                     proj = sqrtf(proj);
@@ -908,27 +811,27 @@ s32 coll_sphere_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radiu
                                     }
                                     if (res == 0 || t < best_t) {
                                         best_t = t;
-                                        hit_pt.v = *origin;
-                                        vec3_madd(&hit_pt.v, best_t, dir);
-                                        *out_normal = hit_pt.v;
-                                        vec3_sub(out_normal, &endpt.v);
+                                        *(Vec3f *)&hit_pt = *origin;
+                                        vec3_madd((Vec3f *)&hit_pt, best_t, dir);
+                                        *out_normal = *(Vec3f *)&hit_pt;
+                                        vec3_sub(out_normal, (Vec3f *)&endpt);
                                         vec3_normalize(out_normal);
                                         res = 3;
-                                        g_coll_last_hit_pos = hit_pt.v;
+                                        g_coll_last_hit_pos = *(Vec3f *)&hit_pt;
                                     }
                                 }
                             }
                         } else if (res == 0 || t < best_t) {
                             best_t = t;
-                            hit_pt.v = *origin;
-                            vec3_madd(&hit_pt.v, best_t, dir);
-                            edge_closest.v = edge_start.v;
-                            vec3_madd(&edge_closest.v, proj, &edge_dir.v);
-                            *out_normal = hit_pt.v;
-                            vec3_sub(out_normal, &edge_closest.v);
+                            *(Vec3f *)&hit_pt = *origin;
+                            vec3_madd((Vec3f *)&hit_pt, best_t, dir);
+                            *(Vec3f *)&edge_closest = *(Vec3f *)&edge_start;
+                            vec3_madd((Vec3f *)&edge_closest, proj, (Vec3f *)&edge_dir);
+                            *out_normal = *(Vec3f *)&hit_pt;
+                            vec3_sub(out_normal, (Vec3f *)&edge_closest);
                             vec3_normalize(out_normal);
                             res = 2;
-                            g_coll_last_hit_pos = hit_pt.v;
+                            g_coll_last_hit_pos = *(Vec3f *)&hit_pt;
                         }
                     }
                 }
@@ -959,9 +862,9 @@ static __inline__ f32 plane_dist(Vec3f *n, Vec3f *p, Vec3f *plane_pt) {
 
 s32 coll_sphere_sweep_poly(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, f32 *out_t, Vec3f *out_normal, s32 flags) {
 
-    VecBuf plane_hit;
-    VecBuf vert0;
-    VecBuf end_pt;
+    F5Vec3fPadded plane_hit;
+    F5Vec3fPadded vert0;
+    F5Vec3fPadded end_pt;
     u32 edge_mask;
 
     if (((Vec3f *)g_coll_poly_normal)->x * (origin->x - F5_PTR_GET(g_coll_poly_verts[0], Vec3f)->x) +
@@ -975,16 +878,16 @@ s32 coll_sphere_sweep_poly(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, f32
         if (dot >= 0.0f) {
             return 0;
         }
-        vert0.v = *F5_PTR_GET(g_coll_poly_verts[0], Vec3f);
-        end_pt.v = *origin;
-        vec3_add_scaled(&end_pt.v, dir, max_t);
-        if (radius < plane_dist(((Vec3f *)g_coll_poly_normal), &end_pt.v, &vert0.v)) {
+        *(Vec3f *)&vert0 = *F5_PTR_GET(g_coll_poly_verts[0], Vec3f);
+        *(Vec3f *)&end_pt = *origin;
+        vec3_add_scaled((Vec3f *)&end_pt, dir, max_t);
+        if (radius < plane_dist(((Vec3f *)g_coll_poly_normal), (Vec3f *)&end_pt, (Vec3f *)&vert0)) {
             return 0;
         }
         {
-            f32 startDist = ((Vec3f *)g_coll_poly_normal)->x * (origin->x - vert0.v.x) +
-                            ((Vec3f *)g_coll_poly_normal)->y * (origin->y - vert0.v.y) +
-                            ((Vec3f *)g_coll_poly_normal)->z * (origin->z - vert0.v.z);
+            f32 startDist = ((Vec3f *)g_coll_poly_normal)->x * (origin->x - vert0.x) +
+                            ((Vec3f *)g_coll_poly_normal)->y * (origin->y - vert0.y) +
+                            ((Vec3f *)g_coll_poly_normal)->z * (origin->z - vert0.z);
             f32 t;
             s32 hit;
 
@@ -1016,26 +919,26 @@ s32 coll_sphere_sweep_poly(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, f32
             if ((u8)hit != 0) {
                 f32 proj;
                 if (t != 0.0f) {
-                    plane_hit.v = *origin;
-                    vec3_add_scaled(&plane_hit.v, dir, t);
+                    *(Vec3f *)&plane_hit = *origin;
+                    vec3_add_scaled((Vec3f *)&plane_hit, dir, t);
                 } else {
-                    plane_hit.v = *origin;
+                    *(Vec3f *)&plane_hit = *origin;
                 }
 
-                proj = ((Vec3f *)g_coll_poly_normal)->x * (plane_hit.v.x - vert0.v.x) +
-                       ((Vec3f *)g_coll_poly_normal)->y * (plane_hit.v.y - vert0.v.y) +
-                       ((Vec3f *)g_coll_poly_normal)->z * (plane_hit.v.z - vert0.v.z);
+                proj = ((Vec3f *)g_coll_poly_normal)->x * (plane_hit.x - vert0.x) +
+                       ((Vec3f *)g_coll_poly_normal)->y * (plane_hit.y - vert0.y) +
+                       ((Vec3f *)g_coll_poly_normal)->z * (plane_hit.z - vert0.z);
                 if (fabsf(proj) < 0.0001f) {
                     proj = 0.0f;
                 }
                 if (proj != 0.0f) {
-                    vec3_add_scaled(&plane_hit.v, ((Vec3f *)g_coll_poly_normal), -proj);
+                    vec3_add_scaled((Vec3f *)&plane_hit, ((Vec3f *)g_coll_poly_normal), -proj);
                 }
 
-                if (coll_point_in_poly_2d(&plane_hit.v, radius, &edge_mask) != 0) {
+                if (coll_point_in_poly_2d((f32 *)&plane_hit, radius, &edge_mask) != 0) {
                     *out_normal = (*(Vec3f *)g_coll_poly_normal);
                     *out_t = t;
-                    g_coll_last_hit_pos = plane_hit.v;
+                    g_coll_last_hit_pos = *(Vec3f *)&plane_hit;
                     return 1;
                 }
 
@@ -1044,7 +947,7 @@ s32 coll_sphere_sweep_poly(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, f32
                     if ((u32)(res - 2) < 2U) {
                         if (vec3_dot(out_normal, dir) < 0.0f) {
                             f32 d2c;
-                            proj = plane_dist(out_normal, &g_coll_last_hit_pos, &vert0.v);
+                            proj = plane_dist(out_normal, &g_coll_last_hit_pos, (Vec3f *)&vert0);
                             if (fabsf(proj) < 0.0001f) {
                                 d2c = 0.0f;
                             } else {
@@ -1084,22 +987,22 @@ static __inline__ void vec3_neg(Vec3f *v) {
     v->z = -v->z;
 }
 
-s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta, f32 radius, CollSweepHit *hit) {
+s32 coll_sphere_sweep_model_boxes(CollInst *inst, Vec3f *origin, Vec3f *delta, f32 radius, CollRayHit *hit) {
 
-    VecBuf bbMin;
-    VecBuf bbMax;
+    F5Vec3fPadded bbMin;
+    F5Vec3fPadded bbMax;
     Mat2Buf mats;
-    VecBuf tmpMin;
-    VecBuf tmpMax;
-    VecBuf tmpPt;
+    F5Vec3fPadded tmpMin;
+    F5Vec3fPadded tmpMax;
+    F5Vec3fPadded tmpPt;
     CornersBuf corners;
-    VecBuf axisZ;
-    VecBuf axisY;
-    VecBuf axisX;
-    VecBuf dir;
-    VecBuf tmpNorm;
-    VecBuf bestNorm;
-    VecBuf bestHitPos;
+    F5Vec3fPadded axisZ;
+    F5Vec3fPadded axisY;
+    F5Vec3fPadded axisX;
+    F5Vec3fPadded dir;
+    F5Vec3fPadded tmpNorm;
+    F5Vec3fPadded bestNorm;
+    F5Vec3fPadded bestHitPos;
     f32 hitDist;
     CollSphere *sph;
     f32 rad;
@@ -1107,161 +1010,161 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
     s32 gotHit;
     f32 bestDist;
     f32 rayLen;
-    CollBox *box;
+    CollPrim *box;
     Mat34 *mat;
 
     sph = hob_inst_get_bounds(inst);
     rad = sqrtf(sph->r2);
 
     {
-        Vec3f *pMin = &bbMin.v;
+        Vec3f *pMin = (Vec3f *)&bbMin;
         if (delta->x > 0.0f) {
-            bbMin.v.x = origin->x;
-            bbMax.v.x = origin->x + delta->x;
+            bbMin.x = origin->x;
+            bbMax.x = origin->x + delta->x;
         } else {
-            bbMax.v.x = origin->x;
-            bbMin.v.x = origin->x + delta->x;
+            bbMax.x = origin->x;
+            bbMin.x = origin->x + delta->x;
         }
         if (delta->y > 0.0f) {
             pMin->y = origin->y;
-            bbMax.v.y = origin->y + delta->y;
+            bbMax.y = origin->y + delta->y;
         } else {
             pMin->y = origin->y + delta->y;
-            bbMax.v.y = origin->y;
+            bbMax.y = origin->y;
         }
         if (delta->z > 0.0f) {
             pMin->z = origin->z;
-            bbMax.v.z = origin->z + delta->z;
+            bbMax.z = origin->z + delta->z;
         } else {
             pMin->z = origin->z + delta->z;
-            bbMax.v.z = origin->z;
+            bbMax.z = origin->z;
         }
 
         pMin->x -= radius;
-        bbMax.v.x += radius;
+        bbMax.x += radius;
         pMin->y -= radius;
-        bbMax.v.y += radius;
+        bbMax.y += radius;
         pMin->z -= radius;
-        bbMax.v.z += radius;
+        bbMax.z += radius;
     }
 
-    if ((sph->x + rad) < bbMin.v.x) {
+    if ((sph->center.x + rad) < bbMin.x) {
         return 0;
     }
-    if (bbMax.v.x < (sph->x - rad)) {
+    if (bbMax.x < (sph->center.x - rad)) {
         return 0;
     }
-    if ((sph->z + rad) < bbMin.v.z) {
+    if ((sph->center.z + rad) < bbMin.z) {
         return 0;
     }
-    if (bbMax.v.z < (sph->z - rad)) {
+    if (bbMax.z < (sph->center.z - rad)) {
         return 0;
     }
 
     gotHit = 0;
-    dir.v = *delta;
-    rayLen = vec3_normalize(&dir.v);
+    *(Vec3f *)&dir = *delta;
+    rayLen = vec3_normalize((Vec3f *)&dir);
     curNode = 0;
     bestDist = 99999.0f;
 
     mat = &inst->nodes[0].mat;
-    if (F5_PTR_GET(F5_PTR_GET(inst->model, CollBoxModel)->boxes, CollBox) != NULL) {
-        box = F5_PTR_GET(F5_PTR_GET(inst->model, CollBoxModel)->boxes, CollBox);
-        while (box->node_idx != INVALID_IDX_U8) {
+    if (F5_PTR_GET(F5_PTR_GET(inst->hdr, CollModelHdr)->prims, CollPrim) != NULL) {
+        box = F5_PTR_GET(F5_PTR_GET(inst->hdr, CollModelHdr)->prims, CollPrim);
+        while (box->nodeIdx != INVALID_IDX_U8) {
             u32 insideCount = 0;
-            if (box->node_idx != curNode) {
-                CollBoxNode *node;
+            if (box->nodeIdx != curNode) {
+                CollNode *node;
                 s32 toggle;
                 Mat34 *matBase;
-                curNode = box->node_idx;
+                curNode = box->nodeIdx;
                 {
-                    u32 off = curNode * sizeof(CollBoxNode);
+                    u32 off = curNode * sizeof(CollNode);
                     off += (u32)inst;
                     off += 0x10;
-                    node = (CollBoxNode *)off;
+                    node = (CollNode *)off;
                 }
                 toggle = 0;
                 matBase = mats.m;
-                if (F5_PTR_GET(node->parent, struct CollBoxNode) == NULL) {
+                if (F5_PTR_GET(node->parent, struct CollNode) == NULL) {
                     mat = &node->mat;
                 } else {
                     Mat34 *src = &node->mat;
                     Mat34 *dst;
-                    node = F5_PTR_GET(node->parent, struct CollBoxNode);
+                    node = F5_PTR_GET(node->parent, struct CollNode);
                     do {
                         toggle++;
                         dst = &matBase[toggle & 1];
                         mtx34_mul(&node->mat, src, dst);
-                        node = F5_PTR_GET(node->parent, struct CollBoxNode);
+                        node = F5_PTR_GET(node->parent, struct CollNode);
                         src = dst;
                     } while (node != NULL);
                     mat = dst;
                 }
             }
             if (box->type == 0) {
-                mtx34_transform_point(mat, &box->min, &tmpMin.v);
-                mtx34_transform_point(mat, &box->max, &tmpMax.v);
+                mtx34_transform_point(mat, &box->min, &tmpMin);
+                mtx34_transform_point(mat, &box->max, &tmpMax);
 
-                tmpPt.v.x = box->min.x;
-                tmpPt.v.y = box->min.y;
+                tmpPt.x = box->min.x;
+                tmpPt.y = box->min.y;
                 g_coll_poly_vert_count = 4;
-                tmpPt.v.z = box->min.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[0]);
-                tmpPt.v.x = box->min.x;
-                tmpPt.v.y = box->max.y;
-                tmpPt.v.z = box->min.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[1]);
-                tmpPt.v.x = box->max.x;
-                tmpPt.v.y = box->max.y;
-                tmpPt.v.z = box->min.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[2]);
-                tmpPt.v.x = box->max.x;
-                tmpPt.v.y = box->min.y;
-                tmpPt.v.z = box->min.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[3]);
-                tmpPt.v.x = box->min.x;
-                tmpPt.v.y = box->min.y;
-                tmpPt.v.z = box->max.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[4]);
-                tmpPt.v.x = box->min.x;
-                tmpPt.v.y = box->max.y;
-                tmpPt.v.z = box->max.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[5]);
-                tmpPt.v.x = box->max.x;
-                tmpPt.v.y = box->max.y;
-                tmpPt.v.z = box->max.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[6]);
-                tmpPt.v.x = box->max.x;
-                tmpPt.v.y = box->min.y;
-                tmpPt.v.z = box->max.z;
-                mtx34_transform_point(mat, &tmpPt.v, &corners.v[7]);
+                tmpPt.z = box->min.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[0]);
+                tmpPt.x = box->min.x;
+                tmpPt.y = box->max.y;
+                tmpPt.z = box->min.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[1]);
+                tmpPt.x = box->max.x;
+                tmpPt.y = box->max.y;
+                tmpPt.z = box->min.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[2]);
+                tmpPt.x = box->max.x;
+                tmpPt.y = box->min.y;
+                tmpPt.z = box->min.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[3]);
+                tmpPt.x = box->min.x;
+                tmpPt.y = box->min.y;
+                tmpPt.z = box->max.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[4]);
+                tmpPt.x = box->min.x;
+                tmpPt.y = box->max.y;
+                tmpPt.z = box->max.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[5]);
+                tmpPt.x = box->max.x;
+                tmpPt.y = box->max.y;
+                tmpPt.z = box->max.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[6]);
+                tmpPt.x = box->max.x;
+                tmpPt.y = box->min.y;
+                tmpPt.z = box->max.z;
+                mtx34_transform_point(mat, &tmpPt, &corners.v[7]);
 
-                axisZ.v.x = mat->m[0][2];
-                axisZ.v.y = mat->m[1][2];
-                axisZ.v.z = mat->m[2][2];
-                vec3_normalize(&axisZ.v);
-                axisY.v.x = mat->m[0][1];
-                axisY.v.y = mat->m[1][1];
-                axisY.v.z = mat->m[2][1];
-                vec3_normalize(&axisY.v);
-                axisX.v.x = mat->m[0][0];
-                axisX.v.y = mat->m[1][0];
-                axisX.v.z = mat->m[2][0];
-                vec3_normalize(&axisX.v);
+                axisZ.x = mat->m[0][2];
+                axisZ.y = mat->m[1][2];
+                axisZ.z = mat->m[2][2];
+                vec3_normalize((Vec3f *)&axisZ);
+                axisY.x = mat->m[0][1];
+                axisY.y = mat->m[1][1];
+                axisY.z = mat->m[2][1];
+                vec3_normalize((Vec3f *)&axisY);
+                axisX.x = mat->m[0][0];
+                axisX.y = mat->m[1][0];
+                axisX.z = mat->m[2][0];
+                vec3_normalize((Vec3f *)&axisX);
 
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 0, Vec3f, &corners.v[0]);
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 1, Vec3f, &corners.v[1]);
                 g_coll_behind_plane = 0;
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 2, Vec3f, &corners.v[2]);
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 3, Vec3f, &corners.v[3]);
-                (*(Vec3f *)g_coll_poly_normal) = axisZ.v;
+                (*(Vec3f *)g_coll_poly_normal) = *(Vec3f *)&axisZ;
                 vec3_neg(((Vec3f *)g_coll_poly_normal));
-                if (coll_sphere_sweep_poly(origin, &dir.v, rayLen, radius, &hitDist, &tmpNorm.v, 0) != 0) {
+                if (coll_sphere_sweep_poly(origin, (Vec3f *)&dir, rayLen, radius, &hitDist, (Vec3f *)&tmpNorm, 0) != 0) {
                     if (hitDist < bestDist && hitDist <= rayLen) {
                         bestDist = hitDist;
                         gotHit = 1;
-                        bestNorm.v = tmpNorm.v;
-                        bestHitPos.v = g_coll_last_hit_pos;
+                        *(Vec3f *)&bestNorm = *(Vec3f *)&tmpNorm;
+                        *(Vec3f *)&bestHitPos = g_coll_last_hit_pos;
                         if (bestDist == 0.0f) {
                             break;
                         }
@@ -1276,13 +1179,13 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 2, Vec3f, &corners.v[5]);
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 3, Vec3f, &corners.v[4]);
                 g_coll_behind_plane = 0;
-                (*(Vec3f *)g_coll_poly_normal) = axisZ.v;
-                if (coll_sphere_sweep_poly(origin, &dir.v, rayLen, radius, &hitDist, &tmpNorm.v, 0) != 0) {
+                (*(Vec3f *)g_coll_poly_normal) = *(Vec3f *)&axisZ;
+                if (coll_sphere_sweep_poly(origin, (Vec3f *)&dir, rayLen, radius, &hitDist, (Vec3f *)&tmpNorm, 0) != 0) {
                     if (hitDist < bestDist && hitDist <= rayLen) {
                         bestDist = hitDist;
                         gotHit = 1;
-                        bestNorm.v = tmpNorm.v;
-                        bestHitPos.v = g_coll_last_hit_pos;
+                        *(Vec3f *)&bestNorm = *(Vec3f *)&tmpNorm;
+                        *(Vec3f *)&bestHitPos = g_coll_last_hit_pos;
                         if (bestDist == 0.0f) {
                             break;
                         }
@@ -1297,13 +1200,13 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 2, Vec3f, &corners.v[6]);
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 3, Vec3f, &corners.v[7]);
                 g_coll_behind_plane = 0;
-                (*(Vec3f *)g_coll_poly_normal) = axisX.v;
-                if (coll_sphere_sweep_poly(origin, &dir.v, rayLen, radius, &hitDist, &tmpNorm.v, 0) != 0) {
+                (*(Vec3f *)g_coll_poly_normal) = *(Vec3f *)&axisX;
+                if (coll_sphere_sweep_poly(origin, (Vec3f *)&dir, rayLen, radius, &hitDist, (Vec3f *)&tmpNorm, 0) != 0) {
                     if (hitDist < bestDist && hitDist <= rayLen) {
                         bestDist = hitDist;
                         gotHit = 1;
-                        bestNorm.v = tmpNorm.v;
-                        bestHitPos.v = g_coll_last_hit_pos;
+                        *(Vec3f *)&bestNorm = *(Vec3f *)&tmpNorm;
+                        *(Vec3f *)&bestHitPos = g_coll_last_hit_pos;
                         if (bestDist == 0.0f) {
                             break;
                         }
@@ -1318,14 +1221,14 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 2, Vec3f, &corners.v[1]);
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 3, Vec3f, &corners.v[0]);
                 g_coll_behind_plane = 0;
-                (*(Vec3f *)g_coll_poly_normal) = axisX.v;
+                (*(Vec3f *)g_coll_poly_normal) = *(Vec3f *)&axisX;
                 vec3_neg(((Vec3f *)g_coll_poly_normal));
-                if (coll_sphere_sweep_poly(origin, &dir.v, rayLen, radius, &hitDist, &tmpNorm.v, 0) != 0) {
+                if (coll_sphere_sweep_poly(origin, (Vec3f *)&dir, rayLen, radius, &hitDist, (Vec3f *)&tmpNorm, 0) != 0) {
                     if (hitDist < bestDist && hitDist <= rayLen) {
                         bestDist = hitDist;
                         gotHit = 1;
-                        bestNorm.v = tmpNorm.v;
-                        bestHitPos.v = g_coll_last_hit_pos;
+                        *(Vec3f *)&bestNorm = *(Vec3f *)&tmpNorm;
+                        *(Vec3f *)&bestHitPos = g_coll_last_hit_pos;
                         if (bestDist == 0.0f) {
                             break;
                         }
@@ -1340,14 +1243,14 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 2, Vec3f, &corners.v[7]);
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 3, Vec3f, &corners.v[4]);
                 g_coll_behind_plane = 0;
-                (*(Vec3f *)g_coll_poly_normal) = axisY.v;
+                (*(Vec3f *)g_coll_poly_normal) = *(Vec3f *)&axisY;
                 vec3_neg(((Vec3f *)g_coll_poly_normal));
-                if (coll_sphere_sweep_poly(origin, &dir.v, rayLen, radius, &hitDist, &tmpNorm.v, 0) != 0) {
+                if (coll_sphere_sweep_poly(origin, (Vec3f *)&dir, rayLen, radius, &hitDist, (Vec3f *)&tmpNorm, 0) != 0) {
                     if (hitDist < bestDist && hitDist <= rayLen) {
                         bestDist = hitDist;
                         gotHit = 1;
-                        bestNorm.v = tmpNorm.v;
-                        bestHitPos.v = g_coll_last_hit_pos;
+                        *(Vec3f *)&bestNorm = *(Vec3f *)&tmpNorm;
+                        *(Vec3f *)&bestHitPos = g_coll_last_hit_pos;
                         if (bestDist == 0.0f) {
                             break;
                         }
@@ -1362,13 +1265,13 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 2, Vec3f, &corners.v[6]);
                 F5_PTR_IDX_STORE(g_coll_poly_verts, 3, Vec3f, &corners.v[2]);
                 g_coll_behind_plane = 0;
-                (*(Vec3f *)g_coll_poly_normal) = axisY.v;
-                if (coll_sphere_sweep_poly(origin, &dir.v, rayLen, radius, &hitDist, &tmpNorm.v, 0) != 0) {
+                (*(Vec3f *)g_coll_poly_normal) = *(Vec3f *)&axisY;
+                if (coll_sphere_sweep_poly(origin, (Vec3f *)&dir, rayLen, radius, &hitDist, (Vec3f *)&tmpNorm, 0) != 0) {
                     if (hitDist < bestDist && hitDist <= rayLen) {
                         bestDist = hitDist;
                         gotHit = 1;
-                        bestNorm.v = tmpNorm.v;
-                        bestHitPos.v = g_coll_last_hit_pos;
+                        *(Vec3f *)&bestNorm = *(Vec3f *)&tmpNorm;
+                        *(Vec3f *)&bestHitPos = g_coll_last_hit_pos;
                         if (bestDist == 0.0f) {
                             break;
                         }
@@ -1380,20 +1283,20 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
 
                 if (insideCount >= 6) {
                     s32 isZero;
-                    bestNorm.v = *origin;
-                    bestNorm.v.x -= mat->m[3][0];
-                    bestNorm.v.y -= mat->m[3][1];
-                    bestNorm.v.z -= mat->m[3][2];
+                    *(Vec3f *)&bestNorm = *origin;
+                    bestNorm.x -= mat->m[3][0];
+                    bestNorm.y -= mat->m[3][1];
+                    bestNorm.z -= mat->m[3][2];
                     bestDist = 0.0f;
                     gotHit = 1;
-                    bestHitPos.v = *origin;
-                    isZero = (bestNorm.v.x == 0.0f && bestNorm.v.y == 0.0f && bestNorm.v.z == 0.0f);
+                    *(Vec3f *)&bestHitPos = *origin;
+                    isZero = (bestNorm.x == 0.0f && bestNorm.y == 0.0f && bestNorm.z == 0.0f);
                     if (isZero == 0) {
-                        vec3_normalize(&bestNorm.v);
+                        vec3_normalize((Vec3f *)&bestNorm);
                     } else {
-                        bestNorm.v.x = 0.0f;
-                        bestNorm.v.z = 0.0f;
-                        bestNorm.v.y = -1.0f;
+                        bestNorm.x = 0.0f;
+                        bestNorm.z = 0.0f;
+                        bestNorm.y = -1.0f;
                     }
                     break;
                 }
@@ -1405,10 +1308,10 @@ s32 coll_sphere_sweep_model_boxes(CollBoxInst *inst, Vec3f *origin, Vec3f *delta
     if (gotHit != 0) {
         if (hit != NULL) {
             hit->dist = bestDist;
-            hit->frac = bestDist / rayLen;
-            hit->radius = rad;
-            hit->normal = bestNorm.v;
-            hit->hitPos = bestHitPos.v;
+            hit->t = bestDist / rayLen;
+            hit->volume = rad;
+            hit->normal = *(Vec3f *)&bestNorm;
+            hit->pos = *(Vec3f *)&bestHitPos;
         }
         return 1;
     }
@@ -1421,22 +1324,22 @@ static inline void coll_vec3_set(Vec3f *dst, f32 x, f32 y, f32 z) {
     dst->z = z;
 }
 
-static inline void coll_vec3_cross(CollVec3f64 *a, CollVec3f64 *b, Vec3f *dst) {
+static inline void coll_vec3_cross(F5Vec3fPadded *a, F5Vec3fPadded *b, Vec3f *dst) {
     dst->x = a->y * b->z - b->y * a->z;
     dst->y = b->x * a->z - a->x * b->z;
     dst->z = a->x * b->y - b->x * a->y;
 }
 
-void coll_mesh_register(s32 mesh_id, ObjInst *actor) {
+void coll_mesh_register(s32 mesh_id, CollInst *actor) {
 
     PaddedMat34 mtx;
     union {
         Vec3f v;
         Vec3s *p[16];
     } local_vert;
-    CollVec3f64 world_vert;
-    CollVec3f64 edge1;
-    CollVec3f64 edge2;
+    F5Vec3fPadded world_vert;
+    F5Vec3fPadded edge1;
+    F5Vec3fPadded edge2;
     CollMesh *mesh;
     u32 vert_count;
     u32 poly_count;
@@ -1451,16 +1354,16 @@ void coll_mesh_register(s32 mesh_id, ObjInst *actor) {
     poly_count = 0;
     mesh->id = mesh_id;
 
-    lod = F5_PTR_GET(F5_PTR_GET(actor->model, Model)->lod_table, LodTable);
+    lod = F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->lod_table, LodTable);
     if (lod != NULL) {
         s32 k;
         flat_idx = 0;
         for (g = 0; g < lod->count; ) {
             while (F5_PTR_GET(lod->parts[flat_idx], Part) != NULL) {
                 part = F5_PTR_GET(lod->parts[flat_idx], Part);
-                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->model, Model)->skip_list, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->model, Model)->skip_list, SkipEntry)[k].part, Part) != part; k++) {
+                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != part; k++) {
                 }
-                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->model, Model)->skip_list, SkipEntry)[k].part, Part) == NULL) {
+                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) == NULL) {
                     vert_count += part->vert_count;
                     poly_count += F5_PTR_GET(part->chunks, MeshChunk)->poly_count;
                 }
@@ -1477,21 +1380,21 @@ void coll_mesh_register(s32 mesh_id, ObjInst *actor) {
     F5_PTR_SET(mesh->verts, Vec3f, (Vec3f *)heap_alloc(vert_count * sizeof(Vec3f), 0));
 
     poly_idx = 0;
-    mtx.m = actor->mat;
+    mtx.m = actor->nodes[0].mat;
 
     coll_vec3_set(&mesh->min, 999999.0f, 999999.0f, 999999.0f);
     coll_vec3_set(&mesh->max, -999999.0f, -999999.0f, -999999.0f);
 
-    lod = F5_PTR_GET(F5_PTR_GET(actor->model, Model)->lod_table, LodTable);
+    lod = F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->lod_table, LodTable);
     if (lod != NULL) {
         u32 k;
         flat_idx = 0;
         for (g = 0; g < lod->count; ) {
             while (F5_PTR_GET(lod->parts[flat_idx], Part) != NULL) {
                 part = F5_PTR_GET(lod->parts[flat_idx], Part);
-                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->model, Model)->skip_list, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->model, Model)->skip_list, SkipEntry)[k].part, Part) != part; k++) {
+                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != part; k++) {
                 }
-                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->model, Model)->skip_list, SkipEntry)[k].part, Part) == NULL) {
+                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) == NULL) {
                     MeshChunk *chunk;
                     if (F5_PTR_GET(part->chunks, MeshChunk) != NULL) {
                         chunk = F5_PTR_GET(part->chunks, MeshChunk);
@@ -1584,19 +1487,19 @@ static __inline__ void vec3_add(Vec3f *dst, Vec3f *src) {
     dst->z += src->z;
 }
 
-s32 coll_sphere_sweep_meshes(Vec3f *origin, Vec3f *delta, f32 radius, CollMeshHit *hit) {
+s32 coll_sphere_sweep_meshes(Vec3f *origin, Vec3f *delta, f32 radius, CollRayHit *hit) {
 
-    VecBuf dir;
-    VecBuf tmpNorm;
-    VecBuf bestNorm;
-    VecBuf bbMin;
-    VecBuf bbMax;
+    F5Vec3fPadded dir;
+    F5Vec3fPadded tmpNorm;
+    F5Vec3fPadded bestNorm;
+    F5Vec3fPadded bbMin;
+    F5Vec3fPadded bbMax;
     f32 hitDist;
     s32 gotHit;
     f32 bestDist;
     f32 rayLen;
-    CollMeshObj *obj;
-    CollMeshObj *bestObj;
+    CollMesh *obj;
+    CollMesh *bestObj;
     u32 objIdx;
 
     if (g_coll_mesh_count == 0) {
@@ -1607,42 +1510,42 @@ s32 coll_sphere_sweep_meshes(Vec3f *origin, Vec3f *delta, f32 radius, CollMeshHi
     }
 
     bestDist = 99999.0f;
-    dir.v = *delta;
-    rayLen = vec3_normalize(&dir.v);
+    *(Vec3f *)&dir = *delta;
+    rayLen = vec3_normalize((Vec3f *)&dir);
     gotHit = 0;
 
-    bbMin.v = *origin;
-    bbMax.v = *origin;
+    *(Vec3f *)&bbMin = *origin;
+    *(Vec3f *)&bbMax = *origin;
     if (delta->x < 0.0f) {
-        bbMin.v.x += delta->x - 0.1f;
+        bbMin.x += delta->x - 0.1f;
     } else {
-        bbMax.v.x += delta->x + 0.1f;
+        bbMax.x += delta->x + 0.1f;
     }
     if (delta->y < 0.0f) {
-        bbMin.v.y += delta->y - 0.1f;
+        bbMin.y += delta->y - 0.1f;
     } else {
-        bbMax.v.y += delta->y + 0.1f;
+        bbMax.y += delta->y + 0.1f;
     }
     if (delta->z < 0.0f) {
-        bbMin.v.z += delta->z - 0.1f;
+        bbMin.z += delta->z - 0.1f;
     } else {
-        bbMax.v.z += delta->z + 0.1f;
+        bbMax.z += delta->z + 0.1f;
     }
 
     bestObj = NULL;
-    obj = F5_PTR_GET(g_coll_mesh_list.next, CollMeshObj);
-    for (objIdx = 0; objIdx < g_coll_mesh_count; objIdx++, obj = F5_PTR_GET(obj->next, struct CollMeshObj)) {
-        if (!(bbMax.v.x < obj->min.x) && !(bbMin.v.x > obj->max.x) &&
-            !(bbMax.v.y < obj->min.y) && !(bbMin.v.y > obj->max.y) &&
-            !(bbMax.v.z < obj->min.z) && !(bbMin.v.z > obj->max.z)) {
+    obj = F5_PTR_GET(g_coll_mesh_list.next, CollMesh);
+    for (objIdx = 0; objIdx < g_coll_mesh_count; objIdx++, obj = F5_PTR_GET(obj->link.next, struct CollMesh)) {
+        if (!(bbMax.x < obj->min.x) && !(bbMin.x > obj->max.x) &&
+            !(bbMax.y < obj->min.y) && !(bbMin.y > obj->max.y) &&
+            !(bbMax.z < obj->min.z) && !(bbMin.z > obj->max.z)) {
             u32 fIdx;
-            for (fIdx = 0; fIdx < obj->faceCount; fIdx++) {
-                void *v3;
-                F5_PTR_IDX_STORE(g_coll_poly_verts, 0, void, F5_PTR_GET(F5_PTR_GET(obj->faces, CollMeshFace)[fIdx].verts[0], void));
-                F5_PTR_IDX_STORE(g_coll_poly_verts, 1, void, F5_PTR_GET(F5_PTR_GET(obj->faces, CollMeshFace)[fIdx].verts[1], void));
-                F5_PTR_IDX_STORE(g_coll_poly_verts, 2, void, F5_PTR_GET(F5_PTR_GET(obj->faces, CollMeshFace)[fIdx].verts[2], void));
-                v3 = F5_PTR_GET(F5_PTR_GET(obj->faces, CollMeshFace)[fIdx].verts[3], void);
-                F5_PTR_IDX_STORE(g_coll_poly_verts, 3, void, v3);
+            for (fIdx = 0; fIdx < obj->poly_count; fIdx++) {
+                Vec3f *v3;
+                F5_PTR_IDX_STORE(g_coll_poly_verts, 0, Vec3f, F5_PTR_GET(F5_PTR_GET(obj->polys, CollPoly)[fIdx].v[0], Vec3f));
+                F5_PTR_IDX_STORE(g_coll_poly_verts, 1, Vec3f, F5_PTR_GET(F5_PTR_GET(obj->polys, CollPoly)[fIdx].v[1], Vec3f));
+                F5_PTR_IDX_STORE(g_coll_poly_verts, 2, Vec3f, F5_PTR_GET(F5_PTR_GET(obj->polys, CollPoly)[fIdx].v[2], Vec3f));
+                v3 = F5_PTR_GET(F5_PTR_GET(obj->polys, CollPoly)[fIdx].v[3], Vec3f);
+                F5_PTR_IDX_STORE(g_coll_poly_verts, 3, Vec3f, v3);
                 if (v3 == NULL) {
                     g_coll_poly_vert_count = 3;
                 } else {
@@ -1650,17 +1553,17 @@ s32 coll_sphere_sweep_meshes(Vec3f *origin, Vec3f *delta, f32 radius, CollMeshHi
                 }
                 {
                     Vec3f *n;
-                    *(s32 *)&((Vec3f *)g_coll_poly_normal)->x = *(s32 *)&F5_PTR_GET(obj->faces, CollMeshFace)[fIdx].normal.x;
-                    n = &F5_PTR_GET(obj->faces, CollMeshFace)[fIdx].normal;
+                    *(s32 *)&((Vec3f *)g_coll_poly_normal)->x = *(s32 *)&F5_PTR_GET(obj->polys, CollPoly)[fIdx].normal.x;
+                    n = &F5_PTR_GET(obj->polys, CollPoly)[fIdx].normal;
                     *(s32 *)&((Vec3f *)g_coll_poly_normal)->y = *(s32 *)&n->y;
                     *(s32 *)&((Vec3f *)g_coll_poly_normal)->z = *(s32 *)&n->z;
                 }
                 g_coll_behind_plane = 0;
-                if (coll_sphere_sweep_poly(origin, &dir.v, rayLen, radius, &hitDist, &tmpNorm.v, 0) != 0) {
+                if (coll_sphere_sweep_poly(origin, (Vec3f *)&dir, rayLen, radius, &hitDist, (Vec3f *)&tmpNorm, 0) != 0) {
                     if (hitDist < bestDist && hitDist <= rayLen) {
                         bestDist = hitDist;
                         gotHit = 1;
-                        bestNorm.v = tmpNorm.v;
+                        *(Vec3f *)&bestNorm = *(Vec3f *)&tmpNorm;
                         bestObj = obj;
                         if (bestDist == 0.0f) {
                             goto done;
@@ -1678,8 +1581,8 @@ done:
             f32 vol;
             hit->dist = bestDist;
             frac = bestDist / rayLen;
-            hit->frac = frac;
-            hit->normal = bestNorm.v;
+            hit->t = frac;
+            hit->normal = *(Vec3f *)&bestNorm;
             vol = fabsf(bestObj->max.x - bestObj->min.x) *
                   fabsf(bestObj->max.y - bestObj->min.y) *
                   fabsf(bestObj->max.z - bestObj->min.z);
@@ -1687,9 +1590,9 @@ done:
             hit->hit_sub_id = INVALID_IDX_U16;
             hit->objId = bestObj->id;
             hit->volume = vol;
-            hit->hitPos = *delta;
-            vec3_scale(&hit->hitPos, frac);
-            vec3_add(&hit->hitPos, origin);
+            hit->pos = *delta;
+            vec3_scale(&hit->pos, frac);
+            vec3_add(&hit->pos, origin);
         }
         return 1;
     }
@@ -1697,14 +1600,14 @@ done:
     return 0;
 }
 
-f32 coll_ray_vs_model_sphere_t(CollObjRef *inst, Vec3f *origin, Vec3f *dir) {
+f32 coll_ray_vs_model_sphere_t(CollInst *inst, Vec3f *origin, Vec3f *dir) {
 
-    CollSphere *s = hob_inst_ray_sphere_test(inst, F5_PTR_GET(inst->model, CollModelBounds)->bounds_data, origin, dir);
+    CollSphere *s = hob_inst_ray_sphere_test(inst, &F5_PTR_GET(inst->hdr, CollModelHdr)->bounds_hdr, origin, dir);
 
     if (s != NULL) {
-        f32 dx = s->x - origin->x;
-        f32 dy = s->y - origin->y;
-        f32 dz = s->z - origin->z;
+        f32 dx = s->center.x - origin->x;
+        f32 dy = s->center.y - origin->y;
+        f32 dz = s->center.z - origin->z;
         f32 b = dx * dir->x + dy * dir->y + dz * dir->z;
         f32 d2 = dx * dx + dy * dy + dz * dz;
         f32 b2 = b * b;
@@ -1717,9 +1620,9 @@ f32 coll_ray_vs_model_sphere_t(CollObjRef *inst, Vec3f *origin, Vec3f *dir) {
     return -1.0f;
 }
 
-void coll_model_world_center_get(CollCenterInst *inst, Vec3f *out_center) {
+void coll_model_world_center_get(CollInst *inst, Vec3f *out_center) {
 
-    mtx34_transform_point(&inst->mat, &F5_PTR_GET(inst->model, CollModelCenter)->center, out_center);
+    mtx34_transform_point(&inst->nodes[0].mat, &F5_PTR_GET(inst->hdr, CollModelHdr)->center, out_center);
 }
 
 s32 coll_sphere_sweep_plane(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, Vec3f *normal, Vec3f *plane_pt, f32 *out_t) {
@@ -1792,24 +1695,24 @@ void coll_mesh_list_clear(void) {
 
 void coll_mesh_remove_by_id(s32 mesh_id) {
 
-    CollMeshNode *cur;
-    CollMeshNode *prev;
+    CollMesh *cur;
+    CollMesh *prev;
     if (g_coll_mesh_count != 0 && mesh_id != INVALID_IDX_U16) {
-        cur = F5_PTR_GET(g_coll_mesh_list.next, CollMeshNode);
+        cur = F5_PTR_GET(g_coll_mesh_list.next, CollMesh);
         prev = NULL;
         while (cur != NULL) {
             if (cur->id == mesh_id) {
                 if (prev != NULL) {
-                    F5_PTR_SET(prev->next, struct CollMeshNode, F5_PTR_GET(cur->next, struct CollMeshNode));
+                    F5_PTR_SET(prev->link.next, struct CollMesh, F5_PTR_GET(cur->link.next, struct CollMesh));
                 } else {
-                    F5_PTR_SET(g_coll_mesh_list.next, struct CollMesh, (CollMesh *)F5_PTR_GET(cur->next, struct CollMeshNode));
+                    F5_PTR_SET(g_coll_mesh_list.next, struct CollMesh, F5_PTR_GET(cur->link.next, struct CollMesh));
                 }
                 heap_free(cur);
                 g_coll_mesh_count--;
                 break;
             }
             prev = cur;
-            cur = F5_PTR_GET(cur->next, struct CollMeshNode);
+            cur = F5_PTR_GET(cur->link.next, struct CollMesh);
         }
     }
 }

@@ -8,164 +8,103 @@ typedef struct {
     u8 r;
     u8 g;
     u8 b;
-    u8 pad[0x3D];
+    u8 pad_03[0x3D];
 } RgbPad;
-typedef struct {
-    u8 pad0[0x12];
-    u16 numCells;
-} SectorLightHeader;
-typedef struct {
-    u8 pad0[0x5];
-    u8 r0;
-    u8 g0;
-    u8 b0;
-    u8 r1;
-    u8 g1;
-    u8 b1;
-    u8 padB[0x39];
-} SectorLightCell;
-typedef struct {
-    F5_PTR_CELL(SectorLightHeader) hdr;
-    u8 pad4[0xC];
-    F5_PTR_CELL(SectorLightCell) cells;
-} WorldSectorLights;
-typedef struct CraftLight {
-    F5_PTR_CELL(struct CraftLight) next;
-    u8 type;
-    u8 pad5[0x3];
-    Vec3f pos;
-    Vec3f dir;
-    f32 r;
-    f32 g;
-    f32 b;
-    f32 radius;
-    f32 angle;
-    u8 pad34[0x1C];
-} CraftLight;
-typedef struct CraftLightMesh {
-    F5_PTR_CELL(struct CraftLightMesh) next;
-    u8 pad4[0x4];
-    u32 flags8;
-    u32 flagsC;
-    F5_PTR_CELL(CraftLight *) lightPtr;
-} CraftLightMesh;
-typedef struct CraftLightNode {
-    F5_PTR_CELL(struct CraftLightNode) next;
-    u8 pad4[0x4];
-    F5_PTR_CELL(void) child;
-    F5_PTR_CELL(CraftLightMesh *) meshHead;
-} CraftLightNode;
-typedef struct {
-    u8 pad0[0xE];
-    u16 cellIdx;
-    CraftLightNode root;
-} CraftLightModel;
-typedef struct {
-    u8 pad0[0x30];
-    F5_PTR_CELL(CraftLightModel) model;
-    u8 pad34[0x13C];
-    CraftLight lights[5];
-} CraftLightEntity;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(CraftLightEntity) ent;
-} CraftLightSlot;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(CraftLightSlot) subs[2];
-} CraftLightMgr;
-typedef struct {
-    u8 pad0[0x34];
-    Vec3f sunDir;
-} TerrainSunState;
+
 typedef struct {
     u8 r;
     u8 g;
     u8 b;
 } RgbU8;
+
 typedef struct {
-    u8 pad0[0xE];
-    u16 vis_id;
-} CraftVisModel;
+    /* 0x00 */ u8 pad_00[0x12];
+    /* 0x12 */ u16 numCells;
+} SectorLightHeader;
+
 typedef struct {
-    u8 pad0[0x30];
-    F5_PTR_CELL(CraftVisModel) node;
-    u8 pad34[0x130];
-    Vec3f col;      /* 0x164 */
-    u8 pad170[0x20];
-    Vec3f col3;     /* 0x190 */
-    u8 pad19C[0x44];
-    Vec3f col2;     /* 0x1E0 */
-} CraftAmbientState;
+    /* 0x00 */ u8 pad_00[0x5];
+    /* 0x05 */ u8 r0;
+    /* 0x06 */ u8 g0;
+    /* 0x07 */ u8 b0;
+    /* 0x08 */ u8 r1;
+    /* 0x09 */ u8 g1;
+    /* 0x0A */ u8 b1;
+    /* 0x0B */ u8 pad_0b[0x39];
+} SectorLightCell;
+
 typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(CraftAmbientState) craft;
-} CraftAmbientSlot;
+    /* 0x00 */ F5_PTR_CELL(SectorLightHeader) hdr;
+    /* 0x04 */ u8 pad_04[0xC];
+    /* 0x10 */ F5_PTR_CELL(SectorLightCell) cells;
+} WorldSectorLights;
+
+typedef struct CraftLight {
+    /* 0x00 */ F5_PTR_CELL(struct CraftLight) next;
+    /* 0x04 */ u8 type;
+    /* 0x08 */ Vec3f pos;
+    /* 0x14 */ Vec3f dir;
+    /* 0x20 */ Vec3f color;
+    /* 0x2C */ f32 radius;
+    /* 0x30 */ f32 angle;
+    /* 0x34 */ u8 pad_34[0x1C];
+} CraftLight;
+
+typedef struct CraftLightMesh {
+    /* 0x00 */ F5_PTR_CELL(struct CraftLightMesh) next;
+    /* 0x04 */ u8 pad_04[0x4];
+    /* 0x08 */ u32 flags8;
+    /* 0x0C */ u32 flagsC;
+    /* 0x10 */ F5_PTR_CELL(CraftLight *) lightPtr;
+} CraftLightMesh;
+
+typedef struct CraftLightNode {
+    /* 0x00 */ F5_PTR_CELL(struct CraftLightNode) next;
+    /* 0x04 */ u8 pad_04[0x4];
+    /* 0x08 */ F5_PTR_CELL(struct CraftLightNode) child;
+    /* 0x0C */ F5_PTR_CELL(CraftLightMesh *) meshHead;
+} CraftLightNode;
+
 typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(CraftAmbientSlot) objs[1];
-} CraftAmbientMgr;
+    /* 0x00 */ u8 pad_00[0xE];
+    /* 0x0E */ u16 cellIdx;
+    /* 0x10 */ CraftLightNode root;
+} CraftLightModel;
+
 typedef struct {
-    u8 pad0[0x12];
-    u16 count;
-} SectorAmbientHdr;
+    /* 0x000 */ u8 pad_000[0x30];
+    /* 0x030 */ F5_PTR_CELL(CraftLightModel) model;
+    /* 0x034 */ u8 pad_034[0x130];
+    /* 0x164 */ Vec3f amb_col;
+    /* 0x170 */ CraftLight lights[5];
+} CraftLightEntity;
+
 typedef struct {
-    u8 pad0[5];
-    u8 r0;
-    u8 g0;
-    u8 b0;
-    u8 r1;
-    u8 g1;
-    u8 b1;
-    u8 padB[0x39];
-} SectorAmbientCell;
+    /* 0x00 */ u8 pad_00[0x6C];
+    /* 0x6C */ F5_PTR_CELL(CraftLightEntity) ent;
+} CraftLightSlot;
+
 typedef struct {
-    F5_PTR_CELL(SectorAmbientHdr) hdr;
-    u8 pad4[0xC];
-    F5_PTR_CELL(SectorAmbientCell) entries;
-} SectorAmbientWorld;
+    /* 0x000 */ u8 pad_000[0x1B0];
+    /* 0x1B0 */ F5_PTR_CELL(CraftLightSlot) subs[2];
+} CraftLightMgr;
+
 typedef struct {
-    u8 pad0[4];
-    u32 flags;
+    /* 0x00 */ u8 pad_00[0x34];
+    /* 0x34 */ Vec3f sunDir;
+} TerrainSunState;
+
+typedef struct {
+    /* 0x00 */ u8 pad_00[4];
+    /* 0x04 */ u32 flags;
 } GameLightFlags;
+
 typedef struct {
-    u8 pad0[0x450];
-    u8 r;
-    u8 g;
-    u8 b;
+    /* 0x000 */ u8 pad_000[0x450];
+    /* 0x450 */ u8 r;
+    /* 0x451 */ u8 g;
+    /* 0x452 */ u8 b;
 } EnvDefaultLight;
-typedef struct ModelLightMat {
-    F5_PTR_CELL(struct ModelLightMat) next;
-    s32 pad4;
-    s32 flags8;
-    s32 flagsC;
-    F5_PTR_CELL(void *) light_ptr;
-} ModelLightMat;
-typedef struct ModelLightNode {
-    F5_PTR_CELL(struct ModelLightNode) next;
-    s32 pad4;
-    F5_PTR_CELL(struct ModelLightNode) child;
-    F5_PTR_CELL(ModelLightMat *) mats;
-} ModelLightNode;
-typedef struct {
-    u8 pad0[5];
-    u8 r1, g1, b1;
-    u8 r2, g2, b2;
-    u8 padB[0x44 - 0xB];
-} SectorLitCell;
-typedef struct {
-    u8 pad0[0x12];
-    u16 count;
-} SectorLitHdr;
-typedef struct {
-    F5_PTR_CELL(SectorLitHdr) hdr;
-    u8 pad4[0xC];
-    F5_PTR_CELL(SectorLitCell) entries;
-} SectorLitWorld;
-typedef struct {
-    u8 pad0[0x450];
-    u8 r, g, b;
-} EnvFallbackRgb;
 
 extern u8 g_current_level_id;
 extern u8 g_has_heightmap_terrain;
@@ -177,12 +116,11 @@ extern GameLightFlags g_game_ctx;
 
 extern f32 vec3_normalize(Vec3f *);
 extern void craft_update_point_lights(f32);
-void model_set_light_list_recursive(ModelLightNode *model, void *light_list);
+void model_set_light_list_recursive(CraftLightNode *model, void *light_list);
 
 typedef union EnvLightingStateUnion {
     u8 raw_bytes[1];
     EnvDefaultLight default_light;
-    EnvFallbackRgb fallback_rgb;
 } EnvLightingStateUnion;
 extern EnvLightingStateUnion g_env_lighting_state;
 
@@ -219,8 +157,8 @@ static inline void set_model_lights(CraftLightNode *node, CraftLight *amb) {
                 mesh = F5_PTR_GET(mesh->next, struct CraftLightMesh);
             } while (mesh != NULL);
         }
-        if (F5_PTR_GET(node->child, void) != NULL) {
-            model_set_light_list_recursive(F5_PTR_GET(node->child, void), amb);
+        if (F5_PTR_GET(node->child, struct CraftLightNode) != NULL) {
+            model_set_light_list_recursive(F5_PTR_GET(node->child, struct CraftLightNode), amb);
         }
         node = F5_PTR_GET(node->next, struct CraftLightNode);
     }
@@ -296,9 +234,9 @@ void craft_lighting_init(CraftLightMgr *light, s32 idx) {
     vec3_set(&amb->dir, 0.0f, 1.0f, 0.0f);
     amb->radius = 100.0f;
     vec3_set(&amb->pos, 0.0f, 0.0f, 0.0f);
-    amb->r = (f32)rgb.r / 255.0f;
-    amb->g = (f32)rgb.g / 255.0f;
-    amb->b = (f32)rgb.b / 255.0f;
+    amb->color.x = (f32)rgb.r / 255.0f;
+    amb->color.y = (f32)rgb.g / 255.0f;
+    amb->color.z = (f32)rgb.b / 255.0f;
 
     dir = &ent->lights[0];
     dir->type = 1;
@@ -328,9 +266,9 @@ void craft_lighting_init(CraftLightMgr *light, s32 idx) {
     F5_PTR_SET(amb->next, struct CraftLight, dir);
     dir->radius = 10000.0f;
     vec3_set(&dir->pos, -1000.0f, -1000.0f, 0.0f);
-    dir->r = 1.0f;
-    dir->g = 1.0f;
-    dir->b = 1.0f;
+    dir->color.x = 1.0f;
+    dir->color.y = 1.0f;
+    dir->color.z = 1.0f;
 
     set_model_lights(node, amb);
 
@@ -355,15 +293,15 @@ static inline void clamp_rgb(RgbU8 *dst, s32 r, s32 g, s32 b) {
     dst->b = clamp_u8(b);
 }
 
-static inline void get_sector_rgb(CraftAmbientState *craft, RgbU8 *out) {
+static inline void get_sector_rgb(CraftLightEntity *craft, RgbU8 *out) {
 
-    u16 idx = F5_PTR_GET(craft->node, CraftVisModel)->vis_id;
-    if (idx >= F5_PTR_GET(F5_PTR(SectorAmbientWorld, g_world_sector)->hdr, SectorAmbientHdr)->count) {
+    u16 idx = F5_PTR_GET(craft->model, CraftLightModel)->cellIdx;
+    if (idx >= F5_PTR_GET(F5_PTR(WorldSectorLights, g_world_sector)->hdr, SectorLightHeader)->numCells) {
         out->r = g_env_lighting_state.default_light.r;
         out->g = g_env_lighting_state.default_light.g;
         out->b = g_env_lighting_state.default_light.b;
     } else {
-        SectorAmbientCell *e = &F5_PTR_GET(F5_PTR(SectorAmbientWorld, g_world_sector)->entries, SectorAmbientCell)[idx];
+        SectorLightCell *e = &F5_PTR_GET(F5_PTR(WorldSectorLights, g_world_sector)->cells, SectorLightCell)[idx];
         s32 r = e->r0 + e->r1;
         s32 g = e->g0 + e->g1;
         s32 b = e->b0 + e->b1;
@@ -380,58 +318,58 @@ static inline void get_sector_rgb(CraftAmbientState *craft, RgbU8 *out) {
     }
 }
 
-static inline void update_col3(CraftAmbientState *craft) {
+static inline void update_col3(CraftLightEntity *craft) {
     if (g_is_indoor_sector_level == 0) {
         if (g_has_heightmap_terrain == 0) {
-            craft->col3.x = 1.0f;
-            craft->col3.y = 1.0f;
-            craft->col3.z = 1.0f;
+            craft->lights[0].color.x = 1.0f;
+            craft->lights[0].color.y = 1.0f;
+            craft->lights[0].color.z = 1.0f;
             if (g_game_ctx.flags & GAME_OPT_CHEAT_PINK_SHIPS) {
-                f32 ng = craft->col3.x * 0.50612247f;
+                f32 ng = craft->lights[0].color.x * 0.50612247f;
                 f32 nb;
-                craft->col3.y = ng;
+                craft->lights[0].color.y = ng;
                 if (ng > 1.0f) {
-                    craft->col3.y = 1.0f;
+                    craft->lights[0].color.y = 1.0f;
                 }
-                nb = craft->col3.x * 1.0040816f;
-                craft->col3.z = nb;
+                nb = craft->lights[0].color.x * 1.0040816f;
+                craft->lights[0].color.z = nb;
                 if (nb > 1.0f) {
-                    craft->col3.z = 1.0f;
+                    craft->lights[0].color.z = 1.0f;
                 }
             }
         } else {
-            f32 r = craft->col.x * 4.0f;
+            f32 r = craft->amb_col.x * 4.0f;
             f32 g;
             f32 b;
             f32 cr = (r > 1.0f) ? 1.0f : r;
             f32 cg;
             f32 cb;
-            craft->col3.x = cr;
-            g = craft->col.y * 4.0f;
+            craft->lights[0].color.x = cr;
+            g = craft->amb_col.y * 4.0f;
             cg = (g > 1.0f) ? 1.0f : g;
-            craft->col3.y = cg;
-            b = craft->col.z * 4.0f;
+            craft->lights[0].color.y = cg;
+            b = craft->amb_col.z * 4.0f;
             cb = (b > 1.0f) ? 1.0f : b;
-            craft->col3.z = cb;
+            craft->lights[0].color.z = cb;
             if (g_game_ctx.flags & GAME_OPT_CHEAT_PINK_SHIPS) {
-                f32 ng = craft->col3.x * 0.50612247f;
+                f32 ng = craft->lights[0].color.x * 0.50612247f;
                 f32 nb;
-                craft->col3.y = ng;
+                craft->lights[0].color.y = ng;
                 if (ng > 1.0f) {
-                    craft->col3.y = 1.0f;
+                    craft->lights[0].color.y = 1.0f;
                 }
-                nb = craft->col3.x * 1.0040816f;
-                craft->col3.z = nb;
+                nb = craft->lights[0].color.x * 1.0040816f;
+                craft->lights[0].color.z = nb;
                 if (nb > 1.0f) {
-                    craft->col3.z = 1.0f;
+                    craft->lights[0].color.z = 1.0f;
                 }
             }
         }
     }
 }
 
-void craft_lighting_update(CraftAmbientMgr *craft_mgr, s32 idx, f32 dt) {
-    CraftAmbientState *craft = F5_PTR_GET(F5_PTR_GET(craft_mgr->objs[idx], CraftAmbientSlot)->craft, CraftAmbientState);
+void craft_lighting_update(CraftLightMgr *craft_mgr, s32 idx, f32 dt) {
+    CraftLightEntity *craft = F5_PTR_GET(F5_PTR_GET(craft_mgr->subs[idx], CraftLightSlot)->ent, CraftLightEntity);
     RgbU8 col;
     Vec3f target;
     f32 rate;
@@ -481,8 +419,8 @@ void craft_lighting_update(CraftAmbientMgr *craft_mgr, s32 idx, f32 dt) {
     }
 
     changed = 0;
-    if (target.x != craft->col.x) {
-        f32 d = target.x - craft->col.x;
+    if (target.x != craft->amb_col.x) {
+        f32 d = target.x - craft->amb_col.x;
         f32 ad = fabsf(d);
         if (ad > 0.01f) {
             if (ad > 1.5f) {
@@ -490,13 +428,13 @@ void craft_lighting_update(CraftAmbientMgr *craft_mgr, s32 idx, f32 dt) {
             }
             d *= rate;
             changed = 1;
-            craft->col.x += d;
+            craft->amb_col.x += d;
         } else {
-            craft->col.x = target.x;
+            craft->amb_col.x = target.x;
         }
     }
-    if (target.y != craft->col.y) {
-        f32 d = target.y - craft->col.y;
+    if (target.y != craft->amb_col.y) {
+        f32 d = target.y - craft->amb_col.y;
         f32 ad = fabsf(d);
         if (ad > 0.01f) {
             if (ad > 1.5f) {
@@ -504,13 +442,13 @@ void craft_lighting_update(CraftAmbientMgr *craft_mgr, s32 idx, f32 dt) {
             }
             d *= rate;
             changed = 1;
-            craft->col.y += d;
+            craft->amb_col.y += d;
         } else {
-            craft->col.y = target.y;
+            craft->amb_col.y = target.y;
         }
     }
-    if (target.z != craft->col.z) {
-        f32 d = target.z - craft->col.z;
+    if (target.z != craft->amb_col.z) {
+        f32 d = target.z - craft->amb_col.z;
         f32 ad = fabsf(d);
         if (ad > 0.01f) {
             if (ad > 1.5f) {
@@ -518,50 +456,50 @@ void craft_lighting_update(CraftAmbientMgr *craft_mgr, s32 idx, f32 dt) {
             }
             d *= rate;
             changed = 1;
-            craft->col.z += d;
+            craft->amb_col.z += d;
         } else {
-            craft->col.z = target.z;
+            craft->amb_col.z = target.z;
         }
     }
 
     craft_update_point_lights(dt);
 
     if (g_is_indoor_sector_level == 0 && changed != 0) {
-        Vec3f saved = craft->col;
-        craft->col2 = craft->col;
+        Vec3f saved = craft->amb_col;
+        craft->lights[1].color = craft->amb_col;
         update_col3(craft);
-        craft->col = saved;
+        craft->amb_col = saved;
     }
 }
 
-void model_set_light_list_recursive(ModelLightNode *model, void *light_list) {
+void model_set_light_list_recursive(CraftLightNode *model, void *light_list) {
 
-    ModelLightMat *mat;
+    CraftLightMesh *mat;
 
     while (model != NULL) {
-        mat = F5_PTR_LOAD(F5_PTR_GET(model->mats, ModelLightMat *), ModelLightMat);
+        mat = F5_PTR_LOAD(F5_PTR_GET(model->meshHead, CraftLightMesh *), CraftLightMesh);
         if (mat != NULL) {
             s32 is_hangar_interior = g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR;
             do {
-                s32 f = mat->flagsC;
+                u32 f = mat->flagsC;
                 mat->flags8 &= ~0x100000;
                 mat->flagsC = f | 0x800;
                 if (is_hangar_interior) {
                     mat->flagsC = f | 0x804;
                 }
                 mat->flagsC &= ~1;
-                if (F5_PTR_GET(mat->light_ptr, void *) != NULL) {
-                    F5_PTR_STORE(F5_PTR_GET(mat->light_ptr, void *), void, light_list);
+                if (F5_PTR_GET(mat->lightPtr, CraftLight *) != NULL) {
+                    F5_PTR_STORE(F5_PTR_GET(mat->lightPtr, CraftLight *), CraftLight, (CraftLight *)light_list);
                 } else {
-                    F5_PTR_SET(mat->light_ptr, void *, (void **)light_list);
+                    F5_PTR_SET(mat->lightPtr, CraftLight *, (CraftLight **)light_list);
                 }
-                mat = F5_PTR_GET(mat->next, struct ModelLightMat);
+                mat = F5_PTR_GET(mat->next, struct CraftLightMesh);
             } while (mat != NULL);
         }
-        if (F5_PTR_GET(model->child, struct ModelLightNode) != NULL) {
-            model_set_light_list_recursive(F5_PTR_GET(model->child, struct ModelLightNode), light_list);
+        if (F5_PTR_GET(model->child, struct CraftLightNode) != NULL) {
+            model_set_light_list_recursive(F5_PTR_GET(model->child, struct CraftLightNode), light_list);
         }
-        model = F5_PTR_GET(model->next, struct ModelLightNode);
+        model = F5_PTR_GET(model->next, struct CraftLightNode);
     }
 }
 
@@ -574,20 +512,20 @@ static __inline__ u8 clamp_u8_u3(s32 v) {
 
 void world_sector_get_lit_rgb(u16 idx, u8 *out_rgb) {
 
-    SectorLitWorld *world;
-    SectorLitCell *e;
+    WorldSectorLights *world;
+    SectorLightCell *e;
     s32 r, g, b;
 
-    if (g_is_indoor_sector_level == 0 || (world = F5_PTR(SectorLitWorld, g_world_sector), idx >= F5_PTR_GET(world->hdr, SectorLitHdr)->count)) {
-        out_rgb[0] = g_env_lighting_state.fallback_rgb.r;
-        out_rgb[1] = g_env_lighting_state.fallback_rgb.g;
-        out_rgb[2] = g_env_lighting_state.fallback_rgb.b;
+    if (g_is_indoor_sector_level == 0 || (world = F5_PTR(WorldSectorLights, g_world_sector), idx >= F5_PTR_GET(world->hdr, SectorLightHeader)->numCells)) {
+        out_rgb[0] = g_env_lighting_state.default_light.r;
+        out_rgb[1] = g_env_lighting_state.default_light.g;
+        out_rgb[2] = g_env_lighting_state.default_light.b;
         return;
     }
-    e = &F5_PTR_GET(world->entries, SectorLitCell)[idx];
-    r = e->r1 + e->r2;
-    g = e->g1 + e->g2;
-    b = e->b1 + e->b2;
+    e = &F5_PTR_GET(world->cells, SectorLightCell)[idx];
+    r = e->r0 + e->r1;
+    g = e->g0 + e->g1;
+    b = e->b0 + e->b1;
     if (r > 0xFF) {
         r = 0xFF;
     }

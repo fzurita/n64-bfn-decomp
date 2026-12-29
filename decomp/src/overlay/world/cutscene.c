@@ -1,11 +1,10 @@
 /* Merged Pure-C TU: overlay/game/cutscene (23 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
-#include "ovl_enums.h"
+#include "ovl_types.h"
 #include "n64_pad.h"
 #include "script_vm_ops.h"
 #include "f5_fpu_intrinsics.h"
-#include "bfn_vec3f.h"
 
 #define CUTSCENE_LETTERBOX_HEIGHT_NUM 0xAA
 #define CUTSCENE_SAVE_FLAG_THEED      0x43
@@ -62,16 +61,24 @@ typedef enum CutsceneCmpOp {
 } CutsceneCmpOp;
 
 typedef struct {
-    u8 pad0[0x38];
-    s32 actor_id;
-} DeathCamArg;
+    Vec3f v;
+    u8 pad[0x34];
+} Vec3Pad;
 typedef struct {
-    u16 btns;
-    s8 stick_x;
-    s8 stick_y;
-    u8 status;
-    u8 pad5;
-} BfPadSlotRec;
+    Quat q;
+    u8 pad[0x30];
+} QuatPad;
+typedef struct {
+    f32 m[3][3];
+    u8 pad[0x1C];
+} Mat3x3Pad;
+typedef struct {
+    u8 pad0[0x10];
+    Vec3f normal;
+    u8 pad1C[0x10];
+    u16 room_idx;
+    u8 pad2E[0x12];
+} CutsceneHitInfo;
 typedef struct {
     s32 flag_ref;
     s32 var_ref;
@@ -96,33 +103,11 @@ typedef struct {
     u8 fov_change;
     u8 cam_free;
     u8 has_script;
-} CutsceneEventA;
-typedef struct {
-    u8 pad0[0x1C];
-    s32 spline_count;
-    u8 pad20[4];
-    F5_PTR_CELL(s32) spline_knots;
-    u8 pad28[0x10];
-    s32 actor_id;
-} CutsceneLevelObjA;
-typedef struct {
-    s32 count;
-    F5_PTR_CELL(s32) knots;
-    s32 end_knot;
-} CutsceneSplineA;
-typedef struct {
-    u8 pad0[0x3C];
-    f32 t;
-    s32 seg_idx;
-    s32 last_seg;
-} CutsceneSplineEvalA;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x40 - 0xC];
-} VecSlot;
+} CutsceneEvent;
 typedef struct {
     f32 time;
-    u8 pad4[8];
+    f32 ease;
+    f32 cut_flag;
     f32 look_mode;
     Vec3f look_offset;
     f32 c3;
@@ -131,237 +116,97 @@ typedef struct {
     f32 c0;
 } CutsceneKey;
 typedef struct {
-    s32 idx;
-    F5_PTR_CELL(f32) ptr;
-} CutsceneSplineRaw;
-typedef struct {
-    u8 pad0[0x16];
-    u8 vis_flags;
-    u8 pad17[5];
-} VisActorSlot;
-typedef struct {
-    u8 pad0[8];
-    s32 render_flags;
-} VisActorModel;
-typedef struct {
-    u8 pad0[0x10];
-    F5_PTR_CELL(VisActorModel) model;
-    u8 pad14[4];
-    u16 actor_flags;
-} VisActor;
-typedef struct {
-    u8 pad0[3];
-    s8 script_flags;
-    u8 pad4[0x34];
-    s32 actor_id;
-    s32 flags;
-} VisLevelObj;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} CutsceneRecVec3;
-typedef struct {
-    f32 time;
-    u32 script;
-    u8 pad8[0x14];
-    u8 cam_change;
-    u8 pad1D[2];
-    u8 has_script;
-} CutsceneEventRec;
-typedef struct {
-    f32 time;
-    f32 ease;
-    f32 cut_flag;
-    u8 padC[4];
-    CutsceneRecVec3 look_offset;
-    u8 pad1C[0x2C - 0x1C];
-} CutsceneKeyRec;
-typedef struct {
-    CutsceneRecVec3 cam_pos;
-    u8 padC[0x24];
-    F5_PTR_CELL(u16) actor_ids;
-    u32 prop_ids;
-    u16 actor_count;
-    u16 pad3A;
-    F5_PTR_CELL(CutsceneEventRec) events;
-    u16 event_count;
-    u8 pad42[6];
-    u32 craft_obj_ids;
-    u8 pad4C[4];
-    F5_PTR_CELL(CutsceneKeyRec) keys;
-    u16 key_count;
-    u16 pad56;
-} CutsceneRec;
-typedef struct {
-    u8 pad0[0x54];
-    F5_PTR_CELL(u8 *) obj_records;
-    u32 cutscene_count;
-    F5_PTR_CELL(CutsceneRec) cutscenes;
-} LevelDataHdr;
-typedef struct {
-    u8 pad0[0x16];
-    u8 vis_flags;
-    u8 pad17[0x1C - 0x17];
-} DespawnActorSlot;
-typedef struct {
-    u8 pad0[0x38];
-    s32 actor_id;
-    u32 flags;
-} DespawnLevelObj;
-typedef struct {
-    u32 count;
-    F5_PTR_CELL(DespawnLevelObj *) items;
-} LevelObjList;
-typedef struct {
-    u8 pad0[0x14];
-    s32 id;
-} DespawnActor;
-typedef struct {
-    u8 pad0[0x1B8];
-    s32 player_actor_id;
-} DespawnPlayerMgr;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x40 - 0xC];
-} Vec3f64;
-typedef struct {
-    u8 pad0[0x16];
-    u8 vis_flags;
-    u8 pad17[0x1C - 0x17];
-} PlaybackActorSlot;
-typedef struct {
-    f32 time;
-    u8 pad4[0x18];
-    u8 cam_change;
-    u8 pad1D[3];
-} PlaybackEvent;
-typedef struct {
     Vec3f cam_pos;
     Vec3f cam_fwd;
     Vec3f cam_up;
     f32 cam_fov;
     u16 spline_obj_id;
     u16 target_obj_id;
-    u8 pad2C[4];
+    f32 duration;
     F5_PTR_CELL(u16) actor_ids;
     F5_PTR_CELL(u16) prop_ids;
     u16 actor_count;
     u16 prop_count;
-    F5_PTR_CELL(PlaybackEvent) events;
+    F5_PTR_CELL(CutsceneEvent) events;
     u16 event_count;
     u16 pad42;
     u16 player_obj_id;
     u16 craft_obj_count;
     F5_PTR_CELL(u16) craft_obj_ids;
-} PlaybackScene;
+    u8 pad4C[4];
+    F5_PTR_CELL(CutsceneKey) keys;
+    u16 key_count;
+} CutsceneScene;
+typedef struct {
+    u8 pad0[0x54];
+    F5_PTR_CELL(u8 *) obj_records;
+    u32 cutscene_count;
+    F5_PTR_CELL(CutsceneScene) cutscenes;
+} LevelDataHdr;
 typedef struct {
     u16 obj_type;
     u8 persist;
     u8 script_flags;
-    u8 pad4[0x18];
+    u8 pad04[0x0C];
+    Vec3f offset;
     s32 spline_count;
     s32 spline_pad;
     F5_PTR_CELL(s32) spline_knots;
     u8 pad28[0x10];
     s32 actor_id;
-    s32 flags;
-    u8 pad40[0xC];
+    u32 flags;
+    u8 pad40[0x0C];
     s32 model_name;
     u8 pad50[0x30];
     s32 craft_variant;
-} PlaybackLevelObj;
+} LevelObj;
+typedef struct {
+    u32 count;
+    F5_PTR_CELL(LevelObj *) items;
+} LevelObjList;
+typedef struct {
+    u8 pad0[0x16];
+    u8 vis_flags;
+    u8 pad17[5];
+} ActorSlot;
 typedef struct {
     u8 pad0[8];
     s32 render_flags;
-} PlaybackModel;
+} ActorModel;
 typedef struct {
     u8 pad0[0x10];
-    F5_PTR_CELL(PlaybackModel) model;
-} PlaybackActor;
-typedef struct {
-    u8 pad0[0x118];
-    s32 craft_type;
-} PlaybackCraft;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(PlaybackCraft) player;
-} PlaybackPlayerMgr;
-typedef struct {
-    s32 mode;
-    s32 cheat_flags;
-} GameCtxCheats;
+    F5_PTR_CELL(ActorModel) model;
+    s32 id;
+    u16 actor_flags;
+} CutsceneActor;
 typedef struct {
     s32 count;
     F5_PTR_CELL(s32) knots;
     s32 end_knot;
-} PlaybackSpline;
+} CutsceneSpline;
 typedef struct {
-    u8 pad0[0x3C];
+    Vec3f pos;
+    u8 pad0C[0x18];
+    Vec3f fwd; /* 0x24 */
+    Vec3f up;  /* 0x30 */
     f32 t;
     s32 seg_idx;
     s32 last_seg;
-} PlaybackSplineEval;
+} CutsceneSplineEval;
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} ShipBasisVec3;
+    u8 pad0[0x24];
+    CutsceneSpline spline;
+    u8 spline_eval[0x84 - 0x30];
+    f32 spline_t;
+    u8 pad88[0x1AE - 0x88];
+    u8 path_mode;
+} PathFollower;
 typedef struct {
-    ShipBasisVec3 v;
-    u8 pad[0x34];
-} Vec3Pad;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 w;
-} Quat;
-typedef struct {
-    Quat q;
-    u8 pad[0x30];
-} QuatPad;
-typedef struct {
-    f32 m[3][3];
-    u8 pad[0x1C];
-} Mat3x3Pad;
-typedef struct {
-    u8 pad0[0x10];
-    ShipBasisVec3 normal;
-    u8 pad1C[0x40 - 0x1C];
-} Hit64;
-typedef struct {
-    f32 time;
-    F5_PTR_CELL(u8) script;
-    u8 pad8[0x1F - 0x8];
-    u8 has_script;
-} StartEvent;
-typedef struct {
-    u8 pad0[0x2C];
-    f32 duration;
-    u8 pad30[0x3C - 0x30];
-    F5_PTR_CELL(StartEvent) events;
-    u16 event_count;
-    u8 pad42[0x54 - 0x42];
-    u16 key_count;
-    u8 pad56[0x58 - 0x56];
-} StartCutscene;
-typedef struct {
-    u8 pad0[0x58];
-    u32 count;
-    F5_PTR_CELL(StartCutscene) list;
-} StartCutsceneList;
-typedef struct {
-    u8 pad0[4];
+    s32 mode;
     u32 cheat_flags;
     u8 pad8[0x10 - 0x8];
     u8 paused;
-} GameCtxFlags;
-typedef struct {
-    u16 btns;
-    u8 pad2[2];
-    u8 status;
-} PadSlotRaw;
+} GameCtx;
 typedef struct {
     s8 cutscene_id;
     u8 pad[6];
@@ -375,17 +220,17 @@ typedef struct {
     F5_PTR_CELL(u8) mtx_base;
 } ShipModel;
 typedef struct {
-    ShipBasisVec3 pos;
-    ShipBasisVec3 fwd;
-    ShipBasisVec3 up;
+    Vec3f pos;
+    Vec3f fwd;
+    Vec3f up;
     u8 pad24[0x30 - 0x24];
     F5_PTR_CELL(ShipModel) model;
     u8 pad34[0x44 - 0x34];
-    ShipBasisVec3 right;
+    Vec3f right;
     u8 euler[0x18];
     Quat quat;
     u8 pad78[0x118 - 0x78];
-    ShipBasisVec3 ground_normal;
+    Vec3f ground_normal;
     f32 ground_height;
     u8 pad128[0x340 - 0x128];
     f32 scale;
@@ -399,90 +244,17 @@ typedef struct {
     u8 pad70[0x98 - 0x70];
     f32 base_throttle;
     f32 base_speed;
-} ShipCtx;
+    u8 padA0[0x118 - 0xA0];
+    s32 craft_type;
+} PlayerCraft;
 typedef struct {
     u8 pad0[0x1B0];
-    F5_PTR_CELL(ShipCtx) player;
-    u8 pad1B4[0x1C0 - 0x1B4];
+    F5_PTR_CELL(PlayerCraft) player;
+    u8 pad1B4[4];
+    s32 player_actor_id;
+    u8 pad1BC[4];
     s32 lives;
-} ShipGlobal;
-typedef struct {
-    u8 pad0[0x16];
-    u8 vis_flags;
-    u8 pad17[0x1C - 0x17];
-} EndActorSlot;
-typedef struct {
-    u8 pad0[2];
-    u8 persist;
-    u8 script_flags;
-    u8 pad4[0x34];
-    s32 actor_id;
-    u32 flags;
-} EndLevelObj;
-typedef struct {
-    f32 time;
-    u8 pad4[0x1C];
-} EndEvent;
-typedef struct {
-    u8 pad0[0x30];
-    F5_PTR_CELL(u16) actor_ids;
-    F5_PTR_CELL(u16) prop_ids;
-    u16 actor_count;
-    u16 prop_count;
-    F5_PTR_CELL(EndEvent) events;
-    u16 event_count;
-} EndCutscene;
-typedef struct {
-    u8 pad0[0x2C];
-    u16 room_idx;
-    u8 pad2E[0x40 - 0x2E];
-} CamRayHit;
-typedef struct {
-    u16 btns;
-    u8 pad2[2];
-    u8 status;
-} CutscenePad;
-typedef struct {
-    f32 time;
-    u8 pad4[0x20 - 4];
-} UpdateEvent;
-typedef struct {
-    f32 time;
-    f32 ease;
-    f32 cut_flag;
-    u8 padC[0x2C - 0xC];
-} CutsceneKeyCut;
-typedef struct {
-    u8 pad0[0x2C];
-    f32 duration;
-    u8 pad30[0xC];
-    F5_PTR_CELL(UpdateEvent) events;
-    u16 eventCount;
-    u8 pad42[0xE];
-    F5_PTR_CELL(CutsceneKeyCut) keys;
-    u16 keyCount;
-} UpdateCutscene;
-typedef struct {
-    u8 pad0[0x10];
-    Vec3f offset;
-    s32 count;
-    u8 pad20[4];
-    F5_PTR_CELL(f32) arr;
-} UpdateSplineObj;
-typedef struct {
-    s32 count;
-    F5_PTR_CELL(f32) arr;
-    s32 end_knot;
-} UpdateSpline;
-typedef struct {
-    Vec3f pos;
-    u8 padC[0x18];
-    Vec3f fwd; /* 0x24 */
-    Vec3f up;  /* 0x30 */
-    u8 pad3C[4];
-    s32 seg_idx;
-    s32 last_seg;
-} UpdateSplineEval;
+} PlayerMgr;
 typedef struct {
     Vec3f pos;   /* 0x00 */
     Vec3f fwd;   /* 0x0C */
@@ -491,40 +263,6 @@ typedef struct {
     u8 pad30[0x144];
     u16 roomIdx; /* 0x174 */
 } CutsceneCam;
-typedef struct {
-    u8 pad0[0x2C];
-    f32 duration;
-} TimeLeftCutscene;
-typedef struct {
-    f32 time;
-    u8 pad4[0x1C - 4];
-    f32 c3;
-    f32 c2;
-    f32 c1;
-    f32 c0;
-} CutsceneCurve;
-typedef struct {
-    s32 count;
-    F5_PTR_CELL(f32) knots;
-} PathSpline;
-typedef struct {
-    u8 pad0[0x24];
-    PathSpline spline;
-    u8 pad2C[0x30 - 0x2C];
-    u8 spline_eval[0x84 - 0x30];
-    f32 spline_t;
-    u8 pad88[0x1AE - 0x88];
-    u8 path_mode;
-} PathFollower;
-typedef struct {
-    u8 pad0[0x10];
-    F5_PTR_CELL(PathFollower) path_data;
-} PathActor;
-typedef struct {
-    u8 pad0[0x38];
-    s32 actor_id;
-    s32 flags;
-} PathLevelObj;
 
 extern u8 g_game_paused;
 extern u8 g_is_indoor_sector_level;
@@ -553,8 +291,8 @@ extern f32 g_cutscene_event_time;
 extern u8 g_cutscene_script_lock;
 extern u32 g_map_obj_count;
 extern s32 g_entity_type_lists[];
-extern GameCtxCheats g_game_ctx;
-extern F5_PTR_CELL(PlaybackCraft) g_player_ship;
+extern GameCtx g_game_ctx;
+extern F5_PTR_CELL(PlayerCraft) g_player_ship;
 extern s32 k_player_craft_model_names[];
 extern s32 k_player_craft_rcar_model[];
 extern s32 g_cutscene_playing;
@@ -600,17 +338,17 @@ extern void camera_slot_set_fwd(s32, s32, Vec3f *);
 extern void camera_slot_set_up(s32, s32, Vec3f *);
 extern void camera_enter_cutscene_mode(s32);
 extern void quat_to_matrix_convert(Quat *, Mat3x3Pad *);
-extern f32 vec3_normalize(ShipBasisVec3 *);
-extern void vec3_cross(ShipBasisVec3 *, ShipBasisVec3 *, ShipBasisVec3 *);
+extern f32 vec3_normalize(Vec3f *);
+extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern void level_request_exit(s32);
 extern s32 level_is_exiting(void);
 extern void speech_fade_out_and_lock(void);
 extern void speech_unlock(void);
 extern void pose_to_mtx34_scaled(void *, ShipSub *, f32);
-extern f32 craft_sample_ground_surface(ShipSub *, Hit64 *);
+extern f32 craft_sample_ground_surface(ShipSub *, CutsceneHitInfo *);
 extern void mtx33_to_euler_deg(Mat3x3Pad *, void *);
-extern void player_craft_reset_state(ShipGlobal *, s32);
-extern void player_craft_suspend(ShipGlobal *, s32);
+extern void player_craft_reset_state(PlayerMgr *, s32);
+extern void player_craft_suspend(PlayerMgr *, s32);
 extern void hud_craft_actor_message(void);
 extern void craft_contrail_reset(u8);
 extern void hud_target_craft_state(s32, s32);
@@ -618,8 +356,8 @@ extern void hud_target_visibility(void);
 extern void player_craft_resume(void *, s32);
 extern void camera_exit_cutscene_mode(s32);
 extern void sndVolume(s32, s32, s32);
-extern s32 sector_coll_raycast(u16, Vec3f *, Vec3f *, CamRayHit *, s32);
-extern void spline_eval_bspline(PathSpline *, void *, f32);
+extern s32 sector_coll_raycast(u16, Vec3f *, Vec3f *, CutsceneHitInfo *, s32);
+extern void spline_eval_bspline(CutsceneSpline *, void *, f32);
 void cutscene_letterbox_set_target(f32 target);
 
 typedef union LevelCutsceneIdTable {
@@ -651,11 +389,11 @@ extern void camera_update_sector(void *);
 extern u8 g_camera_slots[];
 extern u32 g_cutscene_actor_whitelist_count;
 
-static __inline__ u32 get_btns(BfPadSlotRec *p) {
+static __inline__ u32 get_btns(PadSlotRec *p) {
     return p->btns;
 }
 
-void cutscene_start_death_cam(DeathCamArg *death_arg) {
+void cutscene_start_death_cam(LevelObj *death_arg) {
 
     f32 view_height;
     u32 letterbox_half;
@@ -676,7 +414,7 @@ void cutscene_start_death_cam(DeathCamArg *death_arg) {
             g_time_scale = 0.3f;
         }
         {
-            BfPadSlotRec *pad = ((BfPadSlotRec *)g_pad_slots);
+            PadSlotRec *pad = ((PadSlotRec *)g_pad_slots);
             if ((g_game_paused != 0) || (pad->status != 1)) {
                 btn_a_held = 0;
             } else {
@@ -838,20 +576,20 @@ s32 cutscene_pick_next_spline(void) {
     return 1;
 }
 
-static __inline__ void helper_set_time(CutsceneSplineA *s, f32 t) {
+static __inline__ void helper_set_time(CutsceneSpline *s, f32 t) {
     g_cutscene_spline_t = ((f32 *)F5_PTR_GET(s->knots, s32))[s->count - 3] * t;
 }
 
-static __inline__ void helper_init_state(CutsceneSplineA *s, CutsceneLevelObjA *obj) {
+static __inline__ void helper_init_state(CutsceneSpline *s, LevelObj *obj) {
 
-    ((CutsceneSplineEvalA *)g_cutscene_spline_eval)->t = 0.0f;
+    ((CutsceneSplineEval *)g_cutscene_spline_eval)->t = 0.0f;
     s->count = obj->spline_count;
     F5_PTR_SET(s->knots, s32, F5_PTR_GET(obj->spline_knots, s32));
     s->end_knot = F5_PTR_GET(obj->spline_knots, s32)[obj->spline_count - 2];
-    helper_set_time(s, ((CutsceneSplineEvalA *)g_cutscene_spline_eval)->t);
+    helper_set_time(s, ((CutsceneSplineEval *)g_cutscene_spline_eval)->t);
 }
 
-void cutscene_exec_event(CutsceneEventA *event, s32 allow_negative_time) {
+void cutscene_exec_event(CutsceneEvent *event, s32 allow_negative_time) {
 
     u16 id;
 
@@ -869,23 +607,23 @@ void cutscene_exec_event(CutsceneEventA *event, s32 allow_negative_time) {
         script_eval_rules(F5_PTR_GET(event->script, u8), 0, 0, 0);
     }
     if (event->cam_change != 0) {
-        helper_set_time(((CutsceneSplineA *)g_cutscene_spline), event->spline_t);
+        helper_set_time(((CutsceneSpline *)g_cutscene_spline), event->spline_t);
         id = event->spline_obj_id;
         g_cutscene_spline_obj_id = id;
         if (id != 0) {
-            CutsceneLevelObjA *obj = level_obj_get_by_index(id);
-            helper_init_state(((CutsceneSplineA *)g_cutscene_spline), obj);
+            LevelObj *obj = level_obj_get_by_index(id);
+            helper_init_state(((CutsceneSpline *)g_cutscene_spline), obj);
             F5_PTR_SET(g_cutscene_spline_obj, void, (void *)(obj));
-            ((CutsceneSplineEvalA *)g_cutscene_spline_eval)->seg_idx = 0;
-            ((CutsceneSplineEvalA *)g_cutscene_spline_eval)->last_seg = -1;
-            spline_eval_catmull_rom(((CutsceneSplineA *)g_cutscene_spline), ((CutsceneSplineEvalA *)g_cutscene_spline_eval), g_cutscene_spline_t);
+            ((CutsceneSplineEval *)g_cutscene_spline_eval)->seg_idx = 0;
+            ((CutsceneSplineEval *)g_cutscene_spline_eval)->last_seg = -1;
+            spline_eval_catmull_rom(((CutsceneSpline *)g_cutscene_spline), ((CutsceneSplineEval *)g_cutscene_spline_eval), g_cutscene_spline_t);
         } else {
             F5_PTR_SET(g_cutscene_spline_obj, void, (void *)(NULL));
         }
         id = event->target_obj_id;
         g_cutscene_target_obj_id = id;
         if (id != 0) {
-            CutsceneLevelObjA *obj = level_obj_get_by_index(id);
+            LevelObj *obj = level_obj_get_by_index(id);
             F5_PTR_SET(g_cutscene_target_obj, void, (void *)(obj));
             g_cutscene_target_actor_id = obj->actor_id;
         } else {
@@ -911,7 +649,7 @@ void cutscene_exec_event(CutsceneEventA *event, s32 allow_negative_time) {
 
 static inline void send_pos(Vec3f *src) {
 
-    VecSlot offset_slot;
+    Vec3Pad offset_slot;
     offset_slot.v = *src;
     camera_slot_set_look_offset(0, 0, &offset_slot);
 }
@@ -933,17 +671,17 @@ void cutscene_eval_look_key(CutsceneKey *key_a, CutsceneKey *key_b, f32 lerp_t, 
 
     if (key_b == NULL) {
         dt = eval_cubic(key_a, cur_time);
-        g_cutscene_spline_t = F5_PTR_GET(((CutsceneSplineRaw *)g_cutscene_spline)->ptr, f32)[((CutsceneSplineRaw *)g_cutscene_spline)->idx - 3] * dt;
+        g_cutscene_spline_t = F5_PTR_GET(((CutsceneSpline *)g_cutscene_spline)->knots, f32)[((CutsceneSpline *)g_cutscene_spline)->count - 3] * dt;
         send_pos(&key_a->look_offset);
         return;
     } else {
-        VecSlot offset_a;
-        VecSlot offset_b;
-        VecSlot offset_delta;
-        VecSlot out_offset;
+        Vec3Pad offset_a;
+        Vec3Pad offset_b;
+        Vec3Pad offset_delta;
+        Vec3Pad out_offset;
 
         dt = eval_cubic(key_a, cur_time);
-        g_cutscene_spline_t = F5_PTR_GET(((CutsceneSplineRaw *)g_cutscene_spline)->ptr, f32)[((CutsceneSplineRaw *)g_cutscene_spline)->idx - 3] * dt;
+        g_cutscene_spline_t = F5_PTR_GET(((CutsceneSpline *)g_cutscene_spline)->knots, f32)[((CutsceneSpline *)g_cutscene_spline)->count - 3] * dt;
         if (key_a->look_mode >= 0.0f && key_b->look_mode >= 0.0f && key_a != NULL) {
             dt = 1.0f;
         }
@@ -963,16 +701,16 @@ void cutscene_eval_look_key(CutsceneKey *key_a, CutsceneKey *key_b, f32 lerp_t, 
 
 void level_obj_set_visible(u16 obj_idx, u8 visible) {
 
-    VisLevelObj *obj;
+    LevelObj *obj;
     s32 flags;
-    VisActorSlot *slot;
+    ActorSlot *slot;
     u32 idx;
 
     obj = level_obj_get_by_index(obj_idx);
     if ((obj != NULL) && ((flags = obj->flags, (flags & LEVEL_OBJ_FLAG_DISABLED) == 0))) {
         if (flags & LEVEL_OBJ_FLAG_STATIC_PROP) {
             idx = obj->actor_id & LEVEL_OBJ_STATIC_ID_MASK;
-            slot = &((VisActorSlot *)F5_PTR_GET(g_actor_entries, void))[idx];
+            slot = &((ActorSlot *)F5_PTR_GET(g_actor_entries, void))[idx];
             if (visible == 0) {
                 slot->vis_flags &= ACTOR_VIS_CLEAR_ACTIVE_MASK;
             } else {
@@ -994,17 +732,17 @@ void level_obj_set_visible(u16 obj_idx, u8 visible) {
                     if (level_obj_check_spawn_cond(obj) != 0) {
                         level_obj_spawn_immediate(obj);
                         if (obj->actor_id != prev_actor_id) {
-                            VisActor *tgt = actor_get_entry(obj->actor_id);
-                            if (obj->script_flags < 0) {
-                                if (F5_PTR_GET(tgt->model, VisActorModel) != NULL) {
-                                    F5_PTR_GET(tgt->model, VisActorModel)->render_flags &= ~MODEL_RENDER_FLAG_CULL;
+                            CutsceneActor *tgt = actor_get_entry(obj->actor_id);
+                            if ((s8)obj->script_flags < 0) {
+                                if (F5_PTR_GET(tgt->model, ActorModel) != NULL) {
+                                    F5_PTR_GET(tgt->model, ActorModel)->render_flags &= ~MODEL_RENDER_FLAG_CULL;
                                 }
                             }
                         }
                     }
                 }
             } else {
-                VisActor *tgt = actor_get_entry(prev_actor_id);
+                CutsceneActor *tgt = actor_get_entry(prev_actor_id);
                 if (visible == 0) {
 #ifdef PC_PORT
                     /* PC_PORT: If the actor was already destroyed while obj->actor_id still holds
@@ -1044,62 +782,62 @@ s32 cutscene_data_relocate(void) {
         return 0;
     }
     g_cutscene_script_lock = 0;
-    F5_PTR_SET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec, (CutsceneRec *)((u8 *)F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec) + (u32)((LevelDataHdr *)F5_PTR_GET(g_level_data, void))));
+    F5_PTR_SET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene, (CutsceneScene *)((u8 *)F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene) + (u32)((LevelDataHdr *)F5_PTR_GET(g_level_data, void))));
 
     for (i = 0; i < ((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscene_count; i++) {
-        u32 base = (u32)F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec);
-        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].actor_ids, u16, (u16 *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].actor_ids, u16) + base));
-        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].events, CutsceneEventRec, (CutsceneEventRec *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].events, CutsceneEventRec) + base));
-        F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].prop_ids = F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].prop_ids + base;
-        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].keys, CutsceneKeyRec, (CutsceneKeyRec *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].keys, CutsceneKeyRec) + base));
-        F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].craft_obj_ids = F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].craft_obj_ids + base;
+        u32 base = (u32)F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene);
+        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].actor_ids, u16, (u16 *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].actor_ids, u16) + base));
+        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].events, CutsceneEvent, (CutsceneEvent *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].events, CutsceneEvent) + base));
+        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].prop_ids, u16, (u16 *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].prop_ids, u16) + base));
+        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].keys, CutsceneKey, (CutsceneKey *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].keys, CutsceneKey) + base));
+        F5_PTR_SET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].craft_obj_ids, u16, (u16 *)((u8 *)F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].craft_obj_ids, u16) + base));
 
         if (g_is_indoor_sector_level == 0) {
-            F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].cam_pos.x *= 10.0f;
-            F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].cam_pos.y *= 10.0f;
-            F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].cam_pos.z *= 10.0f;
+            F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].cam_pos.x *= 10.0f;
+            F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].cam_pos.y *= 10.0f;
+            F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].cam_pos.z *= 10.0f;
         }
 
-        for (j = 0; j < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].event_count; j++) {
-            if (F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].events, CutsceneEventRec)[j].has_script != 0) {
-                F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].events, CutsceneEventRec)[j].script += (u32)F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec);
+        for (j = 0; j < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].event_count; j++) {
+            if (F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].events, CutsceneEvent)[j].has_script != 0) {
+                F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].events, CutsceneEvent)[j].script, u8, F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].events, CutsceneEvent)[j].script, u8) + (u32)F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene));
             }
         }
 
         {
             LevelDataHdr *t = ((LevelDataHdr *)F5_PTR_GET(g_level_data, void));
             u32 j2 = 0;
-            if (F5_PTR_GET(t->cutscenes, CutsceneRec)[i].key_count != 0) {
+            if (F5_PTR_GET(t->cutscenes, CutsceneScene)[i].key_count != 0) {
                 LevelDataHdr *p;
                 do {
                     do {
                         u8 flag = g_is_indoor_sector_level;
-                        CutsceneRecVec3 *v;
+                        Vec3f *v;
                         p = (LevelDataHdr *)((u32)t | (((u32)t << 1) & 1U));
-                        v = &F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].keys, CutsceneKeyRec)[j2].look_offset;
+                        v = &F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].keys, CutsceneKey)[j2].look_offset;
                         if (flag == 0) {
                             v->x *= 10.0f;
                             v->y *= 10.0f;
                             v->z *= 10.0f;
                         }
                         j2++;
-                    } while (j2 < F5_PTR_GET(p->cutscenes, CutsceneRec)[i].key_count);
+                    } while (j2 < F5_PTR_GET(p->cutscenes, CutsceneScene)[i].key_count);
                 } while (0);
             }
         }
 
-        for (j = 0; j < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].actor_count; j++) {
-            u16 idx = F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].actor_ids, u16)[j];
+        for (j = 0; j < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].actor_count; j++) {
+            u16 idx = F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].actor_ids, u16)[j];
             if (idx != 0) {
                 F5_PTR_IDX_LOAD(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->obj_records, u8 *), idx - 1, u8)[3] = LEVEL_OBJ_SCRIPT_CUTSCENE;
             }
         }
 
-        for (j = 0; j < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].key_count; j++) {
-            CutsceneKeyRec *s50 = &F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].keys, CutsceneKeyRec)[j];
+        for (j = 0; j < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].key_count; j++) {
+            CutsceneKey *s50 = &F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].keys, CutsceneKey)[j];
             s50->cut_flag = 0.0f;
-            for (k = 0; k < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].event_count; k++) {
-                CutsceneEventRec *s3c = &F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneRec)[i].events, CutsceneEventRec)[k];
+            for (k = 0; k < F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].event_count; k++) {
+                CutsceneEvent *s3c = &F5_PTR_GET(F5_PTR_GET(((LevelDataHdr *)F5_PTR_GET(g_level_data, void))->cutscenes, CutsceneScene)[i].events, CutsceneEvent)[k];
                 if (s50->time == s3c->time && s3c->cam_change != 0) {
                     s50->cut_flag = -1.0f;
                     break;
@@ -1131,7 +869,7 @@ void cutscene_despawn_actors(void) {
 
     if (g_is_cutscene_active != 0 && F5_PTR_GET(g_cutscene_cur, void) != NULL) {
         u32 i;
-        DespawnActorSlot *p = ((DespawnActorSlot *)F5_PTR_GET(g_actor_entries, void));
+        ActorSlot *p = ((ActorSlot *)F5_PTR_GET(g_actor_entries, void));
 
         for (i = 0; i < g_map_obj_count; i++, p++) {
             p->vis_flags &= ACTOR_VIS_CLEAR_SAVED_MASK;
@@ -1147,12 +885,12 @@ void cutscene_despawn_actors(void) {
             p->vis_flags &= ACTOR_VIS_CLEAR_ACTIVE_MASK;
         }
         for (i = 0; i < ((LevelObjList *)F5_PTR_GET(g_level_data, void))->count; i++) {
-            DespawnLevelObj *item = F5_PTR_IDX_LOAD(F5_PTR_GET(((LevelObjList *)F5_PTR_GET(g_level_data, void))->items, DespawnLevelObj *), i, DespawnLevelObj);
-            if (item->actor_id != INVALID_IDX_U16 && item->actor_id != ((DespawnPlayerMgr *)g_player_craft_mgr)->player_actor_id && !(item->flags & LEVEL_OBJ_FLAG_STATIC_PROP)) {
+            LevelObj *item = F5_PTR_IDX_LOAD(F5_PTR_GET(((LevelObjList *)F5_PTR_GET(g_level_data, void))->items, LevelObj *), i, LevelObj);
+            if (item->actor_id != INVALID_IDX_U16 && item->actor_id != ((PlayerMgr *)g_player_craft_mgr)->player_actor_id && !(item->flags & LEVEL_OBJ_FLAG_STATIC_PROP)) {
                 if (actor_get_entry(item->actor_id) != NULL) {
-                    actor_destroy(F5_PTR_IDX_LOAD(F5_PTR_GET(((LevelObjList *)F5_PTR_GET(g_level_data, void))->items, DespawnLevelObj *), i, DespawnLevelObj)->actor_id);
+                    actor_destroy(F5_PTR_IDX_LOAD(F5_PTR_GET(((LevelObjList *)F5_PTR_GET(g_level_data, void))->items, LevelObj *), i, LevelObj)->actor_id);
                 }
-                F5_PTR_IDX_LOAD(F5_PTR_GET(((LevelObjList *)F5_PTR_GET(g_level_data, void))->items, DespawnLevelObj *), i, DespawnLevelObj)->actor_id = INVALID_IDX_U16;
+                F5_PTR_IDX_LOAD(F5_PTR_GET(((LevelObjList *)F5_PTR_GET(g_level_data, void))->items, LevelObj *), i, LevelObj)->actor_id = INVALID_IDX_U16;
             }
         }
         {
@@ -1163,7 +901,7 @@ void cutscene_despawn_actors(void) {
             for (i = 0; types[i] != INVALID_IDX_U16; i++) {
                 id = actor_list_iter_begin(g_entity_type_lists[types[i]], &next_index);
                 while (id != INVALID_IDX_U16) {
-                    actor_destroy(((DespawnActor *)actor_get_entry(id))->id);
+                    actor_destroy(((CutsceneActor *)actor_get_entry(id))->id);
                     id = actor_list_iter_next(&next_index);
                 }
             }
@@ -1171,15 +909,15 @@ void cutscene_despawn_actors(void) {
     }
 }
 
-static inline void spawn_obj(PlaybackLevelObj *obj) {
+static inline void spawn_obj(LevelObj *obj) {
 
     s32 prev = obj->actor_id;
     if (prev == INVALID_IDX_U16 && !(obj->flags & LEVEL_OBJ_FLAG_STATIC_PROP) && level_obj_check_spawn_cond(obj) != 0) {
         level_obj_spawn_immediate(obj);
         if (obj->actor_id != prev) {
-            PlaybackActor *ent = ((PlaybackActor *)actor_get_entry(obj->actor_id));
-            if ((s8) obj->script_flags < 0 && F5_PTR_GET(ent->model, PlaybackModel) != NULL) {
-                F5_PTR_GET(ent->model, PlaybackModel)->render_flags &= ~MODEL_RENDER_FLAG_CULL;
+            CutsceneActor *ent = ((CutsceneActor *)actor_get_entry(obj->actor_id));
+            if ((s8) obj->script_flags < 0 && F5_PTR_GET(ent->model, ActorModel) != NULL) {
+                F5_PTR_GET(ent->model, ActorModel)->render_flags &= ~MODEL_RENDER_FLAG_CULL;
             }
         }
     }
@@ -1197,18 +935,18 @@ void cutscene_begin_playback(void) {
     u16 spline_obj_id;
     u16 target_obj_id;
 
-    if (g_is_cutscene_active == 0 || F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene) == NULL) {
+    if (g_is_cutscene_active == 0 || F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene) == NULL) {
         return;
     }
 
-    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->actor_count; i++) {
-        u16 id = F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->actor_ids, u16)[i];
+    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->actor_count; i++) {
+        u16 id = F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->actor_ids, u16)[i];
         if (id != 0) {
-            PlaybackLevelObj *obj = level_obj_get_by_index(id);
+            LevelObj *obj = level_obj_get_by_index(id);
             obj->script_flags |= LEVEL_OBJ_SCRIPT_PLAYING;
             if (obj->flags & LEVEL_OBJ_FLAG_STATIC_PROP) {
                 s32 idx = obj->actor_id & LEVEL_OBJ_STATIC_ID_MASK;
-                PlaybackActorSlot *it = &F5_PTR_LOAD(&g_actor_entries, PlaybackActorSlot)[idx];
+                ActorSlot *it = &F5_PTR_LOAD(&g_actor_entries, ActorSlot)[idx];
                 if (it->vis_flags & ACTOR_VIS_SAVED_BIT0) {
                     it->vis_flags |= ACTOR_VIS_ACTIVE_BIT0;
                 }
@@ -1220,13 +958,13 @@ void cutscene_begin_playback(void) {
         }
     }
 
-    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->prop_count; i++) {
-        u16 id = F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->prop_ids, u16)[i];
+    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->prop_count; i++) {
+        u16 id = F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->prop_ids, u16)[i];
         if (id != 0) {
-            PlaybackLevelObj *obj = level_obj_get_by_index(id);
+            LevelObj *obj = level_obj_get_by_index(id);
             if (obj->flags & LEVEL_OBJ_FLAG_STATIC_PROP) {
                 s32 idx = obj->actor_id & LEVEL_OBJ_STATIC_ID_MASK;
-                PlaybackActorSlot *it = &F5_PTR_LOAD(&g_actor_entries, PlaybackActorSlot)[idx];
+                ActorSlot *it = &F5_PTR_LOAD(&g_actor_entries, ActorSlot)[idx];
                 if (it->vis_flags & ACTOR_VIS_SAVED_BIT0) {
                     it->vis_flags |= ACTOR_VIS_ACTIVE_BIT0;
                 }
@@ -1238,12 +976,12 @@ void cutscene_begin_playback(void) {
         }
     }
 
-    if (F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->player_obj_id != 0) {
-        PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->player_obj_id);
+    if (F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->player_obj_id != 0) {
+        LevelObj *obj = level_obj_get_by_index(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->player_obj_id);
         if (obj->obj_type == LEVEL_OBJ_AI_CRAFT) {
-            obj->craft_variant = F5_PTR_GET(g_player_ship, PlaybackCraft)->craft_type - 1;
+            obj->craft_variant = F5_PTR_GET(g_player_ship, PlayerCraft)->craft_type - 1;
         } else {
-            s32 idx = F5_PTR_GET(g_player_ship, PlaybackCraft)->craft_type;
+            s32 idx = F5_PTR_GET(g_player_ship, PlayerCraft)->craft_type;
             s32 model_name;
             if ((g_game_ctx.cheat_flags & GAME_OPT_CHEAT_SECRET_CAR) && idx == CRAFT_GIAN_SPEEDER) {
                 model_name = (g_current_level_id == LEVEL_HUTTS_RETREAT) ? k_player_craft_rcar_model[1] : k_player_craft_rcar_model[0];
@@ -1254,8 +992,8 @@ void cutscene_begin_playback(void) {
         }
     }
 
-    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->craft_obj_count; i++) {
-        PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->craft_obj_ids, u16)[i]);
+    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->craft_obj_count; i++) {
+        LevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->craft_obj_ids, u16)[i]);
 #ifdef PC_PORT
         /* PC_PORT: Skip NULL/0 slots in craft_obj_ids[] (N64 ignores VA 0). */
         if (obj == NULL) {
@@ -1263,17 +1001,17 @@ void cutscene_begin_playback(void) {
         }
 #endif
         if (obj->obj_type == LEVEL_OBJ_AI_CRAFT) {
-            if (g_current_level_id == LEVEL_NABOO_BAYOU && F5_PTR_GET(((PlaybackPlayerMgr *)((DespawnPlayerMgr *)g_player_craft_mgr))->player, PlaybackCraft)->craft_type == CRAFT_SWAMP_SPEEDER) {
+            if (g_current_level_id == LEVEL_NABOO_BAYOU && F5_PTR_GET(((PlayerMgr *)((PlayerMgr *)g_player_craft_mgr))->player, PlayerCraft)->craft_type == CRAFT_SWAMP_SPEEDER) {
                 obj->craft_variant = 5;
             } else {
-                obj->craft_variant = F5_PTR_GET(((PlaybackPlayerMgr *)((DespawnPlayerMgr *)g_player_craft_mgr))->player, PlaybackCraft)->craft_type - 1;
+                obj->craft_variant = F5_PTR_GET(((PlayerMgr *)((PlayerMgr *)g_player_craft_mgr))->player, PlayerCraft)->craft_type - 1;
             }
         } else {
             s32 model_name;
-            if (g_current_level_id == LEVEL_NABOO_BAYOU && F5_PTR_GET(((PlaybackPlayerMgr *)((DespawnPlayerMgr *)g_player_craft_mgr))->player, PlaybackCraft)->craft_type == CRAFT_SWAMP_SPEEDER) {
+            if (g_current_level_id == LEVEL_NABOO_BAYOU && F5_PTR_GET(((PlayerMgr *)((PlayerMgr *)g_player_craft_mgr))->player, PlayerCraft)->craft_type == CRAFT_SWAMP_SPEEDER) {
                 model_name = k_player_craft_model_names[6];
             } else {
-                s32 idx = F5_PTR_GET(((PlaybackPlayerMgr *)((DespawnPlayerMgr *)g_player_craft_mgr))->player, PlaybackCraft)->craft_type;
+                s32 idx = F5_PTR_GET(((PlayerMgr *)((PlayerMgr *)g_player_craft_mgr))->player, PlayerCraft)->craft_type;
                 if ((g_game_ctx.cheat_flags & GAME_OPT_CHEAT_SECRET_CAR) && idx == CRAFT_GIAN_SPEEDER) {
                     model_name = (g_current_level_id == LEVEL_HUTTS_RETREAT) ? k_player_craft_rcar_model[1] : k_player_craft_rcar_model[0];
                 } else {
@@ -1285,15 +1023,15 @@ void cutscene_begin_playback(void) {
     }
 
     has_active = 0;
-    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->event_count; i++) {
-        if (i != 0 && F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->events, PlaybackEvent)[i].time > 0.0f && F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->events, PlaybackEvent)[i].cam_change != 0) {
+    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->event_count; i++) {
+        if (i != 0 && F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->events, CutsceneEvent)[i].time > 0.0f && F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->events, CutsceneEvent)[i].cam_change != 0) {
             has_active = 1;
         }
     }
 
     if (has_active == 0) {
-        for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->actor_count; i++) {
-            PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->actor_ids, u16)[i]);
+        for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->actor_count; i++) {
+            LevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->actor_ids, u16)[i]);
 #ifdef PC_PORT
             /* PC_PORT: Cutscene actor_ids[]/prop_ids[] can hold 0 slots (guarded in other loops). */
             if (obj != NULL) {
@@ -1303,8 +1041,8 @@ void cutscene_begin_playback(void) {
             spawn_obj(obj);
 #endif
         }
-        for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->prop_count; i++) {
-            PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->prop_ids, u16)[i]);
+        for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->prop_count; i++) {
+            LevelObj *obj = level_obj_get_by_index(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->prop_ids, u16)[i]);
 #ifdef PC_PORT
             if (obj != NULL && !(obj->flags & LEVEL_OBJ_FLAG_DISABLED)) {
 #else
@@ -1316,12 +1054,12 @@ void cutscene_begin_playback(void) {
     }
 
     camera_enter_cutscene_mode(0);
-    camera_slot_set_pos(0, 0, &F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->cam_pos);
-    camera_slot_set_fwd(0, 0, &F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->cam_fwd);
-    camera_slot_set_up(0, 0, &F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->cam_up);
-    camera_slot_set_fov(0, 0, F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->cam_fov);
+    camera_slot_set_pos(0, 0, &F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->cam_pos);
+    camera_slot_set_fwd(0, 0, &F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->cam_fwd);
+    camera_slot_set_up(0, 0, &F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->cam_up);
+    camera_slot_set_fov(0, 0, F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->cam_fov);
     {
-        Vec3f64 zero_offset;
+        Vec3Pad zero_offset;
         Vec3f *p = &zero_offset.v;
         p->x = 0.0f;
         p->y = 0.0f;
@@ -1329,36 +1067,36 @@ void cutscene_begin_playback(void) {
         cutscene_cam_set_look_offset(*p);
     }
 
-    spline_obj_id = F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->spline_obj_id;
+    spline_obj_id = F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->spline_obj_id;
     g_cutscene_spline_obj_id = spline_obj_id;
     if (spline_obj_id != 0) {
-        PlaybackLevelObj *obj = level_obj_get_by_index(spline_obj_id);
+        LevelObj *obj = level_obj_get_by_index(spline_obj_id);
         f32 t;
         f32 spline_t;
         F5_PTR_SET(g_cutscene_spline_obj, void, (void *)(obj));
-        ((PlaybackSplineEval *)g_cutscene_spline_eval)->t = 0.0f;
-        spline_t = ((PlaybackSplineEval *)g_cutscene_spline_eval)->t;
-        ((PlaybackSpline *)g_cutscene_spline)->count = obj->spline_count;
-        F5_PTR_SET(((PlaybackSpline *)g_cutscene_spline)->knots, s32, F5_PTR_GET(obj->spline_knots, s32));
-        ((PlaybackSpline *)g_cutscene_spline)->end_knot = F5_PTR_GET(obj->spline_knots, s32)[obj->spline_count - 2];
-        t = ((f32 *)F5_PTR_GET(((PlaybackSpline *)g_cutscene_spline)->knots, s32))[((PlaybackSpline *)g_cutscene_spline)->count - 3] * spline_t;
-        ((PlaybackSplineEval *)g_cutscene_spline_eval)->seg_idx = 0;
-        ((PlaybackSplineEval *)g_cutscene_spline_eval)->last_seg = -1;
+        ((CutsceneSplineEval *)g_cutscene_spline_eval)->t = 0.0f;
+        spline_t = ((CutsceneSplineEval *)g_cutscene_spline_eval)->t;
+        ((CutsceneSpline *)g_cutscene_spline)->count = obj->spline_count;
+        F5_PTR_SET(((CutsceneSpline *)g_cutscene_spline)->knots, s32, F5_PTR_GET(obj->spline_knots, s32));
+        ((CutsceneSpline *)g_cutscene_spline)->end_knot = F5_PTR_GET(obj->spline_knots, s32)[obj->spline_count - 2];
+        t = ((f32 *)F5_PTR_GET(((CutsceneSpline *)g_cutscene_spline)->knots, s32))[((CutsceneSpline *)g_cutscene_spline)->count - 3] * spline_t;
+        ((CutsceneSplineEval *)g_cutscene_spline_eval)->seg_idx = 0;
+        ((CutsceneSplineEval *)g_cutscene_spline_eval)->last_seg = -1;
         g_cutscene_spline_t = t;
-        spline_eval_catmull_rom(((PlaybackSpline *)g_cutscene_spline), ((PlaybackSplineEval *)g_cutscene_spline_eval), t);
+        spline_eval_catmull_rom(((CutsceneSpline *)g_cutscene_spline), ((CutsceneSplineEval *)g_cutscene_spline_eval), t);
     } else {
         F5_PTR_SET(g_cutscene_spline_obj, void, (void *)(NULL));
     }
 
-    if (F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->target_obj_id != 0) {
-        PlaybackLevelObj *obj = level_obj_get_by_index(F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->target_obj_id);
+    if (F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->target_obj_id != 0) {
+        LevelObj *obj = level_obj_get_by_index(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->target_obj_id);
         spawn_obj(obj);
     }
 
-    target_obj_id = F5_PTR_LOAD(&g_cutscene_cur, PlaybackScene)->target_obj_id;
+    target_obj_id = F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->target_obj_id;
     g_cutscene_target_obj_id = target_obj_id;
     if (target_obj_id != 0) {
-        PlaybackLevelObj *obj = level_obj_get_by_index(target_obj_id);
+        LevelObj *obj = level_obj_get_by_index(target_obj_id);
         F5_PTR_SET(g_cutscene_target_obj, void, (void *)(obj));
         g_cutscene_target_actor_id = obj->actor_id;
     } else {
@@ -1399,9 +1137,9 @@ static __inline__ s32 check_script(u8 *p) {
     return 0;
 }
 
-static __inline__ s32 cutscene_pad_a_pressed(PadSlotRaw *p) {
+static __inline__ s32 cutscene_pad_a_pressed(PadSlotRec *p) {
     u32 flags;
-    if (((GameCtxFlags *)&g_game_ctx)->paused != 0 || p->status != 1) {
+    if (((GameCtx *)&g_game_ctx)->paused != 0 || p->status != 1) {
         return 0;
     }
     flags = p->btns;
@@ -1440,11 +1178,11 @@ static __inline__ void apply_quat(ShipSub *sub, Quat *q) {
 
 void cutscene_start(u32 idx) {
 
-    StartCutscene *cs;
+    CutsceneScene *cs;
     u32 i;
     u32 half;
 
-    if (idx >= F5_PTR_LOAD(&g_level_data, StartCutsceneList)->count) {
+    if (idx >= F5_PTR_LOAD(&g_level_data, LevelDataHdr)->cutscene_count) {
         return;
     }
     g_level_started = 0;
@@ -1458,12 +1196,12 @@ void cutscene_start(u32 idx) {
     g_cutscene_cam_follow = 1;
     g_pause_request_flags |= PAUSE_REQ_CUTSCENE_START;
     g_cutscene_playing = 0;
-    F5_PTR_STORE(&g_cutscene_cur, StartCutscene, &F5_PTR_GET(F5_PTR_LOAD(&g_level_data, StartCutsceneList)->list, StartCutscene)[idx]);
-    g_cutscene_time_left = F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->duration;
+    F5_PTR_STORE(&g_cutscene_cur, CutsceneScene, &F5_PTR_GET(F5_PTR_LOAD(&g_level_data, LevelDataHdr)->cutscenes, CutsceneScene)[idx]);
+    g_cutscene_time_left = F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->duration;
     g_cutscene_saved_frame_dt = g_frame_dt;
     g_cutscene_skip_fade = 0.0f;
-    if (F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->event_count != 0) {
-        StartEvent *ev = F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->events, StartEvent);
+    if (F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->event_count != 0) {
+        CutsceneEvent *ev = F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->events, CutsceneEvent);
         g_cutscene_next_event_time = ev[0].time;
         if (g_cutscene_next_event_time < g_cutscene_time) {
             g_cutscene_event_idx = 1;
@@ -1473,16 +1211,16 @@ void cutscene_start(u32 idx) {
         g_cutscene_next_event_time = 1000000.0f;
     }
     g_cutscene_key_idx = 0;
-    if (F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->key_count >= 2U) {
+    if (F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->key_count >= 2U) {
         g_cutscene_key_next = 1;
     } else {
         g_cutscene_key_next = 0;
     }
     g_cutscene_exits_level = 0;
     g_cutscene_exit_arg = 0;
-    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->event_count; i++) {
-        if (F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->events, StartEvent)[i].time == -1.0f && F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->events, StartEvent)[i].has_script != 0) {
-            g_cutscene_exits_level = check_script(F5_PTR_GET(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, StartCutscene)->events, StartEvent)[i].script, u8));
+    for (i = 0; i < F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->event_count; i++) {
+        if (F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->events, CutsceneEvent)[i].time == -1.0f && F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->events, CutsceneEvent)[i].has_script != 0) {
+            g_cutscene_exits_level = check_script(F5_PTR_GET(F5_PTR_GET(F5_PTR_LOAD(&g_cutscene_cur, CutsceneScene)->events, CutsceneEvent)[i].script, u8));
         }
     }
     cutscene_despawn_actors();
@@ -1492,12 +1230,12 @@ void cutscene_start(u32 idx) {
         g_letterbox_target = (f32)half;
     }
     g_cutscene_event_fired = 0;
-    if (cutscene_pad_a_pressed(((PadSlotRaw *)g_pad_slots)) != 0) {
+    if (cutscene_pad_a_pressed(((PadSlotRec *)g_pad_slots)) != 0) {
         g_cutscene_start_btn_latch = 1;
     } else {
         g_cutscene_start_btn_latch = 0;
     }
-    player_craft_suspend((ShipGlobal *)((DespawnPlayerMgr *)g_player_craft_mgr), 0);
+    player_craft_suspend((PlayerMgr *)((PlayerMgr *)g_player_craft_mgr), 0);
     if (level_is_exiting() != 0 || g_cutscene_exits_level != 0) {
         speech_fade_out_and_lock();
         speech_unlock();
@@ -1507,19 +1245,19 @@ void cutscene_start(u32 idx) {
     if (g_current_level_id == LEVEL_DROID_CONTROL_SHIP && g_is_cutscene_active == k_level_cutscene_ids.entries[g_current_level_id - 1].cutscene_id) {
         QuatPad saved_quat;
         Vec3Pad saved_pos;
-        ShipCtx *ship_ctx;
+        PlayerCraft *ship_ctx;
         ShipSub *ship_phys;
 
-        ShipGlobal *g = (ShipGlobal *)((DespawnPlayerMgr *)g_player_craft_mgr);
+        PlayerMgr *g = (PlayerMgr *)((PlayerMgr *)g_player_craft_mgr);
 
-        if (!(((GameCtxFlags *)&g_game_ctx)->cheat_flags & GAME_OPT_CHEAT_INFINITE_LIVES)) {
+        if (!(((GameCtx *)&g_game_ctx)->cheat_flags & GAME_OPT_CHEAT_INFINITE_LIVES)) {
             g->lives--;
         }
         g_mission_outcome.lives--;
         if (g->lives == 0) {
             level_request_exit(0);
         }
-        ship_ctx = F5_PTR_GET(g->player, ShipCtx);
+        ship_ctx = F5_PTR_GET(g->player, PlayerCraft);
         ship_phys = F5_PTR_GET(ship_ctx->phys, ShipSub);
         saved_quat.q = ship_phys->quat;
         saved_pos.v = ship_phys->pos;
@@ -1531,7 +1269,7 @@ void cutscene_start(u32 idx) {
         apply_quat(ship_phys, &ship_phys->quat);
         hud_craft_actor_message();
         {
-            Hit64 hit;
+            CutsceneHitInfo hit;
             ship_phys->ground_height = craft_sample_ground_surface(ship_phys, &hit);
             ship_phys->ground_normal = hit.normal;
         }
@@ -1549,18 +1287,18 @@ void cutscene_start(u32 idx) {
 
 void cutscene_end(void) {
 
-    if (((EndCutscene *)F5_PTR_GET(g_cutscene_cur, void)) != NULL) {
+    if (((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void)) != NULL) {
         u32 i;
-        EndActorSlot *p;
+        ActorSlot *p;
 
         g_level_started = 0;
         if (g_cutscene_skippable == 0 && (g_current_level_id == LEVEL_SPECIAL_DARK || g_current_level_id == LEVEL_ATTRACT_THEED)) {
             cutscene_seen_check_and_mark(g_is_cutscene_active, 1);
         }
-        for (i = 0; i < ((EndCutscene *)F5_PTR_GET(g_cutscene_cur, void))->actor_count; i++) {
-            u16 id = F5_PTR_GET(((EndCutscene *)F5_PTR_GET(g_cutscene_cur, void))->actor_ids, u16)[i];
+        for (i = 0; i < ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->actor_count; i++) {
+            u16 id = F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->actor_ids, u16)[i];
             if (id != 0) {
-                EndLevelObj *item = level_obj_get_by_index(id);
+                LevelObj *item = level_obj_get_by_index(id);
                 item->script_flags = LEVEL_OBJ_SCRIPT_CUTSCENE;
                 if (item->persist == 0 && !(item->flags & LEVEL_OBJ_FLAG_STATIC_PROP)) {
                     if (item->actor_id != INVALID_IDX_U16) {
@@ -1572,10 +1310,10 @@ void cutscene_end(void) {
                 }
             }
         }
-        for (i = 0; i < ((EndCutscene *)F5_PTR_GET(g_cutscene_cur, void))->prop_count; i++) {
-            u16 id = F5_PTR_GET(((EndCutscene *)F5_PTR_GET(g_cutscene_cur, void))->prop_ids, u16)[i];
+        for (i = 0; i < ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->prop_count; i++) {
+            u16 id = F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->prop_ids, u16)[i];
             if (id != 0) {
-                EndLevelObj *item = level_obj_get_by_index(id);
+                LevelObj *item = level_obj_get_by_index(id);
                 if (item->persist == 0 && !(item->flags & LEVEL_OBJ_FLAG_STATIC_PROP)) {
                     item->flags &= ~LEVEL_OBJ_FLAG_HIDDEN;
                     if (item->actor_id != INVALID_IDX_U16) {
@@ -1587,7 +1325,7 @@ void cutscene_end(void) {
                 }
             }
         }
-        p = ((EndActorSlot *)F5_PTR_GET(g_actor_entries, void));
+        p = ((ActorSlot *)F5_PTR_GET(g_actor_entries, void));
         for (i = 0; i < g_map_obj_count; i++, p++) {
             p->vis_flags &= ACTOR_VIS_CLEAR_ACTIVE_MASK;
             if (p->vis_flags & ACTOR_VIS_SAVED_BIT0) {
@@ -1601,11 +1339,11 @@ void cutscene_end(void) {
             }
             p->vis_flags &= ACTOR_VIS_CLEAR_SAVED_MASK;
         }
-        for (i = 0; i < ((EndCutscene *)F5_PTR_GET(g_cutscene_cur, void))->event_count; i++) {
-            EndEvent *ev = (EndEvent *)((unsigned long)(i * sizeof(EndEvent)) + (unsigned long)F5_PTR_GET(((EndCutscene *)F5_PTR_GET(g_cutscene_cur, void))->events, EndEvent));
+        for (i = 0; i < ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->event_count; i++) {
+            CutsceneEvent *ev = (CutsceneEvent *)((unsigned long)(i * sizeof(CutsceneEvent)) + (unsigned long)F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->events, CutsceneEvent));
             if (ev->time == -1.0f) {
                 g_cutscene_spawn_override = 1;
-                cutscene_exec_event((CutsceneEventA *)ev, 1);
+                cutscene_exec_event((CutsceneEvent *)ev, 1);
                 g_cutscene_spawn_override = 0;
             }
         }
@@ -1637,20 +1375,20 @@ void cutscene_end(void) {
     }
 }
 
-static __inline__ u32 cutscene_pad_get_btns(CutscenePad *p) {
+static __inline__ u32 cutscene_pad_get_btns(PadSlotRec *p) {
     return p->btns;
 }
 
 static inline s32 ctrl_start_held(void) {
 
-    CutscenePad *pad = ((CutscenePad *)g_pad_slots);
+    PadSlotRec *pad = ((PadSlotRec *)g_pad_slots);
     if (g_game_paused != 0 || pad->status != 1) {
         return 0;
     }
     return cutscene_pad_get_btns(pad) & A_BUTTON;
 }
 
-static inline s32 key_is_cut(CutsceneKeyCut *k) {
+static inline s32 key_is_cut(CutsceneKey *k) {
     return (k->cut_flag == -1.0f) ? 1 : 0;
 }
 
@@ -1699,10 +1437,10 @@ static inline s32 vec3_is_zero(Vec3f *v) {
 
 void cutscene_update(f32 dt) {
 
-    Vec3f64 prev_cam_pos;
-    Vec3f64 spline_prev_pos;
-    Vec3f64 cam_delta;
-    CamRayHit hit;
+    Vec3Pad prev_cam_pos;
+    Vec3Pad spline_prev_pos;
+    Vec3Pad cam_delta;
+    CutsceneHitInfo hit;
 
     if (g_cutscene_playing == 0) {
         if (--g_cutscene_start_delay == 0) {
@@ -1764,16 +1502,16 @@ void cutscene_update(f32 dt) {
         g_cutscene_ending = 1;
     }
 
-    if (((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->duration < g_cutscene_time + dt) {
-        dt = ((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->duration - g_cutscene_time;
+    if (((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->duration < g_cutscene_time + dt) {
+        dt = ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->duration - g_cutscene_time;
     }
 
     g_cutscene_event_fired = 0;
     while (g_cutscene_next_event_time <= g_cutscene_time + dt) {
-        cutscene_exec_event((CutsceneEventA *)&F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->events, UpdateEvent)[g_cutscene_event_idx], 0);
+        cutscene_exec_event((CutsceneEvent *)&F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->events, CutsceneEvent)[g_cutscene_event_idx], 0);
         g_cutscene_event_idx++;
-        if ((u32) g_cutscene_event_idx < ((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->eventCount) {
-            g_cutscene_next_event_time = F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->events, UpdateEvent)[g_cutscene_event_idx].time;
+        if ((u32) g_cutscene_event_idx < ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->event_count) {
+            g_cutscene_next_event_time = F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->events, CutsceneEvent)[g_cutscene_event_idx].time;
             if (g_cutscene_next_event_time < 0.0f) {
                 g_cutscene_next_event_time = 1000000.0f;
                 g_cutscene_event_idx++;
@@ -1785,23 +1523,23 @@ void cutscene_update(f32 dt) {
 
     if ((u32) g_cutscene_key_idx < (u32) g_cutscene_key_next) {
         f32 nextTime = g_cutscene_time + dt;
-        if (F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_idx].time <= nextTime) {
+        if (F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_idx].time <= nextTime) {
             s32 idx = g_cutscene_key_idx;
             f32 evalTime;
             do {
                 evalTime = nextTime;
             } while (0);
-            while (idx < ((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keyCount - 1) {
-                if (F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[idx].time <= nextTime && nextTime < F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[idx + 1].time) {
+            while (idx < ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->key_count - 1) {
+                if (F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[idx].time <= nextTime && nextTime < F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[idx + 1].time) {
                     break;
                 }
                 idx++;
             }
-            if (idx >= ((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keyCount - 1) {
-                g_cutscene_key_idx = ((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keyCount - 2;
-                g_cutscene_key_next = ((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keyCount - 1;
-                if (F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_idx].time <= nextTime) {
-                    cutscene_eval_look_key((CutsceneKey *)&F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_idx], (CutsceneKey *)&F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_next], 1.0f, F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_next].time);
+            if (idx >= ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->key_count - 1) {
+                g_cutscene_key_idx = ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->key_count - 2;
+                g_cutscene_key_next = ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->key_count - 1;
+                if (F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_idx].time <= nextTime) {
+                    cutscene_eval_look_key((CutsceneKey *)&F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_idx], (CutsceneKey *)&F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_next], 1.0f, F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_next].time);
                 }
                 g_cutscene_key_next = idx;
                 g_cutscene_key_idx = idx;
@@ -1811,8 +1549,8 @@ void cutscene_update(f32 dt) {
                 f32 alpha;
                 g_cutscene_key_idx = idx;
                 g_cutscene_key_next = idx + 1;
-                key_t1 = F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_next].time;
-                key_t0 = F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_idx].time;
+                key_t1 = F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_next].time;
+                key_t0 = F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_idx].time;
                 if (key_t1 != key_t0) {
                     alpha = (nextTime - key_t0) / (key_t1 - key_t0);
                 } else {
@@ -1821,38 +1559,38 @@ void cutscene_update(f32 dt) {
                 if (alpha > 1.0f) {
                     alpha = 1.0f;
                 }
-                if (key_is_cut(&F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_next])) {
+                if (key_is_cut(&F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_next])) {
                     alpha = 0.0f;
-                    evalTime = F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_idx].time;
+                    evalTime = F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_idx].time;
                 }
-                cutscene_eval_look_key((CutsceneKey *)&F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_idx], (CutsceneKey *)&F5_PTR_GET(((UpdateCutscene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKeyCut)[g_cutscene_key_next], alpha, evalTime);
+                cutscene_eval_look_key((CutsceneKey *)&F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_idx], (CutsceneKey *)&F5_PTR_GET(((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->keys, CutsceneKey)[g_cutscene_key_next], alpha, evalTime);
             }
         }
     }
 
-    if (((UpdateSplineObj *)F5_PTR_GET(g_cutscene_spline_obj, void)) != NULL) {
+    if (((LevelObj *)F5_PTR_GET(g_cutscene_spline_obj, void)) != NULL) {
         CutsceneCam *cam = ((CutsceneCam *)g_camera_slots);
         g_cutscene_spline_t += dt * 0.0f;
-        if (F5_PTR_GET(((UpdateSpline *)g_cutscene_spline)->arr, f32)[((UpdateSpline *)g_cutscene_spline)->count - 3] < g_cutscene_spline_t) {
+        if (F5_PTR_GET(((CutsceneSpline *)g_cutscene_spline)->knots, f32)[((CutsceneSpline *)g_cutscene_spline)->count - 3] < g_cutscene_spline_t) {
             if (cutscene_pick_next_spline() != 0) {
-                f32 end = F5_PTR_GET(((UpdateSpline *)g_cutscene_spline)->arr, f32)[((UpdateSpline *)g_cutscene_spline)->count - 3];
+                f32 end = F5_PTR_GET(((CutsceneSpline *)g_cutscene_spline)->knots, f32)[((CutsceneSpline *)g_cutscene_spline)->count - 3];
                 g_cutscene_spline_t -= end;
-                F5_PTR_SET(g_cutscene_spline_obj, void, (void *)(((UpdateSplineObj *)F5_PTR_GET(g_cutscene_next_spline_obj, void))));
+                F5_PTR_SET(g_cutscene_spline_obj, void, (void *)(((LevelObj *)F5_PTR_GET(g_cutscene_next_spline_obj, void))));
                 F5_PTR_SET(g_cutscene_next_spline_obj, void, (void *)(NULL));
-                ((UpdateSpline *)g_cutscene_spline)->count = ((UpdateSplineObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->count;
-                F5_PTR_SET(((UpdateSpline *)g_cutscene_spline)->arr, f32, F5_PTR_GET(((UpdateSplineObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->arr, f32));
-                ((UpdateSpline *)g_cutscene_spline)->end_knot = ((s32 *) F5_PTR_GET(((UpdateSplineObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->arr, f32))[((UpdateSplineObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->count - 2];
-                ((UpdateSplineEval *)g_cutscene_spline_eval)->seg_idx = 0;
-                ((UpdateSplineEval *)g_cutscene_spline_eval)->last_seg = -1;
+                ((CutsceneSpline *)g_cutscene_spline)->count = ((LevelObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->spline_count;
+                F5_PTR_SET(((CutsceneSpline *)g_cutscene_spline)->knots, s32, F5_PTR_GET(((LevelObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->spline_knots, s32));
+                ((CutsceneSpline *)g_cutscene_spline)->end_knot = F5_PTR_GET(((LevelObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->spline_knots, s32)[((LevelObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->spline_count - 2];
+                ((CutsceneSplineEval *)g_cutscene_spline_eval)->seg_idx = 0;
+                ((CutsceneSplineEval *)g_cutscene_spline_eval)->last_seg = -1;
             } else {
-                g_cutscene_spline_t = F5_PTR_GET(((UpdateSpline *)g_cutscene_spline)->arr, f32)[((UpdateSpline *)g_cutscene_spline)->count - 3];
+                g_cutscene_spline_t = F5_PTR_GET(((CutsceneSpline *)g_cutscene_spline)->knots, f32)[((CutsceneSpline *)g_cutscene_spline)->count - 3];
             }
         }
         spline_prev_pos.v = cam->pos;
-        spline_eval_catmull_rom(((UpdateSpline *)g_cutscene_spline), ((UpdateSplineEval *)g_cutscene_spline_eval), g_cutscene_spline_t);
-        vec3_add(&cam->pos, &((UpdateSplineEval *)g_cutscene_spline_eval)->pos, &((UpdateSplineObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->offset);
-        vec3_copy_f(&cam->fwd, &((UpdateSplineEval *)g_cutscene_spline_eval)->fwd);
-        vec3_cross_inline(&cam->right, &((UpdateSplineEval *)g_cutscene_spline_eval)->fwd, &((UpdateSplineEval *)g_cutscene_spline_eval)->up);
+        spline_eval_catmull_rom(((CutsceneSpline *)g_cutscene_spline), ((CutsceneSplineEval *)g_cutscene_spline_eval), g_cutscene_spline_t);
+        vec3_add(&cam->pos, &((CutsceneSplineEval *)g_cutscene_spline_eval)->pos, &((LevelObj *)F5_PTR_GET(g_cutscene_spline_obj, void))->offset);
+        vec3_copy_f(&cam->fwd, &((CutsceneSplineEval *)g_cutscene_spline_eval)->fwd);
+        vec3_cross_inline(&cam->right, &((CutsceneSplineEval *)g_cutscene_spline_eval)->fwd, &((CutsceneSplineEval *)g_cutscene_spline_eval)->up);
         if (dt > 0.0f) {
             cam->vel.x = (cam->pos.x - spline_prev_pos.v.x) / dt;
             cam->vel.y = (cam->pos.y - spline_prev_pos.v.y) / dt;
@@ -1925,7 +1663,7 @@ void death_cam_update(f32 dt) {
 
     g_death_cam_timer -= dt;
     if (g_death_cam_timer < 3.0f) {
-        BfPadSlotRec *pad = ((BfPadSlotRec *)g_pad_slots);
+        PadSlotRec *pad = ((PadSlotRec *)g_pad_slots);
         s32 btn_a_held;
 
         if ((g_game_paused != 0) || (pad->status != 1)) {
@@ -1959,7 +1697,7 @@ void cutscene_letterbox_set_target(f32 target) {
 
 f32 cutscene_get_time_left(void) {
 
-    f32 rem = ((TimeLeftCutscene *)F5_PTR_GET(g_cutscene_cur, void))->duration - g_cutscene_time;
+    f32 rem = ((CutsceneScene *)F5_PTR_GET(g_cutscene_cur, void))->duration - g_cutscene_time;
 
     if (g_cutscene_skip_fade > 0.0f) {
         return 0.0f;
@@ -1990,7 +1728,7 @@ s32 cutscene_script_find_exit_cmd(u8 *script_ptr) {
     return 0;
 }
 
-f32 cutscene_curve_eval(CutsceneCurve *curve, f32 time) {
+f32 cutscene_curve_eval(CutsceneKey *curve, f32 time) {
     f32 dt = time - curve->time;
     f32 result = dt * (dt * (dt * curve->c3 + curve->c2) + curve->c1) + curve->c0;
 
@@ -2008,8 +1746,8 @@ void level_obj_set_spline_time(u16 obj_idx, f32 norm_t) {
     f32 spline_t;
     s32 actor_id;
     PathFollower *actor_entry;
-    PathLevelObj *level_obj;
-    PathSpline *spline;
+    LevelObj *level_obj;
+    CutsceneSpline *spline;
 
     level_obj = level_obj_get_by_index(obj_idx);
     if (level_obj != NULL && !(level_obj->flags & LEVEL_OBJ_FLAG_DISABLED)) {
@@ -2019,11 +1757,11 @@ void level_obj_set_spline_time(u16 obj_idx, f32 norm_t) {
 #ifdef PC_PORT
                 /* PC_PORT: Stale actor_id after despawn/death returns NULL from actor_get_entry
                  * (sibling of level_obj_set_visible); guard both actor_entry and path_data. */
-                PathActor *pa = (PathActor *)actor_get_entry(actor_id);
-                actor_entry = (pa != NULL) ? F5_PTR_GET(pa->path_data, PathFollower) : NULL;
+                CutsceneActor *pa = (CutsceneActor *)actor_get_entry(actor_id);
+                actor_entry = (pa != NULL) ? F5_PTR_GET(pa->model, PathFollower) : NULL;
                 if (actor_entry != NULL && actor_entry->path_mode == 1) {
 #else
-                actor_entry = F5_PTR_GET(((PathActor *)actor_get_entry(actor_id))->path_data, PathFollower);
+                actor_entry = F5_PTR_GET(((CutsceneActor *)actor_get_entry(actor_id))->model, PathFollower);
                 if (actor_entry->path_mode == 1) {
 #endif
                     spline = &actor_entry->spline;

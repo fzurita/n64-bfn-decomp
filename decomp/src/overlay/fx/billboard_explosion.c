@@ -92,7 +92,6 @@ typedef struct ExploActorData {
     s32 sfx_id;
     u8 frame_idx;
     u8 variant;
-    u8 pad76[2];
 } ExploActorData;
 typedef struct {
     u8 pad0[4];

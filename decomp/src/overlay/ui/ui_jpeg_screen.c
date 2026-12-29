@@ -13,14 +13,12 @@ typedef struct BfTexStreamCfg {
 } BfTexStreamCfg;
 typedef struct BfTexStreamReq {
     /* 0x00 */ u16 count;
-    /* 0x02 */ u16 pad_02;
                F5_PTR_CELL(void) name_ptr;
     /* 0x08 */ u16 w;
     /* 0x0A */ u16 h;
     /* 0x0C */ u32 flags;
     /* 0x10 */ u32 aux_src;
     /* 0x14 */ u16 base_idx;
-    /* 0x16 */ u16 pad_16;
 } BfTexStreamReq;
 typedef struct BfTexStreamMsg {
     /* 0x00 */ u8 pad_00[0xC];

@@ -3,7 +3,8 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
-#include "bfn_vec3f.h"
+#include "ovl_types.h"
+#include "f5_shared_types.h"
 
 typedef enum StaticDestructKind {
     STATIC_DESTRUCT_SMALL  = 0,
@@ -51,674 +52,294 @@ enum {
     STATIC_OBB_COUNT_MASK       = 0xFF00
 };
 
-typedef struct 
-{
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 radSq;
-} GridIterSphere;
-typedef struct 
-{
-    u16 flags;
-    u16 unused_2;
-    u16 grid_w;
-    u16 grid_h;
-} GridIterTerrainHdr;
-typedef struct 
-{
-    F5_PTR_CELL(GridIterTerrainHdr) hdr;
-    u32 grid_w;
-    f32 inv_cell_x;
-    u32 unused_c;
-    f32 inv_cell_z;
-    f32 off_x;
-    u32 unused_18;
-    f32 off_z;
-} GridIterTerrainCtx;
-typedef struct {
-    f32 min_x;
-    f32 min_z;
-    f32 size_x;
-    f32 size_z;
-    f32 inv_size_x;
-    f32 inv_size_z;
-    u16 stamp;
-    u16 pad_1a;
-    F5_PTR_CELL(u16) stamps;
-    s32 nodes;
-} QuadtreeRayIdx;
-typedef struct {
-    s16 hit_type;
-    u16 obj_id;
-    u8 pad4[0x18];
-    f32 hit_t;
-} QuadtreeRayHit;
-typedef struct {
-    f32 min_x;
-    f32 min_z;
-    f32 size_x;
-    f32 size_z;
-    f32 inv_size_x;
-    f32 inv_size_z;
-    u16 stamp;
-    u16 pad_1a;
-    s32 stamps;
-    u32 nodes;
-} QuadtreeRayCtx;
-typedef struct {
-    Vec3f pos;
-    f32 rad_sq;
-    F5_PTR_CELL(void) model_def;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    s32 obb_tag;
-} SweepStaticEnt;
-typedef struct {
-    u8 pad0[0x49];
-    u8 cache_slot;
-} SweepMapObjDef;
-typedef struct {
-    u16 obj_id;
-    u16 pad2;
-    F5_PTR_CELL(void) hob_inst;
-    u8 pad8[0x10];
-} SweepLruEntry;
-typedef struct {
-    SweepLruEntry entries[74];
-} SweepLruCache;
-typedef struct {
-    s16 hit_type;
-    u16 obj_id;
-    u8 pad4[0x18];
-    f32 hit_t;
-    u8 pad20[0x10];
-    s32 part_id;
-} SweepRayHit;
-typedef struct {
-    f32 min_x;
-    f32 min_z;
-    f32 size_x;
-    f32 size_z;
-    f32 inv_size_x;
-    f32 inv_size_z;
-    u16 stamp;
-    u16 pad_1a;
-    s32 stamps;
-    u32 nodes;
-} QuadtreeSweepCtx;
-typedef struct {
-    f32 x, y, z;
-    f32 radSq;
-    F5_PTR_CELL(void) model_def;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    u32 obb_tag;
-} QtCountStaticEnt;
-typedef struct {
-    f32 x, y, z;
-    f32 radSq;
-    F5_PTR_CELL(void) model_def;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    u32 obb_tag;
-} QtFillStaticEnt;
-typedef struct {
-    f32 minX;
-    f32 minZ;
-    f32 sizeX;
-    f32 sizeZ;
-    f32 invSizeX;
-    f32 invSizeZ;
-    s16 stamp;
-    s16 pad_1a;
-    F5_PTR_CELL(u16) stamps;
-    F5_PTR_CELL(u16) nodes;
-} QtFillSpatialIdx;
-typedef struct {
-    f32 x, y, z;
-    f32 radSq;
-    F5_PTR_CELL(void) model_def;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    u32 obb_tag;
-} QtBuildStaticEnt;
-typedef struct {
-    f32 minX;
-    f32 minZ;
-    f32 sizeX;
-    f32 sizeZ;
-    f32 invSizeX;
-    f32 invSizeZ;
-    s16 stamp;
-    s16 pad_1a;
-    F5_PTR_CELL(u16) stamps;
-    F5_PTR_CELL(u16) nodes;
-} QtBuildSpatialIdx;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3;
-typedef struct {
-    u8 pad00[0x12];
-    u16 numSectors;
-    u8 pad14[0x20];
-    Vec3 origin;
-} SectorHdr;
-typedef struct {
-    u8 pad00[0x16];
-    s16 minX;
-    s16 minY;
-    s16 minZ;
-    s16 maxX;
-    s16 maxY;
-    s16 maxZ;
-    u8 pad22[0x22];
-} Sector;
-typedef struct {
-    F5_PTR_CELL(SectorHdr) hdr;
-    u8 pad04[0xC];
-    F5_PTR_CELL(Sector) sectors;
-} SectorMgr;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 radSq;
-    u8 pad10[4];
-    u16 sectorIdx;
-    u8 pad16[6];
-} Light;
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 z;
-    s16 pad06;
-    s32 radSq;
-} LightSlotRef;
-typedef struct {
-    u8 pad00[0x24];
-    F5_PTR_CELL(u16) sector_lists;
-} LightTable;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} BucketVec3f;
-typedef struct {
-    u8 pad0[0x10];
-    BucketVec3f pos;
-    u8 pad1C[0x44];
-    f32 cull_dist_sq;
-} BucketMapObjDef;
-typedef struct {
-    u16 idx[4];
-    F5_PTR_CELL(u16) lists[4];
-} DistBucketQueues;
-typedef struct {
-    u32 header;
-    u8 mtx34[0x30];
-} StaticMtxBuf;
-typedef struct {
-    u8 pad0[0x8];
-    u16 flags;
-    u8 has_shadow;
-    u8 padB[3];
-    u16 sector_id;
-    u8 pad10[0xC];
-    F5_PTR_CELL(StaticMtxBuf) mtx_buf;
-} CacheHobInst;
-typedef struct {
-    u16 obj_type;
-    u8 pad2[0xE];
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    f32 rot_x;
-    f32 rot_y;
-    f32 rot_z;
-    f32 scale_x;
-    f32 scale_y;
-    f32 scale_z;
-    u8 pad34[0x10];
-    u8 rgba[5];
-    s8 cache_slot;
-} CacheMapObjDef;
-typedef struct {
-    u8 pad0[0x10];
-    F5_PTR_CELL(s8) model_def;
-    u16 sector_id;
-    u8 pad16[6];
-} CacheStaticEnt;
-typedef struct {
-    u16 obj_id;
-    u16 pad2;
-    F5_PTR_CELL(CacheHobInst) hob_inst;
-    u8 pad8[0x10];
-} CacheLruEntry;
-typedef struct {
-    CacheLruEntry entries[74];
-    u8 pad6F0[0x14];
-    u32 lru_tail_word;
-} CacheLruPool;
-typedef struct {
-    u8 pad0[0x14];
-    F5_PTR_CELL(s32) geom_hdr;
-    u8 pad18[0x24];
-    f32 model_scale;
-    u8 pad40[0x14];
-    f32 bound_rad_sq;
-    u8 bound_center[0x10];
-} InitHobModelDef;
-typedef struct {
-    Vec3f pos;
-    f32 rad_sq;
-    F5_PTR_CELL(InitHobModelDef) model_def;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    u32 obb_tag;
-} InitStaticEnt;
-typedef struct {
-    u16 type;
-    u8 pad2[0xE];
-    f32 posX;
-    f32 posY;
-    f32 posZ;
-    f32 rotX;
-    f32 rotY;
-    f32 rotZ;
-    f32 scaleX;
-    f32 scaleY;
-    f32 scaleZ;
-    u8 pad34[4];
-    u32 handle_id;
-    u8 pad3C[8];
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 color_a;
-    u8 pad48[4];
-    F5_PTR_CELL(const char) name;
-    u8 pad50[0x14];
-    s32 coll_enabled;
-} InitMapObjDef;
-typedef struct {
-    u8 pad0[0x34];
-    Vec3f lightDir;
-} InitHeightMap;
-typedef struct {
-    F5_PTR_CELL(InitHeightMap) heightmap;
-} InitTerrainState;
-typedef struct {
-    u8 pad0[0x44C];
-    f32 sun_scale;
-    u8 amb_r;
-    u8 amb_g;
-    u8 amb_b;
-} InitEnvLighting;
-typedef struct {
-    u16 cap;
-    u16 pad2;
-    F5_PTR_CELL(void) gen_ptr;
-    F5_PTR_CELL(void) obbs_ptr;
-    u8 gen_buf[0x40];
-    u8 obbs_buf[0x780];
-} InitObbPool;
-typedef struct {
-    u8 pad0[0x10];
-    Vec3f normal;
-    u8 pad1C[0x24];
-} InitGroundInfo;
 typedef struct {
     u16 list_off;
     u8 pad02[0x12];
 } GridCell;
+
 typedef struct {
-    u8 pad00[0x04];
-    u16 grid_w;
-    u16 grid_h;
-    u8 pad08[0x4C];
-    F5_PTR_CELL(GridCell) cells;
-} TerrainInfo;
+    /* 0x00 */ u16 flags;
+    /* 0x02 */ u16 unused_2;
+    /* 0x04 */ u16 grid_w;
+    /* 0x06 */ u16 grid_h;
+    /* 0x08 */ u8 pad08[0x2C];
+    /* 0x34 */ Vec3f lightDir;
+    /* 0x40 */ u8 pad40[0x14];
+    /* 0x54 */ F5_PTR_CELL(GridCell) cells;
+} StaticTerrainInfo;
+
 typedef struct {
-    F5_PTR_CELL(TerrainInfo) info;
-    F5_PTR_CELL(u16) cell_lists;
-} GridState;
+    /* 0x00 */ F5_PTR_CELL(StaticTerrainInfo) info;
+    /* 0x04 */ F5_PTR_CELL(u16) cell_lists;
+    /* 0x08 */ f32 inv_cell_x;
+    /* 0x0C */ u32 unused_c;
+    /* 0x10 */ f32 inv_cell_z;
+    /* 0x14 */ f32 off_x;
+    /* 0x18 */ u32 unused_18;
+    /* 0x1C */ f32 off_z;
+} StaticTerrainCtx;
+
 typedef struct {
-    u8 pad00[0x16];
-    u8 flags;
-    u8 pad17[0x05];
-} ObjEntry;
+    /* 0x00 */ f32 min_x;
+    /* 0x04 */ f32 min_z;
+    /* 0x08 */ f32 size_x;
+    /* 0x0C */ f32 size_z;
+    /* 0x10 */ f32 inv_size_x;
+    /* 0x14 */ f32 inv_size_z;
+    /* 0x18 */ u16 stamp;
+    /* 0x1C */ F5_PTR_CELL(u16) stamps;
+    /* 0x20 */ F5_PTR_CELL(u16) nodes;
+    /* 0x24 */ F5_PTR_CELL(u16) sector_lists;
+} StaticSpatialIdx;
+
 typedef struct {
-    u16 idx[4];
-    F5_PTR_CELL(u16) lists[4];
-    s16 phase;
-    u16 data[1];
-} SysInitDistBuckets;
+    /* 0x00 */ s16 hit_type;
+    /* 0x02 */ u16 obj_id;
+    /* 0x04 */ u8 pad04[0x18];
+    /* 0x1C */ f32 hit_t;
+    /* 0x20 */ u8 pad20[0x10];
+    /* 0x30 */ s32 part_id;
+} StaticRayHit;
+
 typedef struct {
-    u8 pad0[0x16];
-    u8 flags;
-    u8 pad17[5];
-} SysInitStaticEnt;
+    u8 type;
+    f32 min[3];
+    f32 max[3];
+} ObbSrcBox;
+
 typedef struct {
-    u8 pad0[3];
-    s8 vis_init_flag;
-} SysInitMapObjDef;
+    /* 0x00 */ u8 pad00[0x14];
+    /* 0x14 */ F5_PTR_CELL(s32) geom_hdr;
+    /* 0x18 */ u8 pad18[0x24];
+    /* 0x3C */ f32 model_scale;
+    /* 0x40 */ u8 pad40[0x0E];
+    /* 0x4E */ u8 lod_count;
+    /* 0x4F */ u8 material_type;
+    /* 0x50 */ u8 pad50[0x04];
+    /* 0x54 */ f32 bound_rad_sq;
+    /* 0x58 */ Vec3f bound_center;
+    /* 0x64 */ F5_PTR_CELL(ObbSrcBox) boxes;
+    /* 0x68 */ Vec3f min;
+    /* 0x74 */ Vec3f max;
+} StaticModelDef;
+
 typedef struct {
-    u16 obj_id;
-    u16 pad2;
-    F5_PTR_CELL(void) hob_inst;
-    u8 pad8[0x10];
-} SysInitLruElem;
-typedef struct {
-    u32 links[0x40];
-    u32 head;
-    u32 tail;
-} SysInitLruTail;
-typedef struct {
-    SysInitLruElem elems[0x40];
-    SysInitLruTail tail;
-} SysInitLruCache;
-typedef struct {
-    u8 r, g, b, a;
-} ColorRGBA;
-typedef struct {
-    u32 flags;
-    F5_PTR_CELL(f32) cam_pos;
-} CamArg;
-typedef struct {
-    u8 pad0[0xA];
-    u8 has_shadow;
-    u8 alpha;
-    u8 cur_lod;
-} RenderHobInst;
-typedef struct {
-    u16 obj_type;
-    u8 pad2[0x42];
-    ColorRGBA rgba;
-    u8 pad48;
-    u8 cache_slot;
-    u16 emitter_id;
-    u8 pad4C[4];
-    f32 lodDist[3];
-    f32 nearSq;
-    f32 farSq;
-} RenderMapObjDef;
-typedef struct {
-    u8 pad0[0x4E];
-    u8 lod_count;
-    u8 material_type;
-} RenderModelDef;
-typedef struct {
-    f32 x, y, z;
-    f32 radiusSq;
-    F5_PTR_CELL(RenderModelDef) model_def;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    u8 pad18[4];
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ f32 rad_sq;
+    /* 0x10 */ F5_PTR_CELL(StaticModelDef) model_def;
+    /* 0x14 */ u16 sector_id;
+    /* 0x16 */ u8 flags;
+    /* 0x17 */ u8 vis_flag_id;
+    /* 0x18 */ u32 obb_tag;
 } StaticEnt;
+
+typedef struct {
+    /* 0x00 */ u16 obj_type;
+    /* 0x02 */ u8 pad02;
+    /* 0x03 */ s8 vis_init_flag;
+    /* 0x04 */ u8 pad04[0x0C];
+    /* 0x10 */ Vec3f pos;
+    /* 0x1C */ Vec3f rot;
+    /* 0x28 */ Vec3f scale;
+    /* 0x34 */ u8 pad34[0x04];
+    /* 0x38 */ u32 handle_id;
+    /* 0x3C */ u32 obj_flags;
+    /* 0x40 */ s32 health;
+    /* 0x44 */ ColorRGBA rgba;
+    /* 0x48 */ u8 pad48;
+    /* 0x49 */ u8 cache_slot;
+    /* 0x4A */ u16 emitter_id;
+    /* 0x4C */ F5_PTR_CELL(const char) name;
+    /* 0x50 */ f32 lodDist[3];
+    /* 0x5C */ f32 nearSq;
+    /* 0x60 */ f32 farSq;
+    /* 0x64 */ s32 coll_enabled;
+    /* 0x68 */ u8 pad68[0x0C];
+    /* 0x74 */ s32 script_off;
+    /* 0x78 */ u8 pad78[0x0C];
+    /* 0x84 */ u32 destruct_type;
+    /* 0x88 */ s32 keep_coll;
+} StaticMapObjDef;
+
+typedef struct {
+    u32 header;
+    u8 mtx34[0x30];
+} StaticMtxBuf;
+
+typedef struct StaticHobNode {
+    /* 0x00 */ F5_PTR_CELL(struct StaticHobNode) next;
+    /* 0x04 */ u8 pad04[8];
+    /* 0x0C */ u32 flags;
+    /* 0x10 */ u8 pad10[4];
+    /* 0x14 */ ColorRGBA color;
+} StaticHobNode;
+
+typedef struct {
+    /* 0x00 */ u8 pad00[0x0C];
+    /* 0x0C */ F5_PTR_CELL(StaticMtxBuf) mtx_buf;
+    /* 0x10 */ F5_PTR_CELL(StaticHobNode) node;
+    /* 0x14 */ u8 pad14[0x30];
+} StaticHobSlot;
+
+typedef struct {
+    u16 count;
+} StaticHobCount;
+
+typedef struct {
+    /* 0x00 */ F5_PTR_CELL(StaticModelDef) model_def;
+    /* 0x04 */ u8 pad04[0x04];
+    /* 0x08 */ u16 flags;
+    /* 0x0A */ u8 has_shadow;
+    /* 0x0B */ u8 alpha;
+    /* 0x0C */ u8 cur_lod;
+    /* 0x0E */ u16 sector_id;
+    /* 0x10 */ StaticHobSlot slots[1];
+} StaticHobInst;
+
+typedef struct {
+    /* 0x00 */ u16 obj_id;
+    /* 0x04 */ F5_PTR_CELL(StaticHobInst) hob_inst;
+    /* 0x08 */ f32 destroy_timer;
+    /* 0x0C */ u8 pad0C[0x0C];
+} StaticLruEntry;
+
+typedef struct {
+    /* 0x000 */ StaticLruEntry elems[0x40];
+    /* 0x600 */ u32 lru[0x40];
+    /* 0x700 */ u32 head;
+    /* 0x704 */ u32 tail;
+} StaticLruCache;
+
+typedef struct {
+    /* 0x00 */ u8 pad00[0x12];
+    /* 0x12 */ u16 numSectors;
+    /* 0x14 */ u8 pad14[0x20];
+    /* 0x34 */ Vec3f origin;
+} SectorHdr;
+
+typedef struct {
+    /* 0x00 */ u8 pad00[0x05];
+    /* 0x05 */ u8 amb_r;
+    /* 0x06 */ u8 amb_g;
+    /* 0x07 */ u8 amb_b;
+    /* 0x08 */ u8 dir_r;
+    /* 0x09 */ u8 dir_g;
+    /* 0x0A */ u8 dir_b;
+    /* 0x0B */ u8 pad0B[0x0B];
+    /* 0x16 */ s16 minX;
+    /* 0x18 */ s16 minY;
+    /* 0x1A */ s16 minZ;
+    /* 0x1C */ s16 maxX;
+    /* 0x1E */ s16 maxY;
+    /* 0x20 */ s16 maxZ;
+    /* 0x22 */ u8 pad22[0x22];
+} Sector;
+
+typedef struct {
+    /* 0x00 */ F5_PTR_CELL(SectorHdr) hdr;
+    /* 0x04 */ u8 pad04[0x0C];
+    /* 0x10 */ F5_PTR_CELL(Sector) sectors;
+} SectorMgr;
+
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 z;
+    s32 radSq;
+} LightSlotRef;
+
 typedef struct {
     u16 idx[4];
     F5_PTR_CELL(u16) lists[4];
     u16 phase;
-} RenderDistBuckets;
+    u16 data[1];
+} StaticDistBuckets;
+
 typedef struct {
-    u16 obj_id;
-    u16 pad2;
-    F5_PTR_CELL(RenderHobInst) hob_inst;
-    u8 pad8[0x10];
-} RenderLruElem;
-typedef struct {
-    RenderLruElem elems[0x40];
-    u32 lru[0x40];
-    u32 head;
-    u32 tail;
-} RenderLruCache;
-typedef struct {
-    u8 pad0[0x18];
-    u16 stamp;
-    u16 pad1A;
-    F5_PTR_CELL(u16) stamps;
-    F5_PTR_CELL(u16) nodes;
-    F5_PTR_CELL(u16) sector_lists;
-} QuadTree;
-typedef struct {
-    f32 m[3][3];
-} Mtx3x3;
-typedef struct {
-    f32 v[3];
-} Vec3Arr;
-typedef struct {
-    u8 type;
-    u8 pad1[3];
-    f32 min[3];
-    f32 max[3];
-} ObbSrcBox;
-typedef struct {
-    u8 pad0[0x3C];
-    f32 model_scale;
-    u8 pad40[0x24];
-    F5_PTR_CELL(ObbSrcBox) boxes;
-} ObbModelDef;
-typedef struct {
-    f32 x, y, z;
-    f32 radSq;
-    F5_PTR_CELL(ObbModelDef) model;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    u32 tag;
-} ObbStaticEnt;
+    /* 0x000 */ u8 pad00[0x44C];
+    /* 0x44C */ f32 sun_scale;
+    /* 0x450 */ u8 amb_r;
+    /* 0x451 */ u8 amb_g;
+    /* 0x452 */ u8 amb_b;
+} StaticEnvLighting;
+
 typedef struct {
     Vec3f center;
     f32 half[3];
     Vec3f axes[3];
 } StaticObjObb;
+
 typedef struct {
-    u16 cap;
-    u16 cur;
-    F5_PTR_CELL(u16) gen;
-    F5_PTR_CELL(StaticObjObb) obbs;
+    /* 0x00 */ u16 cap;
+    /* 0x02 */ u16 cur;
+    /* 0x04 */ F5_PTR_CELL(u16) gen;
+    /* 0x08 */ F5_PTR_CELL(StaticObjObb) obbs;
+    /* 0x0C */ u16 gen_buf[0x20];
+    /* 0x4C */ StaticObjObb obbs_buf[0x20];
 } StaticObjObbPool;
+
 typedef struct {
-    u8 pad0[0x10];
-    f32 posX, posY, posZ;
-    f32 rotX, rotY, rotZ;
-    f32 scaleX, scaleY, scaleZ;
-} ObbMapObjDef;
+    /* 0x00 */ u8 pad00[0x10];
+    /* 0x10 */ Vec3f normal;
+    /* 0x1C */ u8 pad1C[0x24];
+} StaticGroundInfo;
+
 typedef struct {
-    u8 pad0[0x5];
-    u8 amb_r;
-    u8 amb_g;
-    u8 amb_b;
-    u8 dir_r;
-    u8 dir_g;
-    u8 dir_b;
-    u8 padB[0x39];
-} LightSectorEntry;
+    u32 flags;
+    F5_PTR_CELL(f32) cam_pos;
+} CamArg;
+
 typedef struct {
-    u8 pad0[0x12];
-    u16 num_sectors;
-} LightSectorHdr;
+    f32 m[3][3];
+} Mtx3x3;
+
 typedef struct {
-    F5_PTR_CELL(LightSectorHdr) hdr;
-    u8 pad4[0xC];
-    F5_PTR_CELL(LightSectorEntry) sectors;
-} LightSectorMgr;
-typedef struct {
-    u8 pad0[0x44];
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 color_a;
-} LightMapObjDef;
-typedef struct {
-    u8 pad0[0x34];
-    Vec3f lightDir;
-} LightHeightMap;
-typedef struct {
-    u8 pad0[0x44C];
-    f32 sun_scale;
-    u8 amb_r;
-    u8 amb_g;
-    u8 amb_b;
-} LightEnvState;
-typedef struct {
-    u8 pad0[0x10];
-    Vec3f normal;
-    u8 pad1C[0x24];
-} LightGroundInfo;
-typedef struct {
-    Vec3f pos;
-    u8 padC[0x34];
-} FxPosBuf;
-typedef struct {
-    Vec3f pos;
-    u8 padC[0x18];
-    Vec3f vel;
-    u8 pad30[0x10];
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ u8 pad0C[0x18];
+    /* 0x24 */ Vec3f vel;
+    /* 0x30 */ u8 pad30[0x10];
 } FxObjPoseBuf;
+
 typedef struct {
-    u8 pad0[0x1C];
-    f32 rot_x;
-    f32 rot_y;
-    f32 rot_z;
-} FxObjEulerSrc;
+    /* 0x00 */ u8 emitter_data[0x44];
+    /* 0x44 */ Vec3f pos;
+    /* 0x50 */ u8 active;
+    /* 0x51 */ u8 allocated;
+} StaticEmitterSlot;
+
 typedef struct {
-    u8 pad0[0x50];
-    u8 active;
-    u8 allocated;
-    u8 pad52[2];
-} EmitterStopSlot;
-typedef struct {
-    u8 emitter_data[0x44];
-    u8 pos[0xC];
-    u8 active;
-    u8 pad51[3];
-} EmitterActiveSlot;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} DestructVec3f;
-typedef struct {
-    u8 pad00[0x3C];
-    f32 model_scale;
-    u8 pad40[0x0F];
-    u8 material_type;
-    u8 pad50[0x18];
-    DestructVec3f min;
-    DestructVec3f max;
-} ModelInfo;
-typedef struct {
-    DestructVec3f pos;
-    f32 radSq;
-    F5_PTR_CELL(ModelInfo) model_def;
-    u16 sector_id;
-    u8 flags;
-    u8 vis_flag_id;
-    u8 pad18[0x04];
-} DestructStaticEnt;
-typedef struct {
-    u8 pad00[0x10];
-    DestructVec3f pos;
-    u8 pad1C[0x0C];
-    DestructVec3f scale;
-    u8 pad34[0x08];
-    u32 obj_flags;
-    s32 health;
-    u8 pad44[0x05];
-    u8 cache_slot;
-    u16 emitter_id;
-    u8 pad4C[0x28];
-    s32 script_off;
-    u8 pad78[0x0C];
-    u32 destruct_type;
-    s32 keep_coll;
-} DestructMapObjDef;
-typedef struct {
-    u8 pad00[0x04];
-    u32 hob_inst;
-    f32 destroy_timer;
-    u8 pad0C[0x0C];
-} DestructLruEntry;
-typedef struct {
-    u8 pad00[0x44];
-    DestructVec3f pos;
-    u8 active;
-    u8 allocated;
-    u8 pad52[2];
-} DestructEmitterSlot;
-typedef struct {
-    u8 pad00[0x04];
-    s32 attacker_id;
-    u8 pad08[0x02];
-    u16 damage;
-    u8 pad0C[0x10];
-    s32 hit_sfx;
-    u8 pad20[0x2C];
-    u32 model_name;
-    u8 pad50[0x30];
-    s32 vis_rule;
-    u8 pad84[0x1DC];
-    f32 dt;
+    /* 0x000 */ u8 pad00[0x04];
+    /* 0x004 */ s32 attacker_id;
+    /* 0x008 */ u8 pad08[0x02];
+    /* 0x00A */ u16 damage;
+    /* 0x00C */ u8 pad0C[0x10];
+    /* 0x01C */ s32 hit_sfx;
+    /* 0x020 */ u8 pad20[0x2C];
+    /* 0x04C */ u32 model_name;
+    /* 0x050 */ u8 pad50[0x30];
+    /* 0x080 */ s32 vis_rule;
+    /* 0x084 */ u8 pad84[0x1DC];
+    /* 0x260 */ f32 dt;
 } DestructEventArg;
+
 typedef struct {
-    u8 pad00[0x1B8];
-    s32 player_ids[2];
+    /* 0x000 */ u8 pad00[0x1B8];
+    /* 0x1B8 */ s32 player_ids[2];
 } DestructCraftMgr;
-typedef struct {
-    u8 pad0[0x10];
-    F5_PTR_CELL(ModelInfo) model_def;
-    u8 pad14[8];
-} PoseStaticEnt;
+
 typedef struct {
     u16 hit_type;
     u16 obj_id;
 } StaticCollHitRef;
+
 typedef struct {
-    u8 pad0[0x18];
-    F5_PTR_CELL(StaticCollHitRef) coll_hit;
+    /* 0x00 */ u8 pad00[0x18];
+    /* 0x18 */ F5_PTR_CELL(StaticCollHitRef) coll_hit;
 } StaticCollHitData;
+
 typedef struct {
     u32 next_handle;
 } CollIterOut;
-
-typedef struct StaticHobNode {
-    F5_PTR_CELL(struct StaticHobNode) next;
-    u8 pad4[8];
-    u32 flags;
-    u8 pad10[4];
-    ColorRGBA color;
-} StaticHobNode;
-typedef struct {
-    u8 pad0[0x10];
-    F5_PTR_CELL(StaticHobNode) node;
-    u8 pad14[0x30];
-} StaticHobSlot;
-typedef struct {
-    u16 count;
-} StaticHobCount;
-typedef struct {
-    u8 pad0[0x14];
-    F5_PTR_CELL(StaticHobCount) count_ptr;
-} StaticHobList;
-typedef struct {
-    F5_PTR_CELL(StaticHobList) list;
-    u8 pad4[6];
-    u8 has_shadow;
-    u8 alpha;
-    u8 cur_lod;
-    u8 padD[3];
-    StaticHobSlot slots[1];
-} StaticHobInst;
 
 extern s32 g_grid_iter_cur_x;
 extern s32 g_grid_iter_cur_z;
@@ -740,24 +361,24 @@ extern DestructCraftMgr g_player_craft_mgr;
 
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
-extern s32 terrain_raycast_actor_obb(u16, void *, void *, f32, QuadtreeRayHit *, s32);
+extern s32 terrain_raycast_actor_obb(u16, void *, void *, f32, StaticRayHit *, s32);
 extern f32 vec3_length(Vec3f *);
-extern s32 coll_sphere_sweep_model_boxes(void *, Vec3f *, Vec3f *, f32, SweepRayHit *, f32);
+extern s32 coll_sphere_sweep_model_boxes(void *, Vec3f *, Vec3f *, f32, StaticRayHit *, f32);
 extern s32 ai_difficulty_to_index(s32);
 extern s32 static_obj_quadtree_fill_nodes(s32, s32 *, f32, f32, f32, f32);
 extern void heap_free(void *);
-extern CacheHobInst *hob_inst_create(s32, void *);
-extern void hob_inst_destroy(CacheHobInst *);
-extern void model_flares_attach(CacheHobInst *);
-extern InitHobModelDef *hob_model_find(const char *);
-extern void mtx34_transform_point(f32 *, void *, InitStaticEnt *);
-extern InitObbPool *heap_alloc(s32, s32);
+extern StaticHobInst *hob_inst_create(s32, void *);
+extern void hob_inst_destroy(StaticHobInst *);
+extern void model_flares_attach(StaticHobInst *);
+extern StaticModelDef *hob_model_find(const char *);
+extern void mtx34_transform_point(f32 *, void *, StaticEnt *);
+extern StaticObjObbPool *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, u32);
 extern s32 hob_sphere_frustum_cull(CamArg *, StaticEnt *, f32);
-extern void hob_inst_set_lod(RenderHobInst *, s32);
-extern void hob_inst_enqueue_draw(CamArg *, RenderHobInst *, s32, s32);
-extern void model_flares_submit(CamArg *, RenderHobInst *);
-extern s32 model_update_dynamic_lighting(RenderHobInst *, s32);
+extern void hob_inst_set_lod(StaticHobInst *, s32);
+extern void hob_inst_enqueue_draw(CamArg *, StaticHobInst *, s32, s32);
+extern void model_flares_submit(CamArg *, StaticHobInst *);
+extern s32 model_update_dynamic_lighting(StaticHobInst *, s32);
 extern void rot_matrix_angle_scaled_call(Mtx3x3 *, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern f32 vec3_normalize(Vec3f *);
@@ -766,16 +387,16 @@ extern void pose_set_euler(FxObjPoseBuf *, f32, f32, f32);
 extern void shockwave_spawn_raw(s32, FxObjPoseBuf *, s32, f32, f32, f32);
 extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern s32 hob_inst_set_destroyed_lod(void *);
-extern void script_eval_rules(void *, s32, DestructMapObjDef *, s32);
-extern void explosion_spawn_cluster_debris(DestructStaticEnt *, f32, u8, u16, s32, s32);
-extern s32 cutscene_actor_whitelist_has(DestructMapObjDef *);
-extern void cutscene_start_death_cam(DestructMapObjDef *);
+extern void script_eval_rules(void *, s32, StaticMapObjDef *, s32);
+extern void explosion_spawn_cluster_debris(StaticEnt *, f32, u8, u16, s32, s32);
+extern s32 cutscene_actor_whitelist_has(StaticMapObjDef *);
+extern void cutscene_start_death_cam(StaticMapObjDef *);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void matrix_scatter_copy_orthonormalize();
 s32 static_obj_cache_load_model(s32 object_id);
-void static_obj_compute_lighting(LightMapObjDef *lighting, Vec3f *position, u16 sector_id);
+void static_obj_compute_lighting(StaticMapObjDef *lighting, Vec3f *position, u16 sector_id);
 void static_obj_emitter_set_active(u16 emitter_id, s32 active);
 s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg *event_data);
 void hob_inst_set_rgba_clamped(StaticHobInst *model_instance, ColorRGBA *rgba);
@@ -808,16 +429,16 @@ extern void weapon_hit_fx_spawn();
 inline static f32 clamp_x(f32 v)
 {
 
-  return (v < 0.0f) ? (0.0f) : ((v > ((f32) (F5_PTR_GET(((GridIterTerrainCtx *)g_terrain_state)->hdr, GridIterTerrainHdr)->grid_w - 1))) ? ((f32) (F5_PTR_GET(((GridIterTerrainCtx *)g_terrain_state)->hdr, GridIterTerrainHdr)->grid_w - 1)) : (v));
+  return (v < 0.0f) ? (0.0f) : ((v > ((f32) (F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w - 1))) ? ((f32) (F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w - 1)) : (v));
 }
 
 inline static f32 clamp_z(f32 v)
 {
 
-  return (v < 0.0f) ? (0.0f) : ((v > ((f32) (F5_PTR_GET(((GridIterTerrainCtx *)g_terrain_state)->hdr, GridIterTerrainHdr)->grid_h - 1))) ? ((f32) (F5_PTR_GET(((GridIterTerrainCtx *)g_terrain_state)->hdr, GridIterTerrainHdr)->grid_h - 1)) : (v));
+  return (v < 0.0f) ? (0.0f) : ((v > ((f32) (F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_h - 1))) ? ((f32) (F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_h - 1)) : (v));
 }
 
-s32 static_obj_grid_iter_begin(GridIterSphere *sphere)
+s32 static_obj_grid_iter_begin(StaticEnt *sphere)
 {
 
     f32 cx;
@@ -830,12 +451,12 @@ s32 static_obj_grid_iter_begin(GridIterSphere *sphere)
     f32 minZ;
     float scaled_rz;
     f32 maxZ;
-    r = ((GridIterTerrainCtx *)g_terrain_state)->off_z;
-    cx = ((sphere->x + ((GridIterTerrainCtx *)g_terrain_state)->off_x) * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_x) * 0.0625f;
-    cz = ((sphere->z + r) * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_z) * 0.0625f;
-    r = sqrtf(sphere->radSq);
-    rx = (r * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_x) * 0.0625f;
-    scaled_rz = (r * ((GridIterTerrainCtx *)g_terrain_state)->inv_cell_z) * 0.0625f;
+    r = ((StaticTerrainCtx *)g_terrain_state)->off_z;
+    cx = ((sphere->pos.x + ((StaticTerrainCtx *)g_terrain_state)->off_x) * ((StaticTerrainCtx *)g_terrain_state)->inv_cell_x) * 0.0625f;
+    cz = ((sphere->pos.z + r) * ((StaticTerrainCtx *)g_terrain_state)->inv_cell_z) * 0.0625f;
+    r = sqrtf(sphere->rad_sq);
+    rx = (r * ((StaticTerrainCtx *)g_terrain_state)->inv_cell_x) * 0.0625f;
+    scaled_rz = (r * ((StaticTerrainCtx *)g_terrain_state)->inv_cell_z) * 0.0625f;
     rz = scaled_rz;
     minX = cx - rx;
     maxX = cx + rx;
@@ -851,7 +472,7 @@ s32 static_obj_grid_iter_begin(GridIterSphere *sphere)
     g_grid_iter_min_z = (s32) minZ;
     g_grid_iter_cur_x = g_grid_iter_min_x;
     g_grid_iter_cur_z = g_grid_iter_min_z;
-    return (g_grid_iter_cur_z * F5_PTR_GET(((GridIterTerrainCtx *)g_terrain_state)->hdr, GridIterTerrainHdr)->grid_w) + g_grid_iter_cur_x;
+    return (g_grid_iter_cur_z * F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w) + g_grid_iter_cur_x;
 }
 
 s32 static_obj_quadtree_raycast_node(s32 level, u16 *nodes, u16 node_index, s32 direction_flags, f32 grid_x, f32 grid_z) {
@@ -862,16 +483,16 @@ s32 static_obj_quadtree_raycast_node(s32 level, u16 *nodes, u16 node_index, s32 
     if (level == 0) {
         u16 stamp;
         nodes += node_index;
-        stamp = ((QuadtreeRayIdx *)g_static_obj_spatial_idx)->stamp;
+        stamp = ((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamp;
         while (*nodes != INVALID_IDX_U16) {
-            if (F5_PTR_GET(((QuadtreeRayIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] != stamp) {
-                F5_PTR_GET(((QuadtreeRayIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] = stamp;
-                if (terrain_raycast_actor_obb(*nodes, F5_PTR_GET(g_quadtree_ray_origin, void), F5_PTR_GET(g_quadtree_ray_dir, void), g_quadtree_ray_max_t, F5_PTR(QuadtreeRayHit, g_quadtree_ray_hit), 0xFF) != 0) {
+            if (F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] != stamp) {
+                F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] = stamp;
+                if (terrain_raycast_actor_obb(*nodes, F5_PTR_GET(g_quadtree_ray_origin, void), F5_PTR_GET(g_quadtree_ray_dir, void), g_quadtree_ray_max_t, F5_PTR(StaticRayHit, g_quadtree_ray_hit), 0xFF) != 0) {
                     hits++;
-                    if (F5_PTR(QuadtreeRayHit, g_quadtree_ray_hit) != NULL) {
-                        F5_PTR(QuadtreeRayHit, g_quadtree_ray_hit)->obj_id = *nodes;
-                        F5_PTR(QuadtreeRayHit, g_quadtree_ray_hit)->hit_type = 2;
-                        g_quadtree_ray_max_t = F5_PTR(QuadtreeRayHit, g_quadtree_ray_hit)->hit_t;
+                    if (F5_PTR(StaticRayHit, g_quadtree_ray_hit) != NULL) {
+                        F5_PTR(StaticRayHit, g_quadtree_ray_hit)->obj_id = *nodes;
+                        F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_type = 2;
+                        g_quadtree_ray_max_t = F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_t;
                     }
                 }
             }
@@ -957,19 +578,19 @@ s32 static_obj_raycast(Vec3f *origin, Vec3f *direction, s32 hit, f32 max_distanc
     F5_PTR_SET(g_quadtree_ray_dir, void, (void *)(direction));
     g_quadtree_ray_hit = hit;
     g_quadtree_ray_max_t = max_distance;
-    ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->stamp++;
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamp++;
     if (direction->x != 0.0f) {
-        inv_dx = 1.0f / (direction->x * ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->inv_size_x);
+        inv_dx = 1.0f / (direction->x * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_x);
     } else {
         inv_dx = 1e8f;
     }
     if (direction->z != 0.0f) {
-        inv_dz = 1.0f / (direction->z * ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->inv_size_z);
+        inv_dz = 1.0f / (direction->z * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_z);
     } else {
         inv_dz = 1e8f;
     }
-    start_x = (0.5f - ((origin->x - ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->min_x) * ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->inv_size_x)) * inv_dx;
-    start_z = (0.5f - ((origin->z - ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->min_z) * ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->inv_size_z)) * inv_dz;
+    start_x = (0.5f - ((origin->x - ((StaticSpatialIdx *)g_static_obj_spatial_idx)->min_x) * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_x)) * inv_dx;
+    start_z = (0.5f - ((origin->z - ((StaticSpatialIdx *)g_static_obj_spatial_idx)->min_z) * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_z)) * inv_dz;
     for (i = 4; i > 0; i--) {
         inv_dx *= 0.5f;
         inv_dz *= 0.5f;
@@ -980,7 +601,7 @@ s32 static_obj_raycast(Vec3f *origin, Vec3f *direction, s32 hit, f32 max_distanc
     if (inv_dz > 0.0f) {
         dir_flags |= 2;
     }
-    return static_obj_quadtree_raycast_node(4, ((QuadtreeRayCtx *)g_static_obj_spatial_idx)->nodes, 0, dir_flags, start_x, start_z) > 0;
+    return static_obj_quadtree_raycast_node(4, F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16), 0, dir_flags, start_x, start_z) > 0;
 }
 
 static __inline__ s32 check_flag(u32 id) {
@@ -999,12 +620,12 @@ s32 static_obj_quadtree_sweep_node(s32 level, u16 *nodes, u16 node_index, s32 di
     if (level == 0) {
         u16 stamp;
         nodes += node_index;
-        stamp = ((QuadtreeRayIdx *)g_static_obj_spatial_idx)->stamp;
+        stamp = ((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamp;
         while (*nodes != INVALID_IDX_U16) {
-            if (F5_PTR_GET(((QuadtreeRayIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] != stamp) {
-                SweepStaticEnt *entry;
-                F5_PTR_GET(((QuadtreeRayIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] = stamp;
-                entry = &((SweepStaticEnt *)F5_PTR_GET(g_actor_entries, void))[*nodes];
+            if (F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] != stamp) {
+                StaticEnt *entry;
+                F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] = stamp;
+                entry = &((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[*nodes];
                 if (((entry->flags ^ 1) & 1) == 0) {
                     if (entry->vis_flag_id != 0 && check_flag(entry->vis_flag_id) != 0) {
                         nodes++;
@@ -1016,16 +637,16 @@ s32 static_obj_quadtree_sweep_node(s32 level, u16 *nodes, u16 node_index, s32 di
                         f32 dz = ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void))->z - entry->pos.z;
                         dist_step = sqrtf(dx * dx + dy * dy + dz * dz);
                         if (!(vec3_length(((Vec3f *)F5_PTR_GET(g_quadtree_ray_dir, void))) + g_quadtree_sweep_radius + sqrtf(entry->rad_sq) < dist_step)) {
-                            SweepMapObjDef *obj = F5_PTR_AT(SweepMapObjDef, g_map_obj_defs, *nodes);
+                            StaticMapObjDef *obj = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, *nodes);
                             if (obj->cache_slot == 0) {
                                 static_obj_cache_load_model(*nodes);
                             }
-                            if (coll_sphere_sweep_model_boxes(F5_PTR_GET(((SweepLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->entries[obj->cache_slot - 1].hob_inst, void), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void)), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_dir, void)), g_quadtree_sweep_radius, F5_PTR(SweepRayHit, g_quadtree_ray_hit), g_quadtree_ray_max_t) != 0) {
-                                if (F5_PTR(SweepRayHit, g_quadtree_ray_hit) != NULL) {
-                                    F5_PTR(SweepRayHit, g_quadtree_ray_hit)->obj_id = *nodes;
-                                    F5_PTR(SweepRayHit, g_quadtree_ray_hit)->hit_type = 2;
-                                    F5_PTR(SweepRayHit, g_quadtree_ray_hit)->part_id = 0xFFFF;
-                                    g_quadtree_ray_max_t = F5_PTR(SweepRayHit, g_quadtree_ray_hit)->hit_t;
+                            if (coll_sphere_sweep_model_boxes(F5_PTR_GET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[obj->cache_slot - 1].hob_inst, StaticHobInst), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void)), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_dir, void)), g_quadtree_sweep_radius, F5_PTR(StaticRayHit, g_quadtree_ray_hit), g_quadtree_ray_max_t) != 0) {
+                                if (F5_PTR(StaticRayHit, g_quadtree_ray_hit) != NULL) {
+                                    F5_PTR(StaticRayHit, g_quadtree_ray_hit)->obj_id = *nodes;
+                                    F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_type = 2;
+                                    F5_PTR(StaticRayHit, g_quadtree_ray_hit)->part_id = 0xFFFF;
+                                    g_quadtree_ray_max_t = F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_t;
                                 }
                                 hits++;
                             }
@@ -1116,19 +737,19 @@ s32 static_obj_sphere_sweep(Vec3f *origin, Vec3f *direction, f32 radius, s32 hit
     g_quadtree_ray_hit = hit;
     g_quadtree_sweep_radius = radius;
     g_quadtree_ray_max_t = max_distance;
-    ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->stamp++;
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamp++;
     if (direction->x != 0.0f) {
-        inv_dx = 1.0f / (direction->x * ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->inv_size_x);
+        inv_dx = 1.0f / (direction->x * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_x);
     } else {
         inv_dx = 1e8f;
     }
     if (direction->z != 0.0f) {
-        inv_dz = 1.0f / (direction->z * ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->inv_size_z);
+        inv_dz = 1.0f / (direction->z * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_z);
     } else {
         inv_dz = 1e8f;
     }
-    start_x = (0.5f - ((origin->x - ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->min_x) * ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->inv_size_x)) * inv_dx;
-    start_z = (0.5f - ((origin->z - ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->min_z) * ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->inv_size_z)) * inv_dz;
+    start_x = (0.5f - ((origin->x - ((StaticSpatialIdx *)g_static_obj_spatial_idx)->min_x) * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_x)) * inv_dx;
+    start_z = (0.5f - ((origin->z - ((StaticSpatialIdx *)g_static_obj_spatial_idx)->min_z) * ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_z)) * inv_dz;
     for (i = 4; i > 0; i--) {
         inv_dx *= 0.5f;
         inv_dz *= 0.5f;
@@ -1139,20 +760,20 @@ s32 static_obj_sphere_sweep(Vec3f *origin, Vec3f *direction, f32 radius, s32 hit
     if (inv_dz > 0.0f) {
         dir_flags |= 2;
     }
-    return static_obj_quadtree_sweep_node(4, ((QuadtreeSweepCtx *)g_static_obj_spatial_idx)->nodes, 0, dir_flags, start_x, start_z) > 0;
+    return static_obj_quadtree_sweep_node(4, F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16), 0, dir_flags, start_x, start_z) > 0;
 }
 
 s32 static_obj_quadtree_count_nodes(s32 level, f32 min_x, f32 max_x, f32 min_z, f32 max_z) {
 
     u32 count = g_map_obj_count;
-    QtCountStaticEnt *ent = ((QtCountStaticEnt *)F5_PTR_GET(g_actor_entries, void));
+    StaticEnt *ent = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     s32 hits = 0;
 
     while (count != 0) {
         if (((ent->flags ^ 1) & 1) == 0) {
-            f32 r = sqrtf(ent->radSq);
-            if (!(ent->x - r > max_x) && !(ent->x + r < min_x) &&
-                !(ent->z - r > max_z) && !(ent->z + r < min_z)) {
+            f32 r = sqrtf(ent->rad_sq);
+            if (!(ent->pos.x - r > max_x) && !(ent->pos.x + r < min_x) &&
+                !(ent->pos.z - r > max_z) && !(ent->pos.z + r < min_z)) {
                 hits++;
             }
         }
@@ -1178,7 +799,7 @@ s32 static_obj_quadtree_count_nodes(s32 level, f32 min_x, f32 max_x, f32 min_z, 
 
 s32 static_obj_quadtree_fill_nodes(s32 level, s32 *out_index, f32 min_x, f32 max_x, f32 min_z, f32 max_z) {
 
-    QtFillStaticEnt *ent = ((QtFillStaticEnt *)F5_PTR_GET(g_actor_entries, void));
+    StaticEnt *ent = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     u32 i = 0;
     s32 hits = 0;
     s32 startIdx = *out_index;
@@ -1186,12 +807,12 @@ s32 static_obj_quadtree_fill_nodes(s32 level, s32 *out_index, f32 min_x, f32 max
     if (g_map_obj_count != 0) {
         do {
             if (((ent->flags ^ 1) & 1) == 0) {
-                f32 r = sqrtf(ent->radSq);
-                if (!(ent->x - r > max_x) && !(ent->x + r < min_x) &&
-                    !(ent->z - r > max_z) && !(ent->z + r < min_z)) {
+                f32 r = sqrtf(ent->rad_sq);
+                if (!(ent->pos.x - r > max_x) && !(ent->pos.x + r < min_x) &&
+                    !(ent->pos.z - r > max_z) && !(ent->pos.z + r < min_z)) {
                     hits++;
                     if (level == 0) {
-                        F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[(*out_index)++] = i;
+                        F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[(*out_index)++] = i;
                     }
                 }
             }
@@ -1210,24 +831,24 @@ s32 static_obj_quadtree_fill_nodes(s32 level, s32 *out_index, f32 min_x, f32 max
         i = *out_index;
         *out_index = i + 4;
         mz = min_z + (max_z - min_z) * 0.5f;
-        F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx] = *out_index;
+        F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx] = *out_index;
         if (static_obj_quadtree_fill_nodes(level - 1, out_index, min_x, mx, min_z, mz) == 0) {
-            F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx] = 0xFFFF;
+            F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx] = 0xFFFF;
         }
-        F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 1] = *out_index;
+        F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 1] = *out_index;
         if (static_obj_quadtree_fill_nodes(level - 1, out_index, mx, max_x, min_z, mz) == 0) {
-            F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 1] = 0xFFFF;
+            F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 1] = 0xFFFF;
         }
-        F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 2] = *out_index;
+        F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 2] = *out_index;
         if (static_obj_quadtree_fill_nodes(level - 1, out_index, min_x, mx, mz, max_z) == 0) {
-            F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 2] = 0xFFFF;
+            F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 2] = 0xFFFF;
         }
-        F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 3] = *out_index;
+        F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 3] = *out_index;
         if (static_obj_quadtree_fill_nodes(level - 1, out_index, mx, max_x, mz, max_z) == 0) {
-            F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 3] = 0xFFFF;
+            F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[startIdx + 3] = 0xFFFF;
         }
     } else {
-        F5_PTR_GET(((QtFillSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[(*out_index)++] = 0xFFFF;
+        F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16)[(*out_index)++] = 0xFFFF;
     }
 
     return hits;
@@ -1238,51 +859,51 @@ void static_obj_quadtree_build(void) {
     f32 minBox[16];
     f32 maxBox[16];
     u32 i;
-    QtBuildStaticEnt *ent;
+    StaticEnt *ent;
     f32 r;
     s32 n;
     u16 *buf;
 
-    r = sqrtf(((QtBuildStaticEnt *)F5_PTR_GET(g_actor_entries, void))->radSq);
-    minBox[0] = ((QtBuildStaticEnt *)F5_PTR_GET(g_actor_entries, void))->x - r;
-    maxBox[0] = ((QtBuildStaticEnt *)F5_PTR_GET(g_actor_entries, void))->x + r;
-    minBox[2] = ((QtBuildStaticEnt *)F5_PTR_GET(g_actor_entries, void))->z - r;
-    maxBox[2] = ((QtBuildStaticEnt *)F5_PTR_GET(g_actor_entries, void))->z + r;
+    r = sqrtf(((StaticEnt *)F5_PTR_GET(g_actor_entries, void))->rad_sq);
+    minBox[0] = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void))->pos.x - r;
+    maxBox[0] = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void))->pos.x + r;
+    minBox[2] = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void))->pos.z - r;
+    maxBox[2] = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void))->pos.z + r;
 
-    ent = ((QtBuildStaticEnt *)F5_PTR_GET(g_actor_entries, void)) + 1;
+    ent = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void)) + 1;
     for (i = 1; i < g_map_obj_count; i++, ent++) {
-        r = sqrtf(ent->radSq);
-        if (ent->x - r < minBox[0]) {
-            minBox[0] = ent->x - r;
+        r = sqrtf(ent->rad_sq);
+        if (ent->pos.x - r < minBox[0]) {
+            minBox[0] = ent->pos.x - r;
         }
-        if (ent->x + r > maxBox[0]) {
-            maxBox[0] = ent->x + r;
+        if (ent->pos.x + r > maxBox[0]) {
+            maxBox[0] = ent->pos.x + r;
         }
-        if (ent->z - r < minBox[2]) {
-            minBox[2] = ent->z - r;
+        if (ent->pos.z - r < minBox[2]) {
+            minBox[2] = ent->pos.z - r;
         }
-        if (ent->z + r > maxBox[2]) {
-            maxBox[2] = ent->z + r;
+        if (ent->pos.z + r > maxBox[2]) {
+            maxBox[2] = ent->pos.z + r;
         }
     }
 
-    ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->minX = minBox[0];
-    ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->minZ = minBox[2];
-    ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->sizeX = maxBox[0] - minBox[0];
-    ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->sizeZ = maxBox[2] - minBox[2];
-    ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->invSizeX = 1.0f / ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->sizeX;
-    ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->invSizeZ = 1.0f / ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->sizeZ;
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->min_x = minBox[0];
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->min_z = minBox[2];
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->size_x = maxBox[0] - minBox[0];
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->size_z = maxBox[2] - minBox[2];
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_x = 1.0f / ((StaticSpatialIdx *)g_static_obj_spatial_idx)->size_x;
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->inv_size_z = 1.0f / ((StaticSpatialIdx *)g_static_obj_spatial_idx)->size_z;
 
     n = static_obj_quadtree_count_nodes(4, minBox[0], maxBox[0], minBox[2], maxBox[2]);
     i = n + g_map_obj_count;
     buf = heap_alloc(i * 2, 0);
-    F5_PTR_SET(((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16, buf);
-    F5_PTR_SET(((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16, buf + g_map_obj_count);
+    F5_PTR_SET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16, buf);
+    F5_PTR_SET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->nodes, u16, buf + g_map_obj_count);
     mem_zero_dcache(buf, i * 2);
 
     i = 0;
     static_obj_quadtree_fill_nodes(4, &i, minBox[0], maxBox[0], minBox[2], maxBox[2]);
-    ((QtBuildSpatialIdx *)g_static_obj_spatial_idx)->stamp = 1;
+    ((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamp = 1;
 }
 
 static inline s32 aabb_dist_sq(LightSlotRef *t, Sector *sec) {
@@ -1312,9 +933,9 @@ static inline s32 aabb_dist_sq(LightSlotRef *t, Sector *sec) {
 
 void static_obj_sector_index_build(void) {
 
-    Vec3 origin = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->origin;
+    Vec3f origin = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->origin;
     LightSlotRef *light_slots = heap_alloc(g_map_obj_count * sizeof(LightSlotRef), 8);
-    Light *light;
+    StaticEnt *light;
     Sector *sec;
     u32 i;
     u32 s;
@@ -1322,13 +943,13 @@ void static_obj_sector_index_build(void) {
 
     {
         LightSlotRef *cur = light_slots;
-        light = ((Light *)F5_PTR_GET(g_actor_entries, void));
+        light = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
         for (i = 0; i < g_map_obj_count; i++, light++, cur++) {
             s32 r;
-            cur->x = (s16)(((light->x / 10.0f) + origin.x) * 256.0f);
-            cur->y = (s16)(((light->z / 10.0f) + origin.y) * 256.0f);
-            cur->z = (s16)(((-light->y / 10.0f) + origin.z) * 256.0f);
-            r = (s32)((sqrtf(light->radSq) / 10.0f) * 256.0f);
+            cur->x = (s16)(((light->pos.x / 10.0f) + origin.x) * 256.0f);
+            cur->y = (s16)(((light->pos.z / 10.0f) + origin.y) * 256.0f);
+            cur->z = (s16)(((-light->pos.y / 10.0f) + origin.z) * 256.0f);
+            r = (s32)((sqrtf(light->rad_sq) / 10.0f) * 256.0f);
             cur->radSq = r * r;
         }
     }
@@ -1338,11 +959,11 @@ void static_obj_sector_index_build(void) {
     for (s = 0; s < F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors; s++, sec++) {
         u32 count = 0;
         LightSlotRef *cur = light_slots;
-        light = ((Light *)F5_PTR_GET(g_actor_entries, void));
+        light = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
         for (i = 0; i < g_map_obj_count; i++, cur++, light++) {
             if (aabb_dist_sq(cur, sec) < cur->radSq) {
-                if (light->sectorIdx == INVALID_IDX_U16) {
-                    light->sectorIdx = s;
+                if (light->sector_id == INVALID_IDX_U16) {
+                    light->sector_id = s;
                 }
                 count++;
             }
@@ -1356,7 +977,7 @@ void static_obj_sector_index_build(void) {
         }
     }
 
-    F5_PTR_SET(((LightTable *)g_static_obj_spatial_idx)->sector_lists, u16, heap_alloc(offset * 2, 0));
+    F5_PTR_SET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16, heap_alloc(offset * 2, 0));
 
     offset = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors;
     sec = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->sectors, Sector);
@@ -1366,29 +987,29 @@ void static_obj_sector_index_build(void) {
         for (i = 0; i < g_map_obj_count; i++, cur++) {
             if (aabb_dist_sq(cur, sec) < cur->radSq) {
                 do {
-                    F5_PTR_GET(((LightTable *)g_static_obj_spatial_idx)->sector_lists, u16)[offset + count] = i;
+                    F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16)[offset + count] = i;
                     count++;
                 } while (0);
             }
         }
         if (count != 0) {
-            F5_PTR_GET(((LightTable *)g_static_obj_spatial_idx)->sector_lists, u16)[s] = offset;
-            F5_PTR_GET(((LightTable *)g_static_obj_spatial_idx)->sector_lists, u16)[offset + count] = 0xFFFF;
+            F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16)[s] = offset;
+            F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16)[offset + count] = 0xFFFF;
             offset += count + 1;
         } else {
-            F5_PTR_GET(((LightTable *)g_static_obj_spatial_idx)->sector_lists, u16)[s] = 0xFFFF;
+            F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16)[s] = 0xFFFF;
         }
     }
 
-    light = ((Light *)F5_PTR_GET(g_actor_entries, void));
+    light = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     for (i = 0; i < g_map_obj_count; i++, light++) {
-        static_obj_compute_lighting(F5_PTR_AT(void, g_map_obj_defs, i), light, light->sectorIdx);
+        static_obj_compute_lighting(F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, i), &light->pos, light->sector_id);
     }
 
     heap_free(light_slots);
 }
 
-void static_obj_update_dist_buckets(s32 bucket, BucketVec3f *center) {
+void static_obj_update_dist_buckets(s32 bucket, Vec3f *center) {
 
     u16 *src;
     u16 *dst0;
@@ -1400,22 +1021,22 @@ void static_obj_update_dist_buckets(s32 bucket, BucketVec3f *center) {
     s32 cnt2;
     u16 cur_idx;
 
-    cur_idx = ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[bucket];
+    cur_idx = ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[bucket];
     {
-        u16 idx3 = ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[3];
+        u16 idx3 = ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[3];
         u16 *p;
-        src = F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[cur_idx], u16);
+        src = F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[cur_idx], u16);
         cnt = *src;
         p = src;
-        ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[bucket] = idx3;
+        ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[bucket] = idx3;
         src++;
-        ((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[3] = cur_idx;
+        ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[3] = cur_idx;
         *p = 0;
     }
 
-    dst0 = F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[0]], u16);
-    dst1 = F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[1]], u16);
-    dst2 = F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16);
+    dst0 = F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[0]], u16);
+    dst1 = F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[1]], u16);
+    dst2 = F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16);
     cnt0 = *dst0;
     cnt1 = *dst1;
     cnt2 = *dst2;
@@ -1427,7 +1048,7 @@ void static_obj_update_dist_buckets(s32 bucket, BucketVec3f *center) {
         s32 rem = cnt;
         do {
             u16 id = *src;
-            BucketMapObjDef *obj = F5_PTR_AT(BucketMapObjDef, g_map_obj_defs, id);
+            StaticMapObjDef *obj = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, id);
             f32 t;
             f32 d0;
             f32 d1;
@@ -1440,7 +1061,7 @@ void static_obj_update_dist_buckets(s32 bucket, BucketVec3f *center) {
             d1 = t * t;
             t = obj->pos.z - center->z;
             d2 = t * t;
-            dist = ((d0 + d1) + d2) - obj->cull_dist_sq;
+            dist = ((d0 + d1) + d2) - obj->farSq;
 
             if (dist <= 0.0f) {
                 *dst0++ = id;
@@ -1457,51 +1078,51 @@ void static_obj_update_dist_buckets(s32 bucket, BucketVec3f *center) {
         } while (rem != 0);
     }
 
-    F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[0]], u16)[0] = cnt0;
-    F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[1]], u16)[0] = cnt1;
-    F5_PTR_GET(((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((DistBucketQueues *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16)[0] = cnt2;
+    F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[0]], u16)[0] = cnt0;
+    F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[1]], u16)[0] = cnt1;
+    F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16)[0] = cnt2;
 }
 
 s32 static_obj_cache_load_model(s32 object_id) {
 
-    CacheMapObjDef *obj = F5_PTR_AT(CacheMapObjDef, g_map_obj_defs, object_id);
-    u8 idx = F5_U32_B2(&((CacheLruPool *)F5_PTR_GET(g_static_obj_lru_cache, void))->lru_tail_word);
-    CacheHobInst *node;
+    StaticMapObjDef *obj = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, object_id);
+    u8 idx = F5_U32_B2(&((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->tail);
+    StaticHobInst *node;
     f32 scale;
     s32 val;
 
-    if (((CacheLruPool *)F5_PTR_GET(g_static_obj_lru_cache, void))->entries[idx].obj_id != INVALID_IDX_U16) {
-        CacheHobInst *old = F5_PTR_GET(((CacheLruPool *)F5_PTR_GET(g_static_obj_lru_cache, void))->entries[idx].hob_inst, CacheHobInst);
+    if (((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].obj_id != INVALID_IDX_U16) {
+        StaticHobInst *old = F5_PTR_GET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].hob_inst, StaticHobInst);
         if (old->has_shadow != 0) {
             model_flares_detach(old);
         }
         hob_inst_destroy(old);
-        F5_PTR_AT(CacheMapObjDef, g_map_obj_defs, ((CacheLruPool *)F5_PTR_GET(g_static_obj_lru_cache, void))->entries[idx].obj_id)->cache_slot = 0;
+        F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].obj_id)->cache_slot = 0;
     }
 
-    ((CacheLruPool *)F5_PTR_GET(g_static_obj_lru_cache, void))->entries[idx].obj_id = object_id;
+    ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].obj_id = object_id;
     obj->cache_slot = idx + 1;
-    node = hob_inst_create(0, F5_PTR_GET(((CacheStaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, s8));
-    F5_PTR_SET(((CacheLruPool *)F5_PTR_GET(g_static_obj_lru_cache, void))->entries[idx].hob_inst, CacheHobInst, node);
-    val = ((CacheStaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].sector_id;
+    node = hob_inst_create(0, F5_PTR_GET(((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, StaticModelDef));
+    F5_PTR_SET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].hob_inst, StaticHobInst, node);
+    val = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].sector_id;
     node->flags |= STATIC_HOB_INST_CACHED;
     node->sector_id = val;
-    hob_inst_set_rgba_clamped(node, obj->rgba);
-    scale = ((ModelInfo *)F5_PTR_GET(((CacheStaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, s8))->model_scale;
-    matrix_scale_init(F5_PTR_GET(node->mtx_buf, StaticMtxBuf)->mtx34, obj->scale_x * scale, obj->scale_y * scale, obj->scale_z * scale);
-    if (obj->rot_x != 0.0f) {
-        sincos_rotate_buffer_scaled(F5_PTR_GET(node->mtx_buf, StaticMtxBuf)->mtx34, obj->rot_x);
+    hob_inst_set_rgba_clamped(node, &obj->rgba);
+    scale = F5_PTR_GET(((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, StaticModelDef)->model_scale;
+    matrix_scale_init(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->scale.x * scale, obj->scale.y * scale, obj->scale.z * scale);
+    if (obj->rot.x != 0.0f) {
+        sincos_rotate_buffer_scaled(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->rot.x);
     }
-    if (obj->rot_y != 0.0f) {
-        rot_matrix_angle_neg_call(F5_PTR_GET(node->mtx_buf, StaticMtxBuf)->mtx34, obj->rot_y);
+    if (obj->rot.y != 0.0f) {
+        rot_matrix_angle_neg_call(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->rot.y);
     }
-    if (obj->rot_z != 0.0f) {
-        rot_matrix_angle_scaled_call(F5_PTR_GET(node->mtx_buf, StaticMtxBuf)->mtx34, obj->rot_z);
+    if (obj->rot.z != 0.0f) {
+        rot_matrix_angle_scaled_call(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->rot.z);
     }
-    vec3_add_inplace(F5_PTR_GET(node->mtx_buf, StaticMtxBuf)->mtx34, obj->pos_x, obj->pos_y, obj->pos_z);
+    vec3_add_inplace(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->pos.x, obj->pos.y, obj->pos.z);
     switch (obj->obj_type) {
         case LEVEL_OBJ_DESTRUCTIBLE:
-            static_obj_destructible_handler(object_id, 1, obj);
+            static_obj_destructible_handler(object_id, 1, (DestructEventArg *)obj);
             break;
         case LEVEL_OBJ_STATIC_CONTROL_CORE:
             static_obj_control_core_handler(object_id, 1, obj);
@@ -1518,57 +1139,57 @@ static __inline__ f32 dot_vec3(Vec3f *a, Vec3f *b) {
 void static_obj_init_entries(void) {
 
     f32 mtx[16];
-    InitGroundInfo ginfo;
-    InitStaticEnt *ent = ((InitStaticEnt *)F5_PTR_GET(g_actor_entries, void));
+    StaticGroundInfo ginfo;
+    StaticEnt *ent = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     u32 i;
 
     for (i = 0; i < g_map_obj_count; i++, ent++) {
-        InitMapObjDef *obj_def = F5_PTR_AT(InitMapObjDef, g_map_obj_defs, i);
+        StaticMapObjDef *obj_def = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, i);
         f32 sc;
         obj_def->handle_id = i | STATIC_OBJ_HANDLE_BIT;
         ent->flags = STATIC_ENT_FLAG_VISIBLE;
         ent->vis_flag_id = 0;
         ent->obb_tag = 0xFFFF0000;
         model_asset_load_by_name(F5_PTR_GET(obj_def->name, const char));
-        F5_PTR_SET(ent->model_def, InitHobModelDef, hob_model_find(F5_PTR_GET(obj_def->name, const char)));
-        if (*F5_PTR_GET(F5_PTR_GET(ent->model_def, InitHobModelDef)->geom_hdr, s32) == STATIC_HOB_GEOM_NO_DRAW) {
+        F5_PTR_SET(ent->model_def, StaticModelDef, hob_model_find(F5_PTR_GET(obj_def->name, const char)));
+        if (*F5_PTR_GET(F5_PTR_GET(ent->model_def, StaticModelDef)->geom_hdr, s32) == STATIC_HOB_GEOM_NO_DRAW) {
             ent->flags &= ~STATIC_ENT_FLAG_VISIBLE;
         }
-        sc = F5_PTR_GET(ent->model_def, InitHobModelDef)->model_scale;
-        matrix_scale_init(mtx, obj_def->scaleX * sc, obj_def->scaleY * sc, obj_def->scaleZ * sc);
-        sincos_rotate_buffer_scaled(mtx, obj_def->rotX);
-        rot_matrix_angle_neg_call(mtx, obj_def->rotY);
-        rot_matrix_angle_scaled_call(mtx, obj_def->rotZ);
-        vec3_add_inplace(mtx, obj_def->posX, obj_def->posY, obj_def->posZ);
-        mtx34_transform_point(mtx, F5_PTR_GET(ent->model_def, InitHobModelDef)->bound_center, ent);
-        ent->rad_sq = (mtx[1] * mtx[1] + mtx[4] * mtx[4] + mtx[7] * mtx[7]) * F5_PTR_GET(ent->model_def, InitHobModelDef)->bound_rad_sq;
+        sc = F5_PTR_GET(ent->model_def, StaticModelDef)->model_scale;
+        matrix_scale_init(mtx, obj_def->scale.x * sc, obj_def->scale.y * sc, obj_def->scale.z * sc);
+        sincos_rotate_buffer_scaled(mtx, obj_def->rot.x);
+        rot_matrix_angle_neg_call(mtx, obj_def->rot.y);
+        rot_matrix_angle_scaled_call(mtx, obj_def->rot.z);
+        vec3_add_inplace(mtx, obj_def->pos.x, obj_def->pos.y, obj_def->pos.z);
+        mtx34_transform_point(mtx, &F5_PTR_GET(ent->model_def, StaticModelDef)->bound_center, ent);
+        ent->rad_sq = (mtx[1] * mtx[1] + mtx[4] * mtx[4] + mtx[7] * mtx[7]) * F5_PTR_GET(ent->model_def, StaticModelDef)->bound_rad_sq;
         ent->sector_id = 0xFFFF;
         if (g_is_indoor_sector_level == 0) {
             f32 light;
             s32 c;
             if (g_has_heightmap_terrain != 0) {
                 terrain_get_height_raw(ent->pos.x, ent->pos.z, &ginfo);
-                light = dot_vec3(&F5_PTR_GET(((InitTerrainState *)g_terrain_state)->heightmap, InitHeightMap)->lightDir, &ginfo.normal) * 255.0f;
+                light = dot_vec3(&F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->lightDir, &ginfo.normal) * 255.0f;
                 if (light < 0.0f) {
                     light = 0.0f;
                 }
             } else {
                 light = 255.0f;
             }
-            c = (s32)(((InitEnvLighting *)g_env_lighting_state)->amb_r + ((InitEnvLighting *)g_env_lighting_state)->sun_scale * light);
-            obj_def->color_r = (c > 0xFF) ? 0xFF : c;
-            c = (s32)(((InitEnvLighting *)g_env_lighting_state)->amb_g + ((InitEnvLighting *)g_env_lighting_state)->sun_scale * light);
-            obj_def->color_g = (c > 0xFF) ? 0xFF : c;
-            c = (s32)(((InitEnvLighting *)g_env_lighting_state)->amb_b + ((InitEnvLighting *)g_env_lighting_state)->sun_scale * light);
-            obj_def->color_b = (c > 0xFF) ? 0xFF : c;
-            obj_def->color_a = (s32)light;
+            c = (s32)(((StaticEnvLighting *)g_env_lighting_state)->amb_r + ((StaticEnvLighting *)g_env_lighting_state)->sun_scale * light);
+            obj_def->rgba.r = (c > 0xFF) ? 0xFF : c;
+            c = (s32)(((StaticEnvLighting *)g_env_lighting_state)->amb_g + ((StaticEnvLighting *)g_env_lighting_state)->sun_scale * light);
+            obj_def->rgba.g = (c > 0xFF) ? 0xFF : c;
+            c = (s32)(((StaticEnvLighting *)g_env_lighting_state)->amb_b + ((StaticEnvLighting *)g_env_lighting_state)->sun_scale * light);
+            obj_def->rgba.b = (c > 0xFF) ? 0xFF : c;
+            obj_def->rgba.a = (s32)light;
         }
-        if (obj_def->type != 6 && (obj_def->type != 7 || obj_def->coll_enabled != 0)) {
+        if (obj_def->obj_type != 6 && (obj_def->obj_type != 7 || obj_def->coll_enabled != 0)) {
             ent->flags |= 1;
         }
-        switch (obj_def->type) {
+        switch (obj_def->obj_type) {
         case LEVEL_OBJ_DESTRUCTIBLE:
-            static_obj_destructible_handler(i, 1, obj_def);
+            static_obj_destructible_handler(i, 1, (DestructEventArg *)obj_def);
             break;
         case LEVEL_OBJ_STATIC_CONTROL_CORE:
             static_obj_control_core_handler(i, 1, obj_def);
@@ -1576,10 +1197,10 @@ void static_obj_init_entries(void) {
         }
     }
     F5_PTR_SET(g_static_obj_obb_pool, void, (void *)(heap_alloc(0x7CC, 0)));
-    mem_zero_dcache(((InitObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void)), 0x7CC);
-    ((InitObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->cap = 0x20;
-    F5_PTR_SET(((InitObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen_ptr, void, ((InitObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen_buf);
-    F5_PTR_SET(((InitObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs_ptr, void, ((InitObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs_buf);
+    mem_zero_dcache(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void)), 0x7CC);
+    ((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->cap = 0x20;
+    F5_PTR_SET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen, u16, ((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen_buf);
+    F5_PTR_SET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs, StaticObjObb, ((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs_buf);
 }
 
 static inline s32 next_grid_cell(void) {
@@ -1592,20 +1213,20 @@ static inline s32 next_grid_cell(void) {
         }
         g_grid_iter_cur_x = g_grid_iter_min_x;
     }
-    return g_grid_iter_cur_z * F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w + g_grid_iter_cur_x;
+    return g_grid_iter_cur_z * F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w + g_grid_iter_cur_x;
 }
 
 static inline s32 cell_has_obj(s32 x, s32 y, u16 objId) {
 
     u16 idx;
     s32 i;
-    if (x < 0 || x > F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w || y < 0 || y > F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_h) {
+    if (x < 0 || x > F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w || y < 0 || y > F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_h) {
         return 0;
     }
-    idx = F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w + x].list_off;
+    idx = F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w + x].list_off;
     if (idx != 0) {
-        for (i = 1; i <= F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx]; i++) {
-            if (objId == (F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx + i] & GRID_CELL_OBJ_ID_MASK)) {
+        for (i = 1; i <= F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx]; i++) {
+            if (objId == (F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx + i] & GRID_CELL_OBJ_ID_MASK)) {
                 return 1;
             }
         }
@@ -1622,14 +1243,14 @@ void static_obj_terrain_grid_build(void) {
     u16 offset;
     u16 idx;
     s32 x, y;
-    ObjEntry *obj;
+    StaticEnt *obj;
 
-    obj = ((ObjEntry *)F5_PTR_GET(g_actor_entries, void));
+    obj = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     for (i = 0; i < g_map_obj_count; i++, obj++) {
         if (obj->flags & 1) {
             for (cell = static_obj_grid_iter_begin(obj); cell != -1; cell = next_grid_cell()) {
-                F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[cell].list_off++;
-                if (F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[cell].list_off == 1) {
+                F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[cell].list_off++;
+                if (F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[cell].list_off == 1) {
                     usedCells++;
                 }
                 totalObjs++;
@@ -1637,47 +1258,47 @@ void static_obj_terrain_grid_build(void) {
         }
     }
 
-    F5_PTR_SET(((GridState *)g_terrain_state)->cell_lists, u16, heap_alloc((usedCells + totalObjs + 1) * 2, 0));
+    F5_PTR_SET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16, heap_alloc((usedCells + totalObjs + 1) * 2, 0));
     offset = 1;
-    for (y = 0; y < F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_h; y++) {
-        for (x = 0; x < F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w; x++) {
-            u16 count = F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w + x].list_off;
+    for (y = 0; y < F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_h; y++) {
+        for (x = 0; x < F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w; x++) {
+            u16 count = F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w + x].list_off;
             if (count != 0) {
                 u16 old = offset;
                 offset += count + 1;
-                F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w + x].list_off = old;
-                F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[old] = 0;
+                F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w + x].list_off = old;
+                F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[old] = 0;
             }
         }
     }
 
-    obj = ((ObjEntry *)F5_PTR_GET(g_actor_entries, void));
+    obj = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     for (i = 0; i < g_map_obj_count; i++, obj++) {
         if (obj->flags & 1) {
             for (cell = static_obj_grid_iter_begin(obj); cell != -1; cell = next_grid_cell()) {
-                idx = ++F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[cell].list_off];
-                F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[cell].list_off + idx] = i;
+                idx = ++F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[cell].list_off];
+                F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[cell].list_off + idx] = i;
             }
         }
     }
 
-    for (y = 0; y < F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_h; y++) {
-        for (x = 0; x < F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w; x++) {
-            idx = F5_PTR_GET(F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((GridState *)g_terrain_state)->info, TerrainInfo)->grid_w + x].list_off;
+    for (y = 0; y < F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_h; y++) {
+        for (x = 0; x < F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w; x++) {
+            idx = F5_PTR_GET(F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->cells, GridCell)[y * F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->grid_w + x].list_off;
             if (idx != 0) {
-                for (cell = 1; cell <= F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx]; cell++) {
-                    u16 objId = F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx + cell];
+                for (cell = 1; cell <= F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx]; cell++) {
+                    u16 objId = F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx + cell];
                     if (cell_has_obj(x - 1, y, objId)) {
-                        F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_NEG_X;
+                        F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_NEG_X;
                     }
                     if (cell_has_obj(x, y + 1, objId)) {
-                        F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_POS_Y;
+                        F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_POS_Y;
                     }
                     if (cell_has_obj(x + 1, y, objId)) {
-                        F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_POS_X;
+                        F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_POS_X;
                     }
                     if (cell_has_obj(x, y - 1, objId)) {
-                        F5_PTR_GET(((GridState *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_NEG_Y;
+                        F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->cell_lists, u16)[idx + cell] |= GRID_CELL_NBR_NEG_Y;
                     }
                 }
             }
@@ -1690,38 +1311,38 @@ void static_obj_system_init(void) {
     u32 i;
     s32 j;
     u16 *p;
-    SysInitLruTail *tail;
+    u32 *lru;
 
     if (g_map_obj_count != 0) {
         F5_PTR_SET(g_static_obj_dist_buckets, void, (void *)(heap_alloc(g_map_obj_count * 8 + 0x28, 0)));
         for (i = 0; i < 4; i++) {
-            *(F5_PTR_SET(((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[i], u16, &((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->data[i * (g_map_obj_count + 1)])) = 0;
-            ((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[i] = i;
+            *(F5_PTR_SET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[i], u16, &((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->data[i * (g_map_obj_count + 1)])) = 0;
+            ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[i] = i;
         }
-        p = F5_PTR_GET(((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16) + 1;
+        p = F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16) + 1;
         for (i = 0; i < g_map_obj_count; i++, p++) {
             *p = i;
         }
-        *F5_PTR_GET(((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16) = i;
-        ((SysInitDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase = 4;
+        *F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[2]], u16) = i;
+        ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase = 4;
 
-        F5_PTR_SET(g_actor_entries, void, (void *)(heap_alloc(g_map_obj_count * sizeof(SysInitStaticEnt), 0)));
-        mem_zero_dcache(((SysInitStaticEnt *)F5_PTR_GET(g_actor_entries, void)), g_map_obj_count * sizeof(SysInitStaticEnt));
+        F5_PTR_SET(g_actor_entries, void, (void *)(heap_alloc(g_map_obj_count * sizeof(StaticEnt), 0)));
+        mem_zero_dcache(((StaticEnt *)F5_PTR_GET(g_actor_entries, void)), g_map_obj_count * sizeof(StaticEnt));
         static_obj_init_entries();
 
-        F5_PTR_SET(g_static_obj_lru_cache, void, (void *)(heap_alloc(sizeof(SysInitLruCache), 0)));
+        F5_PTR_SET(g_static_obj_lru_cache, void, (void *)(heap_alloc(sizeof(StaticLruCache), 0)));
         for (i = 0; i < 0x40; i++) {
-            ((SysInitLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[i].obj_id = 0xFFFF;
-            ((SysInitLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[i].hob_inst = 0;
+            ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[i].obj_id = 0xFFFF;
+            F5_PTR_SET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[i].hob_inst, StaticHobInst, NULL);
         }
-        tail = &((SysInitLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->tail;
+        lru = ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->lru;
         for (j = 0; j < 0x40; j++) {
-            tail->links[j] = (((j - 1) & STATIC_LRU_NEXT_MASK) << 8) | ((j + 1) & STATIC_LRU_NEXT_MASK);
+            lru[j] = (((j - 1) & STATIC_LRU_NEXT_MASK) << 8) | ((j + 1) & STATIC_LRU_NEXT_MASK);
         }
-        tail->tail = 0x3F00;
-        tail->head = 0;
-        tail->links[0] = (tail->links[0] & STATIC_LRU_PREV_CLEAR) | STATIC_LRU_HEAD_SENTINEL_PREV;
-        tail->links[0x3F] = (tail->links[0x3F] & ~STATIC_LRU_NEXT_MASK) | STATIC_LRU_TAIL_SENTINEL_NEXT;
+        lru[0x41] = 0x3F00;
+        lru[0x40] = 0;
+        lru[0] = (lru[0] & STATIC_LRU_PREV_CLEAR) | STATIC_LRU_HEAD_SENTINEL_PREV;
+        lru[0x3F] = (lru[0x3F] & ~STATIC_LRU_NEXT_MASK) | STATIC_LRU_TAIL_SENTINEL_NEXT;
 
         if (g_is_indoor_sector_level != 0) {
             static_obj_sector_index_build();
@@ -1733,8 +1354,8 @@ void static_obj_system_init(void) {
         }
 
         for (i = 0; i < g_map_obj_count; i++) {
-            if (F5_PTR_AT(SysInitMapObjDef, g_map_obj_defs, i)->vis_init_flag < 0) {
-                ((SysInitStaticEnt *)F5_PTR_GET(g_actor_entries, void))[i].flags &= ~(STATIC_ENT_FLAG_COLLIDABLE | STATIC_ENT_FLAG_VISIBLE);
+            if (F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, i)->vis_init_flag < 0) {
+                ((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[i].flags &= ~(STATIC_ENT_FLAG_COLLIDABLE | STATIC_ENT_FLAG_VISIBLE);
             }
         }
     }
@@ -1753,7 +1374,7 @@ static __inline__ u32 lru_clear_links(u32 v) {
     return (v & STATIC_LRU_LINKS_CLEAR) | STATIC_LRU_HEAD_SENTINEL_PREV;
 }
 
-static __inline__ void lru_touch(RenderLruCache *pool, RenderMapObjDef *obj) {
+static __inline__ void lru_touch(StaticLruCache *pool, StaticMapObjDef *obj) {
     u32 *lru = pool->lru;
     u32 idx = obj->cache_slot - 1;
     u32 val = lru[idx];
@@ -1785,7 +1406,7 @@ static __inline__ void set_node_color(StaticHobInst *model_instance, ColorRGBA *
     } else {
         bits = STATIC_HOB_NODE_COLOR_ALPHA;
     }
-    count = F5_PTR_GET(F5_PTR_GET(model_instance->list, StaticHobList)->count_ptr, StaticHobCount)->count;
+    count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->model_def, StaticModelDef)->geom_hdr, s32))->count;
     p = model_instance->slots;
     while (count > 0) {
         StaticHobNode *node = F5_PTR_GET(p->node, StaticHobNode);
@@ -1802,36 +1423,36 @@ static __inline__ void set_node_color(StaticHobInst *model_instance, ColorRGBA *
 void static_obj_render_visible(CamArg *render_ctx) {
 
     if (g_map_obj_count != 0) {
-        u16 phase = ((RenderDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase;
+        u16 phase = ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase;
         u32 drawn;
         u16 *entPtr;
         u16 id;
         StaticEnt *ent;
-        RenderMapObjDef *obj;
-        RenderLruElem *elem;
+        StaticMapObjDef *obj;
+        StaticLruEntry *elem;
         s32 vis;
 
         if (phase == 4) {
-            static_obj_update_dist_buckets(2, F5_PTR_GET(render_ctx->cam_pos, f32));
+            static_obj_update_dist_buckets(2, (Vec3f *)F5_PTR_GET(render_ctx->cam_pos, f32));
         } else if (phase & 1) {
-            static_obj_update_dist_buckets(1, F5_PTR_GET(render_ctx->cam_pos, f32));
+            static_obj_update_dist_buckets(1, (Vec3f *)F5_PTR_GET(render_ctx->cam_pos, f32));
         } else {
-            static_obj_update_dist_buckets(0, F5_PTR_GET(render_ctx->cam_pos, f32));
+            static_obj_update_dist_buckets(0, (Vec3f *)F5_PTR_GET(render_ctx->cam_pos, f32));
         }
-        ((RenderDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase = (((RenderDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase + 1) % 5;
+        ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase = (((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase + 1) % 5;
 
         if (g_is_indoor_sector_level != 0) {
             u16 *stamps;
             u16 stamp;
             u16 *cellPtr;
             drawn = 0;
-            stamp = ++((QuadTree *)g_static_obj_spatial_idx)->stamp;
+            stamp = ++((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamp;
             cellPtr = F5_PTR_GET(g_world_vis_sector_ids, u16);
-            stamps = F5_PTR_GET(((QuadTree *)g_static_obj_spatial_idx)->stamps, u16);
+            stamps = F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16);
 
             while (*cellPtr != INVALID_IDX_U16) {
-                if (F5_PTR_GET(((QuadTree *)g_static_obj_spatial_idx)->sector_lists, u16)[*cellPtr] != INVALID_IDX_U16) {
-                    entPtr = &F5_PTR_GET(((QuadTree *)g_static_obj_spatial_idx)->sector_lists, u16)[F5_PTR_GET(((QuadTree *)g_static_obj_spatial_idx)->sector_lists, u16)[*cellPtr]];
+                if (F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16)[*cellPtr] != INVALID_IDX_U16) {
+                    entPtr = &F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16)[F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16)[*cellPtr]];
                     while (*entPtr != INVALID_IDX_U16) {
                         id = *entPtr;
                         if (stamps[id] != stamp) {
@@ -1839,29 +1460,29 @@ void static_obj_render_visible(CamArg *render_ctx) {
                             ent = &((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[id];
                             if ((ent->flags & 2) != 0) {
                                 if (ent->vis_flag_id == 0 || !check_flag_u14(ent->vis_flag_id)) {
-                                    vis = hob_sphere_frustum_cull(render_ctx, ent, sqrtf(ent->radiusSq));
+                                    vis = hob_sphere_frustum_cull(render_ctx, ent, sqrtf(ent->rad_sq));
                                     if (vis != 0) {
-                                        obj = F5_PTR_AT(RenderMapObjDef, g_map_obj_defs, id);
+                                        obj = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, id);
                                         if (obj->cache_slot != 0 || static_obj_cache_load_model(id) != 0) {
-                                            RenderLruCache *pool = ((RenderLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void));
+                                            StaticLruCache *pool = ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void));
                                             lru_touch(pool, obj);
                                             obj->rgba.a = 0xFF;
                                             elem = &pool->elems[obj->cache_slot - 1];
-                                            set_node_color((StaticHobInst *)F5_PTR_GET(elem->hob_inst, RenderHobInst), &obj->rgba);
-                                            model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, RenderHobInst), 0);
+                                            set_node_color(F5_PTR_GET(elem->hob_inst, StaticHobInst), &obj->rgba);
+                                            model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, StaticHobInst), 0);
                                             if (ent->flags & 8) {
                                                 switch (obj->obj_type) {
                                                     case LEVEL_OBJ_DESTRUCTIBLE:
-                                                        static_obj_destructible_handler(id, 4, render_ctx);
+                                                        static_obj_destructible_handler(id, 4, (DestructEventArg *)render_ctx);
                                                         break;
                                                     case LEVEL_OBJ_STATIC_CONTROL_CORE:
                                                         static_obj_control_core_handler(id, 4, render_ctx);
                                                         break;
                                                 }
                                             }
-                                            hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, RenderHobInst), vis, 3);
-                                            if (F5_PTR_GET(elem->hob_inst, RenderHobInst)->has_shadow != 0) {
-                                                model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, RenderHobInst));
+                                            hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst), vis, 3);
+                                            if (F5_PTR_GET(elem->hob_inst, StaticHobInst)->has_shadow != 0) {
+                                                model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst));
                                             }
                                             if (++drawn >= 0x31) {
                                                 break;
@@ -1892,37 +1513,37 @@ void static_obj_render_visible(CamArg *render_ctx) {
                 nearSq = 1.008016e10f;
                 farSq = 1.010025e10f;
             }
-            entPtr = F5_PTR_GET(((RenderDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((RenderDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[0]], u16);
+            entPtr = F5_PTR_GET(((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->lists[((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->idx[0]], u16);
             drawn = 0;
             count = *entPtr++;
             while (count > 0) {
                 id = *entPtr;
                 ent = &((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[id];
                 if (ent->flags & 2) {
-                    vis = hob_sphere_frustum_cull(render_ctx, ent, sqrtf(ent->radiusSq));
+                    vis = hob_sphere_frustum_cull(render_ctx, ent, sqrtf(ent->rad_sq));
                     if (vis != 0) {
-                        obj = F5_PTR_AT(RenderMapObjDef, g_map_obj_defs, id);
+                        obj = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, id);
                         if (obj->cache_slot != 0 || static_obj_cache_load_model(*entPtr) != 0) {
-                            RenderLruCache *pool = ((RenderLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void));
+                            StaticLruCache *pool = ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void));
                             f32 d, distSq;
                             lru_touch(pool, obj);
                             elem = &pool->elems[obj->cache_slot - 1];
                             if (ent->vis_flag_id != 0 && check_flag_u14(ent->vis_flag_id)) {
-                                if (F5_PTR_GET(ent->model_def, RenderModelDef)->material_type == 2) {
+                                if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
                                     static_obj_emitter_set_active(obj->emitter_id, 0);
                                 }
                                 count--;
                                 entPtr++;
                                 continue;
                             }
-                            if (F5_PTR_GET(ent->model_def, RenderModelDef)->material_type == 2) {
+                            if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
                                 static_obj_emitter_set_active(obj->emitter_id, 1);
                             }
-                            d = camX - ent->x;
+                            d = camX - ent->pos.x;
                             distSq = d * d;
-                            d = camY - ent->y;
+                            d = camY - ent->pos.y;
                             distSq += d * d;
-                            d = camZ - ent->z;
+                            d = camZ - ent->pos.z;
                             distSq += d * d;
                             if (g_has_heightmap_terrain != 0) {
                                 nearSq = obj->nearSq;
@@ -1936,9 +1557,9 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                 }
                                 if (obj->rgba.a != alpha) {
                                     obj->rgba.a = alpha;
-                                    set_node_color((StaticHobInst *)F5_PTR_GET(elem->hob_inst, RenderHobInst), &obj->rgba);
+                                    set_node_color(F5_PTR_GET(elem->hob_inst, StaticHobInst), &obj->rgba);
                                 }
-                                model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, RenderHobInst), 0);
+                                model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, StaticHobInst), 0);
                                 do {
                                     do {
                                         do {
@@ -1946,7 +1567,7 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                                 do {
                                                     do {
                                                         do {
-                                                            nLod = F5_PTR_GET(ent->model_def, RenderModelDef)->lod_count;
+                                                            nLod = F5_PTR_GET(ent->model_def, StaticModelDef)->lod_count;
                                                         } while (0);
                                                     } while (0);
                                                 } while (0);
@@ -1976,24 +1597,24 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                         }
                                         lodPtr++;
                                     }
-                                    if (lod != F5_PTR_GET(elem->hob_inst, RenderHobInst)->cur_lod) {
-                                        F5_PTR_GET(elem->hob_inst, RenderHobInst)->cur_lod = lod;
-                                        hob_inst_set_lod(F5_PTR_GET(elem->hob_inst, RenderHobInst), lod);
+                                    if (lod != F5_PTR_GET(elem->hob_inst, StaticHobInst)->cur_lod) {
+                                        F5_PTR_GET(elem->hob_inst, StaticHobInst)->cur_lod = lod;
+                                        hob_inst_set_lod(F5_PTR_GET(elem->hob_inst, StaticHobInst), lod);
                                     }
                                 }
                                 if (ent->flags & 8) {
                                     switch (obj->obj_type) {
                                         case LEVEL_OBJ_DESTRUCTIBLE:
-                                            static_obj_destructible_handler(id, 4, render_ctx);
+                                            static_obj_destructible_handler(id, 4, (DestructEventArg *)render_ctx);
                                             break;
                                         case LEVEL_OBJ_STATIC_CONTROL_CORE:
                                             static_obj_control_core_handler(id, 4, render_ctx);
                                             break;
                                     }
                                 }
-                                hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, RenderHobInst), vis, 3);
-                                if (F5_PTR_GET(elem->hob_inst, RenderHobInst)->has_shadow != 0) {
-                                    model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, RenderHobInst));
+                                hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst), vis, 3);
+                                if (F5_PTR_GET(elem->hob_inst, StaticHobInst)->has_shadow != 0) {
+                                    model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst));
                                 }
                                 if (++drawn >= 0x31) {
                                     break;
@@ -2012,21 +1633,21 @@ void static_obj_render_visible(CamArg *render_ctx) {
 u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
 
     Mtx3x3 mtx;
-    Vec3Arr mid;
-    ObbStaticEnt *ent = &((ObbStaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id];
-    if ((ent->tag >> 16) == F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen, u16)[ent->tag & STATIC_OBB_SLOT_MASK]) {
-        *out_obbs = &F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs, StaticObjObb)[ent->tag & STATIC_OBB_SLOT_MASK];
-        return (ent->tag & STATIC_OBB_COUNT_MASK) >> 8;
+    Vec3f mid;
+    StaticEnt *ent = &((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id];
+    if ((ent->obb_tag >> 16) == F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen, u16)[ent->obb_tag & STATIC_OBB_SLOT_MASK]) {
+        *out_obbs = &F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs, StaticObjObb)[ent->obb_tag & STATIC_OBB_SLOT_MASK];
+        return (ent->obb_tag & STATIC_OBB_COUNT_MASK) >> 8;
     }
 
     {
         StaticObjObb *obb;
         u32 i;
-        ObbSrcBox *box = F5_PTR_GET(F5_PTR_GET(ent->model, ObbModelDef)->boxes, ObbSrcBox);
+        ObbSrcBox *box = F5_PTR_GET(F5_PTR_GET(ent->model_def, StaticModelDef)->boxes, ObbSrcBox);
         u32 count = 0;
         StaticObjObbPool *pool;
         s32 slot;
-        ObbMapObjDef *inst;
+        StaticMapObjDef *inst;
         f32 scale;
         u16 gen;
 
@@ -2042,35 +1663,35 @@ u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
         }
 
         *out_obbs = &F5_PTR_GET(pool->obbs, StaticObjObb)[slot];
-        scale = F5_PTR_GET(ent->model, ObbModelDef)->model_scale;
-        inst = F5_PTR_AT(ObbMapObjDef, g_map_obj_defs, object_id);
+        scale = F5_PTR_GET(ent->model_def, StaticModelDef)->model_scale;
+        inst = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, object_id);
         gen = F5_PTR_GET(pool->gen, u16)[slot];
         pool->cur += count;
-        ent->tag = ((gen + 1) << 16) | (count << 8) | slot;
+        ent->obb_tag = ((gen + 1) << 16) | (count << 8) | slot;
 
-        matrix_scale_init(&mtx, inst->scaleX * scale, inst->scaleY * scale, inst->scaleZ * scale);
-        if (inst->rotX != 0.0f) {
-            sincos_rotate_buffer_scaled(&mtx, inst->rotX);
+        matrix_scale_init(&mtx, inst->scale.x * scale, inst->scale.y * scale, inst->scale.z * scale);
+        if (inst->rot.x != 0.0f) {
+            sincos_rotate_buffer_scaled(&mtx, inst->rot.x);
         }
-        if (inst->rotY != 0.0f) {
-            rot_matrix_angle_neg_call(&mtx, inst->rotY);
+        if (inst->rot.y != 0.0f) {
+            rot_matrix_angle_neg_call(&mtx, inst->rot.y);
         }
-        if (inst->rotZ != 0.0f) {
-            rot_matrix_angle_scaled_call(&mtx, inst->rotZ);
+        if (inst->rot.z != 0.0f) {
+            rot_matrix_angle_scaled_call(&mtx, inst->rot.z);
         }
-        vec3_add_inplace(&mtx, inst->posX, inst->posY, inst->posZ);
+        vec3_add_inplace(&mtx, inst->pos.x, inst->pos.y, inst->pos.z);
 
         i = 0;
         obb = &F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs, StaticObjObb)[slot];
-        box = F5_PTR_GET(F5_PTR_GET(ent->model, ObbModelDef)->boxes, ObbSrcBox);
+        box = F5_PTR_GET(F5_PTR_GET(ent->model_def, StaticModelDef)->boxes, ObbSrcBox);
         while (box->type != INVALID_IDX_U8) {
             s32 k;
             f32 *boxf = (f32 *)box;
-            mid.v[0] = (box->min[0] + box->max[0]) * 0.5f;
-            mid.v[1] = (box->min[1] + box->max[1]) * 0.5f;
-            mid.v[2] = (box->min[2] + box->max[2]) * 0.5f;
+            mid.x = (box->min[0] + box->max[0]) * 0.5f;
+            mid.y = (box->min[1] + box->max[1]) * 0.5f;
+            mid.z = (box->min[2] + box->max[2]) * 0.5f;
             F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->gen, u16)[slot + i]++;
-            mtx34_transform_point(&mtx, &mid, &obb->center);
+            mtx34_transform_point((f32 *)&mtx, &mid, (StaticEnt *)&obb->center);
 
             for (k = 0; k < 3; k++) {
                 f32 len;
@@ -2111,44 +1732,44 @@ u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
     }
 }
 
-void static_obj_compute_lighting(LightMapObjDef *lighting, Vec3f *position, u16 sector_id) {
+void static_obj_compute_lighting(StaticMapObjDef *lighting, Vec3f *position, u16 sector_id) {
 
-    LightGroundInfo ginfo;
+    StaticGroundInfo ginfo;
     f32 light;
     s32 c;
 
     if (g_is_indoor_sector_level != 0) {
-        if (sector_id >= F5_PTR_GET(F5_PTR(LightSectorMgr, g_world_sector)->hdr, LightSectorHdr)->num_sectors) {
-            lighting->color_r = ((LightEnvState *)g_env_lighting_state)->amb_r;
-            lighting->color_g = ((LightEnvState *)g_env_lighting_state)->amb_g;
-            lighting->color_b = ((LightEnvState *)g_env_lighting_state)->amb_b;
+        if (sector_id >= F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors) {
+            lighting->rgba.r = ((StaticEnvLighting *)g_env_lighting_state)->amb_r;
+            lighting->rgba.g = ((StaticEnvLighting *)g_env_lighting_state)->amb_g;
+            lighting->rgba.b = ((StaticEnvLighting *)g_env_lighting_state)->amb_b;
         } else {
-            LightSectorEntry *r = &F5_PTR_GET(F5_PTR(LightSectorMgr, g_world_sector)->sectors, LightSectorEntry)[sector_id];
-            c = ((r->amb_r + r->dir_r + 0x20) * ((LightEnvState *)g_env_lighting_state)->amb_r) / 255;
-            lighting->color_r = (c > 0xFF) ? 0xFF : c;
-            c = ((r->amb_g + r->dir_g + 0x20) * ((LightEnvState *)g_env_lighting_state)->amb_g) / 255;
-            lighting->color_g = (c > 0xFF) ? 0xFF : c;
-            c = ((r->amb_b + r->dir_b + 0x20) * ((LightEnvState *)g_env_lighting_state)->amb_b) / 255;
-            lighting->color_b = (c > 0xFF) ? 0xFF : c;
+            Sector *r = &F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->sectors, Sector)[sector_id];
+            c = ((r->amb_r + r->dir_r + 0x20) * ((StaticEnvLighting *)g_env_lighting_state)->amb_r) / 255;
+            lighting->rgba.r = (c > 0xFF) ? 0xFF : c;
+            c = ((r->amb_g + r->dir_g + 0x20) * ((StaticEnvLighting *)g_env_lighting_state)->amb_g) / 255;
+            lighting->rgba.g = (c > 0xFF) ? 0xFF : c;
+            c = ((r->amb_b + r->dir_b + 0x20) * ((StaticEnvLighting *)g_env_lighting_state)->amb_b) / 255;
+            lighting->rgba.b = (c > 0xFF) ? 0xFF : c;
         }
-        lighting->color_a = 0xFF;
+        lighting->rgba.a = 0xFF;
         return;
     }
     if (g_has_heightmap_terrain != 0) {
         terrain_get_height_raw(position->x, position->z, &ginfo);
-        light = dot_vec3(&F5_PTR_GET(((InitTerrainState *)g_terrain_state)->heightmap, InitHeightMap)->lightDir, &ginfo.normal) * 255.0f;
+        light = dot_vec3(&F5_PTR_GET(((StaticTerrainCtx *)g_terrain_state)->info, StaticTerrainInfo)->lightDir, &ginfo.normal) * 255.0f;
         if (light < 0.0f) {
             light = 0.0f;
         }
     } else {
         light = 255.0f;
     }
-    c = (s32)(((LightEnvState *)g_env_lighting_state)->amb_r + ((LightEnvState *)g_env_lighting_state)->sun_scale * light);
-    lighting->color_r = (c > 0xFF) ? 0xFF : c;
-    c = (s32)(((LightEnvState *)g_env_lighting_state)->amb_g + ((LightEnvState *)g_env_lighting_state)->sun_scale * light);
-    lighting->color_g = (c > 0xFF) ? 0xFF : c;
-    c = (s32)(((LightEnvState *)g_env_lighting_state)->amb_b + ((LightEnvState *)g_env_lighting_state)->sun_scale * light);
-    lighting->color_b = (c > 0xFF) ? 0xFF : c;
+    c = (s32)(((StaticEnvLighting *)g_env_lighting_state)->amb_r + ((StaticEnvLighting *)g_env_lighting_state)->sun_scale * light);
+    lighting->rgba.r = (c > 0xFF) ? 0xFF : c;
+    c = (s32)(((StaticEnvLighting *)g_env_lighting_state)->amb_g + ((StaticEnvLighting *)g_env_lighting_state)->sun_scale * light);
+    lighting->rgba.g = (c > 0xFF) ? 0xFF : c;
+    c = (s32)(((StaticEnvLighting *)g_env_lighting_state)->amb_b + ((StaticEnvLighting *)g_env_lighting_state)->sun_scale * light);
+    lighting->rgba.b = (c > 0xFF) ? 0xFF : c;
 }
 
 static inline s32 clamp_i(s32 v, s32 lo, s32 hi) {
@@ -2164,8 +1785,8 @@ static inline f32 max_f(f32 a, f32 b) {
     return (a > b) ? a : b;
 }
 
-void static_obj_spawn_destruction_fx(Vec3f *explosion_pos, Vec3f *debris_pos, f32 radius, f32 intensity, Vec3f *velocity, s32 destruction_type, FxObjEulerSrc *fx_src) {
-    FxPosBuf midPos;
+void static_obj_spawn_destruction_fx(Vec3f *explosion_pos, Vec3f *debris_pos, f32 radius, f32 intensity, Vec3f *velocity, s32 destruction_type, StaticMapObjDef *fx_src) {
+    F5Vec3fPadded midPos;
     FxObjPoseBuf obj;
     s32 n1, n2, t;
     f32 scale_min, scale_max, debris_speed;
@@ -2202,12 +1823,12 @@ void static_obj_spawn_destruction_fx(Vec3f *explosion_pos, Vec3f *debris_pos, f3
     explosion_cluster_spawn(explosion_pos, radius * 0.9f, n1, n2, scale_min, scale_max);
 
     if (intensity > 1.0f) {
-        midPos.pos.x = (explosion_pos->x + debris_pos->x) * 0.5f;
-        midPos.pos.y = (explosion_pos->y + debris_pos->y) * 0.5f;
-        midPos.pos.z = (explosion_pos->z + debris_pos->z) * 0.5f;
-        pose_set_euler(&obj, fx_src->rot_x, fx_src->rot_y, fx_src->rot_z);
+        midPos.x = (explosion_pos->x + debris_pos->x) * 0.5f;
+        midPos.y = (explosion_pos->y + debris_pos->y) * 0.5f;
+        midPos.z = (explosion_pos->z + debris_pos->z) * 0.5f;
+        pose_set_euler(&obj, fx_src->rot.x, fx_src->rot.y, fx_src->rot.z);
         obj.vel = *velocity;
-        obj.pos = midPos.pos;
+        obj.pos = *(Vec3f *)&midPos;
         shockwave_spawn_raw(0x8002, &obj, 0, 0.6f, 0.82f, 0.8f);
     }
 
@@ -2234,7 +1855,7 @@ void static_obj_emitters_stop_all(void) {
     u16 i;
 
     for (i = 0; i < 0x10; i++) {
-        EmitterStopSlot *p = &((EmitterStopSlot *)g_static_obj_emitters)[i];
+        StaticEmitterSlot *p = &((StaticEmitterSlot *)g_static_obj_emitters)[i];
         if (p->allocated != 0) {
             if (p->active != 0) {
                 sndRemoveEmitter(p);
@@ -2245,44 +1866,44 @@ void static_obj_emitters_stop_all(void) {
     }
 }
 
-static __inline__ EmitterActiveSlot *get_entry_at(EmitterActiveSlot *base, s32 idx) {
+static __inline__ StaticEmitterSlot *get_entry_at(StaticEmitterSlot *base, s32 idx) {
     return &base[idx];
 }
 
 void static_obj_emitter_set_active(u16 emitter_id, s32 active) {
 
     if (emitter_id != 0) {
-        if (active != (get_entry_at(((EmitterActiveSlot *)g_static_obj_emitters), emitter_id - 1)->active != 0)) {
+        if (active != (get_entry_at(((StaticEmitterSlot *)g_static_obj_emitters), emitter_id - 1)->active != 0)) {
             if (active != 0) {
-                sound_emitter_start_actor(&((EmitterActiveSlot *)g_static_obj_emitters)[emitter_id - 1], ((EmitterActiveSlot *)g_static_obj_emitters)[emitter_id - 1].pos, &k_actor_core_vec3_zero, 0x2C);
-                sound_play_3d_weapon_sfx(((EmitterActiveSlot *)g_static_obj_emitters)[emitter_id - 1].pos, 0x37);
+                sound_emitter_start_actor(&((StaticEmitterSlot *)g_static_obj_emitters)[emitter_id - 1], &((StaticEmitterSlot *)g_static_obj_emitters)[emitter_id - 1].pos, &k_actor_core_vec3_zero, 0x2C);
+                sound_play_3d_weapon_sfx(&((StaticEmitterSlot *)g_static_obj_emitters)[emitter_id - 1].pos, 0x37);
             } else {
-                sndRemoveEmitter(&((EmitterActiveSlot *)g_static_obj_emitters)[emitter_id - 1]);
-                sound_play_3d_weapon_sfx(((EmitterActiveSlot *)g_static_obj_emitters)[emitter_id - 1].pos, 0x38);
+                sndRemoveEmitter(&((StaticEmitterSlot *)g_static_obj_emitters)[emitter_id - 1]);
+                sound_play_3d_weapon_sfx(&((StaticEmitterSlot *)g_static_obj_emitters)[emitter_id - 1].pos, 0x38);
             }
         }
-        get_entry_at(((EmitterActiveSlot *)g_static_obj_emitters), emitter_id - 1)->active = active;
+        get_entry_at(((StaticEmitterSlot *)g_static_obj_emitters), emitter_id - 1)->active = active;
     }
 }
 
-static const DestructVec3f k_static_obj_zero_vel = { 0.0f, 0.0f, 0.0f };
+static const Vec3f k_static_obj_zero_vel = { 0.0f, 0.0f, 0.0f };
 
 static inline u16 alloc_emitter(void) {
 
     u16 i;
     for (i = 0; i < 0x10; i++) {
-        if (((DestructEmitterSlot *)g_static_obj_emitters)[i].allocated == 0) {
-            ((DestructEmitterSlot *)g_static_obj_emitters)[i].allocated = 1;
+        if (((StaticEmitterSlot *)g_static_obj_emitters)[i].allocated == 0) {
+            ((StaticEmitterSlot *)g_static_obj_emitters)[i].allocated = 1;
             return i + 1;
         }
     }
     return 0;
 }
 
-static inline DestructEmitterSlot *get_emitter(u16 idx) {
+static inline StaticEmitterSlot *get_emitter(u16 idx) {
 
     if (idx != 0) {
-        return &((DestructEmitterSlot *)g_static_obj_emitters)[idx - 1];
+        return &((StaticEmitterSlot *)g_static_obj_emitters)[idx - 1];
     }
     return NULL;
 }
@@ -2309,10 +1930,10 @@ static inline s32 is_player_id(DestructCraftMgr *g, s32 id) {
 
 s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg *event_data) {
 
-    DestructVec3f box_dims;
-    DestructStaticEnt *ent = &((DestructStaticEnt *)F5_PTR_GET(g_actor_entries, void))[actor_obj];
-    DestructMapObjDef *obj_def = F5_PTR_AT(DestructMapObjDef, g_map_obj_defs, actor_obj);
-    DestructLruEntry *lru_entry;
+    Vec3f box_dims;
+    StaticEnt *ent = &((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[actor_obj];
+    StaticMapObjDef *obj_def = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, actor_obj);
+    StaticLruEntry *lru_entry;
 
     switch (msg_id) {
         case ACTOR_MSG_PRELOAD:
@@ -2337,20 +1958,20 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
             if (obj_def->obj_flags & MAP_OBJ_FLAG_DESTROYED) {
                 ent->flags &= STATIC_ENT_FLAG_UPPER_MASK;
                 if (obj_def->cache_slot != 0) {
-                    lru_entry = &((DestructLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
-                    if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, void)) != 0) {
+                    lru_entry = &((StaticLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
+                    if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst)) != 0) {
                         ent->flags |= STATIC_ENT_FLAG_VISIBLE;
                         if (obj_def->keep_coll != 0) {
                             ent->flags |= STATIC_ENT_FLAG_COLLIDABLE;
                         }
-                        model_flares_detach(lru_entry->hob_inst);
+                        model_flares_detach(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst));
                     }
                 }
             }
-            if (F5_PTR_GET(ent->model_def, ModelInfo)->material_type == 2) {
+            if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
                 if (ent->vis_flag_id != 0) {
                     s32 state;
-                    DestructEmitterSlot *em;
+                    StaticEmitterSlot *em;
                     state = test_flag(ent->vis_flag_id) ^ 1;
                     if (obj_def->emitter_id == 0) {
                         obj_def->emitter_id = alloc_emitter();
@@ -2381,43 +2002,43 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
         }
 
         case ACTOR_MSG_DRAW:
-            lru_entry = &((DestructLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
+            lru_entry = &((StaticLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
             lru_entry->destroy_timer -= event_data->dt;
             if (lru_entry->destroy_timer <= 0.0f) {
                 ent->flags &= STATIC_ENT_FLAG_UPPER_MASK;
-                if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, void)) != 0) {
+                if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst)) != 0) {
                     ent->flags |= STATIC_ENT_FLAG_VISIBLE;
                     if (obj_def->keep_coll != 0) {
                         ent->flags |= STATIC_ENT_FLAG_COLLIDABLE;
                     }
-                    model_flares_detach(lru_entry->hob_inst);
+                    model_flares_detach(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst));
                 }
             }
             break;
 
         case ACTOR_MSG_DAMAGE:
             if (obj_def->health > 0) {
-                f32 scale = F5_PTR_GET(ent->model_def, ModelInfo)->model_scale;
+                f32 scale = F5_PTR_GET(ent->model_def, StaticModelDef)->model_scale;
                 f32 vol;
-                box_dims.x = obj_def->scale.x * fabsf(F5_PTR_GET(ent->model_def, ModelInfo)->max.x - F5_PTR_GET(ent->model_def, ModelInfo)->min.x) * scale;
+                box_dims.x = obj_def->scale.x * fabsf(F5_PTR_GET(ent->model_def, StaticModelDef)->max.x - F5_PTR_GET(ent->model_def, StaticModelDef)->min.x) * scale;
                 if (box_dims.x < 0.00001f) {
                     box_dims.x = 0.00001f;
                 }
-                box_dims.y = obj_def->scale.y * fabsf(F5_PTR_GET(ent->model_def, ModelInfo)->max.y - F5_PTR_GET(ent->model_def, ModelInfo)->min.y) * scale;
+                box_dims.y = obj_def->scale.y * fabsf(F5_PTR_GET(ent->model_def, StaticModelDef)->max.y - F5_PTR_GET(ent->model_def, StaticModelDef)->min.y) * scale;
                 if (box_dims.y < 0.00001f) {
                     box_dims.y = 0.00001f;
                 }
-                box_dims.z = obj_def->scale.z * fabsf(F5_PTR_GET(ent->model_def, ModelInfo)->max.z - F5_PTR_GET(ent->model_def, ModelInfo)->min.z) * scale;
+                box_dims.z = obj_def->scale.z * fabsf(F5_PTR_GET(ent->model_def, StaticModelDef)->max.z - F5_PTR_GET(ent->model_def, StaticModelDef)->min.z) * scale;
                 if (box_dims.z < 0.00001f) {
                     box_dims.z = 0.00001f;
                 }
                 vol = (box_dims.x * box_dims.y * box_dims.z) / 1000.0f;
-                weapon_hit_fx_spawn(event_data, F5_PTR_GET(ent->model_def, ModelInfo)->material_type);
+                weapon_hit_fx_spawn(event_data, F5_PTR_GET(ent->model_def, StaticModelDef)->material_type);
                 obj_def->health -= event_data->damage;
                 if (obj_def->health <= 0) {
                     ent->flags &= ~STATIC_ENT_FLAG_DAMAGEABLE;
                     if (obj_def->cache_slot != 0) {
-                        lru_entry = &((DestructLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
+                        lru_entry = &((StaticLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
                         lru_entry->destroy_timer = 0.3f;
                         ent->flags |= STATIC_ENT_FLAG_DESTROYING;
                     }
@@ -2429,9 +2050,9 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
                         ent->flags &= ~STATIC_ENT_FLAG_COLLIDABLE;
                     }
                     if (obj_def->destruct_type != 3) {
-                        static_obj_spawn_destruction_fx(ent, &obj_def->pos, sqrtf(ent->radSq), vol, &box_dims, obj_def->destruct_type, obj_def);
+                        static_obj_spawn_destruction_fx(&ent->pos, &obj_def->pos, sqrtf(ent->rad_sq), vol, &box_dims, obj_def->destruct_type, obj_def);
                     } else {
-                        explosion_spawn_cluster_debris(ent, sqrtf(ent->radSq), F5_U32_B3(&obj_def->destruct_type), ent->sector_id, is_player_id(&g_player_craft_mgr, event_data->attacker_id), 0);
+                        explosion_spawn_cluster_debris(ent, sqrtf(ent->rad_sq), F5_U32_B3(&obj_def->destruct_type), ent->sector_id, is_player_id(&g_player_craft_mgr, event_data->attacker_id), 0);
                     }
                     switch (obj_def->destruct_type) {
                         case STATIC_DESTRUCT_SMALL:
@@ -2451,7 +2072,7 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
                         cutscene_start_death_cam(obj_def);
                     }
                 }
-                if (F5_PTR_GET(ent->model_def, ModelInfo)->material_type == 2) {
+                if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
                     event_data->hit_sfx = 0x72;
                 }
             }
@@ -2462,13 +2083,13 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
     return 1;
 }
 
-CacheLruEntry *static_obj_get_cache_entry(s32 object_id) {
+StaticLruEntry *static_obj_get_cache_entry(s32 object_id) {
 
-    CacheMapObjDef *obj_def;
+    StaticMapObjDef *obj_def;
 
-    obj_def = F5_PTR_AT(CacheMapObjDef, g_map_obj_defs, object_id);
+    obj_def = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, object_id);
     if ((u8)obj_def->cache_slot != 0) {
-        return &F5_PTR_GET(g_static_obj_lru_cache, CacheLruEntry)[(u8)obj_def->cache_slot - 1];
+        return &F5_PTR_GET(g_static_obj_lru_cache, StaticLruEntry)[(u8)obj_def->cache_slot - 1];
     }
     return NULL;
 }
@@ -2493,7 +2114,7 @@ void hob_inst_set_alpha_clamped(StaticHobInst *model_instance, u8 alpha_value) {
         } else {
             bits = STATIC_HOB_NODE_COLOR_ALPHA;
         }
-        count = F5_PTR_GET(F5_PTR_GET(model_instance->list, StaticHobList)->count_ptr, StaticHobCount)->count;
+        count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->model_def, StaticModelDef)->geom_hdr, s32))->count;
         p = model_instance->slots;
         while (count > 0) {
             StaticHobNode *node = F5_PTR_GET(p->node, StaticHobNode);
@@ -2525,7 +2146,7 @@ void hob_inst_set_rgba_clamped(StaticHobInst *model_instance, ColorRGBA *rgba) {
     } else {
         bits = STATIC_HOB_NODE_COLOR_ALPHA;
     }
-    count = F5_PTR_GET(F5_PTR_GET(model_instance->list, StaticHobList)->count_ptr, StaticHobCount)->count;
+    count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->model_def, StaticModelDef)->geom_hdr, s32))->count;
     p = model_instance->slots;
     while (count > 0) {
         StaticHobNode *node = F5_PTR_GET(p->node, StaticHobNode);
@@ -2546,13 +2167,13 @@ void static_obj_apply_hit_from_coll(StaticCollHitData *hit_data) {
 void static_obj_apply_hit(u32 object_handle, void *event_data) {
 
     u32 idx;
-    SysInitStaticEnt *ent;
+    StaticEnt *ent;
     u32 bad = ((object_handle >> 31) ^ 1) | ((idx = object_handle & INVALID_IDX_U16) >= g_map_obj_count);
 
     if (bad) {
         return;
     }
-    ent = &F5_PTR_GET(g_actor_entries, SysInitStaticEnt)[idx];
+    ent = &F5_PTR_GET(g_actor_entries, StaticEnt)[idx];
     if (!(ent->flags & STATIC_ENT_FLAG_DAMAGEABLE)) {
         weapon_hit_fx_spawn(event_data, 0, event_data, idx);
         return;
@@ -2567,14 +2188,14 @@ void static_obj_apply_hit(u32 object_handle, void *event_data) {
     }
 }
 
-SysInitStaticEnt *static_obj_get_entry_by_id(s32 object_id) {
+StaticEnt *static_obj_get_entry_by_id(s32 object_id) {
 
     u32 idx;
 
     if ((object_id >= 0) || (idx = object_id & INVALID_IDX_U16, (((u32) g_map_obj_count < idx) != 0))) {
         return NULL;
     }
-    return &F5_PTR_GET(g_actor_entries, SysInitStaticEnt)[idx];
+    return &F5_PTR_GET(g_actor_entries, StaticEnt)[idx];
 }
 
 void *static_obj_get_def_by_id(s32 object_id) {
@@ -2595,33 +2216,33 @@ void static_obj_get_pose(u32 object_id, s32 out_matrix) {
     f32 rot_z;
     f32 model_scale;
     s32 obj_idx;
-    InitMapObjDef *obj_def;
-    PoseStaticEnt *entry;
+    StaticMapObjDef *obj_def;
+    StaticEnt *entry;
 
-    entry = &((PoseStaticEnt *)F5_PTR_GET(g_actor_entries, void))[(u16)object_id];
+    entry = &((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[(u16)object_id];
     obj_idx = (u16)object_id;
-    model_scale = F5_PTR_GET(entry->model_def, ModelInfo)->model_scale;
-    obj_def = F5_PTR_AT(InitMapObjDef, g_map_obj_defs, obj_idx);
-    matrix_scale_init(mtx, obj_def->scaleX * model_scale, obj_def->scaleY * model_scale, obj_def->scaleZ * model_scale);
-    rot_x = obj_def->rotX;
+    model_scale = F5_PTR_GET(entry->model_def, StaticModelDef)->model_scale;
+    obj_def = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, obj_idx);
+    matrix_scale_init(mtx, obj_def->scale.x * model_scale, obj_def->scale.y * model_scale, obj_def->scale.z * model_scale);
+    rot_x = obj_def->rot.x;
     if (rot_x != 0.0f) {
         sincos_rotate_buffer_scaled(mtx, rot_x);
     }
-    rot_y = obj_def->rotY;
+    rot_y = obj_def->rot.y;
     if (rot_y != 0.0f) {
         rot_matrix_angle_neg_call(mtx, rot_y);
     }
-    rot_z = obj_def->rotZ;
+    rot_z = obj_def->rot.z;
     if (rot_z != 0.0f) {
         rot_matrix_angle_scaled_call(mtx, rot_z);
     }
-    vec3_add_inplace(mtx, obj_def->posX, obj_def->posY, obj_def->posZ);
+    vec3_add_inplace(mtx, obj_def->pos.x, obj_def->pos.y, obj_def->pos.z);
     matrix_scatter_copy_orthonormalize(out_matrix, mtx);
 }
 
 u32 static_obj_iter_collidable_first(CollIterOut *iterator) {
 
-    SysInitStaticEnt *p = ((SysInitStaticEnt *)F5_PTR_GET(g_actor_entries, void));
+    StaticEnt *p = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     u32 i;
 
     for (i = 0; i < g_map_obj_count; i++, p++) {
@@ -2637,13 +2258,13 @@ s32 static_obj_iter_collidable_next(s32 *iterator) {
 
     s32 handle;
     u32 idx;
-    SysInitStaticEnt *ent;
+    StaticEnt *ent;
 
     handle = *iterator;
     if ((handle >= 0) || (idx = handle & INVALID_IDX_U16, ((idx < (u32) g_map_obj_count) == 0))) {
         return INVALID_IDX_U16;
     }
-    ent = &F5_PTR_GET(g_actor_entries, SysInitStaticEnt)[idx];
+    ent = &F5_PTR_GET(g_actor_entries, StaticEnt)[idx];
     while (idx < (u32) g_map_obj_count) {
         if (ent->flags & STATIC_ENT_FLAG_COLLIDABLE) {
             *iterator = (idx + 1) | STATIC_OBJ_HANDLE_BIT;
@@ -2660,6 +2281,6 @@ void static_obj_emitters_reset_slots(void) {
     u16 idx;
 
     for (idx = 0; idx < 0x10U; idx++) {
-        ((EmitterStopSlot *)g_static_obj_emitters)[idx].allocated = 0;
+        ((StaticEmitterSlot *)g_static_obj_emitters)[idx].allocated = 0;
     }
 }

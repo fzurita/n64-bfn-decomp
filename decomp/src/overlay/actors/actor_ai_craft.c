@@ -3,7 +3,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
-#include "ovl_enums.h"
+#include "ovl_types.h"
 
 typedef union WingmanVoiceRefCounts {
     u8 counts[6];
@@ -27,263 +27,173 @@ enum {
     WINGMAN_CRAFT_DROID_FIGHTER = 0x45
 };
 #include "level_ids.h"
-#include "bfn_vec3f.h"
 
 typedef struct {
-    u8 pad0[0x24];
-    Vec3f vel;
-} AiCraftWakeVel;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f dir;
+    /* 0x18 */ Vec3f up;
+    /* 0x24 */ Vec3f vel;
+} AiCraftPose;
+
 typedef struct {
-    u8 pad0[0x8];
-    F5_PTR_CELL(AiCraftWakeVel) pose;
-    F5_PTR_CELL(void) model_inst;
-    u32 ai_ctx;
-    s32 actor_id;
-} AiCraftWakeActor;
-typedef struct {
-    u8 pad0[0x50];
-    s32 craft_kind;
-    s32 has_path;
-    s32 visible;
-    u8 pad5C[0x38];
-    f32 wake_timer;
-} AiCraftWakeState;
-typedef struct {
-    Vec3f pos;
-    Vec3f dir;
-    Vec3f up;
-    Vec3f vel2;
-    u8 pad30[0x10];
+    /* 0x00 */ AiCraftPose pose;
+    /* 0x30 */ u8 pad30[0x10];
 } AiCraftWakeSample;
+
 typedef struct {
-    f32 x, y, z;
-} AiCraftVec3f;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ f32 rad;
+} AiCraftBounds;
+
 typedef struct {
-    u8 pad0[0x3C];
-    f32 model_scale;
-    u8 pad40[0x10];
-    f32 bound_radius;
+    /* 0x00 */ u8 pad00[0x3C];
+    /* 0x3C */ f32 model_scale;
+    /* 0x40 */ u8 pad40[0x10];
+    /* 0x50 */ f32 bound_radius;
 } AiCraftModelDef;
+
 typedef struct {
-    u8 pad0[0x10];
-    f32 shadow_max_dist_sq;
+    /* 0x00 */ u8 pad00[0x10];
+    /* 0x10 */ f32 shadow_max_dist_sq;
 } AiCraftLodInfo;
+
 typedef struct {
-    u32 header;
-    u8 mtx34[0x30];
+    /* 0x00 */ u32 header;
+    /* 0x04 */ u8 mtx34[0x30];
 } AiCraftMtxBuf;
+
 typedef struct {
-    F5_PTR_CELL(AiCraftModelDef) model_def;
-    F5_PTR_CELL(AiCraftLodInfo) lod_info;
-    u16 flags;
-    u8 padA[4];
-    u16 sector_id;
-    u8 pad10[0xC];
-    F5_PTR_CELL(AiCraftMtxBuf) mtx_buf;
+    /* 0x00 */ F5_PTR_CELL(AiCraftModelDef) model_def;
+    /* 0x04 */ F5_PTR_CELL(AiCraftLodInfo) lod_info;
+    /* 0x08 */ u16 flags;
+    /* 0x0A */ u8 pad0A[4];
+    /* 0x0E */ u16 sector_id;
+    /* 0x10 */ u8 pad10[0xC];
+    /* 0x1C */ F5_PTR_CELL(AiCraftMtxBuf) mtx_buf;
 } AiCraftModelInst;
+
 typedef struct {
-    u8 pad0[0x14];
-    f32 y_bias;
-    u8 pad18[8];
-    f32 alpha_scale;
-    f32 max_height;
-    f32 fade_rate;
+    /* 0x00 */ u8 pad00[0x14];
+    /* 0x14 */ f32 y_bias;
+    /* 0x18 */ u8 pad18[8];
+    /* 0x20 */ f32 alpha_scale;
+    /* 0x24 */ f32 max_height;
+    /* 0x28 */ f32 fade_rate;
 } AiCraftShadow;
+
 typedef struct {
-    f32 max_height;
-    f32 alpha_scale;
-    f32 height_mult;
-    f32 width_mult;
-    f32 y_bias;
-    f32 fade_rate;
-    u32 tex_id;
+    /* 0x00 */ f32 max_height;
+    /* 0x04 */ f32 alpha_scale;
+    /* 0x08 */ f32 height_mult;
+    /* 0x0C */ f32 width_mult;
+    /* 0x10 */ f32 y_bias;
+    /* 0x14 */ f32 fade_rate;
+    /* 0x18 */ u32 tex_id;
 } AiCraftShadowCfg;
+
 typedef struct {
-    u8 pad0[0x47];
-    u8 color_a;
-} AiCraftSpawnDef;
-typedef struct {
-    u8 pad0[8];
-    u32 flags;
-    u8 padC[0x220];
-    s32 actor_id;
-    F5_PTR_CELL(AiCraftSpawnDef) spawn_def;
-    u8 pose[0x24];
-    Vec3f vel;
-} AiCraftAiCtx;
-typedef struct {
-    f32 dt;
-    F5_PTR_CELL(AiCraftVec3f) cam_pos;
-    u16 sub_type;
-    u8 padA[0x1E];
-    f32 scale_x;
-    u8 pad2C[0x24];
-    u8 lod_data[0x30];
-    u32 craft_kind;
-    f32 scale_extra;
-    u8 pad88[0x20];
-    f32 path_speed;
+    /* 0x00 */ f32 dt;
+    /* 0x04 */ F5_PTR_CELL(AiCraftPose) cam_pose;
+    /* 0x08 */ u16 sub_type;
+    /* 0x0A */ u8 pad0A[0x1E];
+    /* 0x28 */ f32 scale_x;
+    /* 0x2C */ u8 pad2C[0x1B];
+    /* 0x47 */ u8 color_a;
+    /* 0x48 */ u8 pad48[8];
+    /* 0x50 */ u8 lod_data[0x30];
+    /* 0x80 */ u32 craft_kind;
+    /* 0x84 */ f32 scale_extra;
+    /* 0x88 */ u8 pad88[0x20];
+    /* 0xA8 */ f32 path_speed;
+    /* 0xAC */ u8 padAC[0x34];
+    /* 0xE0 */ f32 lead_factor;
 } AiCraftEventArg;
+
 typedef struct {
-    s32 proj_id;
-    s32 attacker_id;
-    u16 weapon_type;
+    /* 0x00 */ s32 proj_id;
+    /* 0x04 */ s32 attacker_id;
+    /* 0x08 */ u16 weapon_type;
 } AiCraftDamageMsg;
+
 typedef struct {
-    F5_PTR_CELL(void) spawn_def;
-    F5_PTR_CELL(AiCraftAiCtx) ai_ctx;
-    u8 sfx_emitter[0x44];
-    u8 sfx_active;
-    u8 pad4D;
-    u8 combat_state;
-    u8 pad4F;
-    u32 craft_kind;
-    u8 has_path;
-    u8 sfx_enabled;
-    u8 pad56[2];
-    s32 visible;
-    f32 bound_radius;
-    f32 model_scale;
-    f32 scale_extra;
-    f32 death_timer;
-    s32 hp_gn1;
-    s32 hp_gn2;
-    F5_PTR_CELL(AiCraftShadow) shadow;
-    u8 light_state[3];
-    u8 flyby_slot;
-    f32 flyby_dist_sq;
-    f32 flyby_min_rel_spd;
-    s8 wingman_slot;
-    u8 pad85[7];
-    s32 hit_warned;
-    s32 hit_reported;
-    s32 wake_timer;
-} AiCraftState;
+    /* 0x000 */ u8 pad00[8];
+    /* 0x008 */ u32 flags;
+    /* 0x00C */ u8 pad0C[0x220];
+    /* 0x22C */ s32 actor_id;
+    /* 0x230 */ F5_PTR_CELL(AiCraftEventArg) spawn_def;
+    /* 0x234 */ AiCraftPose pose;
+} AiCraftAiCtx;
+
 typedef struct {
-    s32 actor_flags;
-    F5_PTR_CELL(AiCraftState) state;
-    F5_PTR_CELL(AiCraftVec3f) pose;
-    F5_PTR_CELL(void) model_inst;
-    u32 ai_ctx;
-    s32 actor_id;
-} AiCraftActor;
-typedef struct {
-    u8 pad0[0x1B8];
-    s32 player_ids[2];
-} AiCraftPlayerMgr;
-typedef struct {
-    u8 pad0[0xE0];
-    f32 lead_factor;
-} AiCraftFireSpawnDef;
-typedef struct {
-    u8 pad0[8];
-    s32 flags;
-    u8 padC[0x224];
-    F5_PTR_CELL(AiCraftFireSpawnDef) spawn_def;
-    u8 pose[0x24];
-} AiCraftFireAiCtx;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(AiCraftFireAiCtx) ai_ctx;
-    u8 pad8[0x47];
-    u8 shot_idx;
-    s32 craft_kind;
-    u8 pad54[0x18];
-    s32 barrel_hps[2];
-} AiCraftFireState;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(AiCraftFireState) state;
-    F5_PTR_CELL(void) pose;
-    F5_PTR_CELL(void) model_inst;
-} AiCraftFireActor;
-typedef struct {
-    f32 x, y, z;
-} AiCraftDeathVec3f;
-typedef struct {
-    f32 x, y, z, w;
-} Quat;
-typedef struct {
-    AiCraftDeathVec3f pos;
-    AiCraftDeathVec3f dir;
-    AiCraftDeathVec3f up;
-    AiCraftDeathVec3f vel;
-} AiCraftDeathPose;
-typedef struct {
-    AiCraftDeathVec3f pos;
-    f32 rad;
-} AiCraftDeathBounds;
-typedef struct {
-    u8 pad0[0x50];
-    u32 craft_kind;
-    u8 pad54[0x44];
-    AiCraftDeathVec3f tumble_axis;
-    f32 roll_angle;
-    f32 smoke_timer;
-    f32 space_crash_timer;
-} AiCraftDeathState;
-typedef struct {
-    u8 pad0[8];
-    F5_PTR_CELL(AiCraftDeathPose) pose;
-    F5_PTR_CELL(void) model_inst;
-    u32 ai_ctx;
-    s32 actor_id;
-} AiCraftDeathActor;
-typedef struct {
-    f32 x, y, z;
-} AiCraftSfxVec3f;
-typedef struct {
-    s32 sfx_hdr;
-    f32 max_dist;
-} AiCraftSfxEntry;
-typedef struct {
-    u8 pad0[8];
-    u8 sfx_emitter[0x44];
-    u8 sfx_active;
-    u8 pad4D[3];
-    s32 craft_kind;
-    u8 pad54[0x27];
-    u8 flyby_slot;
-    f32 flyby_dist_sq;
-    f32 flyby_min_rel_spd;
-} AiCraftSfxState;
-typedef struct {
-    AiCraftSfxVec3f pos;
-    u8 basis[0x18];
-    AiCraftSfxVec3f vel;
-} AiCraftSfxPose;
-typedef struct {
-    f32 dt;
-    F5_PTR_CELL(AiCraftSfxPose) listener_pose;
-} AiCraftSfxEvent;
-typedef struct {
-    s8 voice_id;
-    u8 avail_mask;
-    u8 pad2[6];
-    s32 hit_warned;
-    s32 hit_reported;
+    /* 0x00 */ s8 voice_id;
+    /* 0x01 */ u8 avail_mask;
+    /* 0x04 */ s32 reserved_4;
+    /* 0x08 */ s32 hit_warned;
+    /* 0x0C */ s32 hit_reported;
 } WingmanSpeechSlot;
+
 typedef struct {
-    s32 list_0;
-    s32 list_enemy_a;
-    u8 pad8[8];
-    s32 list_ally_a;
-    u8 pad14[8];
-    s32 list_neutral_a;
-    u8 pad20[0x24];
-    s32 list_collidable;
-    s32 list_enemy_b;
-    s32 list_ally_b;
-    s32 list_neutral_b;
+    /* 0x00 */ F5_PTR_CELL(void) spawn_def;
+    /* 0x04 */ F5_PTR_CELL(AiCraftAiCtx) ai_ctx;
+    /* 0x08 */ u8 sfx_emitter[0x44];
+    /* 0x4C */ u8 sfx_active;
+    /* 0x4D */ u8 pad4D;
+    /* 0x4E */ u8 combat_state;
+    /* 0x4F */ u8 shot_idx;
+    /* 0x50 */ u32 craft_kind;
+    /* 0x54 */ u8 has_path;
+    /* 0x55 */ u8 sfx_enabled;
+    /* 0x58 */ s32 visible;
+    /* 0x5C */ f32 bound_radius;
+    /* 0x60 */ f32 model_scale;
+    /* 0x64 */ f32 scale_extra;
+    /* 0x68 */ f32 death_timer;
+    /* 0x6C */ s32 barrel_hps[2];
+    /* 0x74 */ F5_PTR_CELL(AiCraftShadow) shadow;
+    /* 0x78 */ u8 light_state[3];
+    /* 0x7B */ u8 flyby_slot;
+    /* 0x7C */ f32 flyby_dist_sq;
+    /* 0x80 */ f32 flyby_min_rel_spd;
+    /* 0x84 */ WingmanSpeechSlot wingman;
+    /* 0x94 */ f32 wake_timer;
+    /* 0x98 */ Vec3f tumble_axis;
+    /* 0xA4 */ f32 roll_angle;
+    /* 0xA8 */ f32 smoke_timer;
+    /* 0xAC */ f32 space_crash_timer;
+} AiCraftState;
+
+typedef struct {
+    /* 0x00 */ s32 actor_flags;
+    /* 0x04 */ F5_PTR_CELL(AiCraftState) state;
+    /* 0x08 */ F5_PTR_CELL(AiCraftPose) pose;
+    /* 0x0C */ F5_PTR_CELL(void) model_inst;
+    /* 0x10 */ F5_PTR_CELL(AiCraftAiCtx) ai_ctx;
+    /* 0x14 */ s32 actor_id;
+} AiCraftActor;
+
+typedef struct {
+    /* 0x000 */ u8 pad00[0x1B8];
+    /* 0x1B8 */ s32 player_ids[2];
+} AiCraftPlayerMgr;
+
+typedef struct {
+    /* 0x00 */ s32 sfx_hdr;
+    /* 0x04 */ f32 max_dist;
+} AiCraftSfxEntry;
+
+typedef struct {
+    /* 0x00 */ s32 list_0;
+    /* 0x04 */ s32 list_enemy_a;
+    /* 0x08 */ u8 pad08[8];
+    /* 0x10 */ s32 list_ally_a;
+    /* 0x14 */ u8 pad14[8];
+    /* 0x1C */ s32 list_neutral_a;
+    /* 0x20 */ u8 pad20[0x24];
+    /* 0x44 */ s32 list_collidable;
+    /* 0x48 */ s32 list_enemy_b;
+    /* 0x4C */ s32 list_ally_b;
+    /* 0x50 */ s32 list_neutral_b;
 } AiCraftEntityLists;
-typedef struct {
-    s8 voice_id;
-    u8 avail_mask;
-    u8 pad2[2];
-    s32 reserved_4;
-    s32 hit_warned;
-    s32 hit_reported;
-} WingmanSpeechInit;
 
 extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
@@ -319,8 +229,8 @@ extern void hob_inst_get_hardpoint_count(void *, const char *, s32 *);
 extern void actor_ai_create(AiCraftAiCtx **, AiCraftActor *, void *, s32, void (*)(void), s32);
 extern s32 ai_path_init_from_script(AiCraftAiCtx *, void *);
 extern void actor_ai_update_sector(AiCraftAiCtx *);
-extern void pose_to_mtx34_scaled(void *, AiCraftVec3f *, f32);
-extern void model_apply_lighting(void *, u8 *, u8 *, AiCraftSpawnDef *);
+extern void pose_to_mtx34_scaled(void *, AiCraftPose *, f32);
+extern void model_apply_lighting(void *, u8 *, AiCraftPose *, AiCraftEventArg *);
 extern AiCraftShadow *shadow_slot_acquire(f32, f32, u16, s32, s32);
 extern void shadow_slot_release(AiCraftShadow *);
 extern void sndRemoveEmitter(u8 *);
@@ -330,8 +240,8 @@ extern void ai_movement_update(AiCraftAiCtx *, f32);
 extern s32 actor_ai_check_active(AiCraftAiCtx *);
 extern void actor_destroy(s32);
 extern s32 hob_inst_submit_visible(void *, void *, s32, f32, s32);
-extern s32 hob_inst_submit_scaled_visible(void *, void *, AiCraftVec3f *, f32, f32, s32);
-extern void shadow_slot_submit(void *, AiCraftVec3f *, AiCraftShadow *, u32);
+extern s32 hob_inst_submit_scaled_visible(void *, void *, AiCraftPose *, f32, f32, s32);
+extern void shadow_slot_submit(void *, AiCraftPose *, AiCraftShadow *, u32);
 extern s32 model_update_dynamic_lighting(void *, s32);
 extern void weapon_hit_fx_spawn(void *, s32);
 extern s32 ai_apply_damage(AiCraftAiCtx *, void *);
@@ -343,24 +253,24 @@ extern void ai_turn_toward_lead_target(void *, void *, f32, f32);
 extern s32 ai_check_line_of_fire(void *, void *, s32, f32 *);
 extern void ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);
 extern void ai_apply_aim_spread(void *, void *, s32);
-extern void pose_rotate_axis_angle(AiCraftDeathPose *, AiCraftDeathVec3f *, f32, s32);
-extern void spark_arc_spawn_between(s32, AiCraftDeathVec3f *, AiCraftDeathVec3f *, AiCraftDeathVec3f *, f32);
-extern void smoke_puff_spawn_at_pos(AiCraftDeathVec3f *);
-extern void actor_integrate_vel(AiCraftDeathActor *, f32);
-extern f32 ground_follow_height_default(AiCraftDeathActor *, s32);
-extern void actor_local_to_world_pos(s32, AiCraftDeathVec3f *, F5_RET_ABI(void *, s32));
-extern void shockwave_spawn_raw(s32, AiCraftDeathPose *, s32, f32, f32, f32);
+extern void pose_rotate_axis_angle(AiCraftPose *, Vec3f *, f32, s32);
+extern void spark_arc_spawn_between(s32, Vec3f *, Vec3f *, Vec3f *, f32);
+extern void smoke_puff_spawn_at_pos(Vec3f *);
+extern void actor_integrate_vel(AiCraftActor *, f32);
+extern f32 ground_follow_height_default(AiCraftActor *, s32);
+extern void actor_local_to_world_pos(s32, Vec3f *, F5_RET_ABI(void *, s32));
+extern void shockwave_spawn_raw(s32, AiCraftPose *, s32, f32, f32, f32);
 extern void debris_chunks_spawn_random(void *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern void quat_multiply(Quat *, Quat *, Quat *);
-extern void pose_rotate_by_quat(AiCraftDeathPose *, Quat *, s32);
-extern void shockwave_spawn(s32, AiCraftDeathPose *, s32, s32, f32, f32, f32, f32);
+extern void pose_rotate_by_quat(AiCraftPose *, Quat *, s32);
+extern void shockwave_spawn(s32, AiCraftPose *, s32, s32, f32, f32, f32, f32);
 extern void shadow_spawn_scorch_decal(f32, f32, f32, f32, s32, f32);
 extern f32 vec3_length(void *);
 extern void *actor_get_entry(s32);
 extern void ai_acquire_target(void *, s32, s32, f32);
 extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern f32 vec3_length_overlay(AiCraftSfxVec3f *);
+extern f32 vec3_length_overlay(Vec3f *);
 extern void sound_emitter_start_actor(void *, void *, void *, s32);
 extern void sound_emitter_update_actor(void *, void *, void *, s32);
 extern u8 flyby_sfx_pool_acquire(void *, void *, s32);
@@ -371,11 +281,11 @@ extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 extern void mem_zero_dcache(void *, s32);
 s32 actor_ai_craft_update_state(AiCraftState *state_obj, f32 *event_data);
-void actor_ai_craft_update_sfx(AiCraftSfxState *sfx_state, AiCraftSfxPose *pose, AiCraftSfxEvent *event_data);
+void actor_ai_craft_update_sfx(AiCraftState *sfx_state, AiCraftPose *pose, AiCraftEventArg *event_data);
 void wingman_speech_on_friendly_fire(WingmanSpeechSlot *slot);
 void actor_ai_craft_ai_init(AiCraftActor *ai_state);
 void wingman_speech_release_voice(s8 *voice_slot);
-void wingman_speech_init_slot(WingmanSpeechInit *init, s32 craft_kind);
+void wingman_speech_init_slot(WingmanSpeechSlot *init, s32 craft_kind);
 
 extern void *hob_inst_get_bounds(void *);
 extern void explosion_spawn(void *, f32, s32, f32, s32);
@@ -386,11 +296,11 @@ extern void flyby_sfx_pool_release(void *, s32);
 extern s32 sound_play_3d_weapon_sfx(s32, s32);
 extern u8 k_wingman_voice_line_counts[];
 
-void actor_ai_craft_update_wake(AiCraftWakeActor *actor_obj, AiCraftWakeState *state_obj, f32 delta_time) {
+void actor_ai_craft_update_wake(AiCraftActor *actor_obj, AiCraftState *state_obj, f32 delta_time) {
     AiCraftWakeSample wake_sample;
     f32 scale;
     s32 i;
-    AiCraftWakeVel *pose_vel;
+    AiCraftPose *pose_vel;
 
     if (state_obj->visible == 0) {
         return;
@@ -402,7 +312,7 @@ void actor_ai_craft_update_wake(AiCraftWakeActor *actor_obj, AiCraftWakeState *s
     if (state_obj->wake_timer <= 0.0f) {
         f32 speed_norm;
         state_obj->wake_timer = 0.1f;
-        pose_vel = F5_PTR_GET(actor_obj->pose, AiCraftWakeVel);
+        pose_vel = F5_PTR_GET(actor_obj->pose, AiCraftPose);
         speed_norm = sqrtf(pose_vel->vel.x * pose_vel->vel.x + pose_vel->vel.z * pose_vel->vel.z) / 5.0f;
         scale = (speed_norm < 1.0f) ? speed_norm : 1.0f;
         if (scale > 0.0f) {
@@ -415,26 +325,26 @@ void actor_ai_craft_update_wake(AiCraftWakeActor *actor_obj, AiCraftWakeState *s
             for (i = 0; i < 2; i++) {
                 ((char *)s_wk)[2] = '1' + i;
                 hob_inst_get_hardpoint(F5_PTR_GET(actor_obj->model_inst, void), (char *)s_wk, 0, &wake_sample, 0, 0);
-                wake_sample.dir.x = -wake_sample.dir.x;
-                wake_sample.dir.y = -wake_sample.dir.y;
-                wake_sample.dir.z = -wake_sample.dir.z;
-                wake_sample.pos.x += wake_sample.dir.x * 0.1f;
-                wake_sample.pos.y += wake_sample.dir.y * 0.1f;
-                wake_sample.pos.z += wake_sample.dir.z * 0.1f;
-                wake_sample.vel2 = F5_PTR_GET(actor_obj->pose, AiCraftWakeVel)->vel;
+                wake_sample.pose.dir.x = -wake_sample.pose.dir.x;
+                wake_sample.pose.dir.y = -wake_sample.pose.dir.y;
+                wake_sample.pose.dir.z = -wake_sample.pose.dir.z;
+                wake_sample.pose.pos.x += wake_sample.pose.dir.x * 0.1f;
+                wake_sample.pose.pos.y += wake_sample.pose.dir.y * 0.1f;
+                wake_sample.pose.pos.z += wake_sample.pose.dir.z * 0.1f;
+                wake_sample.pose.vel = F5_PTR_GET(actor_obj->pose, AiCraftPose)->vel;
                 craft_wake_spawn(actor_obj->actor_id, &wake_sample, -0.1f, 4.0f, 100.0f, scale * (fx_rand_float() * 0.4f + 1.6f), 0.2f, 0, 1.0f);
             }
         }
     }
 }
 
-void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftDeathState *state_obj) {
+void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftState *state_obj) {
 
     s32 buf[0x10];
     Vec3f cross;
     f32 scale = 1.0f;
     f32 blast_param;
-    AiCraftWakeSample *pose = (AiCraftWakeSample *)F5_PTR_GET(actor_obj->pose, AiCraftVec3f);
+    AiCraftPose *pose = F5_PTR_GET(actor_obj->pose, AiCraftPose);
 
     switch (state_obj->craft_kind) {
     case AI_CRAFT_GIAN_SPEEDER:
@@ -446,15 +356,15 @@ void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftDeathState *stat
         quat_rotate_vector(buf, &cross, &state_obj->tumble_axis);
         scale = 0.5f;
         blast_param = -20.0f;
-        pose->vel2.y = blast_param;
+        pose->vel.y = blast_param;
         goto spawn_death_explosion;
     case AI_CRAFT_STAP:
         vec3_cross(&state_obj->tumble_axis, &pose->up, &pose->dir);
-        pose->vel2.y = -28.0f;
+        pose->vel.y = -28.0f;
         scale = 1.0f;
     spawn_death_explosion: {
-        AiCraftDeathBounds *bounds = (AiCraftDeathBounds *)hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, void));
-        cross = *(Vec3f *)&bounds->pos;
+        AiCraftBounds *bounds = (AiCraftBounds *)hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, void));
+        cross = bounds->pos;
         explosion_spawn(&cross, scale * (blast_param = bounds->rad) * 0.01f, 1, 0, -1);
         break;
     }
@@ -554,8 +464,8 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
             model_inst->flags |= AI_CRAFT_MODEL_SHADOW_LOD;
         }
         state->sfx_active = 0;
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, void), k_str_gn1, &state->hp_gn1);
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, void), k_str_gn2, &state->hp_gn2);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, void), k_str_gn1, &state->barrel_hps[0]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, void), k_str_gn2, &state->barrel_hps[1]);
         actor_ai_create(&state->ai_ctx, actor_obj, spawn_arg, 0, actor_ai_craft_ai_init, 0);
         switch (spawn_arg->craft_kind) {
         case AI_CRAFT_STAP:
@@ -577,8 +487,8 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
             }
         }
         actor_ai_update_sector(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx));
-        pose_to_mtx34_scaled(F5_PTR_GET(((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->mtx_buf, AiCraftMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AiCraftVec3f), state->model_scale);
-        model_apply_lighting(F5_PTR_GET(actor_obj->model_inst, void), state->light_state, F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->pose, F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftSpawnDef));
+        pose_to_mtx34_scaled(F5_PTR_GET(((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->mtx_buf, AiCraftMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale);
+        model_apply_lighting(F5_PTR_GET(actor_obj->model_inst, void), state->light_state, &F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->pose, F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg));
         if (k_ai_craft_shadow_cfgs[spawn_arg->craft_kind].max_height == 0.0f ||
             (g_is_indoor_sector_level != 0 && ((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->sector_id == INVALID_IDX_U16) ||
             (g_is_indoor_sector_level + g_has_heightmap_terrain) == 0) {
@@ -598,15 +508,15 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
         }
         state->visible = 0;
         if (state->craft_kind == 4) {
-            state->wake_timer = 0;
+            *(s32 *)&state->wake_timer = 0;
         }
-        state->wingman_slot = -1;
-        wingman_speech_init_slot((WingmanSpeechInit *)&state->wingman_slot, spawn_arg->craft_kind);
+        state->wingman.voice_id = -1;
+        wingman_speech_init_slot(&state->wingman, spawn_arg->craft_kind);
         return 1;
     }
     case ACTOR_MSG_FREE:
         flyby_sfx_pool_release(&g_flyby_sfx_pool, state->flyby_slot);
-        wingman_speech_release_voice(&state->wingman_slot);
+        wingman_speech_release_voice(&state->wingman.voice_id);
         if (F5_PTR_GET(state->shadow, AiCraftShadow) != NULL) {
             shadow_slot_release(F5_PTR_GET(state->shadow, AiCraftShadow));
         }
@@ -621,28 +531,28 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
         if (actor_ai_craft_update_state(state, event_data) == 0 || actor_ai_check_active(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)) == 0) {
             actor_destroy(actor_obj->actor_id);
         } else {
-            actor_ai_craft_update_wake((AiCraftWakeActor *)actor_obj, (AiCraftWakeState *)state, ((AiCraftEventArg *)event_data)->dt);
+            actor_ai_craft_update_wake(actor_obj, state, ((AiCraftEventArg *)event_data)->dt);
         }
         return 1;
     case ACTOR_MSG_DRAW: {
         s32 drawn;
         AiCraftShadow *sh;
         if (state->scale_extra <= 0.0f) {
-            pose_to_mtx34_scaled(F5_PTR_GET(((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->mtx_buf, AiCraftMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AiCraftVec3f), state->model_scale);
+            pose_to_mtx34_scaled(F5_PTR_GET(((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->mtx_buf, AiCraftMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale);
             drawn = hob_inst_submit_visible(event_data, F5_PTR_GET(actor_obj->model_inst, void), 0, state->bound_radius, 3);
         } else {
-            drawn = hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor_obj->model_inst, void), F5_PTR_GET(actor_obj->pose, AiCraftVec3f), state->model_scale, state->model_scale + state->scale_extra, 3);
+            drawn = hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor_obj->model_inst, void), F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale, state->model_scale + state->scale_extra, 3);
         }
         state->visible = drawn;
         sh = F5_PTR_GET(state->shadow, AiCraftShadow);
         if (sh != NULL && (drawn != 0 || g_is_indoor_sector_level == 0)) {
             AiCraftModelInst *model_inst = F5_PTR_GET(actor_obj->model_inst, void);
-            AiCraftVec3f *pos = F5_PTR_GET(actor_obj->pose, AiCraftVec3f);
+            AiCraftPose *pos = F5_PTR_GET(actor_obj->pose, AiCraftPose);
             if (model_inst->flags & AI_CRAFT_MODEL_SHADOW_LOD) {
-                AiCraftVec3f *cam = F5_PTR_GET(((AiCraftEventArg *)event_data)->cam_pos, AiCraftVec3f);
-                f32 dx = pos->x - cam->x;
-                f32 dy = pos->y - cam->y;
-                f32 dz = pos->z - cam->z;
+                Vec3f *cam = &F5_PTR_GET(((AiCraftEventArg *)event_data)->cam_pose, AiCraftPose)->pos;
+                f32 dx = pos->pos.x - cam->x;
+                f32 dy = pos->pos.y - cam->y;
+                f32 dz = pos->pos.z - cam->z;
                 if (dx * dx + dy * dy + dz * dz < F5_PTR_GET(model_inst->lod_info, AiCraftLodInfo)->shadow_max_dist_sq) {
                     shadow_slot_submit(event_data, pos, sh, model_inst->sector_id);
                 }
@@ -651,9 +561,9 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
             }
         }
         if (drawn != 0) {
-            u8 saved = F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftSpawnDef)->color_a;
+            u8 saved = F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg)->color_a;
             model_update_dynamic_lighting(F5_PTR_GET(actor_obj->model_inst, void), 0);
-            F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftSpawnDef)->color_a = saved;
+            F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg)->color_a = saved;
         }
         return 1;
     }
@@ -666,19 +576,19 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
                     state->combat_state = 2;
                     state->death_timer = 5.0f;
                     ai_movement_stop(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx));
-                    sound_play_3d_weapon_sfx(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->pose, 0x85);
-                    actor_ai_craft_start_death(actor_obj, (AiCraftDeathState *)state);
-                } else if (state->wingman_slot != -1) {
+                    sound_play_3d_weapon_sfx(&F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->pose, 0x85);
+                    actor_ai_craft_start_death(actor_obj, state);
+                } else if (state->wingman.voice_id != -1) {
                     u16 t = msg->weapon_type;
                     if (t < 0xE && t != 6) {
                         if (ai_craft_is_player(&g_player_craft_mgr, msg->attacker_id)) {
                             if (ai_get_hp_percent(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)) < 50.0f) {
-                                state->hit_warned = 1;
-                                if (state->hit_reported == 0) {
+                                state->wingman.hit_warned = 1;
+                                if (state->wingman.hit_reported == 0) {
                                     g_wingman_hit_alert_timer += 3.75f;
                                 }
                             }
-                            wingman_speech_on_friendly_fire((WingmanSpeechSlot *)&state->wingman_slot);
+                            wingman_speech_on_friendly_fire(&state->wingman);
                         }
                     }
                 }
@@ -691,13 +601,13 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
     }
 }
 
-s32 actor_ai_craft_fire_laser(AiCraftFireActor *actor_obj) {
+s32 actor_ai_craft_fire_laser(AiCraftActor *actor_obj) {
 
     s32 out_hardpoint[0x10];
     f32 proj_params[0x10];
     s32 hp_idx;
     f32 hit_dist;
-    AiCraftFireState *fire_state = F5_PTR_GET(actor_obj->state, AiCraftFireState);
+    AiCraftState *fire_state = F5_PTR_GET(actor_obj->state, AiCraftState);
     f32 proj_speed;
     f32 lead_factor;
 
@@ -743,30 +653,30 @@ s32 actor_ai_craft_fire_laser(AiCraftFireActor *actor_obj) {
         c_memcpy(out_hardpoint, F5_PTR_GET(actor_obj->pose, void), 0x30);
     }
 
-    lead_factor = F5_PTR_GET(F5_PTR_GET(fire_state->ai_ctx, AiCraftFireAiCtx)->spawn_def, AiCraftFireSpawnDef)->lead_factor;
+    lead_factor = F5_PTR_GET(F5_PTR_GET(fire_state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg)->lead_factor;
     if (lead_factor > 0.0f) {
-        ai_turn_toward_lead_target(F5_PTR_GET(fire_state->ai_ctx, AiCraftFireAiCtx), out_hardpoint, proj_speed, lead_factor);
+        ai_turn_toward_lead_target(F5_PTR_GET(fire_state->ai_ctx, AiCraftAiCtx), out_hardpoint, proj_speed, lead_factor);
     }
-    ai_apply_aim_spread(F5_PTR_GET(fire_state->ai_ctx, AiCraftFireAiCtx), out_hardpoint, 0);
-    if (ai_check_line_of_fire(F5_PTR_GET(fire_state->ai_ctx, AiCraftFireAiCtx), out_hardpoint, 0, &hit_dist) != 0) {
-        ai_fire_projectile(F5_PTR_GET(fire_state->ai_ctx, AiCraftFireAiCtx), (F5_PTR_GET(fire_state->ai_ctx, AiCraftFireAiCtx)->flags & AI_CRAFT_FLAG_ENEMY_LASER) ? PROJ_LASER_ENEMY_1 : PROJ_LASER_ENEMY_0, out_hardpoint, proj_params, 1, proj_speed, hit_dist);
-        sound_play_3d_weapon_sfx(F5_PTR_GET(fire_state->ai_ctx, AiCraftFireAiCtx)->pose, k_ai_craft_fire_sfx_ids[fire_state->craft_kind]);
+    ai_apply_aim_spread(F5_PTR_GET(fire_state->ai_ctx, AiCraftAiCtx), out_hardpoint, 0);
+    if (ai_check_line_of_fire(F5_PTR_GET(fire_state->ai_ctx, AiCraftAiCtx), out_hardpoint, 0, &hit_dist) != 0) {
+        ai_fire_projectile(F5_PTR_GET(fire_state->ai_ctx, AiCraftAiCtx), (F5_PTR_GET(fire_state->ai_ctx, AiCraftAiCtx)->flags & AI_CRAFT_FLAG_ENEMY_LASER) ? PROJ_LASER_ENEMY_1 : PROJ_LASER_ENEMY_0, out_hardpoint, proj_params, 1, proj_speed, hit_dist);
+        sound_play_3d_weapon_sfx(&F5_PTR_GET(fire_state->ai_ctx, AiCraftAiCtx)->pose, k_ai_craft_fire_sfx_ids[fire_state->craft_kind]);
     }
     return 0;
 }
 
-s32 actor_ai_craft_update_death(AiCraftDeathActor *actor_obj, AiCraftDeathState *state_obj, f32 delta_time) {
+s32 actor_ai_craft_update_death(AiCraftActor *actor_obj, AiCraftState *state_obj, f32 delta_time) {
 
-    AiCraftDeathPose impact_pose;
-    AiCraftDeathVec3f arc_origin;
-    AiCraftDeathVec3f arc_axis_u;
-    AiCraftDeathVec3f arc_axis_v;
-    AiCraftDeathVec3f bounds_pos;
-    AiCraftDeathVec3f cross;
+    AiCraftPose impact_pose;
+    Vec3f arc_origin;
+    Vec3f arc_axis_u;
+    Vec3f arc_axis_v;
+    Vec3f bounds_pos;
+    Vec3f cross;
     Quat roll_quat;
     Quat pitch_quat;
     Quat rot_quat;
-    AiCraftDeathPose *pose = F5_PTR_GET(actor_obj->pose, AiCraftDeathPose);
+    AiCraftPose *pose = F5_PTR_GET(actor_obj->pose, AiCraftPose);
     f32 scale;
 
     switch (state_obj->craft_kind) {
@@ -842,7 +752,7 @@ s32 actor_ai_craft_update_death(AiCraftDeathActor *actor_obj, AiCraftDeathState 
         actor_integrate_vel(actor_obj, delta_time);
         gy = ground_follow_height_default(actor_obj, 0);
         if (gy <= pose->pos.y) {
-            AiCraftDeathBounds *b;
+            AiCraftBounds *b;
             f32 rad;
             f32 r4;
             pose->pos.y = gy;
@@ -924,24 +834,24 @@ s32 actor_ai_craft_update_state(AiCraftState *state_obj, f32 *event_data) {
         }
         break;
     case AI_CRAFT_STATE_DYING:
-        return actor_ai_craft_update_death(actor_get_entry(ai_ctx->actor_id), (AiCraftDeathState *)state_obj, *event_data) == 0;
+        return actor_ai_craft_update_death(actor_get_entry(ai_ctx->actor_id), state_obj, *event_data) == 0;
     }
 
     if (g_is_cutscene_active == 0) {
         if (state_obj->has_path != 0) {
-            actor_ai_craft_update_sfx((AiCraftSfxState *)state_obj, (AiCraftSfxPose *)F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->pose, (AiCraftSfxEvent *)event_data);
+            actor_ai_craft_update_sfx(state_obj, &F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->pose, (AiCraftEventArg *)event_data);
         }
     } else if (state_obj->has_path != 0) {
         if (state_obj->sfx_enabled != 0) {
-            if (vec3_length(&F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->vel) > 0.05f) {
-                actor_ai_craft_update_sfx((AiCraftSfxState *)state_obj, (AiCraftSfxPose *)F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->pose, (AiCraftSfxEvent *)event_data);
+            if (vec3_length(&F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->pose.vel) > 0.05f) {
+                actor_ai_craft_update_sfx(state_obj, &F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->pose, (AiCraftEventArg *)event_data);
             } else if (state_obj->sfx_active != 0) {
                 sndRemoveEmitter(state_obj->sfx_emitter);
                 state_obj->sfx_active = 0;
                 state_obj->sfx_enabled = 0;
             }
         } else if (g_current_level_id != LEVEL_ATTRACT_THEED) {
-            if (vec3_length(&F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->vel) > 0.05f) {
+            if (vec3_length(&F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx)->pose.vel) > 0.05f) {
                 state_obj->sfx_enabled = 1;
             }
         }
@@ -949,17 +859,17 @@ s32 actor_ai_craft_update_state(AiCraftState *state_obj, f32 *event_data) {
     return 1;
 }
 
-static __inline__ void vec_sub(AiCraftSfxVec3f *dst, AiCraftSfxVec3f *a, AiCraftSfxVec3f *b) {
+static __inline__ void vec_sub(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
     dst->z = a->z - b->z;
 }
 
-void actor_ai_craft_update_sfx(AiCraftSfxState *sfx_state, AiCraftSfxPose *pose, AiCraftSfxEvent *event_data) {
+void actor_ai_craft_update_sfx(AiCraftState *sfx_state, AiCraftPose *pose, AiCraftEventArg *event_data) {
 
-    AiCraftSfxVec3f rel_vel;
-    AiCraftSfxPose *listener_pose = F5_PTR_GET(event_data->listener_pose, AiCraftSfxPose);
-    AiCraftSfxVec3f *actor_pos = &pose->pos;
+    Vec3f rel_vel;
+    AiCraftPose *listener_pose = F5_PTR_GET(event_data->cam_pose, AiCraftPose);
+    Vec3f *actor_pos = &pose->pos;
     f32 dist_sq;
     f32 delta;
     AiCraftSfxEntry *sfx_entry;
@@ -991,7 +901,7 @@ void actor_ai_craft_update_sfx(AiCraftSfxState *sfx_state, AiCraftSfxPose *pose,
         if (dist_sq <= sfx_state->flyby_dist_sq) {
             if (sfx_state->flyby_slot == INVALID_IDX_U8) {
                 if (sfx_state->sfx_active != 0) {
-                    vec_sub(&rel_vel, &F5_PTR_GET(event_data->listener_pose, AiCraftSfxPose)->vel, &pose->vel);
+                    vec_sub(&rel_vel, &F5_PTR_GET(event_data->cam_pose, AiCraftPose)->vel, &pose->vel);
                     if (vec3_length_overlay(&rel_vel) >= sfx_state->flyby_min_rel_spd) {
                         sfx_state->flyby_slot = flyby_sfx_pool_acquire(&g_flyby_sfx_pool, pose, ((fx_rand_int() & 7) == 0) ? 0x5A : 0x5B);
                     }
@@ -1131,13 +1041,13 @@ void wingman_speech_on_friendly_fire(WingmanSpeechSlot *slot) {
 }
 
 void actor_ai_craft_ai_init(AiCraftActor *ai_state) {
-    AiCraftAiCtx *ai_ctx = (AiCraftAiCtx *)ai_state->ai_ctx;
+    AiCraftAiCtx *ai_ctx = F5_PTR_GET(ai_state->ai_ctx, AiCraftAiCtx);
     AiCraftState *craft_state;
 
     ai_ctx->flags |= AI_CRAFT_FLAG_ALERTABLE;
     craft_state = F5_PTR_GET(ai_state->state, AiCraftState);
     ai_weapon_init_from_script(ai_ctx, &actor_ai_craft_fire_laser, 0, 400.0f, 450.0f, 0);
-    switch (ai_get_faction((void *)ai_state->ai_ctx)) {
+    switch (ai_get_faction(F5_PTR_GET(ai_state->ai_ctx, void))) {
     case AI_FACTION_ALLY:
         actor_list_add(g_entity_type_lists.list_ally_a, ai_state);
         actor_list_add(g_entity_type_lists.list_ally_b, ai_state);
@@ -1175,7 +1085,7 @@ void wingman_speech_release_voice(s8 *voice_slot) {
     }
 }
 
-void wingman_speech_init_slot(WingmanSpeechInit *init, s32 craft_kind) {
+void wingman_speech_init_slot(WingmanSpeechSlot *init, s32 craft_kind) {
 
     init->voice_id = wingman_speech_assign_voice(craft_kind);
     if (init->voice_id != -1) {

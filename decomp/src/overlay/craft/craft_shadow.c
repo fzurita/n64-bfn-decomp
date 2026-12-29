@@ -32,31 +32,32 @@ typedef struct {
     s8 flags;
     u8 pad5[3];
 } ShadowTexDesc;
+
 typedef struct {
     u8 pad0[0x34];
     s32 flags;
 } ShadowTexHeader;
+
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} ShadowGridVec3;
-typedef struct {
-    ShadowGridVec3 v;
+    Vec3f v;
     u8 pad[0x34];
-} ShadowGridVec3Pad;
+} Vec3Pad;
+
+typedef Vec3Pad ShadowSubmitVec3Pad;
+
 typedef struct {
-    u8 pad_00[0x08];
-    f32 w;
-    f32 h;
-    u8 pad_10[0x148];
-    ShadowGridVec3 verts[9]; /* 0x158 */
-} ShadowGridMesh;
+    Vec3f pos; /* 0x00 */
+    Vec3f fwd; /* 0x0C */
+    Vec3f up;  /* 0x18 */
+} ShadowSubmitBasis;
+
 typedef struct {
-    ShadowGridVec3 pos;
-    ShadowGridVec3 fwd;
-    ShadowGridVec3 up;
-} ShadowGridBasis;
+    u8 pad_00[0x04];
+    F5_PTR_CELL(Vec3f) cam_pos;   /* 0x04 */
+    u8 pad_08[0x04];
+    F5_PTR_CELL(void) list_head;  /* 0x0C */
+} ShadowRenderCtx;
+
 typedef struct ShadowGridPoly {
     /* 0x00 */ u8 pad_00[0x8];
     /* 0x08 */ u32 tex_id;
@@ -69,8 +70,17 @@ typedef struct ShadowGridPoly {
     /* 0x1E */ u16 pad_1e;
     /* 0x20 */ s16 uv_v1;
     /* 0x22 */ u16 pad_22;
-    /* 0x24 */ u32 pad_24;
+    /* 0x24 */ u8 color_rgb[3];
+    /* 0x27 */ u8 alpha;
 } ShadowGridPoly;
+
+typedef struct {
+    /* 0x00 */ s32 poly_pad_a8;
+    /* 0x04 */ s32 poly_flags;
+    /* 0x08 */ F5_PTR_CELL(ShadowGridPoly) poly_ptr;
+    /* 0x0C */ u32 poly_count;
+} ShadowMeshBuf;
+
 typedef struct ShadowMeshObj {
     /* 0x00 */ f32 offset_x;
     /* 0x04 */ f32 offset_z;
@@ -82,15 +92,16 @@ typedef struct ShadowMeshObj {
     /* 0x1C */ s16 fade;
     /* 0x1E */ s8 raycast_timer;
     /* 0x1F */ u8 pad_1f;
-    /* 0x20 */ s32 list_next;
+    /* 0x20 */ F5_PTR_CELL(void) list_next;
     /* 0x24 */ s32 node_pad24;
     /* 0x28 */ s32 node_flags;
-               F5_PTR_CELL(void) xform_ptr;
-               F5_PTR_CELL(void) render_node;
-    /* 0x34 */ u8 pad_34[0x30];
+    /* 0x2C */ F5_PTR_CELL(void) xform_ptr;
+    /* 0x30 */ F5_PTR_CELL(void) render_node;
+    /* 0x34 */ f32 mtx[9];
+    /* 0x58 */ Vec3f pos;
     /* 0x64 */ s32 pending_next;
     /* 0x68 */ s32 pending_prev;
-    /* 0x6C */ s32 render_flags;
+    /* 0x6C */ u32 render_flags;
     /* 0x70 */ s32 draw_group;
     /* 0x74 */ s32 sort_key;
     /* 0x78 */ s32 sort_pad78;
@@ -100,109 +111,62 @@ typedef struct ShadowMeshObj {
         F5_PTR_CELL(void) p;
         s32 w;
     } mesh_hdr;
-               F5_PTR_CELL(void) vtx_buf;
+    /* 0x88 */ F5_PTR_CELL(void) vtx_buf;
     /* 0x8C */ s32 vtx_flags;
     /* 0x90 */ u8 pad_90[0x18];
-    /* 0xA8 */ s32 poly_pad_a8;
-    /* 0xAC */ s32 poly_flags;
-               F5_PTR_CELL(void) poly_ptr;
-    /* 0xB4 */ s32 poly_count;
+    /* 0xA8 */ ShadowMeshBuf mesh;
     /* 0xB8 */ ShadowGridPoly polys[4];
-    /* 0x158 */ u8 verts_buf[0x6C];
+    /* 0x158 */ Vec3f verts[9];
 } ShadowMeshObj;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} ShadowSubmitVec3;
-typedef struct {
-    ShadowSubmitVec3 v;
-    u8 pad[0x34];
-} ShadowSubmitVec3Pad;
-typedef struct {
-    ShadowSubmitVec3 pos;   /* 0x00 */
-    ShadowSubmitVec3 fwd;   /* 0x0C */
-    ShadowSubmitVec3 up;    /* 0x18 */
-} ShadowSubmitBasis;
-typedef struct {
-    u8 pad_00[0x04];
-    F5_PTR_CELL(ShadowSubmitVec3) cam_pos; /* 0x04 */
-    u8 pad_08[0x04];
-    F5_PTR_CELL(void) list_head;        /* 0x0C */
-} ShadowRenderCtx;
-typedef struct {
-    u8 pad_00[0x27];
-    u8 alpha;
-} ShadowMeshVtx;
-typedef struct {
-    u8 pad_00[0x08];
-    F5_PTR_CELL(ShadowMeshVtx) verts;    /* 0x08 */
-    u32 vert_count;         /* 0x0C */
-} ShadowMeshBuf;
-typedef struct {
-    f32 offset_x;           /* 0x00 */
-    f32 offset_z;           /* 0x04 */
-    f32 w;                  /* 0x08 */
-    f32 h;                  /* 0x0C */
-    f32 sun_proj_scale;     /* 0x10 */
-    f32 max_height;         /* 0x14 */
-    f32 opacity;            /* 0x18 */
-    s16 fade;               /* 0x1C */
-    s8 raycast_timer;       /* 0x1E */
-    u8 pad_1F;
-    F5_PTR_CELL(void) next;             /* 0x20 */
-    u8 pad_24[0x10];
-    f32 mtx[9];             /* 0x34 */
-    ShadowSubmitVec3 pos;      /* 0x58 */
-    u8 pad_64[0x44];
-    ShadowMeshBuf mesh;     /* 0xA8 */
-} ShadowSubmitObj;
+
+typedef ShadowMeshObj ShadowSubmitObj;
+
 typedef struct {
     u8 pad_00[0x34];
-    f32 sun_x;              /* 0x34 */
-    f32 sun_y;              /* 0x38 */
-    f32 sun_z;              /* 0x3C */
+    Vec3f sun_dir; /* 0x34 */
 } ShadowTerrainEnv;
+
 typedef struct {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} ScorchVec3;
-typedef struct {
-    /* 0x00 */ ScorchVec3 pos;
-    /* 0x0C */ ScorchVec3 rot;
-    /* 0x18 */ ScorchVec3 scale;
-} ScorchBasis;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x10];
-    /* 0x10 */ f32 sun_proj_scale;
-    /* 0x14 */ f32 max_height;
-    /* 0x18 */ f32 opacity;
-    /* 0x1C */ u8 pad_1C[0x3C];
-    /* 0x58 */ ScorchVec3 pos;
-    /* 0x64 */ u8 pad_64[0x08];
-    /* 0x6C */ u32 flags;
-} ScorchMesh;
-typedef struct {
-    /* 0x00 */ ScorchVec3 pos;
-               F5_PTR_CELL(ScorchMesh) mesh;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ F5_PTR_CELL(ShadowMeshObj) mesh;
     /* 0x10 */ f32 alpha;
     /* 0x14 */ f32 fade_rate;
-} ScorchActorData;
+} DecalActorData;
+
 typedef struct {
     /* 0x00 */ u8 pad_00[0x04];
-               F5_PTR_CELL(ScorchActorData) data;
+    /* 0x04 */ F5_PTR_CELL(DecalActorData) data;
     /* 0x08 */ u8 pad_08[0x0C];
     /* 0x14 */ s32 id;
-} ScorchActor;
+} DecalActor;
+
 typedef struct {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 z;
-    /* 0x08 */ f32 w;
-    /* 0x0C */ f32 h;
+    /* 0x08 */ f32 half_w;
+    /* 0x0C */ f32 half_h;
     /* 0x10 */ f32 fade_rate;
     /* 0x14 */ u16 tex_id;
-} ScorchSpawnParams;
+    /* 0x16 */ u8 pad[0x40 - 0x16];
+} ScorchDecalSpawnArg;
+
+typedef struct {
+    F5_PTR_CELL(void) pose_ptr;
+    union {
+        f32 f;
+        s32 bits;
+    } half_w;
+    union {
+        f32 f;
+        s32 bits;
+    } half_h;
+    union {
+        u16 u;
+        s16 s;
+    } tex_id;
+    u8 pad[0x40 - 0xE];
+} StaticDecalSpawnArg;
+
 typedef struct {
     u8 pad_00[0x08];
     u32 poly0_tex;
@@ -221,24 +185,7 @@ typedef struct {
     F5_PTR_CELL(void) vtx_ptr;
     u8 pad88[0x1C];
 } ShadowQuadTemplate;
-typedef struct {
-    s32 active;
-    s32 is_prio;
-    u8 pad8[0xCC];
-} ShadowPoolHeader;
-typedef struct {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} ShadowSlotVec3;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x08];
-    /* 0x08 */ u32 poly0_tex;
-    /* 0x0C */ u8 pad_0C[0x24];
-    /* 0x30 */ u32 poly1_tex;
-    /* 0x34 */ u8 pad_34[0x2C];
-    /* 0x60 */ u8 render_node[0x44];
-} ShadowQuadMeshDef;
+
 typedef struct {
     /* 0x00 */ s32 active;
     /* 0x04 */ s32 is_prio;
@@ -252,126 +199,46 @@ typedef struct {
     /* 0x24 */ f32 max_height;
     /* 0x28 */ f32 opacity;
     /* 0x2C */ s16 fade;
-    /* 0x2E */ u8 raycast_timer;
-    /* 0x2F */ u8 pad_2F;
-    /* 0x30 */ s32 ground_y_bits;
-    /* 0x34 */ ShadowSlotVec3 prev_pos;
-    /* 0x40 */ ShadowSlotVec3 prev_fwd;
-               F5_PTR_CELL(void) render_node;
-    /* 0x50 */ u8 pad_50[0x30];
-    /* 0x80 */ s32 list_next;
-    /* 0x84 */ u8 pad_84[0x04];
+    /* 0x2E */ s8 raycast_timer;
+    /* 0x2F */ u8 pad_2f;
+    /* 0x30 */ union {
+        f32 f;
+        s32 bits;
+    } ground_y;
+    /* 0x34 */ Vec3f prev_pos;
+    /* 0x40 */ Vec3f prev_fwd;
+    /* 0x4C */ F5_PTR_CELL(void) render_node;
+    /* 0x50 */ f32 mtx[12];
+    /* 0x80 */ F5_PTR_CELL(void) list_next;
+    /* 0x84 */ s32 node_pad84;
     /* 0x88 */ s32 node_flags;
-               F5_PTR_CELL(void) xform_ptr;
+    /* 0x8C */ F5_PTR_CELL(void) xform_ptr;
     /* 0x90 */ s32 pending_next;
-               F5_PTR_CELL(void) quad_node;
+    /* 0x94 */ F5_PTR_CELL(void) quad_node;
     /* 0x98 */ u32 render_flags;
     /* 0x9C */ s32 draw_group;
-    /* 0xA0 */ u8 pad_A0[0x34];
+    /* 0xA0 */ u8 pad_a0[7];
+    /* 0xA7 */ u8 alpha;
+    /* 0xA8 */ u8 pad_a8[0x2C];
 } ShadowPoolSlot;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} Vec3Pad;
+
 typedef struct {
     Vec3f pos;
     Vec3f fwd;
     Vec3f up;
     Vec3f vel;
 } Pose30;
+
 typedef struct {
     Pose30 p;
     u8 pad[0x10];
 } Pose30Pad;
+
 typedef struct {
     u8 pad00[0x10];
     Vec3f normal;
     u8 pad1C[0x24];
 } HitInfo;
-typedef struct {
-    u8 pad00[0x04];
-    F5_PTR_CELL(Vec3f) cam_pos;
-    u8 pad08[0x04];
-    F5_PTR_CELL(void) shadow_list;
-} SceneCtx;
-typedef struct {
-    Vec3f pos;
-    Vec3f fwd;
-    Vec3f up;
-} EntPose;
-typedef struct {
-    u8 pad00[0x08];
-    s32 dirty;
-    s32 cache_ground_y;
-    f32 offset_x;
-    f32 offset_z;
-    f32 scale_x;
-    f32 scale_z;
-    f32 sun_proj_scale;
-    f32 max_height;
-    f32 opacity;
-    s16 fade;
-    s8 timer;
-    u8 pad2F;
-    f32 ground_y;
-    Vec3f prev_pos;
-    Vec3f prev_fwd;
-    u8 pad4C[0x04];
-    f32 mtx[12];
-    u8 pad80_link_start[0];
-    F5_PTR_CELL(void) next;
-    u8 pad84[0x23];
-    u8 alpha;
-} ShadowObj;
-typedef struct {
-    u8 pad00[0x34];
-    Vec3f sun_dir;
-} SunCtx;
-typedef struct {
-    F5_PTR_CELL(void) pose_ptr;
-    s32 half_w;
-    s32 half_h;
-    s16 tex_id;
-    u8 pad[0x40 - 0xE];
-} StaticDecalSpawnArg;
-typedef struct {
-    f32 x;
-    f32 z;
-    f32 half_w;
-    f32 half_h;
-    f32 fade_rate;
-    u16 tex_id;
-    u8 pad[0x40 - 0x16];
-} ScorchDecalSpawnArg;
-typedef struct {
-    u8 pad0[0x10];
-    s32 sun_proj_zero;
-    f32 max_height;
-    u8 pad18[0x58 - 0x18];
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    u8 pad64[8];
-    s32 render_flags;
-} StaticDecalMesh;
-typedef struct {
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    F5_PTR_CELL(StaticDecalMesh) mesh;
-} StaticDecalData;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(StaticDecalData) data;
-    u8 pad8[0x14 - 8];
-    s32 id;
-} StaticDecalActor;
-typedef struct {
-    F5_PTR_CELL(void) pose;
-    f32 half_w;
-    f32 half_h;
-    u16 tex_id;
-} StaticDecalParams;
 
 extern const char k_str_pl_crafts_shd2[];
 extern ShadowGridPoly k_shadow_grid_polys[4];
@@ -397,7 +264,7 @@ extern f32 terrain_get_height_raw(f32, f32, s32);
 extern void *heap_alloc(s32, s32);
 extern void node_pending_pair_clear(void *);
 extern void cast_walk_rec_init_triple(f32 *, f32, f32, f32);
-extern ShadowSubmitVec3 *camera_get_active(s32);
+extern Vec3f *camera_get_active(s32);
 extern s32 fx_rand_int(void);
 extern void actor_destroy(s32);
 extern void mem_zero_dcache(void *, s32);
@@ -406,7 +273,7 @@ extern void pose_to_mtx34_vec_scale(void *, void *, Vec3f *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern s32 actor_create(void *, void *, s32, s32);
 void shadow_pool_alloc(void);
-s32 actor_static_decal_handler(StaticDecalActor *actor_obj, u16 msg_id, StaticDecalParams *event_data);
+s32 actor_static_decal_handler(DecalActor *actor_obj, u16 msg_id, StaticDecalSpawnArg *event_data);
 
 const char k_str_pl_crafts_shd2[20] = "pl_crafts/sh%02d";
 
@@ -461,11 +328,11 @@ void shadow_load_texture(s32 slot_idx) {
     }
 }
 
-void shadow_project_grid_verts(ShadowGridVec3 *ground_pos, ShadowGridMesh *grid_mesh, ShadowGridBasis *pose, s32 flat_y) {
-    ShadowGridVec3Pad right;
-    ShadowGridVec3 *verts = grid_mesh->verts;
-    f32 w = grid_mesh->w;
-    f32 h = grid_mesh->h;
+void shadow_project_grid_verts(Vec3f *ground_pos, ShadowMeshObj *grid_mesh, ShadowSubmitBasis *pose, s32 flat_y) {
+    Vec3Pad right;
+    Vec3f *verts = grid_mesh->verts;
+    f32 w = grid_mesh->half_w;
+    f32 h = grid_mesh->half_h;
 
     if (pose->up.y >= 0.0f) {
         right.v.x = (pose->up.y * pose->fwd.z - pose->up.z * pose->fwd.y) * w;
@@ -539,21 +406,21 @@ ShadowMeshObj *shadow_mesh_alloc(f32 half_w, f32 half_h, u16 tex_slot) {
     F5_PTR_SET(obj->xform_ptr, void, &obj->render_node);
     obj->render_flags = 0x02960001;
     obj->node_flags = 0;
-    obj->list_next = 0;
+    F5_PTR_SET(obj->list_next, void, NULL);
     F5_PTR_SET(obj->render_node, void, &obj->pending_next);
     obj->pending_next = 0;
     obj->pending_prev = 0;
     obj->draw_group = 0;
     obj->draw_order = 0;
     obj->sort_key = 0;
-    F5_PTR_SET(obj->mesh_hdr.p, void, &obj->poly_pad_a8);
-    F5_PTR_SET(obj->vtx_buf, void, &obj->verts_buf);
+    F5_PTR_SET(obj->mesh_hdr.p, void, &obj->mesh.poly_pad_a8);
+    F5_PTR_SET(obj->vtx_buf, void, obj->verts);
     obj->vtx_flags = 0;
     node_pending_pair_clear(&obj->pending_next);
-    obj->poly_flags = 0;
-    obj->poly_pad_a8 = 0;
-    F5_PTR_SET(obj->poly_ptr, void, obj->polys);
-    obj->poly_count = 4;
+    obj->mesh.poly_flags = 0;
+    obj->mesh.poly_pad_a8 = 0;
+    F5_PTR_SET(obj->mesh.poly_ptr, ShadowGridPoly, obj->polys);
+    obj->mesh.poly_count = 4;
     c_memcpy(obj->polys, k_shadow_grid_polys, sizeof(obj->polys));
     tex_hi = F5_PACK_MAT_ONLY(tex);
     obj->polys[3].tex_id = tex_hi;
@@ -604,8 +471,8 @@ ShadowMeshObj *shadow_mesh_alloc(f32 half_w, f32 half_h, u16 tex_slot) {
 
 static inline void set_mesh_alpha(ShadowMeshBuf *mesh, u8 alpha) {
     u32 i;
-    ShadowMeshVtx *vtx = F5_PTR_GET(mesh->verts, ShadowMeshVtx);
-    for (i = 0; i < mesh->vert_count; i++) {
+    ShadowGridPoly *vtx = F5_PTR_GET(mesh->poly_ptr, ShadowGridPoly);
+    for (i = 0; i < mesh->poly_count; i++) {
         vtx->alpha = alpha;
         vtx++;
     }
@@ -642,8 +509,8 @@ void shadow_mesh_submit(ShadowRenderCtx *render_ctx, ShadowSubmitBasis *pose, Sh
         } else {
             ground_pos.v.y = terrain_get_height_with_water(x, z, 0);
             dy = (ground_pos.v.y - pose->pos.y) * shadow_obj->sun_proj_scale;
-            ground_pos.v.x += F5_PTR(ShadowTerrainEnv, g_terrain_state)->sun_x * dy;
-            ground_pos.v.z += F5_PTR(ShadowTerrainEnv, g_terrain_state)->sun_z * dy;
+            ground_pos.v.x += F5_PTR(ShadowTerrainEnv, g_terrain_state)->sun_dir.x * dy;
+            ground_pos.v.z += F5_PTR(ShadowTerrainEnv, g_terrain_state)->sun_dir.z * dy;
             ground_pos.v.y = terrain_get_height_with_water(ground_pos.v.x, ground_pos.v.z, 0);
         }
     } else {
@@ -652,11 +519,11 @@ void shadow_mesh_submit(ShadowRenderCtx *render_ctx, ShadowSubmitBasis *pose, Sh
         ground_pos.v.z = shadow_obj->pos.z;
     }
 
-    if (render_ctx == NULL || hob_sphere_frustum_cull(render_ctx, &ground_pos.v, (shadow_obj->h < shadow_obj->w) ? shadow_obj->w : shadow_obj->h) != 0) {
+    if (render_ctx == NULL || hob_sphere_frustum_cull(render_ctx, &ground_pos.v, (shadow_obj->half_h < shadow_obj->half_w) ? shadow_obj->half_w : shadow_obj->half_h) != 0) {
         if (render_ctx == NULL) {
             cam.v = *camera_get_active(0);
         } else {
-            cam.v = *F5_PTR_GET(render_ctx->cam_pos, ShadowSubmitVec3);
+            cam.v = *F5_PTR_GET(render_ctx->cam_pos, Vec3f);
         }
 
         shadow_obj->raycast_timer--;
@@ -713,33 +580,33 @@ void shadow_mesh_submit(ShadowRenderCtx *render_ctx, ShadowSubmitBasis *pose, Sh
                     dy = 1.0f;
                 }
                 set_mesh_alpha(&shadow_obj->mesh, (u8)(u32)(dy * shadow_obj->opacity * (f32)iabs(shadow_obj->fade)));
-                shadow_project_grid_verts((ShadowGridVec3 *)&ground_pos.v, (ShadowGridMesh *)shadow_obj, (ShadowGridBasis *)pose, (g_is_indoor_sector_level != 0 || force_flat != 0));
+                shadow_project_grid_verts(&ground_pos.v, shadow_obj, pose, (g_is_indoor_sector_level != 0 || force_flat != 0));
                 cast_walk_rec_init_triple(shadow_obj->mtx, ground_pos.v.x, ground_pos.v.y, ground_pos.v.z);
             }
 
             if (render_ctx != NULL) {
                 void *old = F5_PTR_GET(render_ctx->list_head, void);
-                F5_PTR_SET(render_ctx->list_head, void, &shadow_obj->next);
-                F5_PTR_SET(shadow_obj->next, void, old);
+                F5_PTR_SET(render_ctx->list_head, void, &shadow_obj->list_next);
+                F5_PTR_SET(shadow_obj->list_next, void, old);
             }
         }
     }
 }
 
-s32 actor_scorch_decal_handler(ScorchActor *obj, u16 msg, void *event_data) {
+s32 actor_scorch_decal_handler(DecalActor *obj, u16 msg, void *event_data) {
 
-    ScorchActorData *data = F5_PTR_GET(obj->data, ScorchActorData);
+    DecalActorData *data = F5_PTR_GET(obj->data, DecalActorData);
 
     switch (msg) {
     case ACTOR_MSG_INIT: {
-        ScorchSpawnParams *p = (ScorchSpawnParams *)event_data;
-        ScorchMesh *mesh;
-        ScorchBasis xf;
+        ScorchDecalSpawnArg *p = (ScorchDecalSpawnArg *)event_data;
+        ShadowMeshObj *mesh;
+        ShadowSubmitBasis xf;
 
         data->alpha = 1.0f;
         data->fade_rate = p->fade_rate;
-        mesh = shadow_mesh_alloc(p->w, p->h, p->tex_id);
-        F5_PTR_SET(data->mesh, ScorchMesh, mesh);
+        mesh = shadow_mesh_alloc(p->half_w, p->half_h, p->tex_id);
+        F5_PTR_SET(data->mesh, ShadowMeshObj, mesh);
         if (mesh == NULL) {
             actor_destroy(obj->id);
             return 1;
@@ -750,14 +617,14 @@ s32 actor_scorch_decal_handler(ScorchActor *obj, u16 msg, void *event_data) {
         xf.pos.x = p->x;
         xf.pos.y = 0.0f;
         xf.pos.z = p->z;
-        xf.rot.x = 0.0f;
-        xf.rot.y = 0.0f;
-        xf.rot.z = 1.0f;
-        xf.scale.x = 0.0f;
-        xf.scale.y = 1.0f;
-        xf.scale.z = 0.0f;
+        xf.fwd.x = 0.0f;
+        xf.fwd.y = 0.0f;
+        xf.fwd.z = 1.0f;
+        xf.up.x = 0.0f;
+        xf.up.y = 1.0f;
+        xf.up.z = 0.0f;
         shadow_mesh_submit(NULL, &xf, mesh, 0xFFFF, 0);
-        mesh->flags = (mesh->flags & 0xF1FFFFFF) | 0x08000000;
+        mesh->render_flags = (mesh->render_flags & 0xF1FFFFFF) | 0x08000000;
         data->pos.x = mesh->pos.x;
         data->pos.y = mesh->pos.y;
         data->pos.z = mesh->pos.z;
@@ -765,7 +632,7 @@ s32 actor_scorch_decal_handler(ScorchActor *obj, u16 msg, void *event_data) {
         return 1;
     }
     case ACTOR_MSG_FREE:
-        heap_free(F5_PTR_GET(data->mesh, ScorchMesh));
+        heap_free(F5_PTR_GET(data->mesh, ShadowMeshObj));
         return 1;
     case ACTOR_MSG_UPDATE:
         data->alpha -= data->fade_rate * (*(f32 *)event_data);
@@ -773,10 +640,10 @@ s32 actor_scorch_decal_handler(ScorchActor *obj, u16 msg, void *event_data) {
             actor_destroy(obj->id);
             return 1;
         }
-        F5_PTR_GET(data->mesh, ScorchMesh)->opacity = data->alpha;
+        F5_PTR_GET(data->mesh, ShadowMeshObj)->opacity = data->alpha;
         break;
     case ACTOR_MSG_DRAW:
-        shadow_mesh_submit(event_data, NULL, F5_PTR_GET(data->mesh, ScorchMesh), 0xFFFF, 0);
+        shadow_mesh_submit(event_data, NULL, F5_PTR_GET(data->mesh, ShadowMeshObj), 0xFFFF, 0);
         break;
     }
     return 1;
@@ -808,7 +675,7 @@ void shadow_system_init(void) {
 void shadow_pool_alloc(void) {
 
     u8 *mem;
-    ShadowPoolHeader *slot_hdr;
+    ShadowPoolSlot *slot_hdr;
     u32 i;
 
     if (g_has_heightmap_terrain == 0 && g_is_indoor_sector_level == 0) {
@@ -820,7 +687,7 @@ void shadow_pool_alloc(void) {
     mem = heap_alloc(0x2120, 0);
     F5_PTR_SET(g_shadow_slot_pool, void, (void *)(mem));
     mem_zero_dcache(mem, 0x2120);
-    slot_hdr = F5_PTR_GET(g_shadow_slot_pool, ShadowPoolHeader);
+    slot_hdr = F5_PTR_GET(g_shadow_slot_pool, ShadowPoolSlot);
     for (i = 0; i < 0x28U; i++) {
         slot_hdr->active = 0;
         slot_hdr->is_prio = 0;
@@ -830,7 +697,7 @@ void shadow_pool_alloc(void) {
     g_shadow_prio_count = 0;
 }
 
-static inline void shadow_slot_vec_zero(ShadowSlotVec3 *v) {
+static inline void shadow_slot_vec_zero(Vec3f *v) {
     v->x = 0.0f;
     v->y = 0.0f;
     v->z = 0.0f;
@@ -881,7 +748,7 @@ ShadowPoolSlot *shadow_slot_acquire(f32 scale_x, f32 scale_z, u16 tex_slot, s32 
     F5_PTR_SET(slot->xform_ptr, void, &slot->render_node);
     F5_PTR_SET(slot->render_node, void, &slot->pending_next);
     slot->node_flags = 0;
-    slot->list_next = 0;
+    F5_PTR_SET(slot->list_next, void, NULL);
     slot->pending_next = 0;
     g_shadow_quad_meshes[type].poly0_tex = F5_PACK_MAT_ONLY(g_shadow_tex_ids[type]);
     g_shadow_quad_meshes[type].poly1_tex = F5_PACK_MAT_ONLY(g_shadow_tex_ids[type]);
@@ -909,7 +776,7 @@ ShadowPoolSlot *shadow_slot_acquire(f32 scale_x, f32 scale_z, u16 tex_slot, s32 
     slot->dirty = 1;
     slot->raycast_timer = 0;
     slot->cache_ground_y = cache_ground_y;
-    slot->ground_y_bits = 0;
+    slot->ground_y.bits = 0;
     slot->sun_proj_scale = 0.5f;
     shadow_slot_vec_zero(&slot->prev_fwd);
     shadow_slot_vec_zero(&slot->prev_pos);
@@ -944,7 +811,7 @@ static __inline__ void v3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v3_set(&scale.v, (sh)->scale_x, 1.0f, (sh)->scale_z); \
     pose_to_mtx34_vec_scale((sh)->mtx, &pose.p, &scale.v); \
 } while (0)
-void shadow_slot_submit(SceneCtx *scene_ctx, EntPose *ent_pose, ShadowObj *shadow, u16 sector_id) {
+void shadow_slot_submit(ShadowRenderCtx *scene_ctx, ShadowSubmitBasis *ent_pose, ShadowPoolSlot *shadow, u16 sector_id) {
 
     Vec3Pad gpos;
     Vec3Pad ray;
@@ -984,7 +851,7 @@ void shadow_slot_submit(SceneCtx *scene_ctx, EntPose *ent_pose, ShadowObj *shado
                 }
                 norm.v = hit.normal;
             } else {
-                gpos.v.y = shadow->ground_y;
+                gpos.v.y = shadow->ground_y.f;
                 norm.v.x = shadow->mtx[1];
                 norm.v.y = shadow->mtx[4];
                 norm.v.z = shadow->mtx[7];
@@ -993,12 +860,12 @@ void shadow_slot_submit(SceneCtx *scene_ctx, EntPose *ent_pose, ShadowObj *shado
         } else {
             gpos.v.y = terrain_get_height_with_water(gpos.v.x, gpos.v.z, &hit);
             dy = (gpos.v.y - ent_pose->pos.y) * shadow->sun_proj_scale;
-            gpos.v.x += F5_PTR(SunCtx, g_terrain_state)->sun_dir.x * dy;
-            gpos.v.z += F5_PTR(SunCtx, g_terrain_state)->sun_dir.z * dy;
+            gpos.v.x += F5_PTR(ShadowTerrainEnv, g_terrain_state)->sun_dir.x * dy;
+            gpos.v.z += F5_PTR(ShadowTerrainEnv, g_terrain_state)->sun_dir.z * dy;
             gpos.v.y = terrain_get_height_with_water(gpos.v.x, gpos.v.z, &hit);
             norm.v = hit.normal;
         }
-        shadow->ground_y = gpos.v.y;
+        shadow->ground_y.f = gpos.v.y;
         shadow->prev_pos = ent_pose->pos;
         shadow->prev_fwd = ent_pose->fwd;
     } else {
@@ -1031,7 +898,7 @@ void shadow_slot_submit(SceneCtx *scene_ctx, EntPose *ent_pose, ShadowObj *shado
         }
     }
 
-    if (--shadow->timer <= 0) {
+    if (--shadow->raycast_timer <= 0) {
         if (g_shadow_raycast_last_frame != g_frame_count) {
             g_shadow_raycast_frame_cnt = 0;
             g_shadow_raycast_last_frame = g_frame_count;
@@ -1054,9 +921,9 @@ void shadow_slot_submit(SceneCtx *scene_ctx, EntPose *ent_pose, ShadowObj *shado
                     shadow->fade = (shadow->fade == 0) ? 1 : -shadow->fade;
                 }
             }
-            shadow->timer = (fx_rand_int() & 7) + 4;
+            shadow->raycast_timer = (fx_rand_int() & 7) + 4;
         } else {
-            shadow->timer = fx_rand_int() & 7;
+            shadow->raycast_timer = fx_rand_int() & 7;
         }
     }
 
@@ -1102,9 +969,9 @@ void shadow_slot_submit(SceneCtx *scene_ctx, EntPose *ent_pose, ShadowObj *shado
         }
 
         if (scene_ctx != NULL) {
-            void *prev = F5_PTR_GET(scene_ctx->shadow_list, void);
-            F5_PTR_SET(scene_ctx->shadow_list, void, &shadow->next);
-            F5_PTR_SET(shadow->next, void, prev);
+            void *prev = F5_PTR_GET(scene_ctx->list_head, void);
+            F5_PTR_SET(scene_ctx->list_head, void, &shadow->list_next);
+            F5_PTR_SET(shadow->list_next, void, prev);
         }
     }
 }
@@ -1113,9 +980,9 @@ void shadow_spawn_static_decal(void *pose, s32 half_w_bits, s32 half_h_bits, s16
     StaticDecalSpawnArg init_data;
 
     F5_PTR_SET(init_data.pose_ptr, void, pose);
-    init_data.half_w = half_w_bits;
-    init_data.half_h = half_h_bits;
-    init_data.tex_id = tex_slot;
+    init_data.half_w.bits = half_w_bits;
+    init_data.half_h.bits = half_h_bits;
+    init_data.tex_id.s = tex_slot;
     actor_create(&actor_static_decal_handler, &init_data, 1, 0xA);
 }
 
@@ -1144,7 +1011,7 @@ void shadow_pool_free(void) {
     g_shadow_prio_count = 0;
 }
 
-void shadow_slot_release(ShadowPoolHeader *slot) {
+void shadow_slot_release(ShadowPoolSlot *slot) {
 
     if (((g_has_heightmap_terrain != 0) || (g_is_indoor_sector_level != 0)) && (slot->active != 0)) {
         if (slot->is_prio != 0) {
@@ -1156,33 +1023,33 @@ void shadow_slot_release(ShadowPoolHeader *slot) {
     }
 }
 
-s32 actor_static_decal_handler(StaticDecalActor *actor_obj, u16 msg_id, StaticDecalParams *event_data) {
+s32 actor_static_decal_handler(DecalActor *actor_obj, u16 msg_id, StaticDecalSpawnArg *event_data) {
 
-    StaticDecalData *decal_data = F5_PTR_GET(actor_obj->data, StaticDecalData);
-    StaticDecalMesh *decal_mesh;
+    DecalActorData *decal_data = F5_PTR_GET(actor_obj->data, DecalActorData);
+    ShadowMeshObj *decal_mesh;
 
     switch (msg_id) {
     case ACTOR_MSG_INIT:
-        decal_mesh = (StaticDecalMesh *)shadow_mesh_alloc(event_data->half_w, event_data->half_h, event_data->tex_id);
-        F5_PTR_SET(decal_data->mesh, StaticDecalMesh, decal_mesh);
+        decal_mesh = shadow_mesh_alloc(event_data->half_w.f, event_data->half_h.f, event_data->tex_id.u);
+        F5_PTR_SET(decal_data->mesh, ShadowMeshObj, decal_mesh);
         if (decal_mesh == NULL) {
             actor_destroy(actor_obj->id);
             return 1;
         }
-        decal_mesh->sun_proj_zero = 0;
+        *(s32 *)&decal_mesh->sun_proj_scale = 0;
         decal_mesh->max_height = 100.0f;
-        shadow_mesh_submit(NULL, F5_PTR_GET(event_data->pose, ShadowSubmitBasis), (ShadowSubmitObj *)decal_mesh, 0xFFFF, 0);
+        shadow_mesh_submit(NULL, F5_PTR_GET(event_data->pose_ptr, ShadowSubmitBasis), decal_mesh, 0xFFFF, 0);
         decal_mesh->render_flags = (decal_mesh->render_flags & 0xF1FFFFFF) | 0x08000000;
-        decal_data->pos_x = decal_mesh->pos_x;
-        decal_data->pos_y = decal_mesh->pos_y;
-        decal_data->pos_z = decal_mesh->pos_z;
+        decal_data->pos.x = decal_mesh->pos.x;
+        decal_data->pos.y = decal_mesh->pos.y;
+        decal_data->pos.z = decal_mesh->pos.z;
         actor_list_add(g_entity_list_decals[0], actor_obj);
         return 1;
     case ACTOR_MSG_FREE:
-        heap_free(F5_PTR_GET(decal_data->mesh, StaticDecalMesh));
+        heap_free(F5_PTR_GET(decal_data->mesh, ShadowMeshObj));
         return 1;
     case ACTOR_MSG_DRAW:
-        shadow_mesh_submit((ShadowRenderCtx *)event_data, NULL, (ShadowSubmitObj *)F5_PTR_GET(decal_data->mesh, StaticDecalMesh), 0xFFFF, 0);
+        shadow_mesh_submit((ShadowRenderCtx *)event_data, NULL, F5_PTR_GET(decal_data->mesh, ShadowMeshObj), 0xFFFF, 0);
         return 1;
     }
     return 1;

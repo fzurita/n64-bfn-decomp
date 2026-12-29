@@ -1,8 +1,8 @@
 /* Merged Pure-C TU: overlay/actors/actor_droid_fighter (12 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
-#include "ovl_enums.h"
-#include "bfn_vec3f.h"
+#include "f5_shared_types.h"
+#include "ovl_types.h"
 
 typedef enum FighterVariant {
     FIGHTER_VARIANT_DSF      = 0,
@@ -32,171 +32,141 @@ typedef enum FighterDeathBlastStyle {
 } FighterDeathBlastStyle;
 
 typedef struct {
-    u8 r, g, b, a;
-} Color4;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f fwd;
+    /* 0x18 */ Vec3f up;
+    /* 0x24 */ Vec3f vel;
+} FighterPose;
+
 typedef struct {
-    Vec3f pos;
-    Vec3f dir;
-    f32 rest[6];
-} FighterDeathPose;
-typedef struct {
-    u8 pad0[0xE];
-    u16 sector_id;
-} FighterDeathModel;
-typedef struct {
-    u8 pad0[0x54];
-    f32 model_scale;
-    u8 pad58[0x14];
-    Vec3f spin_axis;
-    f32 spin_speed;
-} FighterDeathState;
-typedef struct {
-    u8 pad0[8];
-    F5_PTR_CELL(FighterDeathPose) pose;
-    F5_PTR_CELL(FighterDeathModel) model_inst;
-    F5_PTR_CELL(void) ai_ctx;
-    s32 actor_id;
-} FighterDeathActor;
-typedef struct {
-    s32 proj_id;
-    s32 attacker_id;
-} FighterDeathHitMsg;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} FighterImpactPos;
-typedef struct {
-    u8 pad0[0xE];
-    u16 sector_id;
-} FighterImpactModel;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(FighterImpactModel) model_inst;
-} FighterImpactActor;
-typedef struct {
-    u8 pad0[0x50];
-    f32 bound_radius;
-} FighterImpactState;
-typedef struct {
-    u8 pad0[0x3C];
-    f32 model_scale;
-    u8 pad40[0x10];
-    f32 bound_radius;
+    /* 0x00 */ u8 pad00[0x3C];
+    /* 0x3C */ f32 model_scale;
+    /* 0x40 */ u8 pad40[0x10];
+    /* 0x50 */ f32 bound_radius;
 } FighterModelDef;
+
 typedef struct {
-    u8 pad0[0x10];
-    f32 shadow_max_dist_sq;
+    /* 0x00 */ u8 pad00[0x10];
+    /* 0x10 */ f32 shadow_max_dist_sq;
 } FighterLodInfo;
+
 typedef struct {
-    u8 pad0[0x04];
-    u8 mtx[0x30];
+    /* 0x00 */ u8 pad00[0x04];
+    /* 0x04 */ u8 mtx[0x30];
 } FighterMtxBuf;
+
 typedef struct {
-    F5_PTR_CELL(FighterModelDef) model_def;
-    F5_PTR_CELL(FighterLodInfo) lod_info;
-    u16 flags;
-    u8 padA[4];
-    u16 sector_id;
-    u8 pad10[0xC];
-    F5_PTR_CELL(FighterMtxBuf) mtx_buf;
-    u8 pad20[4];
-    u8 world_mtx[4];
+    /* 0x00 */ F5_PTR_CELL(FighterModelDef) model_def;
+    /* 0x04 */ F5_PTR_CELL(FighterLodInfo) lod_info;
+    /* 0x08 */ u16 flags;
+    /* 0x0A */ u8 pad0A[4];
+    /* 0x0E */ u16 sector_id;
+    /* 0x10 */ u8 pad10[0xC];
+    /* 0x1C */ F5_PTR_CELL(FighterMtxBuf) mtx_buf;
+    /* 0x20 */ u8 pad20[4];
+    /* 0x24 */ u8 world_mtx[4];
 } FighterModelInst;
+
 typedef struct {
-    u8 pad0[0x20];
-    f32 alpha_scale;
-    f32 max_height;
-    f32 fade_rate;
+    /* 0x00 */ u8 pad00[0x20];
+    /* 0x20 */ f32 alpha_scale;
+    /* 0x24 */ f32 max_height;
+    /* 0x28 */ f32 fade_rate;
 } FighterShadow;
+
 typedef struct {
-    u16 obj_type;
-    u16 obj_flags;
-    F5_PTR_CELL(Vec3f) cam_pos;
-    u16 sub_type;
-    u8 padA[0x1E];
-    f32 scale_x;
-    u8 pad2C[0xAC];
-    f32 lead_factor;
-    u8 padDC[4];
-    f32 homing_str;
-    f32 turn_rate;
+    /* 0x00 */ u16 obj_type;
+    /* 0x02 */ u16 obj_flags;
+    /* 0x04 */ F5_PTR_CELL(FighterPose) cam_body;
+    /* 0x08 */ u16 sub_type;
+    /* 0x0A */ u8 pad0A[0x1E];
+    /* 0x28 */ f32 scale_x;
+    /* 0x2C */ u8 pad2C[0xAC];
+    /* 0xD8 */ f32 lead_factor;
+    /* 0xDC */ u8 padDC[4];
+    /* 0xE0 */ f32 homing_str;
+    /* 0xE4 */ f32 turn_rate;
 } FighterEventArg;
+
 typedef struct {
-    s32 proj_id;
-    s32 attacker_id;
-    u16 weapon_type;
+    /* 0x00 */ s32 proj_id;
+    /* 0x04 */ s32 attacker_id;
+    /* 0x08 */ u16 weapon_type;
 } FighterDamageMsg;
+
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} FighterSfxVec3f;
-typedef struct {
-    FighterSfxVec3f pos;
-    u8 padC[0x18];
-    FighterSfxVec3f vel;
-} FighterSfxBody;
-typedef struct {
-    u8 pad0[0x08];
-    u32 flags;
-    u8 padC[0x1F0];
-    u8 weapon_slot_1[0x34];
-    F5_PTR_CELL(FighterEventArg) spawn_def;
-    FighterSfxBody body;
+    /* 0x000 */ u8 pad00[0x08];
+    /* 0x008 */ u32 flags;
+    /* 0x00C */ u8 pad0C[0x1F0];
+    /* 0x1FC */ u8 weapon_slot_1[0x34];
+    /* 0x230 */ F5_PTR_CELL(FighterEventArg) spawn_def;
+    /* 0x234 */ FighterPose body;
 } FighterAiCtx;
+
 typedef struct {
-    F5_PTR_CELL(FighterAiCtx) ai_ctx;
-    u8 sfx_emitter[0x44];
-    u8 sfx_active;
-    u8 pad49;
-    u8 combat_state;
-    u8 variant;
-    u8 pad4C[4];
-    f32 bound_radius;
-    f32 model_scale;
-    F5_PTR_CELL(void) spawn_def;
-    f32 crash_timer;
-    F5_PTR_CELL(FighterShadow) shadow;
-    u8 light_state[8];
-    Vec3f tumble_axis;
-    f32 roll_speed;
-    u8 flyby_slot;
-    u8 pad7D[3];
-    f32 flyby_dist_sq;
-    f32 flyby_min_rel_spd;
-    s8 wingman_slot;
-    u8 pad89[7];
-    s32 hit_warned;
-    s32 hit_reported;
+    /* 0x00 */ F5_PTR_CELL(FighterAiCtx) ai_ctx;
+    /* 0x04 */ u8 sfx_emitter[0x44];
+    /* 0x48 */ u8 sfx_active;
+    /* 0x49 */ u8 pad49;
+    /* 0x4A */ u8 combat_state;
+    /* 0x4B */ u8 variant;
+    /* 0x4C */ u8 pad4C[4];
+    /* 0x50 */ f32 bound_radius;
+    /* 0x54 */ f32 model_scale;
+    /* 0x58 */ F5_PTR_CELL(void) spawn_def;
+    /* 0x5C */ f32 crash_timer;
+    /* 0x60 */ F5_PTR_CELL(FighterShadow) shadow;
+    /* 0x64 */ u8 light_state[8];
+    /* 0x6C */ Vec3f tumble_axis;
+    /* 0x78 */ f32 roll_speed;
+    /* 0x7C */ u8 flyby_slot;
+    /* 0x80 */ f32 flyby_dist_sq;
+    /* 0x84 */ f32 flyby_min_rel_spd;
+    /* 0x88 */ s8 wingman_slot;
+    /* 0x89 */ u8 pad89[7];
+    /* 0x90 */ s32 hit_warned;
+    /* 0x94 */ s32 hit_reported;
 } FighterState;
+
 typedef struct {
-    s32 actor_flags;
-    F5_PTR_CELL(FighterState) state;
-    F5_PTR_CELL(Vec3f) pose;
-    F5_PTR_CELL(void) model_inst;
-    F5_PTR_CELL(FighterAiCtx) ai_ctx;
-    s32 actor_id;
+    /* 0x00 */ s32 actor_flags;
+    /* 0x04 */ F5_PTR_CELL(FighterState) state;
+    /* 0x08 */ F5_PTR_CELL(FighterPose) pose;
+    /* 0x0C */ F5_PTR_CELL(void) model_inst;
+    /* 0x10 */ F5_PTR_CELL(FighterAiCtx) ai_ctx;
+    /* 0x14 */ s32 actor_id;
 } FighterActor;
+
 typedef struct {
-    u8 pad0[0x48];
-    s32 list_enemy;
-    s32 list_ally;
-    s32 list_neutral;
+    /* 0x00 */ s32 list_0;
+    /* 0x04 */ s32 list_enemy_a;
+    /* 0x08 */ u8 pad08[8];
+    /* 0x10 */ s32 list_ally_a;
+    /* 0x14 */ u8 pad14[8];
+    /* 0x1C */ s32 list_neutral_a;
+    /* 0x20 */ u8 pad20[0x24];
+    /* 0x44 */ s32 list_collidable;
+    /* 0x48 */ s32 list_enemy_b;
+    /* 0x4C */ s32 list_ally_b;
+    /* 0x50 */ s32 list_neutral_b;
 } FighterEntityLists;
+
 typedef struct {
-    u8 pad0[0x1B8];
-    s32 player_ids[2];
+    /* 0x000 */ u8 pad00[0x1B8];
+    /* 0x1B8 */ s32 player_ids[2];
 } FighterCraftMgr;
+
 typedef struct {
-    u8 raw[0x40];
+    /* 0x00 */ u8 raw[0x40];
 } FighterFirePose;
+
 typedef struct {
-    s16 msg_type;
-    u8 pad2[2];
-    union {
+    /* 0x00 */ s16 msg_type;
+    /* 0x02 */ u8 pad02[2];
+    /* 0x04 */ union {
         struct {
             s32 target_id;
-            u8 pad8[8];
+            u8 pad08[8];
             f32 turn_rate;
             f32 homing_str;
             u8 pad18[4];
@@ -205,63 +175,24 @@ typedef struct {
         u8 raw[0x3C];
     } u;
 } FighterProjMsg;
+
 typedef struct {
-    s32 list_0;
-    s32 list_enemy_a;
-    u8 pad8[8];
-    s32 list_ally_a;
-    u8 pad14[8];
-    s32 list_neutral_a;
-    u8 pad20[0x24];
-    s32 list_collidable;
-    s32 list_enemy_b;
-    s32 list_ally_b;
-    s32 list_neutral_b;
-} FighterInitLists;
-typedef struct {
-    u32 dt;
-    F5_PTR_CELL(FighterSfxBody) cam_body;
-} FighterSfxCamArg;
-typedef struct {
-    F5_PTR_CELL(FighterAiCtx) ai_ctx;
-    u8 sfx_emitter[0x44];
-    u8 sfx_active;
-    u8 pad49;
-    u8 combat_state;
-    u8 variant;
-    u8 pad4C[0x30];
-    u8 flyby_slot;
-    u8 pad7D[3];
-    f32 flyby_dist_sq;
-    f32 flyby_min_rel_spd;
-} FighterSfxState;
-typedef struct {
-    u8 pad0[0xC];
-    Vec3f fwd;
-    Vec3f up;
-    Vec3f vel;
-} BomberPose;
-typedef struct {
-    u8 pad0[8];
-    F5_PTR_CELL(BomberPose) pose;
-    u32 padC;
-    F5_PTR_CELL(FighterAiCtx) ai_ctx;
-} BomberActor;
-typedef struct {
-    u16 sfx_id;
-    u8 vol;
-    u8 prio;
-    f32 max_dist;
-    f32 falloff;
+    /* 0x00 */ u16 sfx_id;
+    /* 0x02 */ u8 vol;
+    /* 0x03 */ u8 prio;
+    /* 0x04 */ f32 max_dist;
+    /* 0x08 */ f32 falloff;
 } FlybySfxEntry;
+
 typedef struct {
-    u8 emitter[0x44];
-    u8 vol;
-    u8 pad45[3];
+    /* 0x00 */ u8 emitter[0x44];
+    /* 0x44 */ u8 vol;
+    /* 0x45 */ u8 pad45[3];
 } FlybySlot;
+
 typedef struct {
-    FlybySlot slots[2];
-    u8 active_mask;
+    /* 0x00 */ FlybySlot slots[2];
+    /* 0x90 */ u8 active_mask;
 } FlybyPool;
 
 extern u8 g_has_heightmap_terrain;
@@ -283,14 +214,14 @@ extern f32 three_component_dot_product(void *, Vec3f *);
 extern s32 fx_rand_int(void);
 extern void fx_rand_unit_vec(void *);
 extern f32 fx_rand_float(void);
-extern void dust_cloud_emitter_spawn(FighterDeathPose *, s32, f32, f32, f32, f32);
-extern void debris_trail_emitter_create(s32, FighterDeathPose *, f32, f32, f32);
-extern void smoke_trail_emitter_spawn(FighterDeathPose *, s32, f32, f32, f32, f32);
+extern void dust_cloud_emitter_spawn(FighterPose *, s32, f32, f32, f32, f32);
+extern void debris_trail_emitter_create(s32, FighterPose *, f32, f32, f32);
+extern void smoke_trail_emitter_spawn(FighterPose *, s32, f32, f32, f32, f32);
 extern void fx_random_dir_toward_camera(s32, Vec3f *, f32, s32, s32, s32);
-extern void shockwave_spawn(s32, FighterDeathPose *, Vec3f *, Color4 *, f32, f32, f32, f32);
-extern void spark_burst_spawn_mtx(FighterDeathPose *, f32, f32, f32, f32, void *, u32, f32);
-extern void explosion_cluster_spawn(FighterDeathPose *, f32, s32, s32, f32, f32);
-extern void vec3_scale_random_range(FighterDeathPose *, f32, f32);
+extern void shockwave_spawn(s32, FighterPose *, Vec3f *, ColorRGBA *, f32, f32, f32, f32);
+extern void spark_burst_spawn_mtx(FighterPose *, f32, f32, f32, f32, void *, u32, f32);
+extern void explosion_cluster_spawn(FighterPose *, f32, s32, s32, f32, f32);
+extern void vec3_scale_random_range(FighterPose *, f32, f32);
 extern void actor_destroy(s32);
 extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern void shockwave_spawn_flat(void *, s32, s32, f32, f32);
@@ -301,7 +232,7 @@ extern FighterModelInst *hob_inst_create(const char *, s32);
 extern void actor_ai_create(F5_PTR_CELL(FighterAiCtx) *, FighterActor *, void *, s32, void (*)(void), s32);
 extern void ai_path_init_from_script(FighterAiCtx *, void *);
 extern void actor_ai_update_sector(FighterAiCtx *);
-extern void pose_to_mtx34_scaled(void *, Vec3f *, f32);
+extern void pose_to_mtx34_scaled(void *, FighterPose *, f32);
 extern void model_apply_lighting(FighterModelInst *, u8 *, s32, s32);
 extern FighterShadow *shadow_slot_acquire(f32, f32, s32, s32, s32);
 extern void wingman_speech_init_slot(s8 *, s32);
@@ -312,9 +243,9 @@ extern void actor_ai_destroy(F5_PTR_CELL(FighterAiCtx) *);
 extern void hob_inst_destroy(FighterModelInst *);
 extern void ai_movement_update(FighterAiCtx *, f32);
 extern s32 actor_ai_check_active(FighterAiCtx *);
-extern s32 hob_inst_submit_scaled_visible(void *, FighterModelInst *, Vec3f *, f32, f32, s32);
+extern s32 hob_inst_submit_scaled_visible(void *, FighterModelInst *, FighterPose *, f32, f32, s32);
 extern void model_update_dynamic_lighting(FighterModelInst *, s32);
-extern void shadow_slot_submit(void *, Vec3f *, FighterShadow *, u32);
+extern void shadow_slot_submit(void *, FighterPose *, FighterShadow *, u32);
 extern void weapon_hit_fx_spawn(void *, s32);
 extern s32 ai_apply_damage(FighterAiCtx *, void *);
 extern void actor_list_remove(s32, FighterActor *);
@@ -340,9 +271,9 @@ extern f32 world_get_ground_height(void *, u16, void *);
 extern s32 sndEmitterVoiceID(void *);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
-extern void sound_emitter_update_actor(void *, FighterSfxVec3f *, FighterSfxVec3f *, s32);
-extern void sound_emitter_start_actor(void *, FighterSfxVec3f *, FighterSfxVec3f *, s32);
-extern f32 vec3_length_overlay(FighterSfxVec3f *);
+extern void sound_emitter_update_actor(void *, Vec3f *, Vec3f *, s32);
+extern void sound_emitter_start_actor(void *, Vec3f *, Vec3f *, s32);
+extern f32 vec3_length_overlay(Vec3f *);
 extern void sndAddEmitter(void *, void *, void *, f32, f32, s32, s32, s32, s32);
 extern void hwDisableIrq(void);
 extern void hwEnableIrq(void);
@@ -350,11 +281,11 @@ extern s32 sndCheckEmitter();
 extern s32 sndUpdateEmitter();
 void actor_droid_fighter_ai_init(FighterActor *actor);
 s32 actor_droid_fighter_update_state(FighterState *state, FighterActor *actor, f32 *delta_time);
-void actor_droid_fighter_update_sfx(FighterSfxState *sfx_state, FighterSfxBody *body, FighterSfxCamArg *camera_arg);
-s32 actor_droid_bomber_drop_bomb(BomberActor *actor);
-s32 flyby_sfx_pool_acquire(FlybyPool *pool, FighterSfxBody *pos, s32 sfx_idx);
+void actor_droid_fighter_update_sfx(FighterState *sfx_state, FighterPose *body, FighterEventArg *camera_arg);
+s32 actor_droid_bomber_drop_bomb(FighterActor *actor);
+s32 flyby_sfx_pool_acquire(FlybyPool *pool, FighterPose *pos, s32 sfx_idx);
 void flyby_sfx_pool_release(FlybyPool *pool, s32 slot_idx);
-void flyby_sfx_pool_update(FlybyPool *pool, u8 slot_idx, FighterSfxBody *pos);
+void flyby_sfx_pool_update(FlybyPool *pool, u8 slot_idx, FighterPose *pos);
 
 extern void explosion_spawn(void *, f32, s32, f32, s32);
 extern s32 spark_burst_spawn(void *, f32, f32, f32, f32, void *, u16, f32);
@@ -364,23 +295,23 @@ extern FlybyPool g_flyby_sfx_pool;
 extern s32 sound_play_3d_weapon_sfx(void *, s32);
 extern s32 ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);
 
-void actor_droid_fighter_start_death(FighterDeathActor *actor, FighterDeathState *state, FighterDeathHitMsg *hit_msg) {
+void actor_droid_fighter_start_death(FighterActor *actor, FighterState *state, FighterDamageMsg *hit_msg) {
 
-    FighterDeathPose *pose = F5_PTR_GET(actor->pose, FighterDeathPose);
+    FighterPose *pose = F5_PTR_GET(actor->pose, FighterPose);
     s32 is_space_level = 1;
 
     if (g_is_indoor_sector_level + g_has_heightmap_terrain != 0) {
         s32 headon = 0;
         if (hit_msg->proj_id != INVALID_IDX_U16 && hit_msg->attacker_id != INVALID_IDX_U16 && g_player_actor_id == hit_msg->attacker_id) {
-            FighterDeathPose *proj_pose = actor_get_pose(hit_msg->proj_id);
-            if (proj_pose != NULL && three_component_dot_product(&proj_pose->dir, &pose->dir) <= -0.9063077f) {
+            FighterPose *proj_pose = actor_get_pose(hit_msg->proj_id);
+            if (proj_pose != NULL && three_component_dot_product(&proj_pose->fwd, &pose->fwd) <= -0.9063077f) {
                 headon = 1;
             }
         }
         is_space_level = 0;
         if (!headon && (s16)(fx_rand_int() % 100) >= 30) {
-            fx_rand_unit_vec(&state->spin_axis);
-            state->spin_speed = (fx_rand_float() * 2.0f + 5.0f) * 60.0f;
+            fx_rand_unit_vec(&state->tumble_axis);
+            state->roll_speed = (fx_rand_float() * 2.0f + 5.0f) * 60.0f;
             switch ((s16)(fx_rand_int() % 7)) {
             case FIGHTER_TRAIL_DUST_A:
             case FIGHTER_TRAIL_DUST_B:
@@ -404,8 +335,8 @@ void actor_droid_fighter_start_death(FighterDeathActor *actor, FighterDeathState
 
     {
         Vec3f shock_dir;
-        Color4 shock_color = { 0xFA, 0xF5, 0xFF, 0x80 };
-        FighterDeathPose spark_pose;
+        ColorRGBA shock_color = { 0xFA, 0xF5, 0xFF, 0x80 };
+        FighterPose spark_pose;
         Vec3f rot_axis;
 
         switch ((s16)(fx_rand_int() % 3)) {
@@ -415,12 +346,12 @@ void actor_droid_fighter_start_death(FighterDeathActor *actor, FighterDeathState
             if (is_space_level != 0) {
                 shockwave_spawn(1, pose, &shock_dir, &shock_color, 1.0f, 7.0f, 0.4f, 1.0f);
             }
-            spark_burst_spawn(pose, 0.3f, 12.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterDeathModel)->sector_id, -1.0f);
-            spark_burst_spawn_mtx(pose, 0.5f, 20.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterDeathModel)->sector_id, -1.0f);
+            spark_burst_spawn(pose, 0.3f, 12.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id, -1.0f);
+            spark_burst_spawn_mtx(pose, 0.5f, 20.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id, -1.0f);
             break;
         case FIGHTER_BLAST_CLUSTER:
             explosion_cluster_spawn(pose, 2.0f, 6, 0xA, 0.06f, 0.09f);
-            spark_burst_spawn_mtx(pose, 0.5f, 20.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterDeathModel)->sector_id, -1.0f);
+            spark_burst_spawn_mtx(pose, 0.5f, 20.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id, -1.0f);
             fx_rand_unit_vec(&shock_dir);
             {
                 f32 shock_life = (fx_rand_float() - 0.5f) * 2.0f * 0.1f + 0.95f;
@@ -446,7 +377,7 @@ void actor_droid_fighter_start_death(FighterDeathActor *actor, FighterDeathState
                 pose_rotate_axis_angle(&spark_pose, &rot_axis, (fx_rand_float() - 0.5f) * 2.0f * 180.0f, 0);
                 spark_scale = (fx_rand_float() - 0.5f) * 2.0f * 0.4f + 0.7f;
                 spark_speed = (fx_rand_float() - 0.5f) * 2.0f * 4.0f + 20.0f;
-                spark_burst_spawn_mtx(&spark_pose, spark_scale, spark_speed, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterDeathModel)->sector_id, -1.0f);
+                spark_burst_spawn_mtx(&spark_pose, spark_scale, spark_speed, 2.0f, 0.5f, 0, F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id, -1.0f);
             }
             break;
         }
@@ -455,28 +386,28 @@ void actor_droid_fighter_start_death(FighterDeathActor *actor, FighterDeathState
     actor_destroy(actor->actor_id);
 }
 
-void actor_droid_fighter_ground_impact(FighterImpactActor *actor, FighterImpactState *state, Vec3f *position, u16 *surface_flags) {
+void actor_droid_fighter_ground_impact(FighterActor *actor, FighterState *state, Vec3f *position, u16 *surface_flags) {
 
     switch (*surface_flags) {
     case SURFACE_TERRAIN:
     case SURFACE_ROCK:
     case SURFACE_METAL: {
-        FighterImpactPos impact_pos;
+        F5Vec3fPadded impact_pos;
         debris_chunks_spawn_random(position, 3.0f, 3, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xA, 0x3C,
-                      F5_PTR_GET(actor->model_inst, FighterImpactModel) != NULL ? F5_PTR_GET(actor->model_inst, FighterImpactModel)->sector_id : 0xFFFF);
-        impact_pos.v.x = position->x;
-        impact_pos.v.y = position->y - 1.0f;
-        impact_pos.v.z = position->z;
+                      F5_PTR_GET(actor->model_inst, FighterModelInst) != NULL ? F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id : 0xFFFF);
+        impact_pos.x = position->x;
+        impact_pos.y = position->y - 1.0f;
+        impact_pos.z = position->z;
         shockwave_spawn_flat(&impact_pos, 0, 0, 20.0f, 1.0f);
         explosion_spawn(position, state->bound_radius * 0.001f, 1, 0, -1);
         break;
     }
     case SURFACE_WATER:
         debris_chunks_spawn_random(position, 3.0f, 3, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xA, 0x3C,
-                      F5_PTR_GET(actor->model_inst, FighterImpactModel) != NULL ? F5_PTR_GET(actor->model_inst, FighterImpactModel)->sector_id : 0xFFFF);
+                      F5_PTR_GET(actor->model_inst, FighterModelInst) != NULL ? F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id : 0xFFFF);
         water_splash_spawn(position, 0.02f, 0.1f, 1.0f, 10.0f, 1.0f);
         spark_burst_spawn(position, 1.0f, 6.0f, 1.0f, 2.0f, 0,
-                      F5_PTR_GET(actor->model_inst, FighterImpactModel) != NULL ? F5_PTR_GET(actor->model_inst, FighterImpactModel)->sector_id : 0xFFFF, 3.0f);
+                      F5_PTR_GET(actor->model_inst, FighterModelInst) != NULL ? F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id : 0xFFFF, 3.0f);
         break;
     }
 }
@@ -530,7 +461,7 @@ s32 actor_droid_fighter_handler(FighterActor *actor, u16 msg_id, void *event_dat
             F5_PTR_SET(actor->model_inst, void, hob_inst_create("smg2a", 0));
         }
         F5_PTR_SET(state->spawn_def, void, event_data);
-        model_inst = F5_PTR_GET(actor->model_inst, void);
+        model_inst = F5_PTR_GET(actor->model_inst, FighterModelInst);
         {
             FighterModelDef *model_def = F5_PTR_GET(model_inst->model_def, FighterModelDef);
             f32 scale = model_def->model_scale * ((FighterEventArg *)event_data)->scale_x;
@@ -544,11 +475,11 @@ s32 actor_droid_fighter_handler(FighterActor *actor, u16 msg_id, void *event_dat
         ai_path_init_from_script(F5_PTR_GET(state->ai_ctx, FighterAiCtx), event_data);
         actor_ai_update_sector(F5_PTR_GET(state->ai_ctx, FighterAiCtx));
         state->sfx_active = 0;
-        if (F5_PTR_GET(actor->model_inst, void) != NULL) {
-            pose_to_mtx34_scaled(F5_PTR_GET(((FighterModelInst *)F5_PTR_GET(actor->model_inst, void))->mtx_buf, FighterMtxBuf)->mtx, F5_PTR_GET(actor->pose, Vec3f), state->model_scale);
+        if (F5_PTR_GET(actor->model_inst, FighterModelInst) != NULL) {
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model_inst, FighterModelInst)->mtx_buf, FighterMtxBuf)->mtx, F5_PTR_GET(actor->pose, FighterPose), state->model_scale);
         }
-        model_apply_lighting(F5_PTR_GET(actor->model_inst, void), state->light_state, 0, 0);
-        if (g_has_heightmap_terrain != 0 || (g_is_indoor_sector_level != 0 && ((FighterModelInst *)F5_PTR_GET(actor->model_inst, void))->sector_id != INVALID_IDX_U16)) {
+        model_apply_lighting(F5_PTR_GET(actor->model_inst, FighterModelInst), state->light_state, 0, 0);
+        if (g_has_heightmap_terrain != 0 || (g_is_indoor_sector_level != 0 && F5_PTR_GET(actor->model_inst, FighterModelInst)->sector_id != INVALID_IDX_U16)) {
             f32 shadow_w;
             f32 shadow_h;
             s32 shadow_tex;
@@ -595,7 +526,7 @@ s32 actor_droid_fighter_handler(FighterActor *actor, u16 msg_id, void *event_dat
             shadow_slot_release(F5_PTR_GET(state->shadow, FighterShadow));
         }
         actor_ai_destroy(&state->ai_ctx);
-        hob_inst_destroy(F5_PTR_GET(actor->model_inst, void));
+        hob_inst_destroy(F5_PTR_GET(actor->model_inst, FighterModelInst));
         break;
     case ACTOR_MSG_UPDATE:
         ai_movement_update(F5_PTR_GET(state->ai_ctx, FighterAiCtx), *(f32 *)event_data);
@@ -603,29 +534,29 @@ s32 actor_droid_fighter_handler(FighterActor *actor, u16 msg_id, void *event_dat
             actor_destroy(actor->actor_id);
             break;
         }
-        actor_droid_fighter_update_sfx((FighterSfxState *)state, (FighterSfxBody *)F5_PTR_GET(actor->pose, Vec3f), event_data);
-        pose_to_mtx34_scaled(((FighterModelInst *)F5_PTR_GET(actor->model_inst, void))->world_mtx, F5_PTR_GET(actor->pose, Vec3f), state->model_scale);
+        actor_droid_fighter_update_sfx(state, F5_PTR_GET(actor->pose, FighterPose), (FighterEventArg *)event_data);
+        pose_to_mtx34_scaled(F5_PTR_GET(actor->model_inst, FighterModelInst)->world_mtx, F5_PTR_GET(actor->pose, FighterPose), state->model_scale);
         break;
     case ACTOR_MSG_DRAW: {
         s32 drawn = 0;
         FighterShadow *shadow;
-        if (hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor->model_inst, void), F5_PTR_GET(actor->pose, Vec3f), state->model_scale, state->model_scale * 0.65f, 3) != 0) {
-            model_update_dynamic_lighting(F5_PTR_GET(actor->model_inst, void), 0);
+        if (hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor->model_inst, FighterModelInst), F5_PTR_GET(actor->pose, FighterPose), state->model_scale, state->model_scale * 0.65f, 3) != 0) {
+            model_update_dynamic_lighting(F5_PTR_GET(actor->model_inst, FighterModelInst), 0);
             drawn = 1;
         }
         shadow = F5_PTR_GET(state->shadow, FighterShadow);
         if (shadow != NULL && (drawn != 0 || g_is_indoor_sector_level == 0)) {
-            FighterModelInst *model_inst = F5_PTR_GET(actor->model_inst, void);
+            FighterModelInst *model_inst = F5_PTR_GET(actor->model_inst, FighterModelInst);
             if (model_inst->flags & 8) {
-                Vec3f *cam_pos = F5_PTR_GET(((FighterEventArg *)event_data)->cam_pos, Vec3f);
-                f32 dx = F5_PTR_GET(actor->pose, Vec3f)->x - cam_pos->x;
-                f32 dy = F5_PTR_GET(actor->pose, Vec3f)->y - cam_pos->y;
-                f32 dz = F5_PTR_GET(actor->pose, Vec3f)->z - cam_pos->z;
+                Vec3f *cam_pos = &F5_PTR_GET(((FighterEventArg *)event_data)->cam_body, FighterPose)->pos;
+                f32 dx = F5_PTR_GET(actor->pose, FighterPose)->pos.x - cam_pos->x;
+                f32 dy = F5_PTR_GET(actor->pose, FighterPose)->pos.y - cam_pos->y;
+                f32 dz = F5_PTR_GET(actor->pose, FighterPose)->pos.z - cam_pos->z;
                 if (dx * dx + dy * dy + dz * dz < F5_PTR_GET(model_inst->lod_info, FighterLodInfo)->shadow_max_dist_sq) {
-                    shadow_slot_submit(event_data, F5_PTR_GET(actor->pose, Vec3f), shadow, model_inst->sector_id);
+                    shadow_slot_submit(event_data, F5_PTR_GET(actor->pose, FighterPose), shadow, model_inst->sector_id);
                 }
             } else {
-                shadow_slot_submit(event_data, F5_PTR_GET(actor->pose, Vec3f), shadow, model_inst->sector_id);
+                shadow_slot_submit(event_data, F5_PTR_GET(actor->pose, FighterPose), shadow, model_inst->sector_id);
             }
         }
         break;
@@ -636,14 +567,14 @@ s32 actor_droid_fighter_handler(FighterActor *actor, u16 msg_id, void *event_dat
             weapon_hit_fx_spawn(event_data, 0);
             if (state->combat_state == 1) {
                 if (ai_apply_damage(F5_PTR_GET(state->ai_ctx, FighterAiCtx), event_data) != 0) {
-                    actor_list_remove(((FighterEntityLists *)g_entity_type_lists)->list_ally, actor);
-                    actor_list_remove(((FighterEntityLists *)g_entity_type_lists)->list_enemy, actor);
-                    actor_list_remove(((FighterEntityLists *)g_entity_type_lists)->list_neutral, actor);
-                    actor_droid_fighter_start_death((FighterDeathActor *)actor, (FighterDeathState *)state, event_data);
+                    actor_list_remove(((FighterEntityLists *)g_entity_type_lists)->list_ally_b, actor);
+                    actor_list_remove(((FighterEntityLists *)g_entity_type_lists)->list_enemy_b, actor);
+                    actor_list_remove(((FighterEntityLists *)g_entity_type_lists)->list_neutral_b, actor);
+                    actor_droid_fighter_start_death(actor, state, dmg_msg);
                     state->combat_state = 2;
                     ai_movement_stop(F5_PTR_GET(state->ai_ctx, FighterAiCtx));
                     *(s32 *)&state->crash_timer = 0;
-                    sound_play_3d_weapon_sfx(F5_PTR_GET(actor->pose, Vec3f), 0x19);
+                    sound_play_3d_weapon_sfx(F5_PTR_GET(actor->pose, FighterPose), 0x19);
                 } else if (state->wingman_slot != -1) {
                     u16 weapon_type = dmg_msg->weapon_type;
                     if (weapon_type < 0xE && weapon_type != 6) {
@@ -682,7 +613,7 @@ s32 actor_droid_fighter_fire_laser(FighterActor *actor) {
     f32 homing_str;
     f32 turn_rate;
 
-    c_memcpy(&fire_pose, F5_PTR_GET(actor->pose, Vec3f), 0x30);
+    c_memcpy(&fire_pose, F5_PTR_GET(actor->pose, FighterPose), 0x30);
     ai_ctx = F5_PTR_GET(state->ai_ctx, FighterAiCtx);
     lead_factor = F5_PTR_GET(ai_ctx->spawn_def, FighterEventArg)->lead_factor;
     if (lead_factor > 0.0f) {
@@ -755,20 +686,20 @@ void actor_droid_fighter_ai_init(FighterActor *actor) {
     }
     switch (ai_get_faction(F5_PTR_GET(actor->ai_ctx, FighterAiCtx))) {
     case AI_FACTION_ENEMY:
-        actor_list_add(((FighterInitLists *)g_entity_type_lists)->list_enemy_a, actor);
-        actor_list_add(((FighterInitLists *)g_entity_type_lists)->list_enemy_b, actor);
+        actor_list_add(((FighterEntityLists *)g_entity_type_lists)->list_enemy_a, actor);
+        actor_list_add(((FighterEntityLists *)g_entity_type_lists)->list_enemy_b, actor);
         break;
     case AI_FACTION_ALLY:
-        actor_list_add(((FighterInitLists *)g_entity_type_lists)->list_ally_a, actor);
-        actor_list_add(((FighterInitLists *)g_entity_type_lists)->list_ally_b, actor);
+        actor_list_add(((FighterEntityLists *)g_entity_type_lists)->list_ally_a, actor);
+        actor_list_add(((FighterEntityLists *)g_entity_type_lists)->list_ally_b, actor);
         break;
     default:
-        actor_list_add(((FighterInitLists *)g_entity_type_lists)->list_neutral_a, actor);
-        actor_list_add(((FighterInitLists *)g_entity_type_lists)->list_neutral_b, actor);
+        actor_list_add(((FighterEntityLists *)g_entity_type_lists)->list_neutral_a, actor);
+        actor_list_add(((FighterEntityLists *)g_entity_type_lists)->list_neutral_b, actor);
         break;
     }
     if (g_is_indoor_sector_level == 0) {
-        actor_list_add(((FighterInitLists *)g_entity_type_lists)->list_collidable, actor);
+        actor_list_add(((FighterEntityLists *)g_entity_type_lists)->list_collidable, actor);
     }
 }
 
@@ -777,7 +708,7 @@ s32 actor_droid_fighter_update_state(FighterState *state, FighterActor *actor, f
     s32 bounds_pos[3];
     s32 surface_flags[0x10];
     FighterAiCtx *ai_ctx = F5_PTR_GET(state->ai_ctx, FighterAiCtx);
-    FighterSfxBody *body = &ai_ctx->body;
+    FighterPose *body = &ai_ctx->body;
 
     switch (state->combat_state) {
     case FIGHTER_STATE_ACTIVE:
@@ -812,10 +743,10 @@ s32 actor_droid_fighter_update_state(FighterState *state, FighterActor *actor, f
             dst[1] = bounds[1];
             dst[2] = bounds[2];
         }
-        model_inst = (FighterModelInst *)F5_PTR_GET(actor->model_inst, void);
+        model_inst = F5_PTR_GET(actor->model_inst, FighterModelInst);
         sector_id = (model_inst != NULL) ? model_inst->sector_id : 0xFFFF;
         if (world_get_ground_height(body, sector_id, surface_flags) < body->pos.y) {
-            actor_droid_fighter_ground_impact((FighterImpactActor *)actor, (FighterImpactState *)state, (Vec3f *)body, (u16 *)surface_flags);
+            actor_droid_fighter_ground_impact(actor, state, (Vec3f *)body, (u16 *)surface_flags);
             sound_play_3d_weapon_sfx(bounds_pos, 0x19);
             actor_destroy(actor->actor_id);
         } else {
@@ -828,21 +759,21 @@ s32 actor_droid_fighter_update_state(FighterState *state, FighterActor *actor, f
     }
 }
 
-inline static void sub_vec3(FighterSfxVec3f *dst, FighterSfxVec3f *a, FighterSfxVec3f *b) {
+inline static void sub_vec3(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
     dst->z = a->z - b->z;
 }
 
-void actor_droid_fighter_update_sfx(FighterSfxState *sfx_state, FighterSfxBody *body, FighterSfxCamArg *camera_arg) {
+void actor_droid_fighter_update_sfx(FighterState *sfx_state, FighterPose *body, FighterEventArg *camera_arg) {
 
     f32 dist_sq;
     f32 delta;
-    dist_sq = body->pos.x - F5_PTR_GET(camera_arg->cam_body, FighterSfxBody)->pos.x;
+    dist_sq = body->pos.x - F5_PTR_GET(camera_arg->cam_body, FighterPose)->pos.x;
     dist_sq *= dist_sq;
-    delta = body->pos.y - F5_PTR_GET(camera_arg->cam_body, FighterSfxBody)->pos.y;
+    delta = body->pos.y - F5_PTR_GET(camera_arg->cam_body, FighterPose)->pos.y;
     dist_sq += delta * delta;
-    delta = body->pos.z - F5_PTR_GET(camera_arg->cam_body, FighterSfxBody)->pos.z;
+    delta = body->pos.z - F5_PTR_GET(camera_arg->cam_body, FighterPose)->pos.z;
     dist_sq += delta * delta;
     delta = k_sfx_droid_fighter_range * k_sfx_droid_fighter_range;
     if (sfx_state->sfx_active != 0) {
@@ -875,8 +806,8 @@ void actor_droid_fighter_update_sfx(FighterSfxState *sfx_state, FighterSfxBody *
     if (dist_sq <= sfx_state->flyby_dist_sq) {
         if (sfx_state->flyby_slot == 0xFF) {
             if (sfx_state->sfx_active != 0) {
-                FighterSfxVec3f rel_vel[1];
-                sub_vec3(&rel_vel[0], &F5_PTR_GET(camera_arg->cam_body, FighterSfxBody)->vel, &body->vel);
+                Vec3f rel_vel[1];
+                sub_vec3(&rel_vel[0], &F5_PTR_GET(camera_arg->cam_body, FighterPose)->vel, &body->vel);
                 if (vec3_length_overlay(&rel_vel[0]) >= sfx_state->flyby_min_rel_spd) {
                     sfx_state->flyby_slot = flyby_sfx_pool_acquire(&g_flyby_sfx_pool, body, 0x1C);
                 }
@@ -893,14 +824,14 @@ void actor_droid_fighter_update_sfx(FighterSfxState *sfx_state, FighterSfxBody *
 
 const u32 k_ro_droid_fighter_zero_buf[6] = { 0x00000000U, 0x00000000U, 0x00000000U, 0x00000000U, 0x00000000U, 0x00000000U };
 
-s32 actor_droid_bomber_drop_bomb(BomberActor *actor) {
+s32 actor_droid_bomber_drop_bomb(FighterActor *actor) {
 
     Vec3f bomb_scale = k_droid_fighter_scale_vec;
-    BomberPose bomb_pose;
-    BomberPose *src_pose;
+    FighterPose bomb_pose;
+    FighterPose *src_pose;
 
-    c_memcpy(&bomb_pose, F5_PTR_GET(actor->pose, BomberPose), sizeof(BomberPose));
-    src_pose = F5_PTR_GET(actor->pose, BomberPose);
+    c_memcpy(&bomb_pose, F5_PTR_GET(actor->pose, FighterPose), sizeof(FighterPose));
+    src_pose = F5_PTR_GET(actor->pose, FighterPose);
     bomb_pose.vel.x = src_pose->vel.x + (src_pose->fwd.x * 10.0f);
     bomb_pose.vel.y = src_pose->vel.y + (src_pose->fwd.y * 10.0f) + 10.0f;
     bomb_pose.vel.z = src_pose->vel.z + (src_pose->fwd.z * 10.0f);
@@ -913,7 +844,7 @@ void flyby_sfx_pool_reset(FlybyPool *pool) {
     pool->active_mask = 0;
 }
 
-s32 flyby_sfx_pool_acquire(FlybyPool *pool, FighterSfxBody *pos, s32 sfx_idx) {
+s32 flyby_sfx_pool_acquire(FlybyPool *pool, FighterPose *pos, s32 sfx_idx) {
     s32 slot_idx;
     FlybySlot *slot_entry;
     FlybySfxEntry *sfx_entry;
@@ -958,7 +889,7 @@ void flyby_sfx_pool_release(FlybyPool *pool, s32 slot_idx) {
     }
 }
 
-void flyby_sfx_pool_update(FlybyPool *pool, u8 slot_idx, FighterSfxBody *pos) {
+void flyby_sfx_pool_update(FlybyPool *pool, u8 slot_idx, FighterPose *pos) {
     s32 idx;
     FlybySlot *slot_entry;
 

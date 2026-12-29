@@ -1,9 +1,8 @@
 /* Merged Pure-C TU: overlay/rs3d/camera_modes (40 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
-#include "ovl_enums.h"
+#include "ovl_types.h"
 #include "f5_fpu_intrinsics.h"
-#include "bfn_vec3f.h"
 
 typedef enum CamCutsceneStyle {
     CAM_STYLE_FLYBY      = 1,
@@ -27,13 +26,6 @@ typedef struct {
     Vec3f v;
     u8 pad[0x74];
 } Vec3Pad80;
-
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 w;
-} Quat;
 
 typedef struct {
     Quat q;
@@ -91,14 +83,6 @@ typedef struct {
     u16 hit_sector;
     u8 pad2E[0x12];
 } HitInfo;
-
-typedef struct {
-    u16 buttons;
-    s8 stick_x;
-    s8 stick_y;
-    u8 mode;
-    u8 pad5;
-} PadState;
 
 typedef struct {
     u8 pad00[0x04];
@@ -159,7 +143,12 @@ typedef struct {
     f32 ground_norm_x;          /* 0x118 */
     f32 ground_norm_y;          /* 0x11C */
     f32 ground_norm_z;          /* 0x120 */
-    u8 pad124[0x208];
+    u8 pad124[0x1E4];
+    u8 bone_8;                  /* 0x308 */
+    u8 pad309;                  /* 0x309 */
+    u8 bone_def;                /* 0x30A */
+    u8 bone_5;                  /* 0x30B */
+    u8 pad30C[0x20];
     s32 orbit_craft_id;         /* 0x32C */
     u8 pad330[0x38];
     f32 max_pitch_angle;        /* 0x368 */
@@ -180,21 +169,6 @@ typedef struct {
     u8 pad3AC[0x2C];
     f32 idle_orbit_timer;       /* 0x3D8 */
 } ShipSub;
-
-typedef struct {
-    u8 pad_00[0x30];
-    F5_PTR_CELL(void) model;                  /* 0x30 */
-    u8 pad_34[0x2D4];
-    u8 bone_8;                  /* 0x308 */
-    u8 pad_309;                 /* 0x309 */
-    u8 bone_def;                /* 0x30A */
-    u8 bone_5;                  /* 0x30B */
-} CamTurretObjData;
-
-typedef struct {
-    u8 pad_00[0x3D8];
-    s32 idle_orbit_timer;
-} CamTurretPlayerSub;
 
 typedef struct {
     u8 pad00[0x58];
@@ -219,161 +193,68 @@ typedef struct {
 } CamPlayerMgr;
 
 typedef struct {
-    Mtx34 mtx;                  /* 0x00 */
-    u8 pad30[0x8C];
-    Quat quat;                  /* 0xBC */
-    u8 padCC[0x04];
-    u8 mode;                    /* 0xD0 */
-    u8 padD1[0x0B];
-    Vec3f base_offset;          /* 0xDC */
-    Vec3f look_offset;          /* 0xE8 */
-    Vec3f idle_offset;          /* 0xF4 */
-    Vec3f boost_offset;         /* 0x100 */
-    Vec3f accel_offset;         /* 0x10C */
-    Vec3f decel_offset;         /* 0x118 */
-    f32 offset_hold_timer;      /* 0x124 */
-    s32 boost_settled;          /* 0x128 */
-    f32 pitch_angle;            /* 0x12C */
-    f32 zoom_dist;              /* 0x130 */
-    f32 orbit_speed;            /* 0x134 */
-    u8 pad138[0x08];
-    f32 prev_dt;                /* 0x140 */
-    Vec3f prev_target_pos;      /* 0x144 */
-    s32 target_id;              /* 0x150 */
-    u8 pad154[0x0C];
-    f32 coll_radius;            /* 0x160 */
-    f32 occluded_timer;         /* 0x164 */
-    f32 zoom_scale;             /* 0x168 */
-    f32 look_ramp_dur;          /* 0x16C */
-    f32 look_ramp_t;            /* 0x170 */
-    u16 sector_id;              /* 0x174 */
-    u8 pad176[0x02];
-    s32 roll_blend;             /* 0x178 */
-    F5_PTR_CELL(PadState) input; /* 0x17C */
-} CamObj;
+    Vec3f n;
+    f32 d;
+} CamPlane;
 
-typedef void (*CamModeUpdateFn)(void);
+typedef struct CamObj CamObj;
+typedef void (*CamModeUpdateFn)(CamObj *, f32, s32);
+typedef void (*CamModeInitFn)(CamObj *);
 
-typedef struct {
-    Mtx34 mtx;              /* 0x00..0x2F */
-    u8 pad_30[0xBC - 0x30];
-    f32 quat_w;
-    f32 quat_x;
-    f32 quat_y;
-    f32 quat_z;
-    u8 pad_CC[0xD4 - 0xCC];
-    f32 aspect_scale;
-    f32 fov;
-    Vec3f pos_offset;
-    Vec3f look_offset;
-    u8 pad_F4[0x12C - 0xF4];
-    f32 pitch_angle;
-    f32 zoom_dist;
-    f32 cur_speed;
-    f32 max_speed;
-    f32 accel_limit;
-    f32 prev_dt;
-    u8 pad_144[0x150 - 0x144];
-    s32 target_id;
-    f32 bank_angle;
-    f32 bank_blend;
-    u8 pad_15C[0x160 - 0x15C];
-    f32 coll_radius;
-    f32 occluded_timer;
-    u8 pad_168[0x16C - 0x168];
-    f32 look_ramp_dur;
-    f32 look_ramp_t;
-    u8 pad_174[0x178 - 0x174];
-    f32 roll_blend;
-    F5_PTR_CELL(void) pad_ptr;
-    F5_FPTR_CELL(CamModeUpdateFn) update_fn;
-} CamInit;
+struct CamObj {
+    Mtx34 mtx;                          /* 0x00 */
+    CamPlane planes[5];                 /* 0x30 */
+    Vec3f eye;                          /* 0x80 */
+    Vec3f corners[4];                   /* 0x8C */
+    Quat quat;                          /* 0xBC */
+    u32 flags;                          /* 0xCC */
+    u8 mode;                            /* 0xD0 */
+    f32 aspect_scale;                   /* 0xD4 */
+    f32 fov;                            /* 0xD8 */
+    Vec3f base_offset;                  /* 0xDC */
+    Vec3f look_offset;                  /* 0xE8 */
+    Vec3f idle_offset;                  /* 0xF4 */
+    Vec3f boost_offset;                 /* 0x100 */
+    Vec3f accel_offset;                 /* 0x10C */
+    Vec3f decel_offset;                 /* 0x118 */
+    f32 offset_hold_timer;              /* 0x124 */
+    s32 boost_settled;                  /* 0x128 */
+    f32 pitch_angle;                    /* 0x12C */
+    f32 zoom_dist;                      /* 0x130 */
+    f32 orbit_speed;                    /* 0x134 */
+    f32 max_speed;                      /* 0x138 */
+    f32 accel_limit;                    /* 0x13C */
+    f32 prev_dt;                        /* 0x140 */
+    Vec3f prev_target_pos;              /* 0x144 */
+    s32 target_id;                      /* 0x150 */
+    f32 bank_angle;                     /* 0x154 */
+    f32 bank_blend;                     /* 0x158 */
+    f32 roll_damping;                   /* 0x15C */
+    f32 coll_radius;                    /* 0x160 */
+    f32 occluded_timer;                 /* 0x164 */
+    f32 zoom_scale;                     /* 0x168 */
+    f32 look_ramp_dur;                  /* 0x16C */
+    f32 look_ramp_t;                    /* 0x170 */
+    u16 sector_id;                      /* 0x174 */
+    f32 roll_blend;                     /* 0x178 */
+    F5_PTR_CELL(PadSlotRec) input;      /* 0x17C */
+    F5_FPTR_CELL(CamModeUpdateFn) update_fn; /* 0x180 */
+    F5_FPTR_CELL(CamModeInitFn) init_fn;     /* 0x184 */
+};
 
 typedef struct {
-    Mtx34 mtx;              /* 0x00..0x2F */
-    u8 pad_30[0xBC - 0x30];
-    f32 quat_w;
-    f32 quat_x;
-    f32 quat_y;
-    f32 quat_z;
-    u8 pad_CC[0xD4 - 0xCC];
-    f32 aspect_scale;
-    f32 fov;
-    Vec3f pos_offset;
-    u8 pad_E8[0x12C - 0xE8];
-    f32 pitch_angle;
-    f32 zoom_dist;
-    f32 cur_speed;
-    f32 max_speed;
-    f32 accel_limit;
-    s32 prev_dt;
-    u8 pad_144[0x150 - 0x144];
-    s32 target_id;
-    s32 bank_angle;
-    f32 bank_blend;
-    u8 pad_15C[0x160 - 0x15C];
-    f32 coll_radius;
-    s32 occluded_timer;
-    u8 pad_168[0x178 - 0x168];
-    f32 roll_blend;
-    F5_PTR_CELL(void) pad_ptr;
-    F5_FPTR_CELL(CamModeUpdateFn) update_fn;
-} CamInitIntZero;
-
-typedef struct {
-    u8 pad_00[0xCC];
-    u32 flags;                  /* 0xCC */
-    u8 state;                   /* 0xD0 */
-    u8 pad_d1[0x150 - 0xD1];
-    s32 target_id;              /* 0x150 */
-    u8 pad_154[0x178 - 0x154];
-    f32 roll_blend;             /* 0x178 */
-    u8 pad_17c[0x254 - 0x17C];
-    u32 prev_flags;             /* 0x254 */
-    u8 pad_258[0x310 - 0x258];
+    CamObj slots[2];
 } CamSlotPair;
 
-typedef struct CamSlotEntry {
-    u8 pad_00[0xCC];
-    s32 flags;                  /* 0xCC */
-    u8 mode;                    /* 0xD0 */
-    u8 pad_D1[0x134 - 0xD1];
-    f32 cur_speed;              /* 0x134 */
-    u8 pad_138[0x178 - 0x138];
-    f32 roll_blend;             /* 0x178 */
-    u8 pad_17C[0xC];
-} CamSlotEntry;
-
 typedef struct {
-    s32 words[0x188 / 4];
-} CamCutsceneSlotCopy;
-
-typedef struct {
-    CamCutsceneSlotCopy sub;
-    u8 pad_188[0x310 - 0x188];
-} CamCutscenePairCopy;
+    CamObj cam;
+    u8 pad_188[0x1C0 - 0x188];
+} CamObjStackBuf;
 
 typedef struct {
     u8 pad_00[0x10];
     Vec3f vec;
 } CamDeathDirArg;
-
-typedef struct CamState CamState;
-typedef void (*CamStateUpdateFn)(CamState *, f32, s32);
-struct CamState {
-    Mtx34 mtx;             /* 0x00..0x2F */
-    u8 pad_30[0xDC - 0x30];
-    Vec3f offset;               /* 0xDC */
-    u8 pad_e8[0xF4 - 0xE8];
-    Vec3f pos;                  /* 0xF4 */
-    u8 pad_100[0x134 - 0x100];
-    f32 cur_speed;              /* 0x134 */
-    u8 pad_138[0x178 - 0x138];
-    f32 roll_blend;             /* 0x178 */
-    u8 pad_17c[0x180 - 0x17C];
-    CamStateUpdateFn update_fn; /* 0x180 */
-    u8 pad_184[0x1C0 - 0x184];
-};
 
 extern Mtx34 k_cam_identity_pose;
 extern u8 g_is_indoor_sector_level;
@@ -383,7 +264,7 @@ extern F5_PTR_CELL(CamActorEntry) g_actor_entries;
 extern u8 g_current_level_id;
 extern f32 g_inactivity_timer;
 extern s32 g_cam_blend_active_flags;
-extern CamCutsceneSlotCopy g_active_cameras[];
+extern CamObj g_active_cameras[];
 extern s32 g_cam_free_mode_flag;
 
 extern f32 math_acos_via_asin_complement(f32);
@@ -419,13 +300,7 @@ f32 ctrl_binding_get_sens_x(CtrlBinding *binding);
 f32 ctrl_binding_get_sens_y(CtrlBinding *binding);
 void camera_mode_cutscene_update(CamObj *cam);
 
-typedef union CameraSlotsUnion {
-    CamSlotPair pairs[1];
-    CamSlotEntry slots[1][2];
-    CamCutscenePairCopy cutscene_copy_slots[1];
-} CameraSlotsUnion;
-
-extern CameraSlotsUnion g_camera_slots;
+extern CamSlotPair g_camera_slots[];
 
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
 extern void basis_orthonormalize(F5_RET_ABI(void *, s32));
@@ -541,39 +416,39 @@ void camera_mode_free_update(CamObj *cam, f32 dt) {
     s8 sx;
     s8 sy;
 
-    if (F5_PTR_GET(cam->input, PadState)->mode != 1) {
+    if (F5_PTR_GET(cam->input, PadSlotRec)->status != 1) {
         return;
     }
 
     move.v.x = move.v.y = move.v.z = 0.0f;
 
-    if (F5_PTR_GET(cam->input, PadState)->buttons & B_BUTTON) {
+    if (F5_PTR_GET(cam->input, PadSlotRec)->btns & B_BUTTON) {
         move.v.x += cam->mtx.fwd.x;
         move.v.y += cam->mtx.fwd.y;
         move.v.z += cam->mtx.fwd.z;
     }
-    if (F5_PTR_GET(cam->input, PadState)->buttons & A_BUTTON) {
+    if (F5_PTR_GET(cam->input, PadSlotRec)->btns & A_BUTTON) {
         move.v.x -= cam->mtx.fwd.x;
         move.v.y -= cam->mtx.fwd.y;
         move.v.z -= cam->mtx.fwd.z;
     }
-    if (F5_PTR_GET(cam->input, PadState)->buttons & U_CBUTTONS) {
+    if (F5_PTR_GET(cam->input, PadSlotRec)->btns & U_CBUTTONS) {
         move.v.x -= cam->mtx.up.x;
         move.v.y -= cam->mtx.up.y;
         move.v.z -= cam->mtx.up.z;
     }
-    if (F5_PTR_GET(cam->input, PadState)->buttons & D_CBUTTONS) {
+    if (F5_PTR_GET(cam->input, PadSlotRec)->btns & D_CBUTTONS) {
         move.v.x += cam->mtx.up.x;
         move.v.y += cam->mtx.up.y;
         move.v.z += cam->mtx.up.z;
     }
-    if (F5_PTR_GET(cam->input, PadState)->buttons & L_CBUTTONS) {
+    if (F5_PTR_GET(cam->input, PadSlotRec)->btns & L_CBUTTONS) {
         vec3_cross(&right.v, &cam->mtx.fwd, &cam->mtx.up);
         move.v.x += right.v.x;
         move.v.y += right.v.y;
         move.v.z += right.v.z;
     }
-    if (F5_PTR_GET(cam->input, PadState)->buttons & R_CBUTTONS) {
+    if (F5_PTR_GET(cam->input, PadSlotRec)->btns & R_CBUTTONS) {
         vec3_cross(&right.v, &cam->mtx.fwd, &cam->mtx.up);
         move.v.x -= right.v.x;
         move.v.y -= right.v.y;
@@ -581,7 +456,7 @@ void camera_mode_free_update(CamObj *cam, f32 dt) {
     }
 
     {
-        u16 btn = F5_PTR_GET(cam->input, PadState)->buttons;
+        u16 btn = F5_PTR_GET(cam->input, PadSlotRec)->btns;
         if (!(btn & R_TRIG)) {
             rate = 40.0f;
             if (btn & L_TRIG) {
@@ -593,23 +468,23 @@ void camera_mode_free_update(CamObj *cam, f32 dt) {
     }
     rate *= dt;
 
-    sx = F5_PTR_GET(cam->input, PadState)->stick_x;
+    sx = F5_PTR_GET(cam->input, PadSlotRec)->stick_x;
     if ((sx < 0 ? -sx : sx) >= 11) {
-        quat_from_cardinal_axis_angle(&q1.q, 1, ((f32)F5_PTR_GET(cam->input, PadState)->stick_x * rate) / 127.0f);
+        quat_from_cardinal_axis_angle(&q1.q, 1, ((f32)F5_PTR_GET(cam->input, PadSlotRec)->stick_x * rate) / 127.0f);
     } else {
         quat_from_cardinal_axis_angle(&q1.q, 1, 0.0f);
     }
 
-    sy = F5_PTR_GET(cam->input, PadState)->stick_y;
+    sy = F5_PTR_GET(cam->input, PadSlotRec)->stick_y;
     if ((sy < 0 ? -sy : sy) >= 11) {
         vec3_cross(&right.v, &cam->mtx.fwd, &cam->mtx.up);
-        drive_trig_pair_step(&q3.q, &right.v, ((f32)F5_PTR_GET(cam->input, PadState)->stick_y * rate) / 127.0f);
+        drive_trig_pair_step(&q3.q, &right.v, ((f32)F5_PTR_GET(cam->input, PadSlotRec)->stick_y * rate) / 127.0f);
         q2.q = q1.q;
         quat_multiply(&q3.q, &q2.q, &q1.q);
     }
 
     {
-        u16 btn = F5_PTR_GET(cam->input, PadState)->buttons;
+        u16 btn = F5_PTR_GET(cam->input, PadSlotRec)->btns;
         if (!(btn & R_TRIG)) {
             rate = 4.0f;
             if (btn & L_TRIG) {
@@ -641,14 +516,14 @@ static __inline__ void vec3_scale_xyz(Vec3f *v, f32 s) {
     v->z *= s;
 }
 
-void camera_mode_chase_init(CamInit *cam) {
+void camera_mode_chase_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     if (g_is_indoor_sector_level != 0) {
         cam->fov = 75.0f;
@@ -657,12 +532,12 @@ void camera_mode_chase_init(CamInit *cam) {
     }
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 7.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, -2.25f, -5.2f);
-    vec3_scale_xyz(&cam->pos_offset, 0.6f);
+    vec3_set_cam(&cam->base_offset, 0.0f, -2.25f, -5.2f);
+    vec3_scale_xyz(&cam->base_offset, 0.6f);
     vec3_set_cam(&cam->look_offset, 0.0f, -0.5f, 10.25f);
-    vec3_scale_xyz(&cam->pos_offset, 1.40625f);
+    vec3_scale_xyz(&cam->base_offset, 1.40625f);
     vec3_scale_xyz(&cam->look_offset, 1.40625f);
-    cam->cur_speed = 0.0f;
+    cam->orbit_speed = 0.0f;
     cam->max_speed = 0.0f;
     cam->accel_limit = 0.0f;
     cam->prev_dt = 0.0f;
@@ -673,8 +548,8 @@ void camera_mode_chase_init(CamInit *cam) {
     cam->coll_radius = 1.5f;
     cam->occluded_timer = 0.0f;
     cam->roll_blend = 1.0f;
-    cam->look_ramp_t = cam->cur_speed;
-    cam->look_ramp_dur = cam->cur_speed;
+    cam->look_ramp_t = cam->orbit_speed;
+    cam->look_ramp_dur = cam->orbit_speed;
 }
 
 static __inline__ void vec3_scale_xzy(Vec3f *v, f32 s) {
@@ -683,14 +558,14 @@ static __inline__ void vec3_scale_xzy(Vec3f *v, f32 s) {
     v->y *= s;
 }
 
-void camera_mode_chase_close_init(CamInit *cam) {
+void camera_mode_chase_close_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     if (g_is_indoor_sector_level != 0) {
         cam->fov = 75.0f;
@@ -699,9 +574,9 @@ void camera_mode_chase_close_init(CamInit *cam) {
     }
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 7.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, -1.0f, -3.0f);
+    vec3_set_cam(&cam->base_offset, 0.0f, -1.0f, -3.0f);
     vec3_set_cam(&cam->look_offset, 0.0f, 0.0f, 0.0f);
-    cam->cur_speed = 180.0f;
+    cam->orbit_speed = 180.0f;
     cam->max_speed = 180.0f;
     cam->accel_limit = 180.0f;
     cam->prev_dt = 0.0f;
@@ -716,14 +591,14 @@ void camera_mode_chase_close_init(CamInit *cam) {
     cam->look_ramp_dur = cam->prev_dt;
 }
 
-void camera_mode_chase_far_init(CamInit *cam) {
+void camera_mode_chase_far_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     if (g_is_indoor_sector_level != 0) {
         cam->fov = 75.0f;
@@ -732,9 +607,9 @@ void camera_mode_chase_far_init(CamInit *cam) {
     }
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 7.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, -1.0f, -16.0f);
+    vec3_set_cam(&cam->base_offset, 0.0f, -1.0f, -16.0f);
     vec3_set_cam(&cam->look_offset, 0.0f, 0.0f, 0.0f);
-    cam->cur_speed = 180.0f;
+    cam->orbit_speed = 180.0f;
     cam->max_speed = 180.0f;
     cam->accel_limit = 180.0f;
     cam->prev_dt = 0.0f;
@@ -830,18 +705,18 @@ static __inline__ f32 stick_eval(s8 raw, f32 deadzone) {
 
 static __inline__ f32 read_brake(s32 idx) {
 
-    PadState *pad = &((PadState *)g_pad_slots)[idx];
+    PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
     CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[0];
     f32 acc;
-    if (g_game_ctx.game_paused != 0 || pad->mode != 1) {
+    if (g_game_ctx.game_paused != 0 || pad->status != 1) {
         return 0.0f;
     }
     acc = 0.0f;
-    if (bind->brake_btn1 != 0 && (pad->buttons & bind->brake_btn1)) {
+    if (bind->brake_btn1 != 0 && (pad->btns & bind->brake_btn1)) {
         acc = 1.0f;
     }
     if (acc == 0.0f && bind->brake_btn2 != 0) {
-        acc += (pad->buttons & bind->brake_btn2) ? 1.0f : 0.0f;
+        acc += (pad->btns & bind->brake_btn2) ? 1.0f : 0.0f;
     }
     if (bind->has_stick != 0) {
         f32 a = stick_eval(pad->stick_y, ctrl_binding_get_deadzone_y(bind));
@@ -858,14 +733,14 @@ static __inline__ f32 read_brake(s32 idx) {
 
 static __inline__ f32 read_boost(s32 idx) {
 
-    PadState *pad = &((PadState *)g_pad_slots)[idx];
+    PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
     CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[0];
     f32 acc;
-    if (g_game_ctx.game_paused != 0 || pad->mode != 1) {
+    if (g_game_ctx.game_paused != 0 || pad->status != 1) {
         return 0.0f;
     }
     acc = 0.0f;
-    if (bind->boost_btn != 0 && (pad->buttons & bind->boost_btn)) {
+    if (bind->boost_btn != 0 && (pad->btns & bind->boost_btn)) {
         acc = 1.0f;
     }
     if (bind->has_stick != 0) {
@@ -883,10 +758,10 @@ static __inline__ f32 read_boost(s32 idx) {
 
 static __inline__ f32 read_cam_btn(s32 idx) {
 
-    PadState *pad = &((PadState *)g_pad_slots)[idx];
+    PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
     CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[idx];
-    if (g_game_ctx.game_paused == 0 && pad->mode == 1 && bind->cam_btn != 0) {
-        return (pad->buttons & bind->cam_btn) ? 1.0f : 0.0f;
+    if (g_game_ctx.game_paused == 0 && pad->status == 1 && bind->cam_btn != 0) {
+        return (pad->btns & bind->cam_btn) ? 1.0f : 0.0f;
     }
     return 0.0f;
 }
@@ -1354,14 +1229,14 @@ void camera_mode_topdown_update(CamObj *cam, f32 dt, s32 init_flag) {
     }
 }
 
-void camera_mode_cockpit_init(CamInit *cam) {
+void camera_mode_cockpit_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     if (g_is_indoor_sector_level != 0) {
         cam->fov = 75.0f;
@@ -1370,12 +1245,12 @@ void camera_mode_cockpit_init(CamInit *cam) {
     }
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 7.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, -2.25f, -5.2f);
-    vec3_scale_xyz(&cam->pos_offset, 0.6f);
+    vec3_set_cam(&cam->base_offset, 0.0f, -2.25f, -5.2f);
+    vec3_scale_xyz(&cam->base_offset, 0.6f);
     vec3_set_cam(&cam->look_offset, 0.0f, -0.5f, 10.25f);
-    vec3_scale_xyz(&cam->pos_offset, 1.40625f);
+    vec3_scale_xyz(&cam->base_offset, 1.40625f);
     vec3_scale_xyz(&cam->look_offset, 1.40625f);
-    cam->cur_speed = 120.0f;
+    cam->orbit_speed = 120.0f;
     cam->max_speed = 120.0f;
     cam->accel_limit = 120.0f;
     cam->prev_dt = 0.0f;
@@ -1401,17 +1276,17 @@ static __inline__ void v3_neg(Vec3f *a) {
 
 static __inline__ f32 read_ctrl(s32 idx) {
 
-    PadState *pad = &((PadState *)g_pad_slots)[idx];
+    PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
     CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[idx];
     f32 acc;
-    if (g_game_paused != 0 || pad->mode != 1) {
+    if (g_game_paused != 0 || pad->status != 1) {
         return 0.0f;
     }
     acc = 0.0f;
-    if (bind->pos_btn != 0 && (pad->buttons & bind->pos_btn)) {
+    if (bind->pos_btn != 0 && (pad->btns & bind->pos_btn)) {
         acc += bind->btn_val;
     }
-    if (bind->neg_btn != 0 && (pad->buttons & bind->neg_btn)) {
+    if (bind->neg_btn != 0 && (pad->btns & bind->neg_btn)) {
         acc -= bind->btn_val;
     }
     if (bind->axis_mode != 0) {
@@ -1478,7 +1353,7 @@ void camera_mode_cockpit_update(CamObj *cam, f32 dt, s32 init_flag) {
     if (player != NULL) {
 
     if (init_flag != 0 && cam->mode == 6) {
-        cam->roll_blend = 0;
+        cam->roll_blend = 0.0f;
     }
     sub = F5_PTR_GET(player->sub, ShipSub);
     target_mtx.m = cam->mtx;
@@ -1561,14 +1436,14 @@ void camera_mode_cockpit_update(CamObj *cam, f32 dt, s32 init_flag) {
     }
 }
 
-void camera_mode_turret_init(CamInit *cam) {
+void camera_mode_turret_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     if (g_is_indoor_sector_level != 0) {
         cam->fov = 75.0f;
@@ -1577,12 +1452,12 @@ void camera_mode_turret_init(CamInit *cam) {
     }
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 7.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, -2.25f, -5.2f);
-    vec3_scale_xyz(&cam->pos_offset, 0.6f);
+    vec3_set_cam(&cam->base_offset, 0.0f, -2.25f, -5.2f);
+    vec3_scale_xyz(&cam->base_offset, 0.6f);
     vec3_set_cam(&cam->look_offset, 0.0f, -0.5f, 10.25f);
-    vec3_scale_xyz(&cam->pos_offset, 1.40625f);
+    vec3_scale_xyz(&cam->base_offset, 1.40625f);
     vec3_scale_xyz(&cam->look_offset, 1.40625f);
-    cam->cur_speed = 120.0f;
+    cam->orbit_speed = 120.0f;
     cam->max_speed = 120.0f;
     cam->accel_limit = 120.0f;
     cam->prev_dt = 0.0f;
@@ -1659,7 +1534,7 @@ void camera_mode_turret_update(CamObj *cam, f32 dt, s32 init_flag) {
 
     obj = get_player_v105(((CamPlayerMgr *)g_player_craft_mgr), find_slot(((CamPlayerMgr *)g_player_craft_mgr), cam->target_id));
     if (obj != NULL) {
-        CamTurretObjData *data = F5_PTR_GET(obj->sub, CamTurretObjData);
+        ShipSub *data = F5_PTR_GET(obj->sub, ShipSub);
         if (obj->type == 8) {
             bone_idx = data->bone_8;
         } else if (obj->type == 5) {
@@ -1668,7 +1543,7 @@ void camera_mode_turret_update(CamObj *cam, f32 dt, s32 init_flag) {
             bone_idx = data->bone_def;
         }
 
-        hob_inst_get_hardpoint_indexed(F5_PTR_GET(data->model, void), 0, 0, &bone_idx, &bone_mtx.m, 0, 0);
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(data->res, void), 0, 0, &bone_idx, &bone_mtx.m, 0, 0);
 
         cam_mtx.m = cam->mtx;
         apply_offset_v98(&cam_mtx.m, &bone_mtx.m, &cam->base_offset);
@@ -2025,12 +1900,12 @@ static inline PlayerObj *get_player_v100(CamPlayerMgr *mgr, u32 idx) {
 }
 
 static inline CamSlotPair *cam_death_slot_at(u32 pair_idx) {
-    return &g_camera_slots.pairs[pair_idx];
+    return &g_camera_slots[pair_idx];
 }
 
 void camera_exit_death_view(u32 pair_idx) {
 
-    u8 state = cam_death_slot_at(pair_idx)->state;
+    u8 state = cam_death_slot_at(pair_idx)->slots[0].mode;
     if (state == CAM_MODE_DEATH_ORBIT) {
         goto restore_player_mode;
     }
@@ -2050,26 +1925,26 @@ static inline PlayerObj *get_player_v101(CamPlayerMgr *mgr, u32 idx) {
 
 void camera_exit_turret_mode(u32 pair_idx) {
 
-    CamState next_cam;
-    CamSlotPair *slot = &g_camera_slots.pairs[pair_idx];
+    CamObjStackBuf next_cam;
+    CamSlotPair *slot = &g_camera_slots[pair_idx];
 
-    if (slot->state == 7 && !(g_camera_slots.pairs[pair_idx].prev_flags & 1)) {
+    if (slot->slots[0].mode == 7 && !(g_camera_slots[pair_idx].slots[1].flags & 1)) {
         PlayerObj *player = get_player_v101(((CamPlayerMgr *)g_player_craft_mgr), pair_idx);
-        CamSlotPair *slot_ref = &g_camera_slots.pairs[pair_idx];
-        camera_init_mode(&next_cam, F5_PTR_GET(player->sub, ShipSub)->saved_mode_byte, slot_ref->target_id);
+        CamSlotPair *slot_ref = &g_camera_slots[pair_idx];
+        camera_init_mode(&next_cam, F5_PTR_GET(player->sub, ShipSub)->saved_mode_byte, slot_ref->slots[0].target_id);
         camera_transition_to(pair_idx, &next_cam, 2.0f);
     }
 }
 
 void camera_enter_alt_chase_mode(s32 pair_idx, s32 target_id) {
 
-    CamSlotEntry next_cam;
-    CamSlotEntry *slot = &g_camera_slots.slots[pair_idx][0];
+    CamObj next_cam;
+    CamObj *slot = &g_camera_slots[pair_idx].slots[0];
 
     if (!(slot->flags & 1) || (slot->mode != CAM_MODE_ALT_CHASE)) {
-        F5_PTR_GET(F5_PTR(PlayerObj, g_player_ship)->sub, CamTurretPlayerSub)->idle_orbit_timer = 0;
+        F5_PTR_GET(F5_PTR(PlayerObj, g_player_ship)->sub, ShipSub)->idle_orbit_timer = 0.0f;
         camera_init_mode(&next_cam, CAM_MODE_ALT_CHASE, target_id);
-        next_cam.roll_blend = g_camera_slots.slots[0][0].roll_blend;
+        next_cam.roll_blend = g_camera_slots[0].slots[0].roll_blend;
         camera_transition_to(pair_idx, &next_cam, 2.0f);
     }
 }
@@ -2083,13 +1958,13 @@ static inline PlayerObj *get_player_v102(CamPlayerMgr *mgr, u32 idx) {
 
 void camera_exit_alt_chase_mode(u32 pair_idx) {
 
-    CamState next_cam;
-    CamSlotPair *slot = &g_camera_slots.pairs[pair_idx];
+    CamObjStackBuf next_cam;
+    CamSlotPair *slot = &g_camera_slots[pair_idx];
 
-    if ((slot->flags & 1) && slot->state == 10 && !(g_camera_slots.pairs[pair_idx].prev_flags & 1)) {
+    if ((slot->slots[0].flags & 1) && slot->slots[0].mode == 10 && !(g_camera_slots[pair_idx].slots[1].flags & 1)) {
         PlayerObj *player = get_player_v102(((CamPlayerMgr *)g_player_craft_mgr), pair_idx);
-        CamSlotPair *slot_ref = &g_camera_slots.pairs[pair_idx];
-        camera_init_mode(&next_cam, F5_PTR_GET(player->sub, ShipSub)->saved_mode_byte, slot_ref->target_id);
+        CamSlotPair *slot_ref = &g_camera_slots[pair_idx];
+        camera_init_mode(&next_cam, F5_PTR_GET(player->sub, ShipSub)->saved_mode_byte, slot_ref->slots[0].target_id);
         camera_transition_to(pair_idx, &next_cam, 2.0f);
     }
 }
@@ -2258,22 +2133,22 @@ static inline void set_vec3_v108(Vec3f *v, f32 x, f32 y, f32 z) {
 
 void camera_enter_orbit_mode(s32 pair_idx, s32 target_id, Mtx34 *anchor_mtx) {
 
-    CamState next_cam;
-    CamSlotPair *slot = &g_camera_slots.pairs[pair_idx];
+    CamObjStackBuf next_cam;
+    CamSlotPair *slot = &g_camera_slots[pair_idx];
 
-    if (!(slot->flags & 1) || slot->state != 8) {
+    if (!(slot->slots[0].flags & 1) || slot->slots[0].mode != 8) {
         f32 blend;
 
         camera_init_mode(&next_cam, CAM_MODE_ORBIT, target_id);
         if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
-            set_vec3_v108(&next_cam.offset, 0.0f, -2.0f, 30.0f);
+            set_vec3_v108(&next_cam.cam.base_offset, 0.0f, -2.0f, 30.0f);
         } else if (g_current_level_id == LEVEL_QUEENS_GAMBIT) {
-            set_vec3_v108(&next_cam.offset, 0.0f, -80.0f, 50.0f);
+            set_vec3_v108(&next_cam.cam.base_offset, 0.0f, -80.0f, 50.0f);
         } else {
-            set_vec3_v108(&next_cam.offset, 0.0f, -100.0f, 100.0f);
+            set_vec3_v108(&next_cam.cam.base_offset, 0.0f, -100.0f, 100.0f);
         }
-        next_cam.mtx = *anchor_mtx;
-        next_cam.pos = *(Vec3f *)anchor_mtx;
+        next_cam.cam.mtx = *anchor_mtx;
+        next_cam.cam.idle_offset = *(Vec3f *)anchor_mtx;
         blend = 2.0f;
         if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
             blend = 0.0f;
@@ -2291,10 +2166,10 @@ static inline PlayerObj *get_player_v103(CamPlayerMgr *mgr, u32 idx) {
 
 void camera_exit_orbit_mode(u32 pair_idx) {
 
-    CamState next_cam;
-    CamSlotPair *slot = &g_camera_slots.pairs[pair_idx];
+    CamObjStackBuf next_cam;
+    CamSlotPair *slot = &g_camera_slots[pair_idx];
 
-    if ((slot->flags & 1) && slot->state == 8 && !(g_camera_slots.pairs[pair_idx].prev_flags & 1)) {
+    if ((slot->slots[0].flags & 1) && slot->slots[0].mode == 8 && !(g_camera_slots[pair_idx].slots[1].flags & 1)) {
         f32 blend;
 
         camera_init_mode(&next_cam, F5_PTR_GET(get_player_v103(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v103(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
@@ -2308,17 +2183,17 @@ void camera_exit_orbit_mode(u32 pair_idx) {
 
 s32 camera_is_orbit_settled(s32 pair_idx) {
 
-    CamSlotEntry *slot = &g_camera_slots.slots[pair_idx][0];
+    CamObj *slot = &g_camera_slots[pair_idx].slots[0];
     s32 settled;
 
     if (!(slot->flags & 1) || (slot->mode != 8)) {
         return 0;
     }
     if (!(g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR)) {
-        return (g_camera_slots.slots[0][1].flags & 1) ^ 1;
+        return (g_camera_slots[0].slots[1].flags & 1) ^ 1;
     }
     settled = 0;
-    if (!(slot->cur_speed > 0.0f)) {
+    if (!(slot->orbit_speed > 0.0f)) {
         settled = 1;
     }
     return settled;
@@ -2326,17 +2201,16 @@ s32 camera_is_orbit_settled(s32 pair_idx) {
 
 void camera_enter_cutscene_mode(s32 pair_idx) {
 
-    CamState next_cam;
-    CamCutscenePairCopy *slot_copy = &g_camera_slots.cutscene_copy_slots[pair_idx];
-    CamSlotPair *slot_hdr = &g_camera_slots.pairs[pair_idx];
+    CamObjStackBuf next_cam;
+    CamSlotPair *slot_hdr = &g_camera_slots[pair_idx];
 
-    if (!(slot_hdr->flags & 1) || slot_hdr->state != 9) {
-        CamCutsceneSlotCopy *dst;
+    if (!(slot_hdr->slots[0].flags & 1) || slot_hdr->slots[0].mode != 9) {
+        CamObj *dst;
 
         camera_init_mode(&next_cam, CAM_MODE_CUTSCENE, 0xFFFF);
         camera_transition_to(pair_idx, &next_cam, 0.0f);
         dst = &g_active_cameras[pair_idx];
-        *dst = slot_copy->sub;
+        *dst = slot_hdr->slots[0];
     }
 }
 
@@ -2349,8 +2223,8 @@ static inline PlayerObj *get_player_v104(CamPlayerMgr *mgr, u32 idx) {
 
 void camera_exit_cutscene_mode(u32 pair_idx) {
 
-    CamSlotPair *slot = &g_camera_slots.pairs[pair_idx];
-    if ((slot->flags & 1) && slot->state == 9) {
+    CamSlotPair *slot = &g_camera_slots[pair_idx];
+    if ((slot->slots[0].flags & 1) && slot->slots[0].mode == 9) {
         camera_force_player_mode(pair_idx, F5_PTR_GET(get_player_v104(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v104(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
     }
 }
@@ -2408,14 +2282,14 @@ void mtx33_from_euler_deg(f32 *mtx, f32 rx, f32 ry, f32 rz) {
     mtx[7] = ss - (cc * sy);
 }
 
-void camera_mode_free_init(CamInit *cam) {
+void camera_mode_free_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     if (g_is_indoor_sector_level != 0 && !(g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR)) {
         cam->fov = 75.0f;
@@ -2425,44 +2299,44 @@ void camera_mode_free_init(CamInit *cam) {
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 7.0f;
     cam->roll_blend = 1.0f;
-    F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, camera_mode_free_update);
+    F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, (CamModeUpdateFn)camera_mode_free_update);
 }
 
-void camera_mode_topdown_init(CamInitIntZero *cam) {
+void camera_mode_topdown_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     cam->fov = 45.0f;
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 30.0f;
     F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, camera_mode_topdown_update);
     cam->target_id = INVALID_IDX_U16;
-    cam->bank_angle = 0;
+    cam->bank_angle = 0.0f;
     cam->bank_blend = 0.3f;
     cam->coll_radius = 1.5f;
-    cam->occluded_timer = 0;
+    cam->occluded_timer = 0.0f;
     cam->roll_blend = 1.0f;
 }
 
-void camera_mode_death_orbit_init(CamInit *cam) {
+void camera_mode_death_orbit_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     cam->fov = 45.0f;
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 0.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, -30.0f, 30.0f);
-    cam->cur_speed = 90.0f;
+    vec3_set_cam(&cam->base_offset, 0.0f, -30.0f, 30.0f);
+    cam->orbit_speed = 90.0f;
     cam->max_speed = 90.0f;
     cam->accel_limit = 90.0f;
     cam->prev_dt = 0.0f;
@@ -2475,20 +2349,20 @@ void camera_mode_death_orbit_init(CamInit *cam) {
     cam->roll_blend = 1.0f;
 }
 
-void camera_mode_flyby_init(CamInit *cam) {
+void camera_mode_flyby_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     cam->fov = 45.0f;
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 0.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, -10.0f, 20.0f);
-    cam->cur_speed = 90.0f;
+    vec3_set_cam(&cam->base_offset, 0.0f, -10.0f, 20.0f);
+    cam->orbit_speed = 90.0f;
     cam->max_speed = 90.0f;
     cam->accel_limit = 90.0f;
     cam->prev_dt = 0.0f;
@@ -2516,7 +2390,7 @@ static inline s32 is_player_id_v107(CamPlayerMgr *mgr, s32 id) {
 
 void camera_enter_death_view(s32 pair_idx, s32 target_id, s32 style, CamDeathDirArg *dir_arg) {
 
-    CamState next_cam;
+    CamObjStackBuf next_cam;
 
     switch (style) {
         case CAM_STYLE_FLYBY:
@@ -2525,18 +2399,18 @@ void camera_enter_death_view(s32 pair_idx, s32 target_id, s32 style, CamDeathDir
         case CAM_STYLE_DEATH_ORBIT:
             camera_init_mode(&next_cam, CAM_MODE_DEATH_ORBIT, target_id);
             if (dir_arg != NULL) {
-                next_cam.offset = dir_arg->vec;
-                next_cam.offset.x *= 100.0f;
-                next_cam.offset.y *= 100.0f;
-                next_cam.offset.z *= 100.0f;
-                next_cam.cur_speed = 0.0f;
-                next_cam.update_fn(&next_cam, next_cam.cur_speed, 1);
+                next_cam.cam.base_offset = dir_arg->vec;
+                next_cam.cam.base_offset.x *= 100.0f;
+                next_cam.cam.base_offset.y *= 100.0f;
+                next_cam.cam.base_offset.z *= 100.0f;
+                next_cam.cam.orbit_speed = 0.0f;
+                F5_FPTR_GET(next_cam.cam.update_fn, CamModeUpdateFn)(&next_cam.cam, next_cam.cam.orbit_speed, 1);
             }
             break;
         default:
             camera_init_mode(&next_cam, CAM_MODE_DEATH_ORBIT, target_id);
             if (!is_player_id_v107(((CamPlayerMgr *)g_player_craft_mgr), target_id) || (fx_rand_int() & 1)) {
-                next_cam.cur_speed = 0.0f;
+                next_cam.cam.orbit_speed = 0.0f;
             }
             break;
     }
@@ -2544,63 +2418,63 @@ void camera_enter_death_view(s32 pair_idx, s32 target_id, s32 style, CamDeathDir
 }
 
 static inline CamSlotPair *cam_turret_enter_slot_at(s32 pair_idx) {
-    return &g_camera_slots.pairs[pair_idx];
+    return &g_camera_slots[pair_idx];
 }
 
 void camera_enter_turret_mode(s32 pair_idx, s32 target_id) {
 
-    CamState next_cam;
-    if (cam_turret_enter_slot_at(pair_idx)->state != 7) {
-        F5_PTR_GET(F5_PTR(PlayerObj, g_player_ship)->sub, CamTurretPlayerSub)->idle_orbit_timer = 0;
+    CamObjStackBuf next_cam;
+    if (cam_turret_enter_slot_at(pair_idx)->slots[0].mode != 7) {
+        F5_PTR_GET(F5_PTR(PlayerObj, g_player_ship)->sub, ShipSub)->idle_orbit_timer = 0.0f;
         camera_init_mode(&next_cam, CAM_MODE_TURRET, target_id);
-        next_cam.roll_blend = g_camera_slots.pairs[0].roll_blend;
+        next_cam.cam.roll_blend = g_camera_slots[0].slots[0].roll_blend;
         camera_transition_to(pair_idx, &next_cam, 2.0f);
     }
 }
 
-void camera_mode_alt_chase_init(CamInitIntZero *cam) {
+void camera_mode_alt_chase_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     cam->fov = 45.0f;
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 7.0f;
-    cam->cur_speed = 120.0f;
+    cam->orbit_speed = 120.0f;
     cam->max_speed = 120.0f;
     cam->accel_limit = 120.0f;
-    cam->prev_dt = 0;
+    cam->prev_dt = 0.0f;
     F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, camera_mode_chase_update);
     cam->target_id = 0xFFFF;
-    cam->bank_angle = 0;
+    cam->bank_angle = 0.0f;
     cam->bank_blend = 0.3f;
     cam->coll_radius = 1.5f;
     cam->roll_blend = 1.0f;
 }
 
-void camera_mode_orbit_init(CamInit *cam) {
+void camera_mode_orbit_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     cam->fov = 45.0f;
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 0.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, 0.0f, 0.0f);
-    cam->cur_speed = 0.0f;
+    vec3_set_cam(&cam->base_offset, 0.0f, 0.0f, 0.0f);
+    cam->orbit_speed = 0.0f;
     cam->max_speed = 120.0f;
     cam->accel_limit = 120.0f;
     cam->prev_dt = 0.0f;
     if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
-        F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, camera_mode_orbit_nop);
+        F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, (CamModeUpdateFn)camera_mode_orbit_nop);
     } else {
         F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, camera_mode_orbit_update);
     }
@@ -2612,24 +2486,24 @@ void camera_mode_orbit_init(CamInit *cam) {
     cam->roll_blend = 1.0f;
 }
 
-void camera_mode_cutscene_init(CamInit *cam) {
+void camera_mode_cutscene_init(CamObj *cam) {
 
     cam->mtx = k_cam_identity_pose;
-    F5_PTR_SET(cam->pad_ptr, void, g_pad_slots);
-    cam->quat_w = 1.0f;
-    cam->quat_x = 0.0f;
-    cam->quat_y = 0.0f;
-    cam->quat_z = 0.0f;
+    F5_PTR_SET(cam->input, PadSlotRec, (PadSlotRec *)g_pad_slots);
+    cam->quat.x = 1.0f;
+    cam->quat.y = 0.0f;
+    cam->quat.z = 0.0f;
+    cam->quat.w = 0.0f;
     cam->aspect_scale = 0.75f;
     cam->fov = 45.0f;
     cam->pitch_angle = 0.0f;
     cam->zoom_dist = 0.0f;
-    vec3_set_cam(&cam->pos_offset, 0.0f, 0.0f, 0.0f);
-    cam->cur_speed = 90.0f;
+    vec3_set_cam(&cam->base_offset, 0.0f, 0.0f, 0.0f);
+    cam->orbit_speed = 90.0f;
     cam->max_speed = 90.0f;
     cam->accel_limit = 90.0f;
     cam->prev_dt = 0.0f;
-    F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, camera_mode_cutscene_update);
+    F5_FPTR_SET(cam->update_fn, CamModeUpdateFn, (CamModeUpdateFn)camera_mode_cutscene_update);
     cam->target_id = 0xFFFF;
     cam->bank_angle = 0.0f;
     cam->bank_blend = 0.3f;

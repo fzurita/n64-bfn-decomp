@@ -36,7 +36,6 @@ typedef struct {
     s32 rom_off;
     s32 pal_data;
     u8 is_translucent;
-    u8 padD[3];
 } TpoolEntryPending;
 typedef struct {
     u16 flags;
@@ -51,14 +50,12 @@ typedef struct {
     s32 rom_off;
     Bytes4 pal_data;
     s8 is_translucent;
-    u8 padD[3];
 } TpoolEntryReg;
 typedef struct {
     u8 pad0[5];
     u8 page_count;
     u16 page_slot;
     u16 entry_idx;
-    u16 padA;
     u32 dl_ptr;
 } TpoolInstMeta;
 typedef struct {
@@ -98,7 +95,6 @@ typedef struct {
     u8 pages;
     u16 slot;
     u16 idx;
-    u16 padA;
     u32 dl;
 } PageReq;
 typedef struct {

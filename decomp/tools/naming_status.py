@@ -58,7 +58,7 @@ def compute_status():
     for t in tu_map:
         v = int(t["text_vma"], 16)
         seg = ("main_pre" if v < mp_end else "main_post") if t["section"] == ".main.text" else "ovl_text"
-        obj = os.path.join(DECOMP_DIR, "build", "matching", t["id"] + ".o")
+        obj = os.path.join(DECOMP_DIR, "build", "src", t["id"] + ".o")
         named_f = 0
         unnamed_f = 0
         if os.path.exists(obj):

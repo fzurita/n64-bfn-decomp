@@ -16,7 +16,6 @@ typedef struct {
     u8 water_emitter[0x44];
     u8 emitter_active;
     u8 emitter_active_b;
-    u8 pad112[0x2];
     s32 water_snd_state;
     u8 pad118[0x20];
     s32 craft_id;

@@ -48,78 +48,57 @@ typedef enum LevelActorEntryFlags {
 typedef struct {
     s32 num_knots;
     F5_PTR_CELL(f32) knots;
-} BSplineDesc;
-typedef struct {
-    Vec3f p[4];
-    f32 cheb[15];
-} BSplineSeg;
-typedef struct {
-    Vec3f pos;     /* 0x00 */
-    Vec3f tangent; /* 0x0C */
-    Vec3f normal;  /* 0x18 */
-    Vec3f fwd;     /* 0x24 */
-    Vec3f up;      /* 0x30 */
-    f32 bank;      /* 0x3C */
-    s32 seg_idx;   /* 0x40 */
-} BSplineEvalState;
-typedef struct {
-    s32 num_knots;
-    F5_PTR_CELL(f32) knots;
-} CatmullSplineDesc;
-typedef struct {
-    Vec3f p[4];
-    f32 cheb[15];
-} CatmullSplineSeg;
-typedef struct {
-    Vec3f pos;     /* 0x00 */
-    Vec3f tangent; /* 0x0C */
-    Vec3f normal;  /* 0x18 */
-    Vec3f fwd;     /* 0x24 */
-    Vec3f up;      /* 0x30 */
-    f32 bank;      /* 0x3C */
-    s32 seg_idx;   /* 0x40 */
-} CatmullEvalState;
-typedef struct {
-    u8 pad0[8];
     s32 data_off;
-} SplineFileDesc;
+} SplineDesc;
 typedef struct {
-    u8 pad0[0x44];
-    s32 cache_handle;
-} SplineCacheCursor;
+    Vec3f p[4];
+    f32 cheb[15];
+} SplineSeg;
+typedef struct {
+    Vec3f pos;        /* 0x00 */
+    Vec3f tangent;    /* 0x0C */
+    Vec3f normal;     /* 0x18 */
+    Vec3f fwd;        /* 0x24 */
+    Vec3f up;         /* 0x30 */
+    f32 bank;         /* 0x3C */
+    s32 seg_idx;      /* 0x40 */
+    s32 cache_handle; /* 0x44 */
+} SplineEvalState;
 typedef struct {
     u8 data[0x6C];
     s32 tag;
 } SplineCacheSlot;
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} LevelVec3;
-typedef struct {
-    LevelVec3 v;
+    Vec3f v;
     u8 pad[0x34];
 } PaddedVec3f;
-typedef struct {
+typedef struct LevelMapObj {
     /* 0x00 */ u16 type;
-    /* 0x02 */ u8 pad2[0x0A];
-               F5_PTR_CELL(void) name_ptr;
-    /* 0x10 */ LevelVec3 pos;
-    /* 0x1C */ u8 pad1C[0x18];
-               F5_PTR_CELL(void) extra_ptr;
+    /* 0x02 */ u8 state_flags;
+    /* 0x03 */ s8 cutscene_layer;
+    /* 0x04 */ u8 pad04[8];
+    /* 0x0C */ F5_PTR_CELL(void) name_ptr;
+    /* 0x10 */ Vec3f pos;
+    /* 0x1C */ Vec3f rot;
+    /* 0x28 */ Vec3f scale;
+    /* 0x34 */ F5_PTR_CELL(void) extra_ptr;
     /* 0x38 */ s32 actor_id;
     /* 0x3C */ u32 flags;
     /* 0x40 */ s32 max_health;
     /* 0x44 */ u8 pad44[4];
     /* 0x48 */ s8 lod_bias;
-    /* 0x49 */ u8 pad49[3];
-               F5_PTR_CELL(char) name;
+    /* 0x4C */ F5_PTR_CELL(char) name;
     /* 0x50 */ f32 lod[5];
+    /* 0x64 */ union {
+        u8 bytes[0x70];
+        s32 max_health;
+        s32 children[0x14];
+    } extra;
 } LevelMapObj;
 typedef struct {
     /* 0x00 */ u8 pad0[0x0C];
                F5_PTR_CELL(void) name_ptr;
-    /* 0x10 */ LevelVec3 pos;
+    /* 0x10 */ Vec3f pos;
 } LevelPointObj;
 typedef struct {
     /* 0x00 */ u8 pad0[0x0C];
@@ -175,76 +154,21 @@ typedef struct {
     /* 0x1C */ F5_PTR_CELL(void) aux_buf;
 } LevelDatState;
 typedef struct {
-    u16 type;
-    u8 pad02[0x62];
-    union {
-        struct {
-            u8 data[1];
-        } spawn_cond;
-        struct {
-            u8 pad[0x1C];
-            u8 data[1];
-        } turret_extra;
-        struct {
-            u8 pad[0x24];
-            u8 data[1];
-        } crowd_extra;
-        struct {
-            u8 pad[0x28];
-            u8 data[1];
-        } mission_ai;
-        struct {
-            u8 pad[0x34];
-            u8 data[1];
-        } mission_alt_ai;
-        struct {
-            u8 pad[0x44];
-            u8 data[1];
-        } heavy_extra;
-        struct {
-            u8 pad[0x4C];
-            u8 data[1];
-        } droideka_extra;
-        struct {
-            u8 pad[0x50];
-            u8 data[1];
-        } mission_path;
-        struct {
-            u8 pad[0x54];
-            u8 data[1];
-        } fighter_extra;
-        struct {
-            u8 pad[0x58];
-            u8 data[1];
-        } bdroid_extra;
-        struct {
-            u8 pad[0x5C];
-            u8 data[1];
-        } ai_craft_extra;
-        struct {
-            u8 pad[0x60];
-            u8 data[1];
-        } mission_extra;
-        struct {
-            u8 pad[0x6C];
-            u8 data[1];
-        } mission_alt_extra;
-    } sub;
-} LevelObjRecord;
-typedef struct {
     /* 0x00 */ u8 pad0[0x34];
-    /* 0x34 */ LevelVec3 lightDir;
+    /* 0x34 */ Vec3f lightDir;
 } TerrainSunCfg;
 typedef struct {
     /* 0x000 */ u8 pad0[0x438];
-    /* 0x438 */ LevelVec3 lightDir;
-    /* 0x444 */ LevelVec3 lightCol;
+    /* 0x438 */ Vec3f lightDir;
+    /* 0x444 */ Vec3f lightCol;
 } SceneLightMgr;
 typedef struct {
     s32 spawn_mode;
     s32 flag_cond;
     s32 var_cond;
     s32 var_min;
+    s32 script_offset;
+    s32 max_health;
 } SpawnCondBlock;
 typedef struct {
     F5_PTR_CELL(const char) key;
@@ -258,8 +182,8 @@ typedef struct {
 typedef struct {
     u16 prev;
     u16 next;
-    F5_PTR_CELL(void) obj;
-} SpawnGridInsertNode;
+    F5_PTR_CELL(LevelMapObj) obj;
+} SpawnGridNode;
 typedef struct {
     u16 w;
     u16 h;
@@ -269,125 +193,12 @@ typedef struct {
     f32 max_z;
     f32 inv_cell;
     u16 cells[1];
-} SpawnGridInsert;
-typedef struct {
-    u8 pad0[0x10];
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 pad1C[0x20];
-    u32 flags;
-} SpawnGridInsertObj;
-typedef struct {
-    u8 pad0[0x10];
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 pad1C[0x20];
-    u32 flags;
-} SpawnInitObj;
-typedef struct {
-    u32 count;
-    F5_PTR_CELL(SpawnInitObj *) items;
-} SpawnInitObjList;
-typedef struct {
-    u16 w;
-    u16 h;
-    f32 minX;
-    f32 maxX;
-    f32 minZ;
-    f32 maxZ;
-    f32 invScale;
-    u16 cells[1];
-} SpawnInitGrid;
-typedef struct {
-    u16 prev;
-    u16 next;
-    F5_PTR_CELL(SpawnInitObj) obj;
-} SpawnInitGridNode;
+} SpawnGrid;
 typedef s32 (*ActorFactoryFn)(void *, s32, u16 *);
 typedef struct {
-    u32 count;
-    F5_PTR_CELL(u16 *) items;
-} PreloadObjList;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} SpawnFocusVec3;
-typedef struct {
-    u16 width;
-    u16 height;
-    f32 minX;
-    f32 max_x;
-    f32 minZ;
-    f32 max_z;
-    f32 invCell;
-    u16 cells[1];
-} SpawnUpdateGrid;
-typedef struct {
-    u8 pad0[0x3];
-    s8 cutscene_layer;
-    u8 pad4[0xC];
-    u8 pos_buf[0x28];
-    s32 actor_id;
-    u32 flags;
-} SpawnUpdateObj;
-typedef struct {
-    u16 prev;
-    u16 next;
-    F5_PTR_CELL(SpawnUpdateObj) obj;
-} SpawnUpdateNode;
-typedef struct {
-    u8 pad0[0x18];
-    u16 actor_flags;
-} SpawnedActorEntry;
-typedef struct {
     u8 pad0[0x6C];
-    F5_PTR_CELL(SpawnFocusVec3) pos_ptr;
+    F5_PTR_CELL(Vec3f) pos_ptr;
 } SpawnPlayerShip;
-typedef struct {
-    u16 prev;
-    u16 next;
-    F5_PTR_CELL(void) obj;
-} DeactGridNode;
-typedef struct {
-    u16 w;
-    u16 h;
-    u8 pad4[0x14];
-    u16 cells[1];
-} DeactGrid;
-typedef struct {
-    u8 pad0[2];
-    u8 state_flags;
-    s8 cutscene_layer;
-    u8 pad4[0x34];
-    s32 actor_id;
-    u32 flags;
-} DeactLevelObj;
-typedef struct {
-    u8 pad0[0x16];
-    u8 active_flags;
-    u8 pad17[5];
-} DeactActorEntry;
-typedef struct {
-    u16 prev;
-    u16 next;
-    F5_PTR_CELL(void) obj;
-} ReactGridNode;
-typedef struct {
-    u8 pad0[2];
-    u8 state_flags;
-    s8 cutscene_layer;
-    u8 pad4[0x34];
-    u32 actor_id;
-    u32 flags;
-} ReactLevelObj;
-typedef struct {
-    u8 pad0[0x16];
-    u8 active_flags;
-    u8 pad17[5];
-} ReactActorEntry;
 typedef struct {
     u8 pad0[8];
     u16 model_flags;
@@ -407,80 +218,29 @@ typedef struct {
     F5_PTR_CELL(void) pos_ptr;
     F5_PTR_CELL(PropModelInst) model_ptr;
     s32 coll_flags;
-    s32 actor_id;
-} StaticPropActor;
-typedef struct {
-    u8 pad0[0x10];
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    f32 rot_x;
-    f32 rot_y;
-    f32 rot_z;
-    f32 scale_x;
-    f32 scale_y;
-    f32 scale_z;
-    u8 pad34[0x18];
-    s32 model_name;
-} StaticPropDef;
-typedef struct {
-    u8 pad0[0x14];
-    s32 max_health;
-} HealthCondBlock;
+    union {
+        s32 actor_id;
+        struct {
+            u16 id;
+            u8 active_flags;
+            u8 pad17;
+        } state;
+    } id_state;
+    u16 actor_flags;
+    u16 pad1A;
+} LevelActorEntry;
 typedef struct {
     u8 pad0[0xEC];
     f32 max_shield;
 } PlayerMaxShield;
 typedef struct {
-    u16 type;
-    u8 pad2[0x36];
-    s32 actor_id;
-    u8 pad3C[0x28];
-    s32 max_health;
-} HealthLevelObj;
-typedef struct {
     u8 pad0[0xC];
-    u32 name;
-} NamedLevelObj;
-typedef struct {
-    u8 pad0[0x50];
-    u32 count;
-    F5_PTR_CELL(NamedLevelObj *) items;
-} NamedLevelObjList;
-typedef struct {
-    u8 pad0[0xC];
-    u32 name;
+    F5_PTR_CELL(void) name;
     u8 pad10[0xC];
     s32 num_knots;
     u8 pad20[4];
-    F5_PTR_CELL(s32) knots;
+    F5_PTR_CELL(f32) knots;
 } NamedSplineObj;
-typedef struct {
-    u8 pad0[0x50];
-    u32 count;
-    F5_PTR_CELL(NamedSplineObj *) items;
-} NamedSplineList;
-typedef struct {
-    s32 num_knots;
-    F5_PTR_CELL(s32) knots;
-    s32 total_len;
-} SplineLookupOut;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} RangeVec3;
-typedef struct GroupLevelObj {
-    u16 type;
-    u8 pad2[0x36];
-    s32 actor_id;
-    u8 pad3C[0x28];
-    s32 children[0x14];
-} GroupLevelObj;
-typedef struct {
-    u8 pad0[0x54];
-    F5_PTR_CELL(GroupLevelObj *) items;
-} GroupLevelObjList;
 
 extern u16 g_spline_cache_next_idx;
 extern s32 g_spline_file_handle;
@@ -556,22 +316,22 @@ extern char *name_table_entry_walk(char *, const char *);
 extern s32 drive_entry_kind_lookup(void *, const char *);
 extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
-extern SpawnFocusVec3 *camera_get_active(s32);
+extern Vec3f *camera_get_active(s32);
 extern void actor_destroy(s32);
 extern void vec3_add_inplace(s32, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(s32, f32);
 extern void rot_matrix_angle_neg_call(s32, f32);
 extern void rot_matrix_angle_scaled_call(s32, f32);
 extern void matrix_scale_init(s32, f32, f32, f32);
-extern PropModelInst *hob_inst_create(s32, s32);
+extern PropModelInst *hob_inst_create(void *, s32);
 extern void hob_inst_destroy(PropModelInst *);
-extern void hob_inst_submit_visible(StaticPropDef *, PropModelInst *, s32, f32, s32);
-extern void actor_list_add(s32, StaticPropActor *);
-void *spline_fetch_segment(SplineFileDesc *path, SplineCacheCursor *cursor, s32 seg_idx);
+extern void hob_inst_submit_visible(LevelMapObj *, PropModelInst *, s32, f32, s32);
+extern void actor_list_add(s32, LevelActorEntry *);
+void *spline_fetch_segment(SplineDesc *path, SplineEvalState *cursor, s32 seg_idx);
 void spawn_grid_init(void);
 void level_objects_preload_actors(void);
-s32 level_obj_get_max_health(HealthLevelObj *actor_id_2);
-s32 level_obj_in_despawn_range(RangeVec3 *vec);
+s32 level_obj_get_max_health(LevelMapObj *actor_id_2);
+s32 level_obj_in_despawn_range(Vec3f *vec);
 
 #define BS_POS(t, p0, p1, p2, p3, u) ( \
     (t) = (u) * (-(p0) + (p1) * 3.0f - (p2) * 3.0f + (p3)), \
@@ -598,19 +358,19 @@ extern F5_PTR_CELL(void) g_map_obj_defs;
 extern F5_PTR_CELL(void) g_spawn_grid_nodes;
 extern F5_PTR_CELL(void) g_spawn_grid;
 extern s32 actor_create(s32, s32, s32, u8);
-extern SpawnedActorEntry *actor_get_entry(s32);
+extern LevelActorEntry *actor_get_entry(s32);
 extern u8 g_spawn_focus_pos[];
 extern F5Ptr32 g_player_ship;
 extern F5Ptr32 g_actor_entries;
 
-void spline_eval_bspline(BSplineDesc *path, BSplineEvalState *pose, f32 eval_s) {
+void spline_eval_bspline(SplineDesc *path, SplineEvalState *pose, f32 eval_s) {
 
     Vec3f vel;
     Vec3f accel;
     Vec3f proj;
     Vec3f axis;
     f32 dir_x, dir_y, dir_z;
-    BSplineSeg *seg;
+    SplineSeg *seg;
     f32 *cheb;
     s32 cur;
     s32 idx;
@@ -732,14 +492,14 @@ binsearch:
 #define CR_ACC(t, p0, p1, p2, p3, u6) ( \
     (t) = (u6) * (-(p0) + (p1) * 3.0f - (p2) * 3.0f + (p3)), \
     (2.0f * (p0) - (p1) * 5.0f + (p2) * 4.0f - (p3)) + (t) )
-void spline_eval_catmull_rom(CatmullSplineDesc *path, CatmullEvalState *pose, f32 eval_s) {
+void spline_eval_catmull_rom(SplineDesc *path, SplineEvalState *pose, f32 eval_s) {
 
     Vec3f vel;
     Vec3f accel;
     Vec3f proj;
     Vec3f axis;
     f32 dir_x, dir_y, dir_z;
-    CatmullSplineSeg *seg;
+    SplineSeg *seg;
     f32 *cheb;
     s32 cur;
     s32 idx;
@@ -856,7 +616,7 @@ const char k_str_theedian_st[12] = "theedian_st";
 const char k_str_opee_lod_2[12] = "opee_lod_2";
 const char k_str_s_opkg[8] = "%s/opkg";
 
-void *spline_fetch_segment(SplineFileDesc *path, SplineCacheCursor *cursor, s32 seg_idx) {
+void *spline_fetch_segment(SplineDesc *path, SplineEvalState *cursor, s32 seg_idx) {
 
     s32 off;
     s32 handle;
@@ -917,7 +677,7 @@ void spline_file_close(void) {
     drive_ring_post_close(g_spline_file_handle);
 }
 
-static inline void vec3_set_and_norm(LevelVec3 *v, f32 x, f32 y, f32 z) {
+static inline void vec3_set_and_norm(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
@@ -1195,7 +955,7 @@ s32 level_objects_load(char *level_name) {
     return 0;
 }
 
-void *level_obj_get_spawn_cond(LevelObjRecord *obj) {
+void *level_obj_get_spawn_cond(LevelMapObj *obj) {
     switch (obj->type) {
         case LEVEL_OBJ_DESTRUCTIBLE:
         case LEVEL_OBJ_DROID_FIGHTER:
@@ -1218,41 +978,41 @@ void *level_obj_get_spawn_cond(LevelObjRecord *obj) {
         case LEVEL_OBJ_TURRET_QUAD_LASER:
         case LEVEL_OBJ_AI_CRAFT:
         case LEVEL_OBJ_SMUGGLER_FIGHTER:
-            return obj->sub.spawn_cond.data;
+            return &obj->extra.bytes[0x00];
         default:
             return NULL;
     }
 }
 
-void *level_obj_get_extra_data(LevelObjRecord *obj) {
+void *level_obj_get_extra_data(LevelMapObj *obj) {
     switch (obj->type) {
         case LEVEL_OBJ_DROID_FIGHTER:
         case LEVEL_OBJ_DROID_BOMBER:
         case LEVEL_OBJ_STAP:
         case LEVEL_OBJ_SMUGGLER_FIGHTER:
-            return obj->sub.fighter_extra.data;
+            return &obj->extra.bytes[0x54];
         case LEVEL_OBJ_MISSION_OBJ:
-            return obj->sub.mission_extra.data;
+            return &obj->extra.bytes[0x60];
         case LEVEL_OBJ_MISSION_OBJ_ALT:
-            return obj->sub.mission_alt_extra.data;
+            return &obj->extra.bytes[0x6C];
         case LEVEL_OBJ_BDROID:
-            return obj->sub.bdroid_extra.data;
+            return &obj->extra.bytes[0x58];
         case LEVEL_OBJ_DROIDEKA:
-            return obj->sub.droideka_extra.data;
+            return &obj->extra.bytes[0x4C];
         case LEVEL_OBJ_TURRET_LASER:
         case LEVEL_OBJ_TURRET_LASER_WALL:
         case LEVEL_OBJ_TURRET_LASER_SPACE:
         case LEVEL_OBJ_TURRET_MISSILE:
         case LEVEL_OBJ_TURRET_MISSILE_WALL:
         case LEVEL_OBJ_TURRET_QUAD_LASER:
-            return obj->sub.turret_extra.data;
+            return &obj->extra.bytes[0x1C];
         case LEVEL_OBJ_AAT:
         case LEVEL_OBJ_MINE:
-            return obj->sub.heavy_extra.data;
+            return &obj->extra.bytes[0x44];
         case LEVEL_OBJ_CROWD_PERSON:
-            return obj->sub.crowd_extra.data;
+            return &obj->extra.bytes[0x24];
         case LEVEL_OBJ_AI_CRAFT:
-            return obj->sub.ai_craft_extra.data;
+            return &obj->extra.bytes[0x5C];
         default:
             return NULL;
     }
@@ -1856,9 +1616,9 @@ s32 model_asset_load_by_name(const char *model_name) {
     return -1;
 }
 
-void spawn_grid_insert_obj(SpawnGridInsertObj *spawn_def) {
+void spawn_grid_insert_obj(LevelMapObj *spawn_def) {
 
-    SpawnGridInsert *grid = ((SpawnGridInsert *)F5_PTR_GET(g_spawn_grid, void));
+    SpawnGrid *grid = ((SpawnGrid *)F5_PTR_GET(g_spawn_grid, void));
     s32 x;
     s32 z;
     s32 cx;
@@ -1870,8 +1630,8 @@ void spawn_grid_insert_obj(SpawnGridInsertObj *spawn_def) {
         return;
     }
 
-    x = (s32)((spawn_def->x - grid->min_x) * grid->inv_cell);
-    z = (s32)((spawn_def->z - grid->min_z) * grid->inv_cell);
+    x = (s32)((spawn_def->pos.x - grid->min_x) * grid->inv_cell);
+    z = (s32)((spawn_def->pos.z - grid->min_z) * grid->inv_cell);
     spawn_def->flags |= LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
 
     if (x >= 0) {
@@ -1897,21 +1657,21 @@ void spawn_grid_insert_obj(SpawnGridInsertObj *spawn_def) {
     cell_idx = cx + cz * grid->w;
 
     idx = g_spawn_grid_free_head;
-    g_spawn_grid_free_head = ((SpawnGridInsertNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+    g_spawn_grid_free_head = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
     if (g_spawn_grid_free_head != INVALID_IDX_U16) {
-        ((SpawnGridInsertNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = 0xFFFF;
+        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = 0xFFFF;
     }
 
-    ((SpawnGridInsertNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = grid->cells[cell_idx];
-    if (((SpawnGridInsertNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next != INVALID_IDX_U16) {
-        u16 *prev_p = (u16 *)((grid->cells[cell_idx] << 3) + (u32)((SpawnGridInsertNode *)F5_PTR_GET(g_spawn_grid_nodes, void)));
+    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = grid->cells[cell_idx];
+    if (((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next != INVALID_IDX_U16) {
+        u16 *prev_p = (u16 *)((grid->cells[cell_idx] << 3) + (u32)((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void)));
         do {
             *prev_p = idx;
         } while (0);
     }
     grid->cells[cell_idx] = idx;
-    ((SpawnGridInsertNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
-    F5_PTR_SET(((SpawnGridInsertNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, void, spawn_def);
+    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
+    F5_PTR_SET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj, spawn_def);
     g_pending_grid_obj_count++;
 }
 
@@ -1925,7 +1685,7 @@ void spawn_grid_init(void) {
     f32 minZ;
     f32 maxZ;
     f32 invScale;
-    SpawnInitGrid *grid;
+    SpawnGrid *grid;
 
     g_pending_grid_obj_count = 0;
     g_spawned_obj_count = 0;
@@ -1946,20 +1706,20 @@ void spawn_grid_init(void) {
     g_despawn_radius = g_spawn_radius * 1.2f;
     g_despawn_radius_sq = g_despawn_radius * g_despawn_radius;
 
-    minX = maxX = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->items, SpawnInitObj *), 0, SpawnInitObj)->x;
-    minZ = maxZ = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->items, SpawnInitObj *), 0, SpawnInitObj)->z;
+    minX = maxX = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list0, LevelMapObj *), 0, LevelMapObj)->pos.x;
+    minZ = maxZ = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list0, LevelMapObj *), 0, LevelMapObj)->pos.z;
 
-    for (i = 1; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->count; i++) {
-        SpawnInitObj *obj = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->items, SpawnInitObj *), i, SpawnInitObj);
-        if (obj->x < minX) {
-            minX = obj->x;
-        } else if (obj->x > maxX) {
-            maxX = obj->x;
+    for (i = 1; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->count0; i++) {
+        LevelMapObj *obj = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list0, LevelMapObj *), i, LevelMapObj);
+        if (obj->pos.x < minX) {
+            minX = obj->pos.x;
+        } else if (obj->pos.x > maxX) {
+            maxX = obj->pos.x;
         }
-        if (obj->z < minZ) {
-            minZ = obj->z;
-        } else if (obj->z > maxZ) {
-            maxZ = obj->z;
+        if (obj->pos.z < minZ) {
+            minZ = obj->pos.z;
+        } else if (obj->pos.z > maxZ) {
+            maxZ = obj->pos.z;
         }
     }
 
@@ -1977,51 +1737,51 @@ void spawn_grid_init(void) {
     F5_PTR_SET(g_spawn_grid, void, (void *)(grid));
     grid->w = w;
     grid->h = h;
-    grid->minX = minX;
-    grid->maxX = maxX;
-    grid->minZ = minZ;
-    grid->maxZ = maxZ;
-    grid->invScale = invScale;
+    grid->min_x = minX;
+    grid->max_x = maxX;
+    grid->min_z = minZ;
+    grid->max_z = maxZ;
+    grid->inv_cell = invScale;
     {
         s32 row_bytes = h * 2;
         mem_fill_byte_fast(grid->cells, 0xFF, w * row_bytes);
     }
 
-    F5_PTR_SET(g_spawn_grid_nodes, void, (void *)(heap_alloc(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->count * sizeof(SpawnInitGridNode), 0)));
-    for (i = 0; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->count; i++) {
-        ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i].prev = i - 1;
-        ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i].next = i + 1;
-        F5_PTR_SET(((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i].obj, SpawnInitObj, NULL);
+    F5_PTR_SET(g_spawn_grid_nodes, void, (void *)(heap_alloc(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->count0 * sizeof(SpawnGridNode), 0)));
+    for (i = 0; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->count0; i++) {
+        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i].prev = i - 1;
+        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i].next = i + 1;
+        F5_PTR_SET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i].obj, LevelMapObj, NULL);
     }
     if (i != 0) {
-        ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i - 1].next = 0xFFFF;
-        ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[0].prev = 0xFFFF;
+        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[i - 1].next = 0xFFFF;
+        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[0].prev = 0xFFFF;
     }
 
     g_spawn_grid_free_head = 0;
     g_spawn_always_list_head = 0xFFFF;
 
-    for (i = 0; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->count; i++) {
-        SpawnInitObj *obj = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->items, SpawnInitObj *), i, SpawnInitObj);
+    for (i = 0; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->count0; i++) {
+        LevelMapObj *obj = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list0, LevelMapObj *), i, LevelMapObj);
         if (!(obj->flags & 4)) {
             s32 *cond = level_obj_get_spawn_cond(obj);
             if (cond == NULL || *cond != 0) {
-                spawn_grid_insert_obj(F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->items, SpawnInitObj *), i, SpawnInitObj));
+                spawn_grid_insert_obj(F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list0, LevelMapObj *), i, LevelMapObj));
             } else {
-                SpawnInitObj *item;
+                LevelMapObj *item;
                 w = g_spawn_grid_free_head;
-                g_spawn_grid_free_head = ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].next;
+                g_spawn_grid_free_head = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].next;
                 if (g_spawn_grid_free_head != INVALID_IDX_U16) {
-                    ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = 0xFFFF;
+                    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = 0xFFFF;
                 }
-                ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].next = g_spawn_always_list_head;
+                ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].next = g_spawn_always_list_head;
                 if (g_spawn_always_list_head != INVALID_IDX_U16) {
-                    ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_always_list_head].prev = w;
+                    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_always_list_head].prev = w;
                 }
                 g_spawn_always_list_head = w;
-                item = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, SpawnInitObjList)->items, SpawnInitObj *), i, SpawnInitObj);
-                ((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].prev = 0xFFFF;
-                F5_PTR_SET(((SpawnInitGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].obj, SpawnInitObj, item);
+                item = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list0, LevelMapObj *), i, LevelMapObj);
+                ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].prev = 0xFFFF;
+                F5_PTR_SET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[w].obj, LevelMapObj, item);
                 item->flags |= LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
             }
         }
@@ -2037,8 +1797,8 @@ void level_objects_preload_actors(void) {
     mem_zero_dcache(visited, 8);
     mem_zero_dcache(buf, 0x60);
 
-    for (i = 0; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, PreloadObjList)->count; i++) {
-        u16 *item = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, PreloadObjList)->items, u16 *), i, u16);
+    for (i = 0; i < F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->count0; i++) {
+        u16 *item = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list0, u16 *), i, u16);
         if ((visited[*item >> 5] & (1 << (*item & PRELOAD_BITSET_BIT_MASK))) == 0) {
             ActorFactoryFn fn = level_obj_get_actor_factory(item, NULL, NULL);
             if (fn != NULL) {
@@ -2064,18 +1824,18 @@ void level_objects_preload_actors(void) {
 
 static inline void push_and_spawn(u16 idx) {
 
-    SpawnUpdateObj *obj;
+    LevelMapObj *obj;
     s32 actor_group;
     u8 actor_priority[0x40];
     s32 fn;
 
     if (g_spawn_grid_free_head != INVALID_IDX_U16) {
-        ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = idx;
+        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = idx;
     }
-    ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_grid_free_head;
-    ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
+    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_grid_free_head;
+    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
     g_spawn_grid_free_head = idx;
-    obj = F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj);
+    obj = F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj);
     fn = level_obj_get_actor_factory(obj, &actor_group, actor_priority);
     if (fn != 0) {
         s32 handle = actor_create(fn, obj, actor_group, actor_priority[0]);
@@ -2088,22 +1848,22 @@ static inline void push_and_spawn(u16 idx) {
 
 void spawn_grid_update(void) {
 
-    SpawnUpdateGrid *grid = ((SpawnUpdateGrid *)F5_PTR_GET(g_spawn_grid, void));
+    SpawnGrid *grid = ((SpawnGrid *)F5_PTR_GET(g_spawn_grid, void));
     s32 x0, x1, z0, z1;
     s32 x, z, cell;
     u16 idx;
 
     if (g_is_cutscene_active != 0) {
-        (*(SpawnFocusVec3 *)g_spawn_focus_pos) = *camera_get_active(0);
+        (*(Vec3f *)g_spawn_focus_pos) = *camera_get_active(0);
     } else {
-        (*(SpawnFocusVec3 *)g_spawn_focus_pos) = *F5_PTR_GET(F5_PTR(SpawnPlayerShip, g_player_ship)->pos_ptr, SpawnFocusVec3);
+        (*(Vec3f *)g_spawn_focus_pos) = *F5_PTR_GET(F5_PTR(SpawnPlayerShip, g_player_ship)->pos_ptr, Vec3f);
     }
 
     {
-        s32 t = (s32)(((((SpawnFocusVec3 *)g_spawn_focus_pos)->x - g_spawn_radius) - grid->minX) * grid->invCell);
+        s32 t = (s32)(((((Vec3f *)g_spawn_focus_pos)->x - g_spawn_radius) - grid->min_x) * grid->inv_cell);
         if (t >= 0) {
-            if (t >= grid->width) {
-                x0 = grid->width - 1;
+            if (t >= grid->w) {
+                x0 = grid->w - 1;
             } else {
                 x0 = t;
             }
@@ -2113,10 +1873,10 @@ void spawn_grid_update(void) {
     }
 
     {
-        s32 t = (s32)(((((SpawnFocusVec3 *)g_spawn_focus_pos)->x + g_spawn_radius) - grid->minX) * grid->invCell);
+        s32 t = (s32)(((((Vec3f *)g_spawn_focus_pos)->x + g_spawn_radius) - grid->min_x) * grid->inv_cell);
         if (t >= 0) {
-            if (t >= grid->width) {
-                x1 = grid->width - 1;
+            if (t >= grid->w) {
+                x1 = grid->w - 1;
             } else {
                 x1 = t;
             }
@@ -2126,10 +1886,10 @@ void spawn_grid_update(void) {
     }
 
     {
-        s32 t = (s32)(((((SpawnFocusVec3 *)g_spawn_focus_pos)->z - g_spawn_radius) - grid->minZ) * grid->invCell);
+        s32 t = (s32)(((((Vec3f *)g_spawn_focus_pos)->z - g_spawn_radius) - grid->min_z) * grid->inv_cell);
         if (t >= 0) {
-            if (t >= grid->height) {
-                z0 = grid->height - 1;
+            if (t >= grid->h) {
+                z0 = grid->h - 1;
             } else {
                 z0 = t;
             }
@@ -2139,10 +1899,10 @@ void spawn_grid_update(void) {
     }
 
     {
-        s32 t = (s32)(((((SpawnFocusVec3 *)g_spawn_focus_pos)->z + g_spawn_radius) - grid->minZ) * grid->invCell);
+        s32 t = (s32)(((((Vec3f *)g_spawn_focus_pos)->z + g_spawn_radius) - grid->min_z) * grid->inv_cell);
         if (t >= 0) {
-            if (t >= grid->height) {
-                z1 = grid->height - 1;
+            if (t >= grid->h) {
+                z1 = grid->h - 1;
             } else {
                 z1 = t;
             }
@@ -2152,22 +1912,22 @@ void spawn_grid_update(void) {
     }
 
     for (z = z0; z <= z1; z++) {
-        cell = x0 + z * grid->width;
+        cell = x0 + z * grid->w;
         for (x = x0; x <= x1; x++, cell++) {
             idx = grid->cells[cell];
             while (idx != INVALID_IDX_U16) {
-                u16 next = ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
-                if ((g_is_cutscene_active != 0 || F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)->cutscene_layer >= 0) &&
-                    level_obj_in_despawn_range(F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)->pos_buf) != 0 &&
-                    level_obj_check_spawn_cond(F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)) != 0) {
-                    F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)->flags &= ~LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
+                u16 next = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                if ((g_is_cutscene_active != 0 || F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj)->cutscene_layer >= 0) &&
+                    level_obj_in_despawn_range(&F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj)->pos) != 0 &&
+                    level_obj_check_spawn_cond(F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj)) != 0) {
+                    F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj)->flags &= ~LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
                     if (next != INVALID_IDX_U16) {
-                        ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[next].prev = ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
+                        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[next].prev = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
                     }
-                    if (((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev == INVALID_IDX_U16) {
+                    if (((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev == INVALID_IDX_U16) {
                         grid->cells[cell] = next;
                     } else {
-                        ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = next;
+                        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = next;
                     }
                     push_and_spawn(idx);
                     g_spawned_obj_count++;
@@ -2185,17 +1945,17 @@ void spawn_grid_update(void) {
         _n = (_n ^ 2) + idx;
     }
     while (idx != INVALID_IDX_U16) {
-        u16 next = ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
-        if ((g_is_cutscene_active != 0 || F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)->cutscene_layer >= 0) &&
-            level_obj_check_spawn_cond(F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)) != 0) {
-            F5_PTR_GET(((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, SpawnUpdateObj)->flags &= ~LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
+        u16 next = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+        if ((g_is_cutscene_active != 0 || F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj)->cutscene_layer >= 0) &&
+            level_obj_check_spawn_cond(F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj)) != 0) {
+            F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj)->flags &= ~LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
             if (next != INVALID_IDX_U16) {
-                ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[next].prev = ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
+                ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[next].prev = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
             }
-            if (((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev == INVALID_IDX_U16) {
+            if (((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev == INVALID_IDX_U16) {
                 g_spawn_always_list_head = next;
             } else {
-                ((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnUpdateNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = next;
+                ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = next;
             }
             push_and_spawn(idx);
         }
@@ -2203,9 +1963,9 @@ void spawn_grid_update(void) {
     }
 }
 
-s32 level_obj_deactivate(DeactLevelObj *actor_id_2) {
+s32 level_obj_deactivate(LevelMapObj *actor_id_2) {
 
-    DeactGrid *grid = ((DeactGrid *)F5_PTR_GET(g_spawn_grid, void));
+    SpawnGrid *grid = ((SpawnGrid *)F5_PTR_GET(g_spawn_grid, void));
     s32 *info;
     s32 i;
     u16 idx;
@@ -2229,22 +1989,22 @@ s32 level_obj_deactivate(DeactLevelObj *actor_id_2) {
             for (i = grid->w * grid->h - 1; i >= 0; i--) {
                 idx = grid->cells[i];
                 while (idx != INVALID_IDX_U16) {
-                    if (F5_PTR_GET(((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, void) == actor_id_2) {
+                    if (F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj) == actor_id_2) {
                         actor_id_2->flags &= ~LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
-                        if (((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev != INVALID_IDX_U16) {
-                            ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                        if (((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev != INVALID_IDX_U16) {
+                            ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
                         } else {
-                            grid->cells[i] = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                            grid->cells[i] = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
                         }
-                        if (((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next != INVALID_IDX_U16) {
-                            ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next].prev = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
+                        if (((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next != INVALID_IDX_U16) {
+                            ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next].prev = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
                         }
-                        ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
-                        ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_grid_free_head;
+                        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
+                        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_grid_free_head;
                         g_spawn_grid_free_head = idx;
                         return 1;
                     }
-                    idx = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                    idx = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
                 }
             }
             goto after_grid;
@@ -2252,22 +2012,22 @@ s32 level_obj_deactivate(DeactLevelObj *actor_id_2) {
         scan_special:
             idx = g_spawn_always_list_head;
             while (idx != INVALID_IDX_U16) {
-                if (F5_PTR_GET(((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, void) == actor_id_2) {
+                if (F5_PTR_GET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj) == actor_id_2) {
                     actor_id_2->flags &= ~LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
-                    if (((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev != INVALID_IDX_U16) {
-                        ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                    if (((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev != INVALID_IDX_U16) {
+                        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev].next = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
                     } else {
-                        g_spawn_always_list_head = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                        g_spawn_always_list_head = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
                     }
-                    if (((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next != INVALID_IDX_U16) {
-                        ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next].prev = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
+                    if (((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next != INVALID_IDX_U16) {
+                        ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next].prev = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev;
                     }
-                    ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
-                    ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_grid_free_head;
+                    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
+                    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_grid_free_head;
                     g_spawn_grid_free_head = idx;
                     return 1;
                 }
-                idx = ((DeactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                idx = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
             }
             goto scan_grid;
         }
@@ -2275,7 +2035,7 @@ s32 level_obj_deactivate(DeactLevelObj *actor_id_2) {
     after_grid:
         if (actor_id_2->flags & 8) {
             if (actor_id_2->actor_id != INVALID_IDX_U16) {
-                F5_PTR(DeactActorEntry, g_actor_entries)[actor_id_2->actor_id & ACTOR_HANDLE_IDX_MASK].active_flags &= ~3;
+                F5_PTR(LevelActorEntry, g_actor_entries)[actor_id_2->actor_id & ACTOR_HANDLE_IDX_MASK].id_state.state.active_flags &= ~3;
                 return 1;
             }
         }
@@ -2283,7 +2043,7 @@ s32 level_obj_deactivate(DeactLevelObj *actor_id_2) {
     return 0;
 }
 
-s32 level_obj_reactivate(ReactLevelObj *ptr) {
+s32 level_obj_reactivate(LevelMapObj *ptr) {
 
     s32 *info;
     u16 idx;
@@ -2297,23 +2057,23 @@ s32 level_obj_reactivate(ReactLevelObj *ptr) {
                 spawn_grid_insert_obj(ptr);
             } else {
                 idx = g_spawn_grid_free_head;
-                g_spawn_grid_free_head = ((ReactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
+                g_spawn_grid_free_head = ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next;
                 if (g_spawn_grid_free_head != INVALID_IDX_U16) {
-                    ((ReactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = 0xFFFF;
+                    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_grid_free_head].prev = 0xFFFF;
                 }
-                ((ReactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_always_list_head;
+                ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].next = g_spawn_always_list_head;
                 if (g_spawn_always_list_head != INVALID_IDX_U16) {
-                    ((ReactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_always_list_head].prev = idx;
+                    ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[g_spawn_always_list_head].prev = idx;
                 }
                 g_spawn_always_list_head = idx;
-                ((ReactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
-                F5_PTR_SET(((ReactGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, void, ptr);
+                ((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].prev = 0xFFFF;
+                F5_PTR_SET(((SpawnGridNode *)F5_PTR_GET(g_spawn_grid_nodes, void))[idx].obj, LevelMapObj, ptr);
                 ptr->flags |= LEVEL_OBJ_FLAG_IN_SPAWN_GRID;
             }
         } else if (ptr->actor_id != INVALID_IDX_U16) {
             if (((g_is_cutscene_active == 0 || F5_PTR_GET(g_cutscene_spawn_override, void) != NULL) && ptr->cutscene_layer >= 0) ||
                 (g_is_cutscene_active != 0 && F5_PTR_GET(g_cutscene_spawn_override, void) == NULL && ptr->cutscene_layer < 0)) {
-                F5_PTR(ReactActorEntry, g_actor_entries)[ptr->actor_id & ACTOR_HANDLE_IDX_MASK].active_flags |= 3;
+                F5_PTR(LevelActorEntry, g_actor_entries)[ptr->actor_id & ACTOR_HANDLE_IDX_MASK].id_state.state.active_flags |= 3;
             }
         }
         return 1;
@@ -2321,25 +2081,25 @@ s32 level_obj_reactivate(ReactLevelObj *ptr) {
     return 0;
 }
 
-s32 static_prop_actor_handler(StaticPropActor *actor_obj, u16 msg_id, StaticPropDef *event_data) {
+s32 static_prop_actor_handler(LevelActorEntry *actor_obj, u16 msg_id, LevelMapObj *event_data) {
     StaticPropData *sub = F5_PTR_GET(actor_obj->sub, StaticPropData);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
-        PropModelInst *m = hob_inst_create(event_data->model_name, 0);
+        PropModelInst *m = hob_inst_create(F5_PTR_GET(event_data->name, char), 0);
         F5_PTR_SET(sub->model, PropModelInst, m);
         if (m == NULL) {
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id_state.actor_id);
             return 0;
         }
-        sub->x = event_data->pos_x;
-        sub->y = event_data->pos_y;
-        sub->z = event_data->pos_z;
+        sub->x = event_data->pos.x;
+        sub->y = event_data->pos.y;
+        sub->z = event_data->pos.z;
         m->model_flags |= HOB_MODEL_FLAG_STATIC;
-        matrix_scale_init(m->xform_base + 4, event_data->scale_x, event_data->scale_y, event_data->scale_z);
-        sincos_rotate_buffer_scaled(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot_x);
-        rot_matrix_angle_neg_call(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot_y);
-        rot_matrix_angle_scaled_call(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot_z);
+        matrix_scale_init(m->xform_base + 4, event_data->scale.x, event_data->scale.y, event_data->scale.z);
+        sincos_rotate_buffer_scaled(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot.x);
+        rot_matrix_angle_neg_call(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot.y);
+        rot_matrix_angle_scaled_call(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot.z);
         vec3_add_inplace(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, sub->x, sub->y, sub->z);
         F5_PTR_SET(actor_obj->pos_ptr, void, &sub->x);
         F5_PTR_SET(actor_obj->model_ptr, PropModelInst, F5_PTR_GET(sub->model, PropModelInst));
@@ -2382,7 +2142,7 @@ void *level_obj_get_by_index(u16 obj_idx) {
     return NULL;
 }
 
-void *level_obj_get_ai_data(LevelObjRecord *obj) {
+void *level_obj_get_ai_data(LevelMapObj *obj) {
     switch (obj->type) {
         case LEVEL_OBJ_DROID_FIGHTER:
         case LEVEL_OBJ_DROID_BOMBER:
@@ -2391,43 +2151,43 @@ void *level_obj_get_ai_data(LevelObjRecord *obj) {
         case LEVEL_OBJ_STAP:
         case LEVEL_OBJ_AAT:
         case LEVEL_OBJ_SMUGGLER_FIGHTER:
-            return obj->sub.turret_extra.data;
+            return &obj->extra.bytes[0x1C];
         case LEVEL_OBJ_MISSION_OBJ:
-            return obj->sub.mission_ai.data;
+            return &obj->extra.bytes[0x28];
         case LEVEL_OBJ_MISSION_OBJ_ALT:
-            return obj->sub.mission_alt_ai.data;
+            return &obj->extra.bytes[0x34];
         case LEVEL_OBJ_MINE:
-            return obj->sub.mission_alt_extra.data;
+            return &obj->extra.bytes[0x6C];
         case LEVEL_OBJ_CROWD_PERSON:
-            return obj->sub.droideka_extra.data;
+            return &obj->extra.bytes[0x4C];
         case LEVEL_OBJ_AI_CRAFT:
-            return obj->sub.crowd_extra.data;
+            return &obj->extra.bytes[0x24];
         default:
             return NULL;
     }
 }
 
-void *level_obj_get_path_data(LevelObjRecord *obj) {
+void *level_obj_get_path_data(LevelMapObj *obj) {
     switch (obj->type) {
         case LEVEL_OBJ_DROID_FIGHTER:
         case LEVEL_OBJ_DROID_BOMBER:
         case LEVEL_OBJ_STAP:
         case LEVEL_OBJ_SMUGGLER_FIGHTER:
-            return obj->sub.heavy_extra.data;
+            return &obj->extra.bytes[0x44];
         case LEVEL_OBJ_MISSION_OBJ:
-            return obj->sub.mission_path.data;
+            return &obj->extra.bytes[0x50];
         case LEVEL_OBJ_MISSION_OBJ_ALT:
-            return obj->sub.ai_craft_extra.data;
+            return &obj->extra.bytes[0x5C];
         case LEVEL_OBJ_AI_CRAFT:
-            return obj->sub.droideka_extra.data;
+            return &obj->extra.bytes[0x4C];
         default:
             return NULL;
     }
 }
 
-s32 level_obj_get_max_health(HealthLevelObj *actor_id_2) {
+s32 level_obj_get_max_health(LevelMapObj *actor_id_2) {
 
-    HealthCondBlock *ret = level_obj_get_spawn_cond(actor_id_2);
+    SpawnCondBlock *ret = level_obj_get_spawn_cond(actor_id_2);
 
     if (ret != NULL) {
         return ret->max_health;
@@ -2437,7 +2197,7 @@ s32 level_obj_get_max_health(HealthLevelObj *actor_id_2) {
     case LEVEL_OBJ_STATIC_CONTROL_CORE:
     case LEVEL_OBJ_EXPLO_TRIGGER:
     case LEVEL_OBJ_COMM_TOWER:
-        return actor_id_2->max_health;
+        return actor_id_2->extra.max_health;
     case LEVEL_OBJ_PLAYER_SPAWN:
         if (actor_id_2->actor_id != INVALID_IDX_U16 && actor_get_entry(actor_id_2->actor_id) != 0) {
             return (s32)F5_PTR(PlayerMaxShield, g_player_ship)->max_shield;
@@ -2450,51 +2210,51 @@ s32 level_obj_get_max_health(HealthLevelObj *actor_id_2) {
 
 void *level_obj_find_by_name(u32 name_str) {
 
-    NamedLevelObjList *list = F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, NamedLevelObjList);
+    LevelDatHeader *list = F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader);
     u32 i;
 
-    for (i = 0; i < list->count; i++) {
-        NamedLevelObj *item = F5_PTR_IDX_LOAD(F5_PTR_GET(list->items, NamedLevelObj *), i, NamedLevelObj);
-        if (item->name != 0 && string_compare_strlen_bound(name_str, item->name) == 0) {
+    for (i = 0; i < list->count6; i++) {
+        LevelMapObj *item = F5_PTR_IDX_LOAD(F5_PTR_GET(list->list6, LevelMapObj *), i, LevelMapObj);
+        if (F5_PTR_GET(item->name_ptr, void) != NULL && string_compare_strlen_bound((void *)name_str, F5_PTR_GET(item->name_ptr, void)) == 0) {
             return item;
         }
     }
     return NULL;
 }
 
-NamedSplineObj *level_spline_find_by_name(NamedSplineList *spline_list, SplineLookupOut *out_info, u32 name_str) {
+NamedSplineObj *level_spline_find_by_name(LevelDatHeader *spline_list, SplineDesc *out_info, u32 name_str) {
 
     u32 i;
     NamedSplineObj *found;
 
     i = 0;
-    if (spline_list->count != 0) {
+    if (spline_list->count6 != 0) {
         do {
-            NamedSplineObj *item = F5_PTR_IDX_LOAD(F5_PTR_GET(spline_list->items, NamedSplineObj *), i, NamedSplineObj);
-            if (item->name != 0 && string_compare_strlen_bound(name_str, item->name) == 0) {
+            NamedSplineObj *item = F5_PTR_IDX_LOAD(F5_PTR_GET(spline_list->list6, NamedSplineObj *), i, NamedSplineObj);
+            if (F5_PTR_GET(item->name, void) != NULL && string_compare_strlen_bound((void *)name_str, F5_PTR_GET(item->name, void)) == 0) {
                 found = item;
                 goto done;
             }
             i++;
-        } while (i < spline_list->count);
+        } while (i < spline_list->count6);
     }
     found = NULL;
 done:
     if (found != NULL && out_info != NULL) {
         out_info->num_knots = found->num_knots;
-        F5_PTR_SET(out_info->knots, s32, F5_PTR_GET(found->knots, s32));
-        out_info->total_len = F5_PTR_GET(found->knots, s32)[found->num_knots - 2];
+        F5_PTR_SET(out_info->knots, f32, F5_PTR_GET(found->knots, f32));
+        out_info->data_off = F5_PTR_GET(found->knots, s32)[found->num_knots - 2];
     }
     return found;
 }
 
-s32 level_obj_spawn_immediate(SpawnUpdateObj *obj) {
+s32 level_obj_spawn_immediate(LevelMapObj *obj) {
 
     u8 actor_priority;
     s32 actor_group;
     s32 callback;
     s32 actor_id;
-    SpawnedActorEntry *actor_entry;
+    LevelActorEntry *actor_entry;
 
     actor_id = 0xFFFF;
     callback = level_obj_get_actor_factory(obj, &actor_group, &actor_priority);
@@ -2509,7 +2269,7 @@ s32 level_obj_spawn_immediate(SpawnUpdateObj *obj) {
     return actor_id;
 }
 
-s32 level_obj_in_despawn_range(RangeVec3 *vec) {
+s32 level_obj_in_despawn_range(Vec3f *vec) {
 
     f32 x1;
     f32 x2;
@@ -2522,17 +2282,17 @@ s32 level_obj_in_despawn_range(RangeVec3 *vec) {
         return 1;
     }
     x1 = vec->x;
-    x2 = ((RangeVec3 *)g_spawn_focus_pos)->x;
+    x2 = ((Vec3f *)g_spawn_focus_pos)->x;
     d = x1 - x2;
     sum = d * d;
     z1 = vec->z;
-    z2 = ((RangeVec3 *)g_spawn_focus_pos)->z;
+    z2 = ((Vec3f *)g_spawn_focus_pos)->z;
     d = z1 - z2;
     sum += d * d;
     return (sum > g_despawn_radius_sq) ? 0 : 1;
 }
 
-s32 level_obj_group_collect_actors(s32 *out_ids, s32 max_count, GroupLevelObj *group_obj, s32 cur_count) {
+s32 level_obj_group_collect_actors(s32 *out_ids, s32 max_count, LevelMapObj *group_obj, s32 cur_count) {
 
     s32 i;
     s32 *p;
@@ -2545,10 +2305,10 @@ s32 level_obj_group_collect_actors(s32 *out_ids, s32 max_count, GroupLevelObj *g
         return cur_count;
     }
     i = 0x14;
-    p = group_obj->children;
+    p = group_obj->extra.children;
     do {
         if (*p != 0) {
-            GroupLevelObj *child = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, GroupLevelObjList)->items, GroupLevelObj *), *p - 1, GroupLevelObj);
+            LevelMapObj *child = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader)->list6, LevelMapObj *), *p - 1, LevelMapObj);
             if (child->actor_id != INVALID_IDX_U16) {
                 if (child->type == LEVEL_OBJ_ENTITY_GROUP) {
                     g_group_collect_depth++;

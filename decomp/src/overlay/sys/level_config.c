@@ -14,13 +14,10 @@ typedef struct {
     u8 clear_r;
     u8 clear_g;
     u8 clear_b;
-    u8 pad17;
     s16 aa_flag;
-    u8 pad1A[2];
     u32 vi_flags;
     u8 pad20[4];
     s16 max_inst;
-    u8 pad26[2];
     s32 dl_pool_a;
     s32 dl_pool_b;
     s32 dl_pool_c;
@@ -30,7 +27,6 @@ typedef struct {
     u8 pad3A[4];
     s16 crop_top;
     s16 crop_bottom;
-    u8 pad42[2];
     u32 render_flags;
 } LevelDisplayCfg;
 typedef struct {
@@ -44,7 +40,6 @@ typedef struct {
     u8 clear_r;
     u8 clear_g;
     u8 clear_b;
-    u8 pad5F;
 } LevelDisplayEntry;
 typedef struct {
     u16 width;
@@ -97,7 +92,6 @@ typedef struct {
     u8 hor_b;
     u8 hor_density;
     u8 smoothstep;
-    u8 pad17;
 } LevelFogPreset;
 typedef struct {
     u8 pad0[0x38];
@@ -115,7 +109,6 @@ typedef struct {
 typedef struct {
     u8 pad0[0x48];
     s16 sky_skirt_h;
-    u8 pad4A[2];
     f32 water_amp0;
     u8 pad50[0x10];
 } LevelSkySkirtEntry;
@@ -139,7 +132,6 @@ typedef struct {
     u16 tpool_pages;
     u8 padC[0x3C];
     s16 sky_skirt_h;
-    u8 pad4A[2];
     f32 water_amp0;
     u8 pad50[0x10];
 } LevelTpoolEntry;

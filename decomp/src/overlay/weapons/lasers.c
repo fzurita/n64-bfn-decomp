@@ -1,5 +1,7 @@
 /* Merged Pure-C TU: overlay/fx/lasers (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "ovl_types.h"
+#include "f5_shared_types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
@@ -37,144 +39,101 @@ typedef enum LaserRayQueryFlags {
 #define LASER_FLYBY_SLOT1_BIT      0x02
 
 typedef struct {
-    u8 pad0[0x2180];
-    u8 pool0[0x10];
-    u8 head0;
-    u8 tail0;
-    u8 pool1[0x10];
-    u8 head1;
-    u8 tail1;
-} LaserPoolAllocView;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} LaserVec3Pad;
-typedef struct {
     s16 x;
     s16 y;
     s16 z;
 } Vec3s;
-typedef struct {
-    Vec3f pos;
-    Vec3f fwd;
-    u8 pad18[0x18];
-    f32 cur_len;
-    f32 max_len;
-    f32 width;
-    f32 speed;
-    f32 life;
-    u8 pad44[8];
-    u16 slot_idx;
-    u16 sector_id;
-    s16 alpha_fade;
-    u8 flags;
-} LaserMeshProj;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(Vec3f) cam_pos;
-    u8 pad8[0xC];
-    F5_PTR_CELL(void) list_head;
-} LaserMeshDrawCtx;
-typedef struct LaserMeshSlot {
-    F5_PTR_CELL(struct LaserMeshSlot) next;
-    u8 pad4[0x10];
-    u8 mtx[0x3C];
-    u32 flags;
-    u8 pad54[7];
-    u8 alpha;
-    u8 pad5C[0x8C];
-    Vec3s verts[6];
-} LaserMeshSlot;
-typedef struct {
-    LaserMeshSlot slots[32]; /* 32 * 0x10C = 0x2180 */
-    u8 pad2180[0x24];
-    F5_PTR_CELL(LaserMeshProj) ptrs[32]; /* 0x21A4..0x2224 */
-    u8 count;             /* 0x2224 */
-} LaserMeshPool;
+
 typedef struct {
     Vec3f pos;
     Vec3f fwd;
     Vec3f up;
     Vec3f vel;
-} LaserPoseState;
+} LaserBoltPose;
+
 typedef struct {
-    LaserPoseState state;
-    u8 pad30[0x14];
-    s32 owner_id;
-    s32 damage;
-    u16 slot_idx;
-    u16 sector_id;
-    u8 pad50[3];
-    u8 wpn_type;
-} LaserImpactProj;
+    /* 0x00 */ LaserBoltPose state;
+    /* 0x30 */ f32 cur_len;
+    /* 0x34 */ f32 max_len;
+    /* 0x38 */ f32 width;
+    /* 0x3C */ f32 speed;
+    /* 0x40 */ f32 life;
+    /* 0x44 */ s32 owner_id;
+    /* 0x48 */ s32 damage;
+    /* 0x4C */ u16 slot_idx;
+    /* 0x4E */ u16 sector_id;
+    /* 0x50 */ s16 alpha_fade;
+    /* 0x52 */ u8 flags;
+    /* 0x53 */ u8 wpn_type;
+    /* 0x54 */ u16 hit_actor_id;
+    /* 0x58 */ s32 target_id;
+    /* 0x5C */ Vec3f orig_fwd;
+    /* 0x68 */ f32 min_cos;
+    /* 0x6C */ f32 turn_rate;
+    /* 0x70 */ f32 dist_scale;
+    /* 0x74 */ u8 flyby_slot;
+} LaserBoltState;
+
 typedef struct {
-    u16 type;
-    u16 pad2;
-    Vec3f pos;
-    Vec3f norm;
-    u8 pad1C[0x10];
-    u16 sector_id;
-    u16 pad2E;
-    F5_PTR_CELL(void) target_actor;
-} LaserImpactHit;
+    /* 0x00 */ u8 pad_00[4];
+    /* 0x04 */ F5_PTR_CELL(Vec3f) cam_pos;
+    /* 0x08 */ u8 pad_08[0xC];
+    /* 0x14 */ F5_PTR_CELL(void) list_head;
+    /* 0x18 */ u8 pad_18[0x230];
+} LaserDrawCtx;
+
+typedef struct {
+    /* 0x00 */ u16 type;
+    /* 0x02 */ u16 hit_actor_id;
+    /* 0x04 */ Vec3f pos;
+    /* 0x10 */ Vec3f norm;
+    /* 0x1C */ f32 hit_t;
+    /* 0x20 */ u8 pad_20[0xC];
+    /* 0x2C */ u16 sector_id;
+    /* 0x30 */ F5_PTR_CELL(void) target_actor;
+} LaserBoltHit;
+
 typedef struct {
     u32 actor_id;
     s32 owner_id;
     u16 wpn_type;
     u16 damage;
     Vec3f vel;
-    F5_PTR_CELL(LaserImpactHit) hit;
+    F5_PTR_CELL(LaserBoltHit) hit;
     s32 sfx_id;
 } LaserDamageMsg;
+
 typedef struct {
-    u8 pad0[0xC];
-    u8 padC_arg;
-} LaserActorPoseHdr;
-typedef struct {
-    u8 pad0[0xE];
+    u8 pad_00[0xE];
     u16 sector_id;
-} LaserActorModelHdr;
+} LaserOwnerModel;
+
 typedef struct {
-    u32 flags;
-    F5_PTR_CELL(LaserImpactProj) proj;
-    F5_PTR_CELL(LaserActorPoseHdr) pose_hdr;
-    F5_PTR_CELL(LaserActorModelHdr) model_hdr;
-    u32 flags10;
-    u32 actor_id;
-} LaserImpactActor;
+    u8 pad_00[8];
+    F5_PTR_CELL(Vec3f) pose;
+    F5_PTR_CELL(LaserOwnerModel) model;
+    s32 has_model;
+} LaserOwnerEntry;
+
 typedef struct {
-    u8 pad0[0x1B8];
+    /* 0x00 */ u32 flags;
+    /* 0x04 */ F5_PTR_CELL(LaserBoltState) proj;
+    /* 0x08 */ F5_PTR_CELL(LaserBoltPose) pose_ptr;
+    /* 0x0C */ F5_PTR_CELL(LaserOwnerModel) model;
+    /* 0x10 */ u32 flags10;
+    /* 0x14 */ s32 actor_id;
+} LaserBoltActor;
+
+typedef struct {
+    u8 pad_00[0x1B8];
     s32 ids[2];
 } LaserPlayerIdsMgr;
+
 typedef struct {
-    u8 pad0[0xC];
+    u8 pad_00[0xC];
     s32 shots_hit;
 } LaserMissionOutcome;
-typedef struct {
-    f32 w;
-    f32 x;
-    f32 y;
-    f32 z;
-} Quat;
-typedef struct {
-    u8 pad0[8];
-    F5_PTR_CELL(Vec3f) pose;
-    F5_PTR_CELL(void) model;
-} LaserHomingTarget;
-typedef struct {
-    Vec3f pos;
-    Vec3f fwd;
-    u8 pad18[0x40];
-    s32 target;
-    Vec3f orig_fwd;
-    f32 min_cos;
-    f32 turn_rate;
-} LaserHomingProj;
-typedef struct {
-    u8 pad0[0x44];
-    u8 vol;
-    u8 pad45[3];
-} LaserFlybyEmitter;
+
 typedef struct {
     u16 sfx_id;
     u8 vol;
@@ -182,69 +141,12 @@ typedef struct {
     f32 min_dist;
     f32 max_dist;
 } LaserFlybySfxCfg;
+
 typedef struct {
-    u8 pad0[0x2B8];
+    u8 pad_00[0x2B8];
     LaserFlybySfxCfg sub;
 } LaserWeaponSfxTable;
-typedef struct {
-    Vec3f pos;
-    Vec3f fwd;
-    Vec3f up;
-    Vec3f vel;
-} LaserBoltPose;
-typedef struct {
-    LaserBoltPose state;
-    f32 cur_len;
-    f32 max_len;
-    f32 width;
-    f32 speed;
-    f32 life;
-    s32 owner_id;
-    s32 damage;
-    u16 slot_idx;
-    u16 sector_id;
-    s16 alpha_fade;
-    u8 flags;
-    u8 wpn_type;
-    u16 hit_actor_id;
-    u16 pad56;
-    s32 target_id;
-    Vec3f orig_fwd;
-    f32 min_cos;
-    f32 turn_rate;
-    f32 dist_scale;
-    u8 flyby_slot;
-    u8 pad75[3];
-} LaserBoltState;
-typedef struct {
-    u16 type;
-    u16 hit_actor_id;
-    Vec3f pos;
-    Vec3f norm;
-    f32 hit_t;
-    u8 pad20[0xC];
-    u16 sector_id;
-    u16 pad2E;
-    F5_PTR_CELL(void) target_actor;
-} LaserBoltHit;
-typedef struct {
-    u8 pad0[0xE];
-    u16 sector_id;
-} LaserOwnerModel;
-typedef struct {
-    u8 pad0[8];
-    F5_PTR_CELL(Vec3f) pose;
-    F5_PTR_CELL(LaserOwnerModel) model;
-    s32 has_model;
-} LaserOwnerEntry;
-typedef struct {
-    u32 flags;
-    F5_PTR_CELL(LaserBoltState) proj;
-    F5_PTR_CELL(LaserBoltPose) pose_ptr;
-    F5_PTR_CELL(void) model;
-    u32 flags10;
-    s32 actor_id;
-} LaserBoltActor;
+
 typedef struct {
     f32 width;
     f32 height;
@@ -256,37 +158,34 @@ typedef struct {
     u16 extra;
     u16 damage;
 } LaserBoltInitArg;
+
 typedef struct {
     f32 dt;
     F5_PTR_CELL(Vec3f) camPos;
 } LaserBoltUpdateArg;
+
 typedef struct {
     s16 cmd;
-    s16 pad2;
     s32 target_id;
-    u8 pad8[8];
+    u8 pad_08[8];
     f32 turn_rate;
     f32 max_angle_deg;
 } LaserBoltAimArg;
+
 typedef struct {
-    u8 pad0[0x2C];
+    u8 pad_00[0x2C];
     s32 player_lasers;
     s32 enemy_lasers;
-    u8 pad34[0x10];
+    u8 pad_34[0x10];
     s32 shields;
 } LaserEntityTypeLists;
+
 typedef struct {
-    u8 pad0[0x2180];
-    s8 pool0[0x11];
-    u8 tail0;
-    s8 pool1[0x11];
-    u8 tail1;
-} LaserPoolFreeQueues;
-typedef struct {
-    u8 pad0[0x44];
+    u8 pad_00[0x44];
     u8 vol;
-    u8 pad45[3];
+    u8 pad_45[3];
 } LaserEmitterSlot;
+
 typedef struct {
     u32 flags;
     u32 hdr;
@@ -296,57 +195,43 @@ typedef struct {
     u16 vtx2;
     u16 vtx3;
     u16 uv[8];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
+    ColorRGBA col;
 } LaserQuadPoly;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(u8 *) mtx_ptr_ptr;
-    F5_PTR_CELL(u8) mtx_ptr;
-    u8 pad14[0x30];
-    u8 mtx_hdr[8];
-    s32 node_flags;
-    s32 mat_flags;
-    u8 pad54[4];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    u8 pad5C[8];
-    F5_PTR_CELL(u8) sub_ptr;
-    F5_PTR_CELL(u8) verts_ptr;
-    u8 pad6C[0x1C];
-    u8 sub_hdr[8];
-    F5_PTR_CELL(LaserQuadPoly) polys;
-    s32 poly_count;
-    LaserQuadPoly q0;
-    LaserQuadPoly q1;
-    u8 verts_buf[0x24];
+
+typedef struct LaserRenderSlot {
+    /* 0x00 */ F5_PTR_CELL(struct LaserRenderSlot) next;
+    /* 0x04 */ u8 pad_04[0x8];
+    /* 0x0C */ F5_PTR_CELL(u8 *) mtx_ptr_ptr;
+    /* 0x10 */ F5_PTR_CELL(u8) mtx_ptr;
+    /* 0x14 */ u8 mtx[0x30];
+    /* 0x44 */ u8 mtx_hdr[8];
+    /* 0x4C */ s32 node_flags;
+    /* 0x50 */ u32 mat_flags;
+    /* 0x54 */ u8 pad_54[4];
+    /* 0x58 */ ColorRGBA col;
+    /* 0x5C */ u8 pad_5c[8];
+    /* 0x64 */ F5_PTR_CELL(u8) sub_ptr;
+    /* 0x68 */ F5_PTR_CELL(Vec3s) verts_ptr;
+    /* 0x6C */ u8 pad_6c[0x1C];
+    /* 0x88 */ u8 sub_hdr[8];
+    /* 0x90 */ F5_PTR_CELL(LaserQuadPoly) polys;
+    /* 0x94 */ s32 poly_count;
+    /* 0x98 */ LaserQuadPoly q0;
+    /* 0xC0 */ LaserQuadPoly q1;
+    /* 0xE8 */ Vec3s verts[6];
 } LaserRenderSlot;
+
 typedef struct {
-    LaserRenderSlot slots[0x20];
-    u8 pool0[0x10];
-    u8 head0;
-    u8 tail0;
-    u8 pool1[0x10];
-    u8 head1;
-    u8 tail1;
-    u8 pad21A4[0x80];
-    u8 count;
-    u8 pad2225[3];
+    /* 0x0000 */ LaserRenderSlot slots[0x20];
+    /* 0x2180 */ u8 pool0[0x10];
+    /* 0x2190 */ u8 head0;
+    /* 0x2191 */ u8 tail0;
+    /* 0x2192 */ u8 pool1[0x10];
+    /* 0x21A2 */ u8 head1;
+    /* 0x21A3 */ u8 tail1;
+    /* 0x21A4 */ F5_PTR_CELL(LaserBoltState) ptrs[0x20];
+    /* 0x2224 */ u8 count;
 } LaserPool;
-typedef struct {
-    u8 pad0[0x21A4];
-    u32 items[0x20];
-    u8 count;
-} LaserPoolFlushView;
-typedef struct {
-    s32 pad0;
-    s32 cam_pos;
-    u8 pad8[0x240];
-} LaserFlushDrawCtx;
 
 extern s32 g_entity_list_shields;
 extern u8 g_has_heightmap_terrain;
@@ -365,15 +250,15 @@ extern u16 g_laser_texmat_ids[4];
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
-extern s32 weapon_impact_fx_spawn(Vec3f *, void *, s32, u16, u32, LaserPoseState *);
+extern s32 weapon_impact_fx_spawn(Vec3f *, void *, s32, u16, u32, LaserBoltPose *);
 extern void static_obj_apply_hit_from_coll(LaserDamageMsg *);
 extern s32 actor_send_msg(void *, s32, LaserDamageMsg *);
-extern void sound_play_3d_weapon_sfx(LaserImpactProj *, s32);
+extern void sound_play_3d_weapon_sfx(LaserBoltState *, s32);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern f32 vec3_length(Vec3f *);
 extern f32 math_acos_via_asin_complement(f32);
 extern void quat_from_unit_axis_angle(Quat *, Vec3f *, f32);
-extern void pose_rotate_by_quat(LaserHomingProj *, Quat *, s32);
+extern void pose_rotate_by_quat(LaserBoltState *, Quat *, s32);
 extern f32 sound_level_dist_scale_get(void);
 extern void sndAddEmitter(void *, s32, void *, f32, f32, s32, s32, s32, s32);
 extern void mem_zero_dcache(void *, s32);
@@ -389,7 +274,7 @@ extern void sndRemoveEmitter(LaserEmitterSlot *);
 extern void sndUpdateEmitter(LaserEmitterSlot *, LaserBoltState *, void *, u8);
 extern void tex_load_pack(const char *, const char *, u16 *, u32, s32);
 extern void *heap_alloc(s32, s32);
-extern u32 camera_get_active(s32);
+extern Vec3f *camera_get_active(s32);
 
 extern F5_PTR_CELL(void) g_laser_pool;
 extern s32 projectile_raycast_world_and_actors(u16, void *, f32, s32, s32, s32, void *, u16, void *);
@@ -403,19 +288,19 @@ s32 laser_slot_alloc(s32 use_pool1) {
     u8 val;
 
     if (use_pool1 != 0) {
-        if (((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head1 == ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->tail1) {
+        if (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head1 == ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail1) {
             return -1;
         }
-        idx = ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head1;
-        val = ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->pool1[idx];
-        ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head1 = (((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head1 + 1) % 16;
+        idx = ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head1;
+        val = ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->pool1[idx];
+        ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head1 = (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head1 + 1) % 16;
     } else {
-        if (((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head0 == ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->tail0) {
+        if (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head0 == ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail0) {
             return -1;
         }
-        idx = ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head0;
-        val = ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->pool0[idx];
-        ((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head0 = (((LaserPoolAllocView *)F5_PTR_GET(g_laser_pool, void))->head0 + 1) % 16;
+        idx = ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head0;
+        val = ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->pool0[idx];
+        ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head0 = (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->head0 + 1) % 16;
     }
     return val;
 }
@@ -438,13 +323,13 @@ static inline void vec3_scale(Vec3f *v, f32 s) {
     v->z *= s;
 }
 
-void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 queue_only) {
+void laser_slot_build_mesh(LaserDrawCtx *draw_ctx, LaserBoltState *proj, s32 queue_only) {
 
-    LaserVec3Pad beam_vec;
-    LaserVec3Pad side_vec;
+    F5Vec3fPadded beam_vec;
+    F5Vec3fPadded side_vec;
     Vec3f *cam = F5_PTR_GET(draw_ctx->cam_pos, Vec3f);
     s32 idx;
-    LaserMeshSlot *slot;
+    LaserRenderSlot *slot;
 
     idx = proj->slot_idx;
     if (idx == INVALID_IDX_U16) {
@@ -455,13 +340,13 @@ void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 
         proj->slot_idx = idx;
     }
 
-    slot = &((LaserMeshPool *)F5_PTR_GET(g_laser_pool, void))->slots[idx];
+    slot = &((LaserPool *)F5_PTR_GET(g_laser_pool, void))->slots[idx];
     if (queue_only != 0) {
-        cast_walk_rec_init_triple(slot->mtx, proj->pos.x, proj->pos.y, proj->pos.z);
-        F5_PTR_SET(slot->next, struct LaserMeshSlot, F5_PTR_GET(draw_ctx->list_head, void));
+        cast_walk_rec_init_triple(slot->mtx, proj->state.pos.x, proj->state.pos.y, proj->state.pos.z);
+        F5_PTR_SET(slot->next, struct LaserRenderSlot, F5_PTR_GET(draw_ctx->list_head, void));
         F5_PTR_SET(draw_ctx->list_head, void, slot);
-        F5_PTR_SET(((LaserMeshPool *)F5_PTR_GET(g_laser_pool, void))->ptrs[((LaserMeshPool *)F5_PTR_GET(g_laser_pool, void))->count], LaserMeshProj, proj);
-        ((LaserMeshPool *)F5_PTR_GET(g_laser_pool, void))->count++;
+        F5_PTR_SET(((LaserPool *)F5_PTR_GET(g_laser_pool, void))->ptrs[((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count], LaserBoltState, proj);
+        ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count++;
     } else {
         f32 scale;
         f32 a;
@@ -469,23 +354,23 @@ void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 
         u8 alpha;
         Vec3s *verts;
 
-        vec3_sub(&beam_vec.v, &proj->pos, cam);
-        vec3_cross(&side_vec.v, &proj->fwd, &beam_vec.v);
-        vec3_normalize(&side_vec.v);
+        vec3_sub((Vec3f *)&beam_vec, &proj->state.pos, cam);
+        vec3_cross((Vec3f *)&side_vec, &proj->state.fwd, (Vec3f *)&beam_vec);
+        vec3_normalize((Vec3f *)&side_vec);
 
         scale = proj->width;
-        if (side_vec.v.x > 0.0f) {
+        if (side_vec.x > 0.0f) {
             scale = -scale;
         }
-        vec3_scale(&side_vec.v, scale);
+        vec3_scale((Vec3f *)&side_vec, scale);
 
         verts = slot->verts;
-        verts[0].x = (s16)(s32)(-side_vec.v.x * 256.0f);
-        verts[0].y = (s16)(s32)(-side_vec.v.y * 256.0f);
-        verts[0].z = (s16)(s32)(-side_vec.v.z * 256.0f);
-        verts[1].x = (s16)(s32)(side_vec.v.x * 256.0f);
-        verts[1].y = (s16)(s32)(side_vec.v.y * 256.0f);
-        verts[1].z = (s16)(s32)(side_vec.v.z * 256.0f);
+        verts[0].x = (s16)(s32)(-side_vec.x * 256.0f);
+        verts[0].y = (s16)(s32)(-side_vec.y * 256.0f);
+        verts[0].z = (s16)(s32)(-side_vec.z * 256.0f);
+        verts[1].x = (s16)(s32)(side_vec.x * 256.0f);
+        verts[1].y = (s16)(s32)(side_vec.y * 256.0f);
+        verts[1].z = (s16)(s32)(side_vec.z * 256.0f);
 
         if (proj->life > 0.0f) {
             a = proj->max_len * 0.5f;
@@ -505,28 +390,28 @@ void laser_slot_build_mesh(LaserMeshDrawCtx *draw_ctx, LaserMeshProj *proj, s32 
             }
         }
 
-        vec3_mul_s(&beam_vec.v, &proj->fwd, -a);
-        verts[2].x = (s16)(s32)((beam_vec.v.x - side_vec.v.x) * 256.0f);
-        verts[2].y = (s16)(s32)((beam_vec.v.y - side_vec.v.y) * 256.0f);
-        verts[2].z = (s16)(s32)((beam_vec.v.z - side_vec.v.z) * 256.0f);
-        verts[3].x = (s16)(s32)((beam_vec.v.x + side_vec.v.x) * 256.0f);
-        verts[3].y = (s16)(s32)((beam_vec.v.y + side_vec.v.y) * 256.0f);
-        verts[3].z = (s16)(s32)((beam_vec.v.z + side_vec.v.z) * 256.0f);
+        vec3_mul_s((Vec3f *)&beam_vec, &proj->state.fwd, -a);
+        verts[2].x = (s16)(s32)((beam_vec.x - side_vec.x) * 256.0f);
+        verts[2].y = (s16)(s32)((beam_vec.y - side_vec.y) * 256.0f);
+        verts[2].z = (s16)(s32)((beam_vec.z - side_vec.z) * 256.0f);
+        verts[3].x = (s16)(s32)((beam_vec.x + side_vec.x) * 256.0f);
+        verts[3].y = (s16)(s32)((beam_vec.y + side_vec.y) * 256.0f);
+        verts[3].z = (s16)(s32)((beam_vec.z + side_vec.z) * 256.0f);
 
-        vec3_mul_s(&beam_vec.v, &proj->fwd, -b);
-        verts[4].x = (s16)(s32)((beam_vec.v.x - side_vec.v.x) * 256.0f);
-        verts[4].y = (s16)(s32)((beam_vec.v.y - side_vec.v.y) * 256.0f);
-        verts[4].z = (s16)(s32)((beam_vec.v.z - side_vec.v.z) * 256.0f);
-        verts[5].x = (s16)(s32)((beam_vec.v.x + side_vec.v.x) * 256.0f);
-        verts[5].y = (s16)(s32)((beam_vec.v.y + side_vec.v.y) * 256.0f);
-        verts[5].z = (s16)(s32)((beam_vec.v.z + side_vec.v.z) * 256.0f);
+        vec3_mul_s((Vec3f *)&beam_vec, &proj->state.fwd, -b);
+        verts[4].x = (s16)(s32)((beam_vec.x - side_vec.x) * 256.0f);
+        verts[4].y = (s16)(s32)((beam_vec.y - side_vec.y) * 256.0f);
+        verts[4].z = (s16)(s32)((beam_vec.z - side_vec.z) * 256.0f);
+        verts[5].x = (s16)(s32)((beam_vec.x + side_vec.x) * 256.0f);
+        verts[5].y = (s16)(s32)((beam_vec.y + side_vec.y) * 256.0f);
+        verts[5].z = (s16)(s32)((beam_vec.z + side_vec.z) * 256.0f);
 
         alpha = F5_U16_LO8(&proj->alpha_fade);
-        slot->alpha = alpha;
+        slot->col.a = alpha;
         if (alpha < 0xFFU) {
-            slot->flags |= LASER_SLOT_FLAG_ALPHA_FADE;
+            slot->mat_flags |= LASER_SLOT_FLAG_ALPHA_FADE;
         } else {
-            slot->flags &= ~LASER_SLOT_FLAG_ALPHA_FADE;
+            slot->mat_flags &= ~LASER_SLOT_FLAG_ALPHA_FADE;
         }
     }
 }
@@ -557,15 +442,15 @@ static inline s32 is_player_id(s32 id) {
     return 0;
 }
 
-void laser_on_impact(LaserImpactActor *laser_actor, f32 step_time, LaserImpactHit *hit_info) {
+void laser_on_impact(LaserBoltActor *laser_actor, f32 step_time, LaserBoltHit *hit_info) {
 
-    LaserImpactHit hit;
-    LaserPoseState tmp_state;
+    LaserBoltHit hit;
+    LaserBoltPose tmp_state;
     LaserDamageMsg msg;
     s32 hit_actor_id;
-    LaserImpactProj *proj;
+    LaserBoltState *proj;
 
-    proj = F5_PTR_GET(laser_actor->proj, LaserImpactProj);
+    proj = F5_PTR_GET(laser_actor->proj, LaserBoltState);
     if (hit_info == NULL) {
         if (projectile_raycast_world_and_actors(proj->sector_id, proj, step_time + 1.0f, INVALID_IDX_U16, proj->owner_id, g_entity_list_shields, &hit_actor_id, LASER_RAY_QUERY_IMPACT, &hit) == 0) {
             vec3_mul_s(&hit.pos, &proj->state.vel, step_time);
@@ -582,7 +467,7 @@ void laser_on_impact(LaserImpactActor *laser_actor, f32 step_time, LaserImpactHi
     msg.owner_id = proj->owner_id;
     msg.wpn_type = proj->wpn_type;
     msg.damage = F5_U32_LO16(&proj->damage);
-    F5_PTR_SET(msg.hit, LaserImpactHit, hit_info);
+    F5_PTR_SET(msg.hit, LaserBoltHit, hit_info);
     msg.vel = proj->state.vel;
     msg.sfx_id = -1;
 
@@ -594,8 +479,8 @@ void laser_on_impact(LaserImpactActor *laser_actor, f32 step_time, LaserImpactHi
         tmp_state.vel.x = 0.0f;
         tmp_state.vel.y = vy;
         tmp_state.vel.z = 0.0f;
-        weapon_impact_fx_spawn(&hit_info->pos, &F5_PTR_GET(laser_actor->pose_hdr, LaserActorPoseHdr)->padC_arg, msg.owner_id, hit_info->type,
-                      (F5_PTR_GET(laser_actor->model_hdr, LaserActorModelHdr) != NULL) ? F5_PTR_GET(laser_actor->model_hdr, LaserActorModelHdr)->sector_id : INVALID_IDX_U16, &tmp_state);
+        weapon_impact_fx_spawn(&hit_info->pos, &F5_PTR_GET(laser_actor->pose_ptr, LaserBoltPose)->fwd, msg.owner_id, hit_info->type,
+                      (F5_PTR_GET(laser_actor->model, LaserOwnerModel) != NULL) ? F5_PTR_GET(laser_actor->model, LaserOwnerModel)->sector_id : INVALID_IDX_U16, &tmp_state);
         msg.sfx_id = 0x39;
     } else if (hit_info->type == 2) {
         msg.sfx_id = 0x26;
@@ -616,39 +501,39 @@ void laser_on_impact(LaserImpactActor *laser_actor, f32 step_time, LaserImpactHi
     }
 }
 
-void laser_update_homing(LaserHomingProj *proj, f32 dt) {
+void laser_update_homing(LaserBoltState *proj, f32 dt) {
 
     Vec3f target_center;
     Vec3f diff;
     Vec3f axis;
     Quat quat;
-    LaserHomingTarget *ent;
+    LaserOwnerEntry *ent;
     Vec3f *pos;
     f32 dot;
     f32 len2;
     f32 deg;
 
-    if (proj->target == INVALID_IDX_U16) {
+    if (proj->target_id == INVALID_IDX_U16) {
         return;
     }
-    ent = actor_get_entry(proj->target);
+    ent = actor_get_entry(proj->target_id);
     if (ent != NULL) {
-        if (F5_PTR_GET(ent->model, void) != NULL) {
+        if (F5_PTR_GET(ent->model, LaserOwnerModel) != NULL) {
             Vec3f *p = &target_center;
-            *p = *hob_inst_get_bounds(F5_PTR_GET(ent->model, void));
+            *p = *hob_inst_get_bounds(F5_PTR_GET(ent->model, LaserOwnerModel));
             pos = p;
         } else {
             pos = F5_PTR_GET(ent->pose, Vec3f);
         }
 
-        diff.x = pos->x - proj->pos.x;
-        diff.y = pos->y - proj->pos.y;
-        diff.z = pos->z - proj->pos.z;
+        diff.x = pos->x - proj->state.pos.x;
+        diff.y = pos->y - proj->state.pos.y;
+        diff.z = pos->z - proj->state.pos.z;
 
-        vec3_cross(&axis, &proj->fwd, &diff);
+        vec3_cross(&axis, &proj->state.fwd, &diff);
         len2 = axis.x * axis.x + axis.y * axis.y + axis.z * axis.z;
         if (len2 > 0.00001f) {
-            dot = three_component_dot_product(&diff, &proj->fwd);
+            dot = three_component_dot_product(&diff, &proj->state.fwd);
             if (dot >= 0.0f) {
                 dot /= vec3_length(&diff);
                 deg = math_acos_via_asin_complement(dot) * RAD2DEG_F;
@@ -662,15 +547,15 @@ void laser_update_homing(LaserHomingProj *proj, f32 dt) {
                 deg *= proj->turn_rate * dt;
                 quat_from_unit_axis_angle(&quat, &axis, deg);
                 pose_rotate_by_quat(proj, &quat, 1);
-                if (three_component_dot_product(&proj->fwd, &proj->orig_fwd) < proj->min_cos) {
-                    proj->target = INVALID_IDX_U16;
+                if (three_component_dot_product(&proj->state.fwd, &proj->orig_fwd) < proj->min_cos) {
+                    proj->target_id = INVALID_IDX_U16;
                 }
             } else {
-                proj->target = INVALID_IDX_U16;
+                proj->target_id = INVALID_IDX_U16;
             }
         }
     } else {
-        proj->target = INVALID_IDX_U16;
+        proj->target_id = INVALID_IDX_U16;
     }
 }
 
@@ -692,7 +577,7 @@ s32 laser_flyby_emitter_start(s32 pos) {
         slot_idx = 0;
     }
     if (slot_idx != INVALID_IDX_U8 && ((((s32)g_laser_flyby_mask >> slot_idx) ^ 1) & 1)) {
-        LaserFlybyEmitter *slot = &((LaserFlybyEmitter *)g_laser_flyby_emitters)[slot_idx];
+        LaserEmitterSlot *slot = &((LaserEmitterSlot *)g_laser_flyby_emitters)[slot_idx];
         LaserWeaponSfxTable *base = &k_weapon_sfx_table;
         LaserFlybySfxCfg *cfg = &base->sub;
         sndAddEmitter(slot, pos, &k_lasers_zero_buf, cfg->min_dist * sound_level_dist_scale_get(), cfg->max_dist, 1, base->sub.sfx_id, cfg->vol, cfg->pri);
@@ -738,11 +623,11 @@ static inline void free_emitter(u8 idx) {
 static inline void push_slot(s32 slot) {
 
     if (slot >= LASER_POOL_HALF) {
-        ((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->tail1 = (((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->tail1 + 1) % 16;
-        ((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->pool1[((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->tail1] = slot;
+        ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail1 = (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail1 + 1) % 16;
+        ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->pool1[((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail1] = slot;
     } else {
-        ((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->tail0 = (((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->tail0 + 1) % 16;
-        ((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->pool0[((LaserPoolFreeQueues *)F5_PTR_GET(g_laser_pool, void))->tail0] = slot;
+        ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail0 = (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail0 + 1) % 16;
+        ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->pool0[((LaserPool *)F5_PTR_GET(g_laser_pool, void))->tail0] = slot;
     }
 }
 
@@ -1044,21 +929,21 @@ void laser_pool_init(void) {
         s->node_flags = LASER_SLOT_NODE_FLAGS;
         s->mat_flags = LASER_SLOT_MAT_FLAGS;
         F5_PTR_SET(s->sub_ptr, u8, s->sub_hdr);
-        F5_PTR_SET(s->verts_ptr, u8, s->verts_buf);
-        s->a = 0xFF;
-        s->b = 0xFF;
-        s->g = 0xFF;
-        s->r = 0xFF;
+        F5_PTR_SET(s->verts_ptr, Vec3s, s->verts);
+        s->col.a = 0xFF;
+        s->col.b = 0xFF;
+        s->col.g = 0xFF;
+        s->col.r = 0xFF;
         F5_PTR_SET(s->polys, LaserQuadPoly, &s->q0);
         s->poly_count = 2;
 
         s->q0.hdr = LASER_QUAD_HDR;
         s->q0.tex_id = 0;
         s->q0.flags = LASER_QUAD_FLAGS;
-        s->q0.b = 0xFF;
-        s->q0.g = 0xFF;
-        s->q0.r = 0xFF;
-        s->q0.a = 0x7F;
+        s->q0.col.b = 0xFF;
+        s->q0.col.g = 0xFF;
+        s->q0.col.r = 0xFF;
+        s->q0.col.a = 0x7F;
         s->q0.vtx0 = 0;
         s->q0.vtx2 = 3;
         s->q0.vtx1 = 1;
@@ -1076,10 +961,10 @@ void laser_pool_init(void) {
         s->q1.hdr = LASER_QUAD_HDR;
         s->q1.tex_id = 0;
         s->q1.flags = LASER_QUAD_FLAGS;
-        s->q1.b = 0xFF;
-        s->q1.g = 0xFF;
-        s->q1.r = 0xFF;
-        s->q1.a = 0x7F;
+        s->q1.col.b = 0xFF;
+        s->q1.col.g = 0xFF;
+        s->q1.col.r = 0xFF;
+        s->q1.col.a = 0x7F;
         s->q1.vtx0 = 2;
         s->q1.vtx1 = 3;
         s->q1.vtx2 = 5;
@@ -1117,15 +1002,15 @@ void laser_flyby_reset(void) {
 
 void laser_pool_flush_meshes(void) {
 
-    LaserFlushDrawCtx msg;
+    LaserDrawCtx msg;
     s32 i = 0;
 
-    msg.cam_pos = camera_get_active(0);
-    if (((LaserPoolFlushView *)F5_PTR_GET(g_laser_pool, void))->count != 0) {
+    F5_PTR_SET(msg.cam_pos, Vec3f, camera_get_active(0));
+    if (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count != 0) {
         do {
-            laser_slot_build_mesh(&msg, ((LaserPoolFlushView *)F5_PTR_GET(g_laser_pool, void))->items[i], 0);
+            laser_slot_build_mesh(&msg, F5_PTR_GET(((LaserPool *)F5_PTR_GET(g_laser_pool, void))->ptrs[i], LaserBoltState), 0);
             i++;
-        } while (i < ((LaserPoolFlushView *)F5_PTR_GET(g_laser_pool, void))->count);
+        } while (i < ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count);
     }
-    ((LaserPoolFlushView *)F5_PTR_GET(g_laser_pool, void))->count = 0;
+    ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count = 0;
 }

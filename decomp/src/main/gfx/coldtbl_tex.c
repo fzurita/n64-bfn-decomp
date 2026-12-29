@@ -164,7 +164,6 @@ typedef struct TexDesc {
     /* 0x2a */ u16 tile_h;
     /* 0x2c */ s8 mips;
     /* 0x2d */ u8 fmt;
-    /* 0x2e */ u8 pad_2e[0x2];
     /* 0x30 */ s32 flags;
     /* 0x34 */ F5ColorRGBA color;
     /* 0x38 */ u8 pad_38[0x4];

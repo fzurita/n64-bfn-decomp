@@ -5,516 +5,130 @@
 #include "bfn_vec3f.h"
 
 typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    s32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgDefault;
-typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    s32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgGround;
-typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    s32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgGian;
-typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    u32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgBomber;
-typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    s32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgN1;
-typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    s32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgRoyal;
-typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    s32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgSith;
-typedef struct {
-    u8 pad0[0x28];
-    Vec3f hover_pts[4];
-    f32 hover_radii[4];
-    s32 num_hover_pts;
-    u8 pad6C[4];
-    f32 min_speed;
-    f32 max_speed;
-    f32 cruise_speed;
-    f32 boost_speed;
-    f32 accel_rate;
-    f32 decel_rate;
-    f32 thrust_accel;
-    f32 boost_accel;
-    f32 brake_decel;
-    f32 yaw_rate;
-    f32 pitch_min;
-    f32 pitch_max;
-    f32 pitch_rate;
-    f32 pitch_damp;
-    f32 pitch_return;
-    f32 pitch_bias;
-    f32 roll_min;
-    f32 roll_max;
-    f32 roll_rate;
-    f32 roll_damp;
-    f32 roll_return;
-    f32 bank_scale;
-    f32 bank_damp;
-    f32 yaw_damp;
-    f32 turret_pitch_max;
-    f32 turret_pitch_min;
-    f32 turret_pitch_rate;
-    f32 turret_yaw_limit;
-    f32 turret_yaw_rate;
-    f32 fire_cooldown;
-    s16 max_ammo;
-    u8 padEA[2];
-    f32 max_shield;
-    f32 shield_regen;
-    f32 hover_height;
-    f32 hover_min;
-    f32 hover_spring;
-    f32 hover_damp;
-    f32 hover_max_step;
-    f32 hover_vel_bias;
-    s32 primary_weapon;
-    s32 secondary_weapon;
-    s32 weapon_flags;
-    s32 craft_type;
-    u8 pad11C[4];
-    s32 flags;
-} CraftCfgPolice;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} GroundVec3;
-typedef struct {
-    GroundVec3 v;
+    Vec3f v;
     u8 pad[0x40 - 0xC];
 } GroundVec3Pad;
+
 typedef struct {
     f32 m[4][4];
 } Mtx4f;
+
 typedef struct {
     u16 surface;
     u16 surface_flags;
-    GroundVec3 pos;
-    GroundVec3 normal;
+    Vec3f pos;
+    Vec3f normal;
     u32 ray_t;
     f32 dist;
-    u8 pad24[0x10];
-} HitInfo;
+    u32 ray_t_extra[2];
+    u16 sector_id;
+    u32 obj_id;
+} SurfHitInfo;
+
 typedef struct {
-    HitInfo h;
+    SurfHitInfo h;
     u8 pad[0x40 - 0x34];
 } GroundHitInfoPad;
+
 typedef struct {
     u8 pad0[0xE];
     u16 sector_id;
 } CraftModelVis;
+
 typedef struct {
-    GroundVec3 pos;
-    GroundVec3 fwd;
+    Vec3f pos;          /* 0x000 */
+    Vec3f fwd;          /* 0x00C */
     u8 pad18[0x18];
-    F5_PTR_CELL(CraftModelVis) model_vis;
+    F5_PTR_CELL(CraftModelVis) model_vis; /* 0x030 */
     u8 pad34[0x10];
-    GroundVec3 right;
+    Vec3f right;        /* 0x044 */
     u8 pad50[0xC8];
-    GroundVec3 prev_norm;
-    f32 ground_dist;
-    f32 ground_y;
-    GroundVec3 ground_norm;
-    u32 player_idx;
-} Craft;
+    Vec3f prev_norm;    /* 0x118 */
+    f32 ground_dist;    /* 0x124 */
+    f32 ground_y;       /* 0x128 */
+    Vec3f ground_norm;  /* 0x12C */
+    u32 player_idx;     /* 0x138 */
+    u8 pad13C[0x28];
+    Vec3f ambient_rgb;  /* 0x164 */
+} PlayerCraftState;
+
 typedef struct {
     u8 pad0[0x28];
-    GroundVec3 pts[5];
-    u8 pad64[0x4];
-    u32 num_pts;
-    u8 pad6C[0xAC];
-    s32 craft_type;
-    u8 pad11C[0x4];
-    u32 flags;
-} Player;
+    Vec3f hover_pts[4]; /* 0x028 */
+    f32 hover_radii[4]; /* 0x058 */
+    u32 num_hover_pts;  /* 0x068 */
+    F5_PTR_CELL(PlayerCraftState) craft; /* 0x06C */
+    f32 min_speed;      /* 0x070 */
+    f32 max_speed;      /* 0x074 */
+    f32 cruise_speed;   /* 0x078 */
+    f32 boost_speed;    /* 0x07C */
+    f32 accel_rate;     /* 0x080 */
+    f32 decel_rate;     /* 0x084 */
+    f32 thrust_accel;   /* 0x088 */
+    f32 boost_accel;    /* 0x08C */
+    f32 brake_decel;    /* 0x090 */
+    f32 yaw_rate;       /* 0x094 */
+    f32 pitch_min;      /* 0x098 */
+    f32 pitch_max;      /* 0x09C */
+    f32 pitch_rate;     /* 0x0A0 */
+    f32 pitch_damp;     /* 0x0A4 */
+    f32 pitch_return;   /* 0x0A8 */
+    f32 pitch_bias;     /* 0x0AC */
+    f32 roll_min;       /* 0x0B0 */
+    f32 roll_max;       /* 0x0B4 */
+    f32 roll_rate;      /* 0x0B8 */
+    f32 roll_damp;      /* 0x0BC */
+    f32 roll_return;    /* 0x0C0 */
+    f32 bank_scale;     /* 0x0C4 */
+    f32 bank_damp;      /* 0x0C8 */
+    f32 yaw_damp;       /* 0x0CC */
+    f32 turret_pitch_max;  /* 0x0D0 */
+    f32 turret_pitch_min;  /* 0x0D4 */
+    f32 turret_pitch_rate; /* 0x0D8 */
+    f32 turret_yaw_limit;  /* 0x0DC */
+    f32 turret_yaw_rate;   /* 0x0E0 */
+    f32 fire_cooldown;  /* 0x0E4 */
+    s16 max_ammo;       /* 0x0E8 */
+    f32 max_shield;     /* 0x0EC */
+    f32 shield_regen;   /* 0x0F0 */
+    f32 hover_height;   /* 0x0F4 */
+    f32 hover_min;      /* 0x0F8 */
+    f32 hover_spring;   /* 0x0FC */
+    f32 hover_damp;     /* 0x100 */
+    f32 hover_max_step; /* 0x104 */
+    f32 hover_vel_bias; /* 0x108 */
+    s32 primary_weapon; /* 0x10C */
+    s32 secondary_weapon; /* 0x110 */
+    s32 weapon_flags;   /* 0x114 */
+    s32 craft_type;     /* 0x118 */
+    u8 pad11C[4];
+    u32 flags;          /* 0x120 */
+} PlayerCraftSlot;
+
 typedef struct {
-    u8 pad0[0x140];
-    f32 max_y;
+    u8 pad0[0x13C];
+    f32 min_y;          /* 0x13C */
+    f32 max_y;          /* 0x140 */
     u8 pad144[0x6C];
-    F5_PTR_CELL(Player) players[2];
-} World;
+    F5_PTR_CELL(PlayerCraftSlot) players[2]; /* 0x1B0 */
+} PlayerCraftMgr;
+
 typedef struct {
     u8 pad0[0x34];
     f32 off_x;
     f32 off_y;
     f32 off_z;
 } SectorOriginHdr;
+
 typedef struct {
     F5_PTR_CELL(SectorOriginHdr) hdr;
 } WorldSectorRef;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} HeightVec3;
-typedef struct {
-    u16 type;
-    u16 pad2;
-    HeightVec3 pos;
-    HeightVec3 normal;
-    u32 ray_t[4];
-    u16 sector_id;
-    u16 pad2E;
-    u32 obj_id;
-} HeightQueryHit;
+
 typedef struct {
     u16 w;
     u16 h;
 } HeightTerrainDims;
+
 typedef struct {
     F5_PTR_CELL(HeightTerrainDims) dims;
     u32 pad4;
@@ -525,25 +139,6 @@ typedef struct {
     u32 pad18;
     f32 offZ;
 } HeightTerrainState;
-typedef struct {
-    u8 pad0[0x13C];
-    f32 min_y;
-    f32 max_y;
-} HeightPlayerBounds;
-typedef struct {
-    u8 pad0[0x164];
-    f32 x;
-    f32 y;
-    f32 z;
-} CraftAmbientRgb;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(CraftAmbientRgb) ambient;
-} CraftAmbientObj;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(CraftAmbientObj) ships[2];
-} CraftAmbientMgr;
 
 extern u8 k_craft_secondary_ammo[];
 extern u8 k_craft_secondary_weapons[];
@@ -555,18 +150,18 @@ extern HeightTerrainState g_terrain_state;
 extern f32 g_fallback_ground_y;
 
 extern void *memcpy(void *, const void *, u32);
-extern f32 vec3_normalize(GroundVec3 *);
-extern u16 world_find_sector(GroundVec3 *, u16);
-extern void pose_to_mtx34_scaled(Mtx4f *, Craft *, f32);
-extern void mtx34_transform_point(Mtx4f *, GroundVec3 *, GroundVec3 *);
-extern s32 terrain_raycast(Craft *, GroundVec3 *, HitInfo *, s32);
-extern s32 sector_coll_raycast(u16, HeightVec3 *, HeightVec3 *, HeightQueryHit *, s32);
-f32 world_get_ground_height(HeightVec3 *pos, u16 sector_id, HeightQueryHit *out_hit);
+extern f32 vec3_normalize(Vec3f *);
+extern u16 world_find_sector(Vec3f *, u16);
+extern void pose_to_mtx34_scaled(Mtx4f *, PlayerCraftState *, f32);
+extern void mtx34_transform_point(Mtx4f *, Vec3f *, Vec3f *);
+extern s32 terrain_raycast(PlayerCraftState *, Vec3f *, SurfHitInfo *, s32);
+extern s32 sector_coll_raycast(u16, Vec3f *, Vec3f *, SurfHitInfo *, s32);
+f32 world_get_ground_height(Vec3f *pos, u16 sector_id, SurfHitInfo *out_hit);
 
 extern f32 terrain_get_height_with_water(f32, f32, void *);
 extern u8 g_player_craft_mgr[];
 
-void craft_cfg_init_default(CraftCfgDefault *craft) {
+void craft_cfg_init_default(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -625,7 +220,7 @@ void craft_cfg_init_default(CraftCfgDefault *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_stap(CraftCfgGround *craft) {
+void craft_cfg_init_stap(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -689,7 +284,7 @@ void craft_cfg_init_stap(CraftCfgGround *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_gunboat(CraftCfgGround *craft) {
+void craft_cfg_init_gunboat(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -753,7 +348,7 @@ void craft_cfg_init_gunboat(CraftCfgGround *craft) {
     craft->shield_regen = 36.8f;
 }
 
-void craft_cfg_init_aat(CraftCfgGround *craft) {
+void craft_cfg_init_aat(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -817,7 +412,7 @@ void craft_cfg_init_aat(CraftCfgGround *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_gian(CraftCfgGian *craft) {
+void craft_cfg_init_gian(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -881,7 +476,7 @@ void craft_cfg_init_gian(CraftCfgGian *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_gian_indoor(CraftCfgGian *craft) {
+void craft_cfg_init_gian_indoor(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -946,7 +541,7 @@ void craft_cfg_init_gian_indoor(CraftCfgGian *craft) {
     craft->shield_regen = 32.0f;
 }
 
-static __inline__ void add_point(CraftCfgBomber *craft, Vec3f *pt, f32 radius) {
+static __inline__ void add_point(PlayerCraftSlot *craft, Vec3f *pt, f32 radius) {
     if (craft->num_hover_pts < 4U) {
         memcpy(&craft->hover_pts[craft->num_hover_pts], pt, sizeof(Vec3f));
         craft->hover_radii[craft->num_hover_pts] = radius;
@@ -954,7 +549,7 @@ static __inline__ void add_point(CraftCfgBomber *craft, Vec3f *pt, f32 radius) {
     }
 }
 
-void craft_cfg_init_bomber(CraftCfgBomber *craft) {
+void craft_cfg_init_bomber(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f pt;
 
@@ -1020,7 +615,7 @@ void craft_cfg_init_bomber(CraftCfgBomber *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_n1_starfighter(CraftCfgN1 *craft) {
+void craft_cfg_init_n1_starfighter(PlayerCraftSlot *craft) {
     u32 i;
 
     craft->craft_type = 4;
@@ -1095,7 +690,7 @@ void craft_cfg_init_n1_starfighter(CraftCfgN1 *craft) {
     craft->shield_regen = 1.9200001f;
 }
 
-void craft_cfg_init_royal_starfighter(CraftCfgRoyal *craft) {
+void craft_cfg_init_royal_starfighter(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -1165,7 +760,7 @@ void craft_cfg_init_royal_starfighter(CraftCfgRoyal *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_sith_infiltrator(CraftCfgSith *craft) {
+void craft_cfg_init_sith_infiltrator(PlayerCraftSlot *craft) {
     u32 i;
 
     craft->craft_type = 0xB;
@@ -1242,7 +837,7 @@ void craft_cfg_init_sith_infiltrator(CraftCfgSith *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_police_cruiser(CraftCfgPolice *craft) {
+void craft_cfg_init_police_cruiser(PlayerCraftSlot *craft) {
     u32 i;
 
     craft->craft_type = 6;
@@ -1313,7 +908,7 @@ void craft_cfg_init_police_cruiser(CraftCfgPolice *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_flash_speeder(CraftCfgGround *craft) {
+void craft_cfg_init_flash_speeder(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -1377,7 +972,7 @@ void craft_cfg_init_flash_speeder(CraftCfgGround *craft) {
     craft->shield_regen = 32.0f;
 }
 
-void craft_cfg_init_flash_speeder_indoor(CraftCfgGround *craft) {
+void craft_cfg_init_flash_speeder_indoor(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -1441,7 +1036,7 @@ void craft_cfg_init_flash_speeder_indoor(CraftCfgGround *craft) {
     craft->shield_regen = 50.0f;
 }
 
-void craft_cfg_init_swamp_speeder(CraftCfgGround *craft) {
+void craft_cfg_init_swamp_speeder(PlayerCraftSlot *craft) {
     u32 i;
     Vec3f *v;
     f32 *f;
@@ -1505,44 +1100,44 @@ void craft_cfg_init_swamp_speeder(CraftCfgGround *craft) {
     craft->shield_regen = 32.0f;
 }
 
-static __inline__ Player *get_player(World *g, u32 idx) {
+static __inline__ PlayerCraftSlot *get_player(PlayerCraftMgr *g, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(g->players[idx], Player);
+    return F5_PTR_GET(g->players[idx], PlayerCraftSlot);
 }
 
-static __inline__ void vec3_set(GroundVec3 *v, f32 x, f32 y, f32 z) {
+static __inline__ void vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
 }
 
-static __inline__ void vec3_add_scaled(GroundVec3 *dst, GroundVec3 *src, f32 s) {
+static __inline__ void vec3_add_scaled(Vec3f *dst, Vec3f *src, f32 s) {
     dst->x += src->x * s;
     dst->y += src->y * s;
     dst->z += src->z * s;
 }
 
-static __inline__ Player *get_player_arr(F5_PTR_CELL(Player) *arr, u32 idx) {
+static __inline__ PlayerCraftSlot *get_player_arr(F5_PTR_CELL(PlayerCraftSlot) *arr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(arr[idx], Player);
+    return F5_PTR_GET(arr[idx], PlayerCraftSlot);
 }
 
-static __inline__ s32 has_pt(Player *p, u32 idx) {
-    if (idx < p->num_pts) {
+static __inline__ s32 has_pt(PlayerCraftSlot *p, u32 idx) {
+    if (idx < p->num_hover_pts) {
         return 1;
     }
     return 0;
 }
 
-static __inline__ void call_xform(Mtx4f *m, Player *p, u32 idx, GroundVec3 *out) {
-    mtx34_transform_point(m, &p->pts[idx], out);
+static __inline__ void call_xform(Mtx4f *m, PlayerCraftSlot *p, u32 idx, Vec3f *out) {
+    mtx34_transform_point(m, &p->hover_pts[idx], out);
 }
 
-f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
+f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
 
     GroundVec3Pad sample_pt;
     Mtx4f craft_mtx;
@@ -1554,21 +1149,21 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
     GroundHitInfoPad probe_hit;
     f32 ret = 0.0f;
     f32 hit_y;
-    F5_PTR_CELL(Player) *players;
+    F5_PTR_CELL(PlayerCraftSlot) *players;
 
     if (g_is_indoor_sector_level == 0) {
-        Player *p0 = F5_PTR_GET(((World *)g_player_craft_mgr)->players[0], Player);
-        players = ((World *)g_player_craft_mgr)->players;
+        PlayerCraftSlot *p0 = F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot);
+        players = ((PlayerCraftMgr *)g_player_craft_mgr)->players;
         if (p0->flags & 4) {
-            if (p0->num_pts >= 2U) {
+            if (p0->num_hover_pts >= 2U) {
                 u32 i;
                 f32 best_diff;
-                GroundVec3 *pt_out;
+                Vec3f *pt_out;
                 ret = -9999999.0f;
                 pose_to_mtx34_scaled(&craft_mtx, craft, 1.0f);
                 best_diff = 9999999.0f;
                 pt_out = &sample_pt.v;
-                for (i = 0; i < p0->num_pts; i++) {
+                for (i = 0; i < p0->num_hover_pts; i++) {
                     f32 h;
                     if (has_pt(p0, i)) {
                         call_xform(&craft_mtx, p0, i, pt_out);
@@ -1586,7 +1181,7 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
                 craft->ground_norm = craft->prev_norm;
                 return ret;
             } else {
-                ret = world_get_ground_height(craft, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
+                ret = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
                 craft->ground_y = ret;
                 craft->ground_norm = hit->normal;
                 return ret;
@@ -1595,9 +1190,9 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
     }
 
     if (g_is_indoor_sector_level != 0 || !(get_player_arr(players, craft->player_idx)->flags & 8)) {
-        ret = world_get_ground_height(craft, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
+        ret = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
         if (ret == -690000.0f) {
-            if (g_is_indoor_sector_level != 0 && (get_player(((World *)g_player_craft_mgr), craft->player_idx)->flags & 8)) {
+            if (g_is_indoor_sector_level != 0 && (get_player(((PlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->flags & 8)) {
                 SectorOriginHdr *sector_hdr = F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSectorRef)->hdr, SectorOriginHdr);
                 sector_pos.v.x = craft->pos.x / 10.0f + sector_hdr->off_x;
                 sector_pos.v.y = craft->pos.z / 10.0f + sector_hdr->off_y;
@@ -1605,7 +1200,7 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
                 F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id = world_find_sector(&sector_pos.v, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id);
                 ret = craft->ground_dist;
             } else {
-                ret = ((World *)g_player_craft_mgr)->max_y;
+                ret = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
                 craft->ground_y = ret;
                 craft->ground_norm = hit->normal;
             }
@@ -1620,15 +1215,15 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
             if (hit != NULL) {
                 vec3_set(&hit->normal, 0.0f, 1.0f, 0.0f);
             }
-            craft->ground_y = ((World *)g_player_craft_mgr)->max_y;
+            craft->ground_y = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
             vec3_set(&craft->ground_norm, 0.0f, 1.0f, 0.0f);
-            return ((World *)g_player_craft_mgr)->max_y;
+            return ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
         }
         avg_normal.v.x = 0.0f;
         avg_normal.v.y = 0.0f;
         avg_normal.v.z = 0.0f;
         count = 0.0f;
-        if (F5_U32_B2(&get_player(((World *)g_player_craft_mgr), craft->player_idx)->flags) & 1) {
+        if (F5_U32_B2(&get_player(((PlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->flags) & 1) {
             f32 h;
             f32 offset;
             f32 inv;
@@ -1636,7 +1231,7 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
             h = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h);
             craft->ground_y = h;
             craft->ground_norm = probe_hit.h.normal;
-            if (get_player(((World *)g_player_craft_mgr), craft->player_idx)->craft_type == CRAFT_TF_GUNBOAT) {
+            if (get_player(((PlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->craft_type == CRAFT_TF_GUNBOAT) {
                 offset = 0.5f;
             } else {
                 offset = 0.0f;
@@ -1705,8 +1300,8 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
             s32 found;
             s32 i;
             f32 inv;
-            F5_PTR_GET(((World *)g_player_craft_mgr)->players[0], Player)->flags &= ~0x40000000;
-            h = world_get_ground_height(craft, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, &probe_hit.h);
+            F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags &= ~0x40000000;
+            h = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, &probe_hit.h);
             probe_pos.v = craft->fwd;
             found = 0;
             inv_len = 1.0f / sqrtf(probe_pos.v.x * probe_pos.v.x + probe_pos.v.y * probe_pos.v.y + probe_pos.v.z * probe_pos.v.z);
@@ -1740,7 +1335,7 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
                 }
             }
             if (found != 0) {
-                F5_PTR_GET(((World *)g_player_craft_mgr)->players[0], Player)->flags |= 0x40000000;
+                F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags |= 0x40000000;
             } else {
                 probe_dir.v = craft->right;
                 probe_dir.v.y = 20.0f;
@@ -1796,7 +1391,7 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
                 }
             }
             if (count == 0.0f) {
-                return world_get_ground_height(craft, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
+                return world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
             }
             inv = 1.0f / count;
             ret *= inv;
@@ -1814,33 +1409,27 @@ f32 craft_sample_ground_surface(Craft *craft, HitInfo *hit) {
     }
 }
 
-static inline void vec3_set_u15(HeightVec3 *v, f32 x, f32 y, f32 z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
-}
-
-static inline void vec3_neg(HeightVec3 *v) {
+static inline void vec3_neg(Vec3f *v) {
     v->x = -v->x;
     v->y = -v->y;
     v->z = -v->z;
 }
 
-static inline void vec3_add(HeightVec3 *dst, HeightVec3 *a) {
+static inline void vec3_add(Vec3f *dst, Vec3f *a) {
     dst->x += a->x;
     dst->y += a->y;
     dst->z += a->z;
 }
 
-static inline void get_world_bounds(HeightVec3 *minB, HeightVec3 *maxB, HeightVec3 *halfSize) {
+static inline void get_world_bounds(Vec3f *minB, Vec3f *maxB, Vec3f *halfSize) {
 
     f32 maxX = (((f32)F5_PTR_GET(g_terrain_state.dims, HeightTerrainDims)->w - g_terrain_state.offX) * 4.0f) / g_terrain_state.scaleX - 10.0f;
     minB->x = (-g_terrain_state.offX * 4.0f) / g_terrain_state.scaleX + 10.0f;
     maxB->x = (((f32)F5_PTR_GET(g_terrain_state.dims, HeightTerrainDims)->h - g_terrain_state.offZ) * 4.0f) / g_terrain_state.scaleZ - 10.0f;
     minB->z = (-g_terrain_state.offZ * 4.0f) / g_terrain_state.scaleZ + 10.0f;
     maxB->z = maxB->x;
-    minB->y = ((HeightPlayerBounds *)g_player_craft_mgr)->min_y;
-    maxB->y = ((HeightPlayerBounds *)g_player_craft_mgr)->max_y;
+    minB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->min_y;
+    maxB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
     halfSize->x = (maxX - minB->x) * 0.5f;
     halfSize->y = minB->y * 0.5f;
     halfSize->z = (maxB->z - minB->z) * 0.5f;
@@ -1848,9 +1437,9 @@ static inline void get_world_bounds(HeightVec3 *minB, HeightVec3 *maxB, HeightVe
 
 static inline s32 check_bounds(f32 x, f32 z) {
     if (g_has_heightmap_terrain != 0) {
-        HeightVec3 minB;
-        HeightVec3 maxB;
-        HeightVec3 halfSize;
+        Vec3f minB;
+        Vec3f maxB;
+        Vec3f halfSize;
 
         get_world_bounds(&minB, &maxB, &halfSize);
         if (x < minB.x || z < minB.z || x > maxB.x || z > maxB.z) {
@@ -1860,22 +1449,22 @@ static inline s32 check_bounds(f32 x, f32 z) {
     return 1;
 }
 
-f32 world_get_ground_height(HeightVec3 *pos, u16 sector_id, HeightQueryHit *out_hit) {
+f32 world_get_ground_height(Vec3f *pos, u16 sector_id, SurfHitInfo *out_hit) {
 
     if (!check_bounds(pos->x, pos->z)) {
         if (out_hit != NULL) {
-            vec3_set_u15(&out_hit->normal, 0.0f, 1.0f, 0.0f);
-            out_hit->type = 1;
-            vec3_set_u15(&out_hit->pos, pos->x, 0.0f, pos->z);
+            vec3_set(&out_hit->normal, 0.0f, 1.0f, 0.0f);
+            out_hit->surface = 1;
+            vec3_set(&out_hit->pos, pos->x, 0.0f, pos->z);
         }
         return 0.0f;
     }
 
     if (g_is_indoor_sector_level != 0) {
-        HeightVec3 dir;
-        HeightQueryHit hit;
+        Vec3f dir;
+        SurfHitInfo hit;
 
-        vec3_set_u15(&dir, 0.0f, 1000.0f, 0.0f);
+        vec3_set(&dir, 0.0f, 1000.0f, 0.0f);
         if (sector_coll_raycast(sector_id, pos, &dir, &hit, 0x23F) != 0) {
             if (out_hit != NULL) {
                 *out_hit = hit;
@@ -1892,7 +1481,7 @@ f32 world_get_ground_height(HeightVec3 *pos, u16 sector_id, HeightQueryHit *out_
             return hit.pos.y;
         }
         {
-            HeightVec3 start = *pos;
+            Vec3f start = *pos;
             vec3_add(&start, &dir);
             dir.y = 1000.0f;
             if (sector_coll_raycast(hit.sector_id, &start, &dir, &hit, 0x23F) != 0) {
@@ -1904,7 +1493,7 @@ f32 world_get_ground_height(HeightVec3 *pos, u16 sector_id, HeightQueryHit *out_
             }
         }
         if (out_hit != NULL) {
-            vec3_set_u15(&out_hit->normal, 0.0f, 1.0f, 0.0f);
+            vec3_set(&out_hit->normal, 0.0f, 1.0f, 0.0f);
         }
         if (g_current_level_id != LEVEL_BONUS_2) {
             return -690000.0f;
@@ -1914,27 +1503,20 @@ f32 world_get_ground_height(HeightVec3 *pos, u16 sector_id, HeightQueryHit *out_
 
     if (g_has_heightmap_terrain == 0) {
         if (out_hit != NULL) {
-            vec3_set_u15(&out_hit->normal, 0.0f, 1.0f, 0.0f);
+            vec3_set(&out_hit->normal, 0.0f, 1.0f, 0.0f);
         }
         return g_fallback_ground_y;
     }
     return terrain_get_height_with_water(pos->x, pos->z, out_hit);
 }
 
-static inline CraftAmbientObj *get_ship(CraftAmbientMgr *mgr, u32 idx) {
-    if (idx >= 2U) {
-        return NULL;
-    }
-    return F5_PTR_GET(mgr->ships[idx], CraftAmbientObj);
-}
-
 f32 player_craft_get_ambient_brightness(u32 idx) {
 
-    CraftAmbientObj *obj = get_ship(((CraftAmbientMgr *)g_player_craft_mgr), idx);
-    CraftAmbientRgb *sub = F5_PTR_GET(obj->ambient, CraftAmbientRgb);
-    f32 x = sub->x;
-    f32 y = sub->y;
-    f32 z = sub->z;
+    PlayerCraftSlot *obj = get_player(((PlayerCraftMgr *)g_player_craft_mgr), idx);
+    PlayerCraftState *sub = F5_PTR_GET(obj->craft, PlayerCraftState);
+    f32 x = sub->ambient_rgb.x;
+    f32 y = sub->ambient_rgb.y;
+    f32 z = sub->ambient_rgb.z;
 
     return sqrtf(x * x + y * y + z * z) / 1.7320508f;
 }

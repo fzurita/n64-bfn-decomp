@@ -48,7 +48,6 @@ typedef struct {
 typedef struct {
     u8 pad_00[0x04];
     s16 flags;
-    u8 pad_06[0x02];
     F5_PTR_CELL(u16) text;
     u8 pad_0C[0x3C - 0x0C];
 } StatsHudLayer;

@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_enums.h"
+#include "bfn_vec3f.h"
 
 #define TARGET_PLAYER_COUNT               2
 #define TARGET_TEX_COUNT                  10
@@ -44,44 +45,70 @@ typedef enum SecChargeState {
 } SecChargeState;
 
 typedef struct {
-    u8 pad0[4];
-    s16 flags;
-    s16 state;
-    F5_PTR_CELL(void) texture;
-    u8 padC[4];
-    s32 render_state;
-    u8 pad14[8];
-    s32 flags2;
-    u8 pad20[8];
     u8 r;
     u8 g;
     u8 b;
     u8 a;
-    u8 pad2C[0x3C - 0x2C];
-} TargetSub;
+} Color4u8;
+
 typedef struct {
-    u8 type;
-    u8 active;
-    u8 team;
-    u8 flags;
-    s8 team_id;
-    u8 team_flags;
-    u8 state;
-    u8 pad7[3];
-    s16 textures[TARGET_TEX_COUNT];
-    u8 pad1E[6];
-    f32 alpha_scale;
-    TargetSub subs[TARGET_TEX_COUNT];
-    s32 actor_id;
-    u8 pad284[4];
-    u8 flags_a;
-    u8 flags_b;
-    u8 pad28A[0x2F0 - 0x28A];
-    u8 emitter_active;
-    u8 pad2F1[3];
-} TargetEntry;
+    /* 0x00 */ F5_PTR_CELL(void) next;
+    /* 0x04 */ s16 flags;
+    /* 0x06 */ s16 state;
+    /* 0x08 */ F5_PTR_CELL(void) texture;
+    /* 0x0C */ u8 pad_0c[4];
+    /* 0x10 */ s32 render_state;
+    /* 0x14 */ f32 x;
+    /* 0x18 */ f32 y;
+    /* 0x1C */ s32 flags2;
+    /* 0x20 */ f32 sx;
+    /* 0x24 */ f32 sy;
+    /* 0x28 */ Color4u8 col;
+    /* 0x2C */ u8 pad_2c[0x3C - 0x2C];
+} ReticleSprite;
+
 typedef struct {
-    u8 pad0[0x7C];
+    /* 0x000 */ u8 type;
+    /* 0x001 */ u8 state;
+    /* 0x002 */ u8 ammo;
+    /* 0x003 */ u8 max_ammo;
+    /* 0x004 */ u8 upgrade_tier;
+    /* 0x005 */ u8 show_reticle;
+    /* 0x006 */ u8 fire_state;
+    /* 0x007 */ u8 burst_state;
+    /* 0x008 */ u8 lock_alpha;
+    /* 0x009 */ u8 pad_09;
+    /* 0x00A */ s16 textures[TARGET_TEX_COUNT];
+    /* 0x01E */ u8 pad_1e[2];
+    /* 0x020 */ f32 timer;
+    /* 0x024 */ f32 alpha_scale;
+    /* 0x028 */ ReticleSprite sprites[TARGET_TEX_COUNT];
+    /* 0x280 */ s32 target_id;
+    /* 0x284 */ f32 lock_timer;
+    /* 0x288 */ u8 locked;
+    /* 0x289 */ u8 dumbfire_flag;
+    /* 0x28A */ u8 pad_28a[2];
+    /* 0x28C */ s32 target_id_alt;
+    /* 0x290 */ f32 switch_timer;
+    /* 0x294 */ f32 hold_time;
+    /* 0x298 */ Vec3f lock_pos;
+    /* 0x2A4 */ u8 lock_result;
+    /* 0x2A5 */ u8 pad_2a5[3];
+    /* 0x2A8 */ f32 charge_time;
+    /* 0x2AC */ u8 sfx_handle[0x44];
+    /* 0x2F0 */ u8 emitter_active;
+    /* 0x2F1 */ u8 pad_2f1[3];
+} TargetSlot;
+
+typedef struct {
+    u8 pad0[0xE];
+    u16 flags;
+} TargetHobInst;
+
+typedef struct {
+    u8 pad0[0x30];
+    F5_PTR_CELL(TargetHobInst) hob_inst;
+    u8 pad34[0x7C - 0x34];
     f32 timer;
 #ifdef PC_PORT
     /* PC_PORT: SecondaryFireState/CraftPilotState stores secondary ammo as a 32-bit s32 at
@@ -97,6 +124,7 @@ typedef struct {
     u8 ammo;
 #endif
 } TargetCraftPilotState;
+
 typedef struct {
     u8 pad0[0x6C];
     F5_PTR_CELL(TargetCraftPilotState) sub;
@@ -107,76 +135,51 @@ typedef struct {
     u8 pad11C[0x120 - 0x11C];
     u32 flags;
 } TargetCraftState;
+
 typedef struct {
-    u8 pad0[0x144];
+    u8 pad0[0x2C];
+    u32 flags;
+    u8 pad30[0x13C - 0x30];
+    f32 min_y;
+    f32 max_y;
     u16 craft_flags;
     u8 pad146[0x1B0 - 0x146];
-    F5_PTR_CELL(TargetCraftState) obj;
-} TargetPlayer;
+    F5_PTR_CELL(TargetCraftState) craft_ctx;
+    u8 pad1B4[0x1B8 - 0x1B4];
+    s32 camera_mode;
+} TargetCraftMgr;
+
 typedef struct {
-    u8 type;
-    u8 active;
-    u8 pad2[0x24 - 2];
-    f32 alpha_scale;
-    u8 pad28[0x288 - 0x28];
-    u8 flags_a;
-    u8 flags_b;
-    u8 pad28A[0x2AC - 0x28A];
-    u8 emitters[0x44];
-    u8 emitter_active;
-    u8 pad2F1[3];
-} TargetElem;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} TargetVec3f;
-typedef struct {
-    TargetVec3f v;
-    u8 pad[0x40 - 0xC];
-} TargetVec3f64;
-typedef struct {
-    u8 pad0[0xE];
-    u16 flags;
-} TargetHobInst;
-typedef struct {
-    u8 pad0[0x30];
-    F5_PTR_CELL(TargetHobInst) sub;
-} TargetShipSubObj;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(TargetShipSubObj) wrap;
-} TargetPlayerShip;
+    Vec3f v;
+    u8 pad[0x34];
+} TargetVec3Pad;
+
 typedef struct {
     u8 pad0[8];
-    F5_PTR_CELL(TargetVec3f) world_pos;
+    F5_PTR_CELL(Vec3f) world_pos;
     F5_PTR_CELL(TargetHobInst) sub;
     u8 pad10[8];
     u16 flags;
 } TargetActorEntry;
+
 typedef struct {
-    TargetVec3f origin;
-    TargetVec3f dir;
-} TargetAimRay;
-typedef struct {
-    u8 pad0[0x290];
-    f32 timer;
-} TargetLockTimer;
+    Vec3f pos;
+    Vec3f dir;
+    Vec3f up;
+    Vec3f vel;
+} TargetActorPose;
+
 typedef struct {
     s32 flags;
-    TargetVec3f hitPos;
+    Vec3f hitPos;
     u8 pad10[0x40 - 0x10];
 } TargetHit;
-typedef struct {
-    u8 pad0[0xC];
-    TargetVec3f dir;
-    u8 pad18[0x24 - 0x18];
-    TargetVec3f vel;
-} TargetCraftMotion;
+
 typedef struct {
     u16 w;
     u16 h;
 } TargetMapDim;
+
 typedef struct {
     F5_PTR_CELL(TargetMapDim) dim;
     u8 pad4[4];
@@ -187,70 +190,20 @@ typedef struct {
     u8 pad18[4];
     f32 offset_z;
 } TargetTerrainState;
-typedef struct {
-    TargetVec3f v;
-    u8 pad[0x34];
-} TargetVec3Pad;
+
 typedef struct {
     u8 pad0[4];
     u32 flags;
     u8 pad8[0x10 - 0x8];
     u8 flags2;
 } TargetGameCtx;
+
 typedef struct {
     u16 id;
     u8 pad2[2];
     u8 enabled;
 } TargetPadSlots;
-typedef struct {
-    u8 pad0[0x2C];
-    u32 flags;
-    u8 pad30[0x13C - 0x30];
-    f32 min_y;
-    f32 max_y;
-    u8 pad144[0x1B0 - 0x144];
-    F5_PTR_CELL(TargetCraftState) craft_ctx;
-    u8 pad1B4[0x1B8 - 0x1B4];
-    s32 camera_mode;
-} TargetCraftMgr;
-typedef struct {
-    u8 pad0[0x1C];
-    f32 scale;
-    u8 pad20[4];
-    TargetVec3f world_pos;
-} TargetCraftAim;
-typedef struct {
-    u8 type;
-    u8 state;
-    u8 ammo;
-    u8 pad3[2];
-    s8 team;
-    u8 fire_state;
-    u8 burst_state;
-    u8 charge;
-    u8 pad9[0x20 - 0x9];
-    f32 timer;
-    u8 pad24[0x280 - 0x24];
-    s32 target_id;
-    f32 lock_timer;
-    u8 locked;
-    s8 flags_b;
-    u8 pad28A[2];
-    s32 target_id_alt;
-    u8 pad290[4];
-    f32 hold_time;
-    TargetVec3f lock_pos;
-    s8 lock_result;
-    u8 pad2A5[3];
-    f32 charge_time;
-    u8 sfx_handle[0x44];
-    u8 sfx_playing;
-    u8 pad2F1[3];
-} TargetWeaponSlot;
-typedef struct {
-    TargetVec3f origin;
-    TargetVec3f dir;
-} AimPose;
+
 typedef struct {
     u8 pad0[0x8];
     F5_PTR_CELL(void) list;
@@ -263,59 +216,17 @@ typedef struct {
     f32 far_z;
     u8 mat[0x40];
 } Camera;
-typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} Color4u8;
-typedef struct {
-    F5_PTR_CELL(void) next;
-    u8 pad4[0x10];
-    f32 x;
-    f32 y;
-    u8 pad1C[0x4];
-    f32 sx;
-    f32 sy;
-    Color4u8 col;
-    u8 pad2C[0x3C - 0x2C];
-} ReticleSprite;
-typedef struct {
-    u8 type;
-    u8 active;
-    u8 pad2[3];
-    u8 team;
-    u8 pad6[2];
-    u8 alpha;
-    u8 pad9[0x24 - 0x9];
-    f32 alpha_scale;
-    ReticleSprite sprites[TARGET_TEX_COUNT];
-    s32 actor_id;
-    u8 pad284[4];
-    u8 flags_a;
-    u8 pad289[0x298 - 0x289];
-    TargetVec3f target_pos;
-    u8 lock_result;
-    u8 pad2A5[0x2F4 - 0x2A5];
-} TargetReticleEntry;
-typedef struct {
-    u8 pad0[0x118];
-    s32 state;
-    u8 pad11C[0x4];
-    u32 flags;
-} TargetPlayerObj;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(TargetPlayerObj) player;
-} GameState;
+
 typedef struct {
     u8 x;
     u8 y;
 } Off2u8;
+
 typedef struct {
     f32 x;
     f32 y;
 } Vec2f;
+
 typedef struct {
     s16 type;
     s32 team;
@@ -326,53 +237,10 @@ typedef struct {
     s8 flags2;
     u8 pad19[0x40 - 0x19];
 } TargetHomingCmd;
-typedef struct {
-    u8 pad0[0xC];
-    TargetVec3f dir;
-    u8 pad18[0xC];
-    TargetVec3f world_pos;
-} TargetPose;
-typedef struct {
-    u8 pad0[4];
-    u8 weapon;
-    u8 pad5[0x284];
-    u8 flags_b;
-    u8 pad28A[0x1E];
-    f32 charge_scale;
-    u8 pad2AC[0x2F4 - 0x2AC];
-} TargetFireSlot;
-typedef struct {
-    u8 type;
-    u8 active;
-    u8 pad[0x2F4 - 2];
-} TargetSelectSlot;
-typedef struct {
-    u8 type;
-    u8 active;
-    u8 team;
-    u8 flags;
-    u8 pad4[0x20];
-    f32 alpha_scale;
-    u8 pad28[0x260];
-    u8 flags_a;
-    u8 flags_b;
-    u8 pad28A[0x1E];
-    f32 charge_scale;
-    u8 pad2AC[0x2F4 - 0x2AC];
-} TargetResetSlot;
-typedef struct {
-    u8 type[0x44];
-    u8 emitter_active;
-    u8 pad45[0x2F4 - 0x45];
-} TargetEmitterSlot;
-typedef struct {
-    u8 pad0[0x2AC];
-    TargetEmitterSlot emitters[TARGET_PLAYER_COUNT];
-} TargetSlotArray;
 
 extern u32 g_game_state_flags;
 extern s32 k_hud_target_texture_names[];
-extern F5_PTR_CELL(TargetPlayerShip) g_player_ship;
+extern F5_PTR_CELL(TargetCraftState) g_player_ship;
 extern u8 g_is_indoor_sector_level;
 extern u8 g_has_heightmap_terrain;
 extern u16 k_hud_target_entity_type_ids[];
@@ -407,18 +275,18 @@ extern void sndRemoveEmitter(void *);
 extern u8 *world_pvs_prefetch_sector(u16);
 extern s32 actor_list_iter_begin(s32, void *);
 extern s32 actor_list_iter_next(void *);
-extern TargetVec3f *hob_inst_get_bounds(void *);
-extern f32 vec3_length(TargetVec3f *);
-extern f32 three_component_dot_product(TargetVec3f *, TargetVec3f *);
-extern s32 terrain_raycast(TargetAimRay *, TargetVec3f *, void *, s32);
+extern Vec3f *hob_inst_get_bounds(void *);
+extern f32 vec3_length(Vec3f *);
+extern f32 three_component_dot_product(Vec3f *, Vec3f *);
+extern s32 terrain_raycast(void *, Vec3f *, void *, s32);
 extern void sndFXPitchbend(s32, u16);
 extern void camera_exit_alt_chase_mode(s32);
-extern void mtx34_transform_point(void *, TargetVec3f *, TargetVec3f *);
+extern void mtx34_transform_point(void *, Vec3f *, Vec3f *);
 extern f32 __cosf(f32);
 extern f32 __sinf(f32);
 extern s32 actor_send_msg(s32, s32, void *);
-extern void sound_play_3d_weapon_sfx(TargetPose *, s32);
-extern s32 weapon_fire_projectile(u32, void *, TargetPose *, void *, s32, f32, f32);
+extern void sound_play_3d_weapon_sfx(TargetActorPose *, s32);
+extern s32 weapon_fire_projectile(u32, void *, TargetActorPose *, void *, s32, f32, f32);
 #ifdef PC_PORT
 /* PC_PORT: Explicit prototypes required on x86-64 ABI; without a prototype
  * GCC defaults pc_widescreen_aspect_scale() to int (reading garbage %eax
@@ -433,98 +301,87 @@ extern void sound_emitter_update_actor(u32, void *, void *, s32);
 extern u32 sndEmitterVoiceID(u32);
 #endif
 
-typedef union HudTargetEntries {
-    TargetEntry init_slots[1];
-    TargetElem vis_slots[1];
-    TargetWeaponSlot weapon_slots[1];
-    TargetReticleEntry reticle_slots[1];
-    TargetFireSlot fire_slots[1];
-    TargetSelectSlot select_slots[1];
-    TargetResetSlot reset_slots[TARGET_PLAYER_COUNT];
-    TargetSlotArray emitter_array;
-} HudTargetEntries;
-
-extern HudTargetEntries g_hud_target_entries;
+extern TargetSlot g_hud_target_entries[TARGET_PLAYER_COUNT];
 
 extern u32 g_player_craft_mgr[];
 extern void *actor_get_entry(u32);
 
 u8 hud_target_entry_init(u8 player_idx, u8 weapon_type, u8 ammo_count, s32 upgrade_tier, s32 load_textures) {
 
-    TargetEntry *entry = &g_hud_target_entries.init_slots[player_idx];
+    TargetSlot *entry = &g_hud_target_entries[player_idx];
     u32 slot_idx;
 
     entry->type = weapon_type;
-    entry->team = ammo_count;
-    entry->flags = ammo_count;
-    entry->team_id = upgrade_tier;
-    entry->state = 0;
-    entry->actor_id = INVALID_IDX_U16;
-    entry->team_flags = (g_game_state_flags >> 4) & 1;
+    entry->ammo = ammo_count;
+    entry->max_ammo = ammo_count;
+    entry->upgrade_tier = upgrade_tier;
+    entry->fire_state = 0;
+    entry->target_id = INVALID_IDX_U16;
+    entry->show_reticle = (g_game_state_flags >> 4) & 1;
     if (load_textures != 0) {
         for (slot_idx = 0; slot_idx < TARGET_TEX_COUNT; slot_idx++) {
             entry->textures[slot_idx] = tex_load_single(k_hud_target_texture_names[slot_idx], 0, TARGET_TEX_LOAD_FLAGS);
         }
     }
-    entry->subs[0].flags = 1;
-    entry->subs[0].state = 1;
-    entry->subs[0].flags2 = 0;
-    entry->subs[0].render_state = 3;
-    F5_PTR_SET(entry->subs[0].texture, void, &entry->textures[0]);
-    entry->subs[1] = entry->subs[0];
-    F5_PTR_SET(entry->subs[1].texture, void, &entry->textures[1]);
-    entry->subs[8] = entry->subs[0];
-    F5_PTR_SET(entry->subs[8].texture, void, &entry->textures[8]);
-    entry->subs[8].r = 0xFF;
-    entry->subs[8].g = 0xD2;
-    entry->subs[8].b = 0;
-    entry->subs[9] = entry->subs[8];
-    F5_PTR_SET(entry->subs[9].texture, void, &entry->textures[9]);
-    entry->subs[2].flags = 1;
-    entry->subs[2].state = 1;
-    entry->subs[2].flags2 = 0;
-    entry->subs[2].render_state = 3;
-    entry->subs[2].r = 0xFF;
-    entry->subs[2].g = 0xD2;
-    entry->subs[2].b = 0;
-    F5_PTR_SET(entry->subs[2].texture, void, &entry->textures[2]);
+    entry->sprites[0].flags = 1;
+    entry->sprites[0].state = 1;
+    entry->sprites[0].flags2 = 0;
+    entry->sprites[0].render_state = 3;
+    F5_PTR_SET(entry->sprites[0].texture, void, &entry->textures[0]);
+    entry->sprites[1] = entry->sprites[0];
+    F5_PTR_SET(entry->sprites[1].texture, void, &entry->textures[1]);
+    entry->sprites[8] = entry->sprites[0];
+    F5_PTR_SET(entry->sprites[8].texture, void, &entry->textures[8]);
+    entry->sprites[8].col.r = 0xFF;
+    entry->sprites[8].col.g = 0xD2;
+    entry->sprites[8].col.b = 0;
+    entry->sprites[9] = entry->sprites[8];
+    F5_PTR_SET(entry->sprites[9].texture, void, &entry->textures[9]);
+    entry->sprites[2].flags = 1;
+    entry->sprites[2].state = 1;
+    entry->sprites[2].flags2 = 0;
+    entry->sprites[2].render_state = 3;
+    entry->sprites[2].col.r = 0xFF;
+    entry->sprites[2].col.g = 0xD2;
+    entry->sprites[2].col.b = 0;
+    F5_PTR_SET(entry->sprites[2].texture, void, &entry->textures[2]);
     for (slot_idx = 0; slot_idx < 5; slot_idx++) {
-        entry->subs[slot_idx + 3].flags = 1;
-        entry->subs[slot_idx + 3].state = 1;
-        entry->subs[slot_idx + 3].flags2 = 0;
-        entry->subs[slot_idx + 3].render_state = 3;
-        entry->subs[slot_idx + 3].r = 0xFF;
-        entry->subs[slot_idx + 3].g = 0;
-        entry->subs[slot_idx + 3].b = 0;
-        entry->subs[slot_idx + 3].a = 0xBE;
-        F5_PTR_SET(entry->subs[slot_idx + 3].texture, void, &entry->textures[slot_idx + 3]);
+        entry->sprites[slot_idx + 3].flags = 1;
+        entry->sprites[slot_idx + 3].state = 1;
+        entry->sprites[slot_idx + 3].flags2 = 0;
+        entry->sprites[slot_idx + 3].render_state = 3;
+        entry->sprites[slot_idx + 3].col.r = 0xFF;
+        entry->sprites[slot_idx + 3].col.g = 0;
+        entry->sprites[slot_idx + 3].col.b = 0;
+        entry->sprites[slot_idx + 3].col.a = 0xBE;
+        F5_PTR_SET(entry->sprites[slot_idx + 3].texture, void, &entry->textures[slot_idx + 3]);
     }
     switch (entry->type) {
     case CRAFT_FLASH_SPEEDER:
     case CRAFT_AAT_TANK:
-        entry->active = 0;
-        entry->flags_a = 0;
-        entry->flags_b = 0;
+        entry->state = 0;
+        entry->locked = 0;
+        entry->dumbfire_flag = 0;
         break;
     case CRAFT_N1_STARFIGHTER:
     case CRAFT_ROYAL_STARFIGHTER:
-        entry->active = 0;
-        entry->flags_a = 0;
-        entry->flags_b = 1;
+        entry->state = 0;
+        entry->locked = 0;
+        entry->dumbfire_flag = 1;
         break;
     case CRAFT_STAP:
     case CRAFT_GIAN_SPEEDER:
     case CRAFT_TF_GUNBOAT:
-        entry->active = 0;
+        entry->state = 0;
         break;
     default:
-        entry->active = 0;
-        entry->flags_a = 0;
+        entry->state = 0;
+        entry->locked = 0;
         break;
     }
     entry->alpha_scale = 1.0f;
     for (slot_idx = 0; slot_idx < TARGET_PLAYER_COUNT; slot_idx++) {
-        g_hud_target_entries.init_slots[slot_idx].emitter_active = 0;
+        g_hud_target_entries[slot_idx].emitter_active = 0;
     }
     return entry->type;
 }
@@ -537,53 +394,53 @@ void hud_target_craft_state(u8 player_idx, s32 load_textures, s32 unused_arg, s3
 
     TargetCraftState *craft_obj;
     if (player_idx == 0) {
-        switch (F5_PTR_GET(((TargetPlayer *)g_player_craft_mgr)->obj, TargetCraftState)->craft_state) {
-        case CRAFT_GIAN_SPEEDER: case CRAFT_FLASH_SPEEDER: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 2);
+        switch (F5_PTR_GET(((TargetCraftMgr *)g_player_craft_mgr)->craft_ctx, TargetCraftState)->craft_state) {
+        case CRAFT_GIAN_SPEEDER: case CRAFT_FLASH_SPEEDER: upgrade_tier = get_bit(((TargetCraftMgr *)g_player_craft_mgr)->craft_flags, 2);
         break;
-        case CRAFT_TF_GUNBOAT: case CRAFT_AAT_TANK: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 3);
+        case CRAFT_TF_GUNBOAT: case CRAFT_AAT_TANK: upgrade_tier = get_bit(((TargetCraftMgr *)g_player_craft_mgr)->craft_flags, 3);
         break;
-        case CRAFT_N1_STARFIGHTER: upgrade_tier = get_bit(((TargetPlayer *)g_player_craft_mgr)->craft_flags, 4);
+        case CRAFT_N1_STARFIGHTER: upgrade_tier = get_bit(((TargetCraftMgr *)g_player_craft_mgr)->craft_flags, 4);
         break;
         default: upgrade_tier = 0;
         break;
         }
     }
-    craft_obj = F5_PTR_GET(((TargetPlayer *)g_player_craft_mgr)->obj, TargetCraftState);
+    craft_obj = F5_PTR_GET(((TargetCraftMgr *)g_player_craft_mgr)->craft_ctx, TargetCraftState);
     hud_target_entry_init(player_idx, (u8)craft_obj->craft_state, F5_PTR_GET(craft_obj->sub, TargetCraftPilotState)->ammo, upgrade_tier, load_textures);
 }
 
 void hud_target_visibility(void) {
 
     u8 player_idx;
-    TargetElem *entry;
+    TargetSlot *entry;
 
     for (player_idx = 0; player_idx < TARGET_PLAYER_COUNT; player_idx++) {
-        if (g_hud_target_entries.vis_slots[player_idx].emitter_active != 0) {
-            sndRemoveEmitter(g_hud_target_entries.vis_slots[player_idx].emitters);
-            g_hud_target_entries.vis_slots[player_idx].emitter_active = 0;
+        if (g_hud_target_entries[player_idx].emitter_active != 0) {
+            sndRemoveEmitter(g_hud_target_entries[player_idx].sfx_handle);
+            g_hud_target_entries[player_idx].emitter_active = 0;
         }
-        entry = &g_hud_target_entries.vis_slots[player_idx];
+        entry = &g_hud_target_entries[player_idx];
         switch (entry->type) {
         case CRAFT_FLASH_SPEEDER:
         case CRAFT_AAT_TANK:
-            entry->active = 0;
-            entry->flags_a = 0;
-            entry->flags_b = 0;
+            entry->state = 0;
+            entry->locked = 0;
+            entry->dumbfire_flag = 0;
             break;
         case CRAFT_N1_STARFIGHTER:
         case CRAFT_ROYAL_STARFIGHTER:
-            entry->active = 0;
-            entry->flags_a = 0;
-            entry->flags_b = 1;
+            entry->state = 0;
+            entry->locked = 0;
+            entry->dumbfire_flag = 1;
             break;
         case CRAFT_STAP:
         case CRAFT_GIAN_SPEEDER:
         case CRAFT_TF_GUNBOAT:
-            entry->active = 0;
+            entry->state = 0;
             break;
         default:
-            entry->active = 0;
-            entry->flags_a = 0;
+            entry->state = 0;
+            entry->locked = 0;
             break;
         }
         entry->alpha_scale = 1.0f;
@@ -595,14 +452,14 @@ static inline s32 has_vis(u8 *vis, TargetHobInst *sub) {
     return row & (u8)(1 << (sub->flags & 7));
 }
 
-s32 hud_target_raycast(TargetAimRay *aim_ray, s32 prev_target_id, TargetVec3f *hit_pos_out, TargetLockTimer *lock_slot, u8 *type_idx_out, f32 dt) {
+s32 hud_target_raycast(TargetActorPose *aim_ray, s32 prev_target_id, Vec3f *hit_pos_out, TargetSlot *lock_slot, u8 *type_idx_out, f32 dt) {
 
-    TargetVec3f64 to_target;
-    TargetVec3f64 cand_pos;
-    TargetVec3f64 prev_pos;
-    TargetVec3f64 best_pos;
-    TargetVec3f64 ray_delta;
-    TargetVec3f64 ray_hit;
+    TargetVec3Pad to_target;
+    TargetVec3Pad cand_pos;
+    TargetVec3Pad prev_pos;
+    TargetVec3Pad best_pos;
+    TargetVec3Pad ray_delta;
+    TargetVec3Pad ray_hit;
     s32 next_index;
     u8 *vis;
     s32 best;
@@ -614,7 +471,7 @@ s32 hud_target_raycast(TargetAimRay *aim_ray, s32 prev_target_id, TargetVec3f *h
     u8 best_type_idx;
     u16 group;
 
-    group = F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(g_player_ship, TargetPlayerShip)->wrap, TargetShipSubObj)->sub, TargetHobInst)->flags;
+    group = F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(g_player_ship, TargetCraftState)->sub, TargetCraftPilotState)->hob_inst, TargetHobInst)->flags;
     if (g_is_indoor_sector_level != 0) {
         if (group == INVALID_IDX_U16) {
             return INVALID_IDX_U16;
@@ -642,11 +499,11 @@ s32 hud_target_raycast(TargetAimRay *aim_ray, s32 prev_target_id, TargetVec3f *h
                     if (sub != NULL) {
                         cand_pos.v = *hob_inst_get_bounds(sub);
                     } else {
-                        cand_pos.v = *F5_PTR_GET(ent->world_pos, TargetVec3f);
+                        cand_pos.v = *F5_PTR_GET(ent->world_pos, Vec3f);
                     }
-                    to_target.v.x = cand_pos.v.x - aim_ray->origin.x;
-                    to_target.v.y = cand_pos.v.y - aim_ray->origin.y;
-                    to_target.v.z = cand_pos.v.z - aim_ray->origin.z;
+                    to_target.v.x = cand_pos.v.x - aim_ray->pos.x;
+                    to_target.v.y = cand_pos.v.y - aim_ray->pos.y;
+                    to_target.v.z = cand_pos.v.z - aim_ray->pos.z;
                     dist = vec3_length(&to_target.v);
                     if (dist > 0.0f && dist < 600.0f) {
                         to_target.v.x /= dist;
@@ -661,9 +518,9 @@ s32 hud_target_raycast(TargetAimRay *aim_ray, s32 prev_target_id, TargetVec3f *h
                             if (best == INVALID_IDX_U16 || !(best_dist < dist)) {
                                 if (g_has_heightmap_terrain == 0 ||
                                     (ray_delta.v = cand_pos.v,
-                                     ray_delta.v.x -= aim_ray->origin.x,
-                                     ray_delta.v.y -= aim_ray->origin.y,
-                                     ray_delta.v.z -= aim_ray->origin.z,
+                                     ray_delta.v.x -= aim_ray->pos.x,
+                                     ray_delta.v.y -= aim_ray->pos.y,
+                                     ray_delta.v.z -= aim_ray->pos.z,
                                      terrain_raycast(aim_ray, &ray_delta.v, &ray_hit, INVALID_IDX_U8) == 0)) {
                                     best = ent_id;
                                     best_dist = dist;
@@ -681,14 +538,14 @@ s32 hud_target_raycast(TargetAimRay *aim_ray, s32 prev_target_id, TargetVec3f *h
     }
 
     if (prev_still_valid != 0 && best != prev_target_id) {
-        lock_slot->timer += dt;
-        if (lock_slot->timer < 2.0f) {
+        lock_slot->switch_timer += dt;
+        if (lock_slot->switch_timer < 2.0f) {
             *hit_pos_out = prev_pos.v;
             *type_idx_out = prev_type_idx;
             return prev_target_id;
         }
     }
-    lock_slot->timer = 0.0f;
+    lock_slot->switch_timer = 0.0f;
     if (best != INVALID_IDX_U16) {
         *hit_pos_out = best_pos.v;
         *type_idx_out = best_type_idx;
@@ -696,7 +553,7 @@ s32 hud_target_raycast(TargetAimRay *aim_ray, s32 prev_target_id, TargetVec3f *h
     return best;
 }
 
-static inline void get_bounds(TargetVec3f *min, TargetVec3f *max, TargetVec3f *half) {
+static inline void get_bounds(Vec3f *min, Vec3f *max, Vec3f *half) {
 
     TargetMapDim *dim = F5_PTR_GET(g_terrain_state.dim, TargetMapDim);
     f32 maxX = (((dim->w - g_terrain_state.offset_x) * 4.0f) / g_terrain_state.scale_x) - 10.0f;
@@ -714,10 +571,10 @@ static inline void get_bounds(TargetVec3f *min, TargetVec3f *max, TargetVec3f *h
     half->z = (maxZ - minZ) * 0.5f;
 }
 
-static inline s32 in_bounds(TargetVec3f *world_pos) {
-    TargetVec3f min;
-    TargetVec3f max;
-    TargetVec3f half;
+static inline s32 in_bounds(Vec3f *world_pos) {
+    Vec3f min;
+    Vec3f max;
+    Vec3f half;
 
     if (g_has_heightmap_terrain != 0) {
         get_bounds(&min, &max, &half);
@@ -728,12 +585,12 @@ static inline s32 in_bounds(TargetVec3f *world_pos) {
     return 1;
 }
 
-s32 hud_target_weapon_raycast(TargetVec3f *impact_out, TargetCraftMotion *craft_motion, TargetVec3f *start_pos) {
+s32 hud_target_weapon_raycast(Vec3f *impact_out, TargetActorPose *craft_motion, Vec3f *start_pos) {
     TargetHit hit;
-    TargetVec3f cur_pos;
-    TargetVec3f next_pos;
-    TargetVec3f vel;
-    TargetVec3f delta;
+    Vec3f cur_pos;
+    Vec3f next_pos;
+    Vec3f vel;
+    Vec3f delta;
     f32 sim_time;
 
     cur_pos = *start_pos;
@@ -772,7 +629,7 @@ static __inline__ f32 hud_target_check_flag(TargetPadSlots *cfg) {
 
 static __inline__ s32 is_weapon_active(s32 player_idx) {
 
-    TargetWeaponSlot *slot = &g_hud_target_entries.weapon_slots[player_idx];
+    TargetSlot *slot = &g_hud_target_entries[player_idx];
 
     switch (slot->type) {
     case CRAFT_FLASH_SPEEDER:
@@ -791,12 +648,12 @@ static __inline__ s32 is_weapon_active(s32 player_idx) {
     return 0;
 }
 
-s32 hud_target_lock_raycast(TargetVec3f *impact_out, TargetCraftMotion *craft_motion, TargetVec3f *start_pos) {
+s32 hud_target_lock_raycast(Vec3f *impact_out, TargetActorPose *craft_motion, Vec3f *start_pos) {
     TargetHit hit;
-    TargetVec3f cur_pos;
-    TargetVec3f next_pos;
-    TargetVec3f vel;
-    TargetVec3f delta;
+    Vec3f cur_pos;
+    Vec3f next_pos;
+    Vec3f vel;
+    Vec3f delta;
     f32 sim_time;
 
     cur_pos = *start_pos;
@@ -821,21 +678,21 @@ s32 hud_target_lock_raycast(TargetVec3f *impact_out, TargetCraftMotion *craft_mo
     return 0;
 }
 
-s32 hud_target_update(u8 player_idx, f32 dt, TargetCraftAim *craft_aim, s32 fire_pressed, s32 *locked_actor_out) {
+s32 hud_target_update(u8 player_idx, f32 dt, TargetActorPose *craft_aim, s32 fire_pressed, s32 *locked_actor_out) {
 
     TargetVec3Pad lock_pos;
     u8 target_kind;
     s32 fired;
-    TargetWeaponSlot *slot;
+    TargetSlot *slot;
     s32 trigger_held;
     s32 disabled;
 
     fired = 0;
-    slot = &g_hud_target_entries.weapon_slots[player_idx];
+    slot = &g_hud_target_entries[player_idx];
     trigger_held = fire_pressed & TARGET_U8_MASK;
-    slot->team = (g_game_ctx.flags >> 4) & 1;
+    slot->show_reticle = (g_game_ctx.flags >> 4) & 1;
     if (has_flag(F5_PTR_GET(((TargetCraftMgr *)g_player_craft_mgr)->craft_ctx, TargetCraftState)->flags, TARGET_CRAFT_FLAG_NO_HUD)) {
-        slot->team = 0;
+        slot->show_reticle = 0;
     }
     disabled = 0;
     slot->ammo = F5_PTR_GET(F5_PTR_GET(((TargetCraftMgr *)g_player_craft_mgr)->craft_ctx, TargetCraftState)->sub, TargetCraftPilotState)->ammo;
@@ -857,7 +714,7 @@ s32 hud_target_update(u8 player_idx, f32 dt, TargetCraftAim *craft_aim, s32 fire
             if (trigger_held != 0) {
                 if (slot->ammo != 0 && disabled == 0) {
                     slot->state = SEC_LOCK_OPENING;
-                    slot->charge = 0;
+                    slot->lock_alpha = 0;
                     slot->burst_state = 0;
                     slot->hold_time = 0.0f;
                     slot->timer = 0.5f;
@@ -872,14 +729,14 @@ s32 hud_target_update(u8 player_idx, f32 dt, TargetCraftAim *craft_aim, s32 fire
                 slot->hold_time += dt;
                 slot->timer -= dt;
                 if (slot->timer > 0.0f) {
-                    slot->charge = 0xBE - (u32)(2.0f * (slot->timer * 190.0f));
+                    slot->lock_alpha = 0xBE - (u32)(2.0f * (slot->timer * 190.0f));
                     if (slot->fire_state == 0) {
                         if (trigger_held != 0) {
                             if (slot->burst_state != 0) {
                                 slot->burst_state = 0;
                                 if (slot->hold_time < 0.42f) {
                                     fired = 1;
-                                    slot->flags_b = 1;
+                                    slot->dumbfire_flag = 1;
                                 }
                                 goto abort_open_1;
                             }
@@ -891,7 +748,7 @@ s32 hud_target_update(u8 player_idx, f32 dt, TargetCraftAim *craft_aim, s32 fire
                         goto abort_open_1;
                     }
                 } else {
-                    slot->charge = 0xBE;
+                    slot->lock_alpha = 0xBE;
                     slot->state = SEC_LOCK_TRACKING;
                     slot->target_id = INVALID_IDX_U16;
                     slot->locked = 0;
@@ -935,10 +792,10 @@ abort_open_1:
                             TargetActorEntry *tgt = actor_get_entry(slot->target_id);
                             if (tgt != NULL) {
                                 if (F5_PTR_GET(tgt->sub, void) != NULL) {
-                                    TargetVec3f *dst = &slot->lock_pos;
+                                    Vec3f *dst = &slot->lock_pos;
                                     *dst = *hob_inst_get_bounds(F5_PTR_GET(tgt->sub, void));
                                 } else {
-                                    slot->lock_pos = *F5_PTR_GET(tgt->world_pos, TargetVec3f);
+                                    slot->lock_pos = *F5_PTR_GET(tgt->world_pos, Vec3f);
                                 }
                             }
                         } else {
@@ -975,7 +832,7 @@ abort_open_1:
         case SEC_LOCK_CLOSING:
             slot->timer -= dt;
             if (slot->timer > 0.0f) {
-                slot->charge = (u32)(2.0f * (slot->timer * 190.0f));
+                slot->lock_alpha = (u32)(2.0f * (slot->timer * 190.0f));
                 if (disabled == 0) {
                     if (slot->fire_state == 0) {
                         if (trigger_held == 0) {
@@ -995,7 +852,7 @@ abort_open_1:
                     }
                 }
             } else {
-                slot->charge = 0;
+                slot->lock_alpha = 0;
                 slot->state = SEC_LOCK_IDLE;
             }
             break;
@@ -1012,9 +869,9 @@ abort_open_1:
         case SEC_LOCK_IDLE:
             if (trigger_held != 0) {
                 if (slot->ammo != 0 && disabled == 0) {
-                    if (craft_aim->scale > 0.0f) {
+                    if (craft_aim->up.y > 0.0f) {
                         slot->state = SEC_LOCK_OPENING;
-                        slot->charge = 0;
+                        slot->lock_alpha = 0;
                         slot->burst_state = 0;
                         slot->timer = 0.5f;
                     }
@@ -1028,15 +885,15 @@ abort_open_1:
             if (disabled == 0) {
                 slot->timer -= dt;
                 if (slot->timer > 0.0f) {
-                    slot->charge = 0xC8 - (u32)(2.0f * (slot->timer * 200.0f));
+                    slot->lock_alpha = 0xC8 - (u32)(2.0f * (slot->timer * 200.0f));
                 } else {
-                    slot->charge = 0xC8;
+                    slot->lock_alpha = 0xC8;
                     slot->state = SEC_LOCK_TRACKING;
                 }
                 if (slot->type == SEC_WPN_CLUSTER_BOMB) {
-                    slot->lock_result = hud_target_lock_raycast(&slot->lock_pos, craft_aim, craft_aim);
+                    slot->lock_result = hud_target_lock_raycast(&slot->lock_pos, craft_aim, &craft_aim->pos);
                 } else {
-                    slot->lock_result = hud_target_weapon_raycast(&slot->lock_pos, craft_aim, craft_aim);
+                    slot->lock_result = hud_target_weapon_raycast(&slot->lock_pos, craft_aim, &craft_aim->pos);
                 }
                 if (slot->fire_state == 0) {
                     if (trigger_held == 0) {
@@ -1050,7 +907,7 @@ abort_open_1:
                     fired = 1;
                     goto abort_open_2;
                 }
-                if (craft_aim->scale <= 0.0f) {
+                if (craft_aim->up.y <= 0.0f) {
                     goto abort_open_2;
                 }
             } else {
@@ -1061,9 +918,9 @@ abort_open_2:
             break;
         case SEC_LOCK_TRACKING:
             if (slot->type == SEC_WPN_CLUSTER_BOMB) {
-                slot->lock_result = hud_target_lock_raycast(&slot->lock_pos, craft_aim, craft_aim);
+                slot->lock_result = hud_target_lock_raycast(&slot->lock_pos, craft_aim, &craft_aim->pos);
             } else {
-                slot->lock_result = hud_target_weapon_raycast(&slot->lock_pos, craft_aim, craft_aim);
+                slot->lock_result = hud_target_weapon_raycast(&slot->lock_pos, craft_aim, &craft_aim->pos);
             }
             if (disabled == 0) {
                 if (slot->fire_state != 0) {
@@ -1082,7 +939,7 @@ abort_open_2:
                         slot->burst_state = 1;
                     }
                 }
-                if (craft_aim->scale <= 0.0f) {
+                if (craft_aim->up.y <= 0.0f) {
                     goto close_bomb;
                 }
             } else {
@@ -1098,9 +955,9 @@ close_bomb:
         case SEC_LOCK_CLOSING:
             slot->timer -= dt;
             if (slot->timer > 0.0f) {
-                slot->charge = (u32)(2.0f * (slot->timer * 200.0f));
+                slot->lock_alpha = (u32)(2.0f * (slot->timer * 200.0f));
             } else {
-                slot->charge = 0;
+                slot->lock_alpha = 0;
                 if (trigger_held != 0) {
                     slot->state = SEC_LOCK_EMPTY_WAIT;
                 } else {
@@ -1108,11 +965,11 @@ close_bomb:
                 }
             }
             if (slot->type == SEC_WPN_CLUSTER_BOMB) {
-                slot->lock_result = hud_target_lock_raycast(&slot->lock_pos, craft_aim, craft_aim);
+                slot->lock_result = hud_target_lock_raycast(&slot->lock_pos, craft_aim, &craft_aim->pos);
             } else {
-                slot->lock_result = hud_target_weapon_raycast(&slot->lock_pos, craft_aim, craft_aim);
+                slot->lock_result = hud_target_weapon_raycast(&slot->lock_pos, craft_aim, &craft_aim->pos);
             }
-            if (disabled == 0 && slot->ammo != 0 && craft_aim->scale > 0.0f) {
+            if (disabled == 0 && slot->ammo != 0 && craft_aim->up.y > 0.0f) {
                 if (slot->fire_state == 0) {
                     if (trigger_held == 0) {
                         slot->burst_state = 1;
@@ -1165,9 +1022,9 @@ close_bomb:
                 if (slot->ammo != 0) {
                     slot->state = SEC_CHARGE_HOLDING;
                     slot->charge_time = 0.0f;
-                    sound_emitter_start_actor(slot->sfx_handle, craft_aim, &craft_aim->world_pos, TARGET_SFX_STAP_CHARGE);
+                    sound_emitter_start_actor(slot->sfx_handle, craft_aim, &craft_aim->vel, TARGET_SFX_STAP_CHARGE);
                     sndFXPitchbend(sndEmitterVoiceID(slot->sfx_handle), 0);
-                    slot->sfx_playing = 1;
+                    slot->emitter_active = 1;
                 } else {
                     sound_play_2d_weapon_sfx(TARGET_SFX_PAN_CENTER, TARGET_SFX_EMPTY_CLICK);
                     slot->state = SEC_CHARGE_EMPTY_WAIT;
@@ -1183,13 +1040,13 @@ close_bomb:
             }
             if (trigger_held == 0) {
                 sndRemoveEmitter(slot->sfx_handle);
-                slot->sfx_playing = 0;
+                slot->emitter_active = 0;
                 slot->state = SEC_CHARGE_IDLE;
                 if (slot->charge_time > 0.0f) {
                     fired = 1;
                 }
-            } else if (slot->sfx_playing != 0) {
-                sound_emitter_update_actor(slot->sfx_handle, craft_aim, &craft_aim->world_pos, TARGET_SFX_STAP_CHARGE);
+            } else if (slot->emitter_active != 0) {
+                sound_emitter_update_actor(slot->sfx_handle, craft_aim, &craft_aim->vel, TARGET_SFX_STAP_CHARGE);
                 sndFXPitchbend(sndEmitterVoiceID(slot->sfx_handle), (u32)(pitch * 10240.0f));
             }
             break;
@@ -1239,18 +1096,18 @@ static __inline__ s32 check_cond(u8 type, u8 active) {
     return (u8)is_bomb;
 }
 
-void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimPose *pose) {
+void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, TargetActorPose *pose) {
 
-    TargetVec3f pts[5];
-    TargetVec3f64 view_pos;
-    TargetReticleEntry *entry;
+    Vec3f pts[5];
+    TargetVec3Pad view_pos;
+    TargetSlot *entry;
     f32 scale;
     f32 sx;
     f32 sy;
     f32 ang;
     f32 cot;
     u32 pt_idx;
-    TargetPlayerObj *player = F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, TargetPlayerObj);
+    TargetCraftState *player = F5_PTR_GET(((TargetCraftMgr *)g_player_craft_mgr)->craft_ctx, TargetCraftState);
 
     if (has_flag(player->flags, TARGET_CRAFT_FLAG_NO_HUD) || has_flag(player->flags, TARGET_CRAFT_FLAG_CUTSCENE)) {
         return;
@@ -1259,7 +1116,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
         return;
     }
 
-    entry = &g_hud_target_entries.reticle_slots[player_idx];
+    entry = &g_hud_target_entries[player_idx];
     scale = 2.0f;
     sx = (f32)F5_PTR_GET(*cam_ptr, Camera)->w / 320.0f;
     sy = (f32)F5_PTR_GET(*cam_ptr, Camera)->h / 240.0f;
@@ -1273,7 +1130,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
             scale *= 1.5f;
         }
 
-        if (entry->team != 0) {
+        if (entry->show_reticle != 0) {
             f32 zero = 0.0f;
             f32 dx = pose->dir.x;
             f32 dy = pose->dir.y;
@@ -1284,9 +1141,9 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
             f32 far_x = (dx * 48.0f) * scale;
             f32 far_y = (dy * 48.0f) * scale;
             f32 far_z = (dz * 48.0f) * scale;
-            f32 bx = pose->origin.x + zero;
-            f32 by = pose->origin.y + zero;
-            f32 bz = pose->origin.z + zero;
+            f32 bx = pose->pos.x + zero;
+            f32 by = pose->pos.y + zero;
+            f32 bz = pose->pos.z + zero;
 
             view_pos.v.z = zero;
             view_pos.v.y = zero;
@@ -1308,13 +1165,13 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                 pts[pt_idx].z = view_pos.v.z;
             }
 
-            if (!(F5_PTR_GET(((GameState *)g_player_craft_mgr)->player, TargetPlayerObj)->flags & TARGET_CRAFT_FLAG_HIDE_NEAR_RET)) {
+            if (!(F5_PTR_GET(((TargetCraftMgr *)g_player_craft_mgr)->craft_ctx, TargetCraftState)->flags & TARGET_CRAFT_FLAG_HIDE_NEAR_RET)) {
                 Camera *cam = F5_PTR_GET(*cam_ptr, Camera);
                 s16 w = cam->w;
                 s16 h = cam->h;
-                u8 lock_alpha = entry->alpha;
-                u8 show_reticle = entry->team;
-                u8 active = entry->active;
+                u8 lock_alpha = entry->lock_alpha;
+                u8 show_reticle = entry->show_reticle;
+                u8 active = entry->state;
                 u8 type = entry->type;
                 s32 is_active = (active != 0);
                 s32 is_bomb_active;
@@ -1355,11 +1212,11 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                 Camera *cam = F5_PTR_GET(*cam_ptr, Camera);
                 s16 w = cam->w;
                 s16 h = cam->h;
-                u8 active = entry->active;
-                u8 lock_alpha = entry->alpha;
+                u8 active = entry->state;
+                u8 lock_alpha = entry->lock_alpha;
                 s32 is_active = (active != 0);
                 u8 type = entry->type;
-                u8 show_reticle = entry->team;
+                u8 show_reticle = entry->show_reticle;
                 s32 is_bomb_active;
                 Color4u8 *col;
                 f32 alphaScale;
@@ -1399,7 +1256,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
         case CRAFT_FLASH_SPEEDER:
         case CRAFT_AAT_TANK:
         case CRAFT_ROYAL_STARFIGHTER:
-            if (entry->active != 0) {
+            if (entry->state != 0) {
                 f32 dx = pose->dir.x;
                 f32 dy = pose->dir.y;
                 f32 dz = pose->dir.z;
@@ -1411,12 +1268,12 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                 f32 far_z = (dz * 48.0f) * scale;
                 Camera *cam;
 
-                pts[0].x = pose->origin.x + near_x;
-                pts[0].y = pose->origin.y + near_y;
-                pts[0].z = pose->origin.z + near_z;
-                pts[1].x = pose->origin.x + far_x;
-                pts[1].y = pose->origin.y + far_y;
-                pts[1].z = pose->origin.z + far_z;
+                pts[0].x = pose->pos.x + near_x;
+                pts[0].y = pose->pos.y + near_y;
+                pts[0].z = pose->pos.z + near_z;
+                pts[1].x = pose->pos.x + far_x;
+                pts[1].y = pose->pos.y + far_y;
+                pts[1].z = pose->pos.z + far_z;
 
                 ang = F5_PTR_GET(*cam_ptr, Camera)->fov * TARGET_HALF_DEG2RAD;
                 cot = __cosf(ang) / __sinf(ang);
@@ -1436,7 +1293,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                     entry->sprites[8].sx = (f32)w0 * 0.003125f;
                     entry->sprites[8].sy = (f32)h0 * 0.004166667f;
                 }
-                entry->sprites[8].col.a = (u8)(u32)((f32)entry->alpha * entry->alpha_scale);
+                entry->sprites[8].col.a = (u8)(u32)((f32)entry->lock_alpha * entry->alpha_scale);
 
                 {
                     Camera *cam1 = F5_PTR_GET(*cam_ptr, Camera);
@@ -1453,15 +1310,15 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                     F5_PTR_SET(entry->sprites[8].next, void, prev8);
                 }
 
-                if (entry->flags_a != 0) {
-                    if (actor_get_entry(entry->actor_id) != 0) {
-                        pts[0] = entry->target_pos;
+                if (entry->locked != 0) {
+                    if (actor_get_entry(entry->target_id) != 0) {
+                        pts[0] = entry->lock_pos;
                         ang = F5_PTR_GET(*cam_ptr, Camera)->fov * TARGET_HALF_DEG2RAD;
                         cot = __cosf(ang) / __sinf(ang);
                         mtx34_transform_point(&F5_PTR_GET(*cam_ptr, Camera)->mat, &pts[0], &view_pos.v);
                         if (view_pos.v.z < 0.1f) {
-                            entry->flags_a = 0;
-                            entry->actor_id = INVALID_IDX_U16;
+                            entry->locked = 0;
+                            entry->target_id = INVALID_IDX_U16;
                         } else {
                             f32 px = ((view_pos.v.x * cot) / view_pos.v.z) * 0.75f;
                             f32 py = (view_pos.v.y * cot) / view_pos.v.z;
@@ -1475,8 +1332,8 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
 #else
                             if (fabsf(px) > 1.1f || fabsf(py) > 1.1f) {
 #endif
-                                entry->flags_a = 0;
-                                entry->actor_id = INVALID_IDX_U16;
+                                entry->locked = 0;
+                                entry->target_id = INVALID_IDX_U16;
                             } else {
                                 ang = (cot * 3.0f) / view_pos.v.z;
                                 ang = (ang < 1.0f) ? 1.0f : ((ang > 5.0f) ? 5.0f : ang);
@@ -1503,13 +1360,13 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
             }
             break;
         case CRAFT_N1_STARFIGHTER:
-            if (entry->active != 0 && entry->lock_result != 0) {
+            if (entry->state != 0 && entry->lock_result != 0) {
                 Camera *cam;
 
                 ang = F5_PTR_GET(*cam_ptr, Camera)->fov * TARGET_HALF_DEG2RAD;
                 cot = __cosf(ang) / __sinf(ang);
 
-                mtx34_transform_point(&F5_PTR_GET(*cam_ptr, Camera)->mat, &entry->target_pos, &pts[0]);
+                mtx34_transform_point(&F5_PTR_GET(*cam_ptr, Camera)->mat, &entry->lock_pos, &pts[0]);
                 cam = F5_PTR_GET(*cam_ptr, Camera);
                 if (cam->near_z < pts[0].z && pts[0].z < cam->far_z) {
                     f32 px = ((pts[0].x * cot) / pts[0].z) * 0.75f;
@@ -1523,7 +1380,7 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
                         entry->sprites[2].y = ((f32)(h / 2) * py) - (sy * 10.0f);
                         entry->sprites[2].sx = (f32)w * 0.003125f;
                         entry->sprites[2].sy = (f32)h * 0.004166667f;
-                        entry->sprites[2].col.a = entry->alpha;
+                        entry->sprites[2].col.a = entry->lock_alpha;
                         link_sprite(F5_PTR_GET(*cam_ptr, Camera), &entry->sprites[2]);
                     }
                 }
@@ -1533,11 +1390,11 @@ void hud_target_reticle_update(u8 player_idx, F5_PTR_CELL(Camera) *cam_ptr, AimP
     }
 }
 
-s32 hud_target_fire(u8 player_idx, void *owner_actor, TargetPose *origin_pose, TargetPose *fire_pose, s32 weapon_type, s32 target_actor_id) {
+s32 hud_target_fire(u8 player_idx, void *owner_actor, TargetActorPose *origin_pose, TargetActorPose *fire_pose, s32 weapon_type, s32 target_actor_id) {
 
     TargetHomingCmd homing_cmd;
-    TargetVec3f64 scaled_dims;
-    TargetVec3f64 base_dims;
+    TargetVec3Pad scaled_dims;
+    TargetVec3Pad base_dims;
     s32 proj_actor_id = INVALID_IDX_U16;
     f32 speedScale = 1.0f;
     f32 dmgScale;
@@ -1555,18 +1412,18 @@ s32 hud_target_fire(u8 player_idx, void *owner_actor, TargetPose *origin_pose, T
     switch (weapon_type) {
     case SEC_WPN_SEEKER_TORPEDO:
     case SEC_WPN_SEEKER_MISSILE:
-        if (g_hud_target_entries.fire_slots[player_idx].flags_b != 0) {
-            g_hud_target_entries.fire_slots[player_idx].flags_b = 0;
+        if (g_hud_target_entries[player_idx].dumbfire_flag != 0) {
+            g_hud_target_entries[player_idx].dumbfire_flag = 0;
             goto fire_dumbfire;
         }
         if (weapon_type == SEC_WPN_SEEKER_TORPEDO) {
-            proj_actor_id = weapon_fire_projectile(PROJ_PROTON_TORPEDO, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, speedScale * 240.0f, k_hud_target_weapon9_damage_alt_table[g_hud_target_entries.fire_slots[player_idx].weapon] * dmgScale);
-            homing_cmd.scale = k_hud_target_weapon9_scale_table[g_hud_target_entries.fire_slots[player_idx].weapon];
-            homing_cmd.scale2 = k_hud_target_weapon9_scale2_table[g_hud_target_entries.fire_slots[player_idx].weapon];
+            proj_actor_id = weapon_fire_projectile(PROJ_PROTON_TORPEDO, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, speedScale * 240.0f, k_hud_target_weapon9_damage_alt_table[g_hud_target_entries[player_idx].upgrade_tier] * dmgScale);
+            homing_cmd.scale = k_hud_target_weapon9_scale_table[g_hud_target_entries[player_idx].upgrade_tier];
+            homing_cmd.scale2 = k_hud_target_weapon9_scale2_table[g_hud_target_entries[player_idx].upgrade_tier];
         } else {
-            proj_actor_id = weapon_fire_projectile(PROJ_CONCUSSION_MISSILE, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, speedScale * 240.0f, k_hud_target_weapon11_damage_alt_table[g_hud_target_entries.fire_slots[player_idx].weapon] * dmgScale);
-            homing_cmd.scale = k_hud_target_weapon11_scale_table[g_hud_target_entries.fire_slots[player_idx].weapon];
-            homing_cmd.scale2 = k_hud_target_weapon11_scale2_table[g_hud_target_entries.fire_slots[player_idx].weapon];
+            proj_actor_id = weapon_fire_projectile(PROJ_CONCUSSION_MISSILE, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, speedScale * 240.0f, k_hud_target_weapon11_damage_alt_table[g_hud_target_entries[player_idx].upgrade_tier] * dmgScale);
+            homing_cmd.scale = k_hud_target_weapon11_scale_table[g_hud_target_entries[player_idx].upgrade_tier];
+            homing_cmd.scale2 = k_hud_target_weapon11_scale2_table[g_hud_target_entries[player_idx].upgrade_tier];
         }
         homing_cmd.type = PROJ_CMD_SET_HOMING;
         homing_cmd.flags = 0;
@@ -1582,10 +1439,10 @@ s32 hud_target_fire(u8 player_idx, void *owner_actor, TargetPose *origin_pose, T
         }
         break;
     case SEC_WPN_BOMB:
-        fire_pose->world_pos.x = origin_pose->dir.x * 50.0f + origin_pose->world_pos.x;
-        fire_pose->world_pos.y = origin_pose->dir.y * 50.0f + origin_pose->world_pos.y + 2.0f;
-        fire_pose->world_pos.z = origin_pose->dir.z * 50.0f + origin_pose->world_pos.z;
-        proj_actor_id = weapon_fire_projectile(PROJ_PROTON_BOMB, owner_actor, fire_pose, &k_hud_target_projectile_origin_a, 0, speedScale * 0.0f, k_hud_target_weapon7_damage_table[g_hud_target_entries.fire_slots[player_idx].weapon] * dmgScale);
+        fire_pose->vel.x = origin_pose->dir.x * 50.0f + origin_pose->vel.x;
+        fire_pose->vel.y = origin_pose->dir.y * 50.0f + origin_pose->vel.y + 2.0f;
+        fire_pose->vel.z = origin_pose->dir.z * 50.0f + origin_pose->vel.z;
+        proj_actor_id = weapon_fire_projectile(PROJ_PROTON_BOMB, owner_actor, fire_pose, &k_hud_target_projectile_origin_a, 0, speedScale * 0.0f, k_hud_target_weapon7_damage_table[g_hud_target_entries[player_idx].upgrade_tier] * dmgScale);
         sound_play_3d_weapon_sfx(origin_pose, TARGET_SFX_BOMB_DROP);
         break;
     case SEC_WPN_TORPEDO:
@@ -1593,23 +1450,23 @@ s32 hud_target_fire(u8 player_idx, void *owner_actor, TargetPose *origin_pose, T
     case SEC_WPN_CLUSTER_BOMB:
     fire_dumbfire:
         if (weapon_type == SEC_WPN_TORPEDO) {
-            proj_actor_id = weapon_fire_projectile(PROJ_PROTON_TORPEDO, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, k_hud_target_weapon9_speed_table[g_hud_target_entries.fire_slots[player_idx].weapon] * speedScale, k_hud_target_weapon9_damage_table[g_hud_target_entries.fire_slots[player_idx].weapon] * dmgScale);
+            proj_actor_id = weapon_fire_projectile(PROJ_PROTON_TORPEDO, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, k_hud_target_weapon9_speed_table[g_hud_target_entries[player_idx].upgrade_tier] * speedScale, k_hud_target_weapon9_damage_table[g_hud_target_entries[player_idx].upgrade_tier] * dmgScale);
             sound_play_3d_weapon_sfx(origin_pose, TARGET_SFX_TORPEDO_FIRE);
         } else {
             if (weapon_type == SEC_WPN_CLUSTER_BOMB) {
-                fire_pose->world_pos.x = fire_pose->dir.x * 200.0f + origin_pose->world_pos.x;
-                fire_pose->world_pos.y = fire_pose->dir.y * 200.0f + origin_pose->world_pos.y;
-                fire_pose->world_pos.z = fire_pose->dir.z * 200.0f + origin_pose->world_pos.z;
-                proj_actor_id = weapon_fire_projectile(PROJ_CLUSTER_BOMB, owner_actor, fire_pose, &k_hud_target_projectile_origin_b, 1, 0.0f, k_hud_target_weapon13_damage_table[g_hud_target_entries.fire_slots[player_idx].weapon]);
+                fire_pose->vel.x = fire_pose->dir.x * 200.0f + origin_pose->vel.x;
+                fire_pose->vel.y = fire_pose->dir.y * 200.0f + origin_pose->vel.y;
+                fire_pose->vel.z = fire_pose->dir.z * 200.0f + origin_pose->vel.z;
+                proj_actor_id = weapon_fire_projectile(PROJ_CLUSTER_BOMB, owner_actor, fire_pose, &k_hud_target_projectile_origin_b, 1, 0.0f, k_hud_target_weapon13_damage_table[g_hud_target_entries[player_idx].upgrade_tier]);
             } else {
-                proj_actor_id = weapon_fire_projectile(PROJ_CONCUSSION_MISSILE, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, k_hud_target_weapon11_speed_table[g_hud_target_entries.fire_slots[player_idx].weapon] * speedScale, k_hud_target_weapon11_damage_table[g_hud_target_entries.fire_slots[player_idx].weapon] * dmgScale);
+                proj_actor_id = weapon_fire_projectile(PROJ_CONCUSSION_MISSILE, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, k_hud_target_weapon11_speed_table[g_hud_target_entries[player_idx].upgrade_tier] * speedScale, k_hud_target_weapon11_damage_table[g_hud_target_entries[player_idx].upgrade_tier] * dmgScale);
             }
             sound_play_3d_weapon_sfx(origin_pose, TARGET_SFX_MISSILE_FIRE);
         }
         break;
     case SEC_WPN_ION_PULSE:
     case SEC_WPN_ION_HOMING:
-        proj_actor_id = weapon_fire_projectile(PROJ_ION_TORPEDO, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, k_hud_target_weapon12_speed_table[g_hud_target_entries.fire_slots[player_idx].weapon] * speedScale, k_hud_target_weapon12_damage_table[g_hud_target_entries.fire_slots[player_idx].weapon] * dmgScale);
+        proj_actor_id = weapon_fire_projectile(PROJ_ION_TORPEDO, owner_actor, fire_pose, &k_hud_target_projectile_origin, 1, k_hud_target_weapon12_speed_table[g_hud_target_entries[player_idx].upgrade_tier] * speedScale, k_hud_target_weapon12_damage_table[g_hud_target_entries[player_idx].upgrade_tier] * dmgScale);
         if (weapon_type == SEC_WPN_ION_HOMING) {
             homing_cmd.type = PROJ_CMD_SET_HOMING;
             actor_send_msg(proj_actor_id, ACTOR_MSG_CUSTOM_CMD, &homing_cmd);
@@ -1635,7 +1492,7 @@ s32 hud_target_fire(u8 player_idx, void *owner_actor, TargetPose *origin_pose, T
         if (F5_PTR_GET(((TargetCraftMgr *)g_player_craft_mgr)->craft_ctx, TargetCraftState)->state == 3) {
             scale = 0.5f;
         } else {
-            scale = g_hud_target_entries.fire_slots[player_idx].charge_scale / 3.0f;
+            scale = g_hud_target_entries[player_idx].charge_time / 3.0f;
         }
         if (scale > 1.0f) {
             scale = 1.0f;
@@ -1664,18 +1521,18 @@ s32 hud_target_fire(u8 player_idx, void *owner_actor, TargetPose *origin_pose, T
 
 s32 hud_target_weapon_select(s32 player_idx) {
 
-    TargetSelectSlot *entry = &g_hud_target_entries.select_slots[player_idx];
+    TargetSlot *entry = &g_hud_target_entries[player_idx];
 
     switch (entry->type) {
     case CRAFT_FLASH_SPEEDER:
     case CRAFT_AAT_TANK:
-        if (entry->active == SEC_LOCK_OPENING || entry->active == SEC_LOCK_TRACKING) {
+        if (entry->state == SEC_LOCK_OPENING || entry->state == SEC_LOCK_TRACKING) {
             return 1;
         }
         break;
     case CRAFT_N1_STARFIGHTER:
     case CRAFT_ROYAL_STARFIGHTER:
-        if (entry->active == SEC_LOCK_OPENING || entry->active == SEC_LOCK_TRACKING) {
+        if (entry->state == SEC_LOCK_OPENING || entry->state == SEC_LOCK_TRACKING) {
             return 1;
         }
         break;
@@ -1687,13 +1544,13 @@ f32 hud_target_charge_scale(s32 player_idx) {
 
     f32 charge_ratio;
 
-    if (g_hud_target_entries.reset_slots[player_idx].type != SEC_WPN_STAP_CHARGE) {
+    if (g_hud_target_entries[player_idx].type != SEC_WPN_STAP_CHARGE) {
         return 0.0f;
     }
-    if (g_hud_target_entries.reset_slots[player_idx].active == 0) {
+    if (g_hud_target_entries[player_idx].state == 0) {
         return 0.0f;
     }
-    charge_ratio = g_hud_target_entries.reset_slots[player_idx].charge_scale / 3.0f;
+    charge_ratio = g_hud_target_entries[player_idx].charge_time / 3.0f;
     if (charge_ratio > 1.0f) {
         charge_ratio = 1.0f;
     }
@@ -1705,28 +1562,28 @@ void hud_target_entry_reset(void) {
     u8 player_idx;
 
     for (player_idx = 0; player_idx < TARGET_PLAYER_COUNT; player_idx++) {
-        TargetResetSlot *slot = &g_hud_target_entries.reset_slots[player_idx];
+        TargetSlot *slot = &g_hud_target_entries[player_idx];
         switch (slot->type) {
         case CRAFT_FLASH_SPEEDER:
         case CRAFT_AAT_TANK:
-            slot->active = 0;
-            slot->flags_a = 0;
-            slot->flags_b = 0;
+            slot->state = 0;
+            slot->locked = 0;
+            slot->dumbfire_flag = 0;
             break;
         case CRAFT_N1_STARFIGHTER:
         case CRAFT_ROYAL_STARFIGHTER:
-            slot->active = 0;
-            slot->flags_a = 0;
-            slot->flags_b = 1;
+            slot->state = 0;
+            slot->locked = 0;
+            slot->dumbfire_flag = 1;
             break;
         case CRAFT_STAP:
         case CRAFT_GIAN_SPEEDER:
         case CRAFT_TF_GUNBOAT:
-            slot->active = 0;
+            slot->state = 0;
             break;
         default:
-            slot->active = 0;
-            slot->flags_a = 0;
+            slot->state = 0;
+            slot->locked = 0;
             break;
         }
         slot->alpha_scale = 1.0f;
@@ -1738,7 +1595,7 @@ void hud_target_entry_update(void) {
     u8 player_idx;
 
     for (player_idx = 0; player_idx < TARGET_PLAYER_COUNT; player_idx++) {
-        g_hud_target_entries.reset_slots[player_idx].team = g_hud_target_entries.reset_slots[player_idx].flags;
+        g_hud_target_entries[player_idx].ammo = g_hud_target_entries[player_idx].max_ammo;
     }
 }
 
@@ -1747,8 +1604,8 @@ void hud_target_emitter_cleanup(void) {
     u32 player_idx;
 
     for (player_idx = 0; player_idx < (u32)TARGET_PLAYER_COUNT; player_idx++) {
-        if (g_hud_target_entries.emitter_array.emitters[player_idx].emitter_active != 0) {
-            sndRemoveEmitter(&g_hud_target_entries.emitter_array.emitters[player_idx]);
+        if (g_hud_target_entries[player_idx].emitter_active != 0) {
+            sndRemoveEmitter(g_hud_target_entries[player_idx].sfx_handle);
         }
     }
 }

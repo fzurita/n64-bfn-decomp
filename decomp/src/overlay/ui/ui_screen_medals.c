@@ -19,118 +19,99 @@ typedef enum MedalsTab {
 } MedalsTab;
 
 typedef struct {
-    u8 pad_00[0x12];
-    u16 medal_bits;
-    u8 pad_14[0x04];
-    u8 medals[0x14];
-    u8 current_level;
-    u8 pad_2D[0x08];
-    u8 next_level;
-    u8 save_slot;
+    /* 0x00 */ u8 pad_00[0x12];
+    /* 0x12 */ u16 medal_bits;
+    /* 0x14 */ u8 pad_14[0x04];
+    /* 0x18 */ u8 medals[0x14];
+    /* 0x2C */ u8 current_level;
+    /* 0x2D */ u8 pad_2D[0x08];
+    /* 0x35 */ u8 next_level;
+    /* 0x36 */ u8 save_slot;
 } MedalSave;
+
 typedef struct {
-    s32 succeeded;
-    u8 pad_04[0x0F];
-    u8 medal_tier;
-    u8 pad_14;
-    u8 perfect;
-    u8 pad_16;
-    u8 completed;
-} MedalMissionStats;
+    /* 0x00 */ s32 succeeded;
+    /* 0x04 */ u32 time;
+    /* 0x08 */ u8 pad_08[0x08];
+    /* 0x10 */ u16 kills;
+    /* 0x12 */ u8 accuracy;
+    /* 0x13 */ u8 bonus;
+    /* 0x14 */ s8 lives;
+    /* 0x15 */ u8 perfect;
+    /* 0x16 */ u8 pad_16;
+    /* 0x17 */ u8 completed;
+} MissionStats;
+
 typedef struct {
-    u8 pad_00[0x04];
-    F5_PTR_CELL(void) music;
+    /* 0x00 */ u8 pad_00[0x04];
+    /* 0x04 */ F5_PTR_CELL(void) music;
 } MedalTab;
+
 typedef struct {
     u8 a;
     u8 b;
 } MedalLevelPair;
+
 typedef struct MedalNode {
     F5_PTR_CELL(struct MedalNode) next;
 } MedalNode;
+
 typedef struct {
-    u8 pad_00[0x10];
-    MedalNode node;
-} MedalRenderObj;
-typedef struct {
-    F5_PTR_CELL(MedalNode) head;
-    s32 aux_head;
-    s32 text_head;
-    s32 layer_head;
-    u8 pad_10[0x0C];
-    f32 view_scale;
+    /* 0x00 */ F5_PTR_CELL(MedalNode) head;
+    /* 0x04 */ s32 aux_head;
+    /* 0x08 */ s32 text_head;
+    /* 0x0C */ s32 layer_head;
+    /* 0x10 */ u8 pad_10[0x0C];
+    /* 0x1C */ f32 view_scale;
 } MedalCanvasCtx;
-typedef struct BfLayerRec {
-    /* 0x00 */ u8 pad_00[0x18];
+
+typedef struct UiLayerRec {
+    /* 0x00 */ u8 pad_00[0x08];
+    /* 0x08 */ F5_PTR_CELL(u16) char_flags;
+    /* 0x0C */ u8 pad_0C[0x08];
+    /* 0x14 */ f32 pos_x;
     /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1c[0xC];
+    /* 0x1C */ u8 pad_1C[0x0C];
     /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ u8 pad_2c[0x8];
+    /* 0x2C */ F5ColorRGBA color_b;
+    /* 0x30 */ u8 pad_30[0x04];
     /* 0x34 */ u8 alpha;
-    /* 0x35 */ u8 pad_35[0x7];
-} BfLayerRec;
+    /* 0x35 */ u8 pad_35[0x07];
+} UiLayerRec;
+
 typedef struct MedalFontData {
     /* 0x000 */ u8 pad_00[0x808];
     /* 0x808 */ u8 line_height;
 } MedalFontData;
+
 typedef struct MedalFont {
     /* 0x00 */ u8 pad_00[0x24];
-               F5_PTR_CELL(MedalFontData) font_data;
+    /* 0x24 */ F5_PTR_CELL(MedalFontData) font_data;
 } MedalFont;
-typedef struct MedalAnimEntry {
-    /* 0x00 */ u8 pad_00[0x17];
-    /* 0x17 */ u8 alpha;
-    /* 0x18 */ u8 pad_18[0x10];
-} MedalAnimEntry;
-typedef struct MedalLayerRecA {
-    /* 0x00 */ u8 pad_00[0x28];
-    /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ u8 pad_2c[0x10];
-} MedalLayerRecA;
-typedef struct MedalLayerRecB {
-    /* 0x00 */ u8 pad_00[0x18];
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1c[0x18];
-    /* 0x34 */ u8 alpha;
-    /* 0x35 */ u8 pad_35[0x7];
-} MedalLayerRecB;
-typedef struct MedalAnimScale {
-    /* 0x00 */ u8 pad_00[0x10];
-    /* 0x10 */ f32 anim_scale;
-    /* 0x14 */ u8 pad_14[0x14];
-} MedalAnimScale;
+
 typedef enum MedalMenuState {
     MEDAL_MENU_TAB_A = 0,
     MEDAL_MENU_TAB_B = 1
 } MedalMenuState;
+
 typedef struct {
-    u8 a;
-    u8 b;
-} LevelPair;
-typedef struct {
-    u8 pad_00[0x04];
-    f32 x;
-    f32 y;
-    u8 pad_0C[0x08];
-    F5ColorRGBA color;
-    u8 pad_18[0x0E];
-    s16 flags;
+    /* 0x00 */ u8 pad_00[0x04];
+    /* 0x04 */ f32 x;
+    /* 0x08 */ f32 y;
+    /* 0x0C */ u8 pad_0C[0x04];
+    /* 0x10 */ f32 anim_scale;
+    /* 0x14 */ F5ColorRGBA color;
+    /* 0x18 */ u8 pad_18[0x0E];
+    /* 0x26 */ s16 flags;
 } MenuSlot;
+
 typedef struct {
     f32 x0, y0;
     f32 x4, y4;
     f32 x10, y10;
     f32 x11, y11;
 } AltLayout;
-typedef struct {
-    u8 pad_00[0x04];
-    u32 time;
-    u8 pad_08[0x08];
-    u16 kills;
-    u8 accuracy;
-    u8 bonus;
-    s8 lives;
-} MissionStats;
+
 typedef struct {
     u32 time;
     u16 kills;
@@ -139,82 +120,57 @@ typedef struct {
     u8 bonus;
     u8 lives;
 } MedalReq;
-typedef struct {
-    u8 pad_00[0x18];
-    u8 medals[32];
-} SaveData;
-typedef struct {
-    u8 pad_00[0x08];
-    F5_PTR_CELL(u16) char_flags;
-    u8 pad_0C[0x08];
-    f32 x;
-    u8 pad_18[0x10];
-    F5ColorRGBA color_a;
-    F5ColorRGBA color_b;
-} MenuTextObj;
-typedef struct MedalModelNode {
-               F5_PTR_CELL(struct MedalModelNode) next;
+
+typedef struct MedalLightNode {
+    /* 0x00 */ F5_PTR_CELL(struct MedalLightNode) next;
     /* 0x04 */ u8 flag;
-    /* 0x05 */ u8 pad_05[0x4B];
-} MedalModelNode;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} MedalVec3;
-typedef struct {
-    MedalVec3 v;
-    u8 pad[0x34];
-} MedalVec3Pad;
+    /* 0x05 */ u8 pad_05[0x0F];
+    /* 0x14 */ Vec3f dir;
+    /* 0x20 */ Vec3f color;
+    /* 0x2C */ u8 pad_2C[0x24];
+} MedalLightNode;
+
 typedef struct {
     f32 m[4][4];
 } MedalMtx44;
+
 typedef struct {
-    u8 pad_00[0x20];
-    MedalVec3 ambient;
-    u8 pad_2C[0x38];
-    MedalVec3 dir0;
-    MedalVec3 col0;
-    u8 pad_7C[0x38];
-    MedalVec3 dir1;
-    MedalVec3 col1;
-    u8 pad_CC[0x24];
-} MedalLightGroup;
-typedef struct {
-    MedalVec3 c0;
-    MedalVec3 c1;
+    Vec3f c0;
+    Vec3f c1;
 } MedalColorPair;
+
 typedef struct {
     f32 m[3][4];
 } Mtx3x4;
+
 typedef struct {
     u32 header;
     Mtx3x4 mtx;
 } MedalMtxNode;
-typedef struct {
-    u8 pad_00[0x1C];
-    F5_PTR_CELL(MedalMtxNode) mtx_node;
-} MedalModelObj;
-typedef struct MedalTextItem {
+
+typedef struct MedalModelPart {
     /* 0x00 */ u8 pad_00[0x10];
-               F5_PTR_CELL(void) model_ptr;
-} MedalTextItem;
-typedef struct MedalTextSub {
-               F5_PTR_CELL(MedalTextItem) item;
+    /* 0x10 */ F5_PTR_CELL(void) light_ptr;
+} MedalModelPart;
+
+typedef struct MedalModelSub {
+    /* 0x00 */ F5_PTR_CELL(MedalModelPart) item;
     /* 0x04 */ u8 pad_04[0x40];
-} MedalTextSub;
-typedef struct MedalTextHdr {
+} MedalModelSub;
+
+typedef struct MedalModelHdr {
     /* 0x00 */ u8 pad_00[0x14];
-               F5_PTR_CELL(u16) count_ptr;
-} MedalTextHdr;
-typedef struct MedalTextArg {
-               F5_PTR_CELL(MedalTextHdr) hdr;
-    /* 0x04 */ u8 pad_04[0x1C];
-    /* 0x20 */ MedalTextSub subs[1];
-} MedalTextArg;
-typedef struct MedalModelData {
-    /* 0x00 */ u8 pad_00[0x50];
-} MedalModelData;
+    /* 0x14 */ F5_PTR_CELL(u16) count_ptr;
+} MedalModelHdr;
+
+typedef struct MedalModelInst {
+    /* 0x00 */ F5_PTR_CELL(MedalModelHdr) hdr;
+    /* 0x04 */ u8 pad_04[0x0C];
+    /* 0x10 */ MedalNode node;
+    /* 0x14 */ u8 pad_14[0x08];
+    /* 0x1C */ F5_PTR_CELL(MedalMtxNode) mtx_node;
+    /* 0x20 */ MedalModelSub subs[1];
+} MedalModelInst;
 
 extern f32 g_frame_dt;
 extern u8 g_current_level_id;
@@ -303,7 +259,7 @@ extern void rot_matrix_angle_neg_call(MedalMtx44 *, f32);
 extern void rot_matrix_angle_scaled_call(MedalMtx44 *, f32);
 extern void sincos_rotate_buffer_apply(MedalMtx44 *, f32);
 extern void rot_matrix_angle_fill(MedalMtx44 *, f32);
-extern void mtx34_transform_point(MedalMtx44 *, MedalVec3 *, MedalVec3 *);
+extern void mtx34_transform_point(MedalMtx44 *, Vec3f *, Vec3f *);
 extern void logo_float_table_fill(Vec3f *, f32);
 extern void matrix_identity_init(void *);
 extern void matrix_scale_init(void *, f32, f32, f32);
@@ -321,22 +277,11 @@ void ui_screen_medals_model_update(s32 mode);
 void ui_screen_medals_back_input(s32 *state_out);
 u32 ui_screen_medals_button_text(void);
 void ui_screen_medals_layer_init(void);
-void ui_screen_medals_bind_models(MedalTextArg *model, s32 light_idx);
+void ui_screen_medals_bind_models(MedalModelInst *model, s32 light_idx);
 void ui_screen_medals_camera_init(void);
 
-typedef union MedalsLevelPairsUnion {
-    MedalLevelPair pairs[1];
-    LevelPair alt_pairs[1];
-} MedalsLevelPairsUnion;
-extern MedalsLevelPairsUnion g_medals_level_pairs;
-
-typedef union MedalsScreenDataUnion {
-    u8 raw[1];
-    MedalAnimEntry alphas[1];
-    MedalAnimScale scales[1];
-    MenuSlot slots[12];
-} MedalsScreenDataUnion;
-extern MedalsScreenDataUnion g_medals_screen_data;
+extern MedalLevelPair g_medals_level_pairs[];
+extern MenuSlot g_medals_screen_data[12];
 
 extern void *heap_alloc(u32, u16);
 extern u8 g_game_ctx[];
@@ -368,17 +313,17 @@ void ui_screen_medals_run(void) {
         ui_screen_main_run();
         return;
     }
-    if (((MedalMissionStats *)g_mission_outcome)->completed == 0) {
+    if (((MissionStats *)g_mission_outcome)->completed == 0) {
         if (g_current_level_id == LEVEL_LIBERATION_OF_CAMP_4) {
             level_id = g_current_level_id;
             g_current_level_id = LEVEL_QUEENS_GAMBIT;
         }
         if (g_current_level_id == LEVEL_BONUS_1) {
-            ((MedalMissionStats *)g_mission_outcome)->medal_tier = 0xA;
+            ((MissionStats *)g_mission_outcome)->bonus = 0xA;
         }
-        g_medals_succeeded = ((MedalMissionStats *)g_mission_outcome)->succeeded;
-        g_medals_screen_mode = (((MedalMissionStats *)g_mission_outcome)->succeeded == 0 && ((MedalMissionStats *)g_mission_outcome)->perfect == g_medals_level_pairs.pairs[g_current_level_id - 1].b);
-        g_medals_new_medal = (((MedalMissionStats *)g_mission_outcome)->succeeded != 0) ? (((MedalMissionStats *)g_mission_outcome)->medal_tier != MEDAL_NONE) : 0;
+        g_medals_succeeded = ((MissionStats *)g_mission_outcome)->succeeded;
+        g_medals_screen_mode = (((MissionStats *)g_mission_outcome)->succeeded == 0 && ((MissionStats *)g_mission_outcome)->perfect == g_medals_level_pairs[g_current_level_id - 1].b);
+        g_medals_new_medal = (((MissionStats *)g_mission_outcome)->succeeded != 0) ? (((MissionStats *)g_mission_outcome)->bonus != MEDAL_NONE) : 0;
         if (g_medals_succeeded != 0) {
             screen_id = 0x3E;
         } else {
@@ -386,17 +331,17 @@ void ui_screen_medals_run(void) {
         }
         g_medals_show_secondary = ((g_medals_succeeded != 0 && g_current_level_id < LEVEL_DROID_CONTROL_SHIP) || (g_medals_succeeded == 0 && g_medals_screen_mode == 0));
         F5_PTR_SET(g_medals_tab_cfg.music, void, (g_medals_succeeded != 0) ? k_str_backdrop_bgm : k_str_backdrop_bgn);
-        ui_screen_begin(2, screen_id, 1, 0xC, 1, 3, &g_medals_tab_cfg, g_medals_screen_data.raw, g_medals_screen_cfg_a, g_medals_screen_cfg_b);
+        ui_screen_begin(2, screen_id, 1, 0xC, 1, 3, &g_medals_tab_cfg, g_medals_screen_data, g_medals_screen_cfg_a, g_medals_screen_cfg_b);
         saved_layout = heap_alloc(0x1E0, 0);
-        c_memcpy(saved_layout, g_medals_screen_data.raw, 0x1E0);
+        c_memcpy(saved_layout, g_medals_screen_data, 0x1E0);
         ui_screen_medals_layout();
         g_medals_medal_tier = ((MedalSave *)g_game_ctx)->medals[g_current_level_id];
         ui_screen_medals_layer_init();
         ui_screen_medals_assets_init();
         g_ui_canvas_ctx.view_scale = 0.390625f;
         if (g_medals_succeeded != 0) {
-            if (((MedalMissionStats *)g_mission_outcome)->medal_tier != MEDAL_NONE && g_current_level_id != LEVEL_BONUS_1) {
-                ((MedalSave *)g_game_ctx)->medal_bits |= (1 << (((MedalMissionStats *)g_mission_outcome)->medal_tier - 1));
+            if (((MissionStats *)g_mission_outcome)->bonus != MEDAL_NONE && g_current_level_id != LEVEL_BONUS_1) {
+                ((MedalSave *)g_game_ctx)->medal_bits |= (1 << (((MissionStats *)g_mission_outcome)->bonus - 1));
             }
             if (g_medals_succeeded != 0 && g_current_level_id < LEVEL_DROID_CONTROL_SHIP) {
                 if (g_current_level_id == ((MedalSave *)g_game_ctx)->current_level) {
@@ -457,26 +402,26 @@ void ui_screen_medals_run(void) {
             ui_screen_medals_model_update(1);
             ui_screen_medals_lighting_update();
             if (g_medals_succeeded == 0 || g_medals_medal_tier == MEDAL_NONE) {
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_sparkle, void))->node.next, struct MedalNode, F5_PTR_GET(g_ui_canvas_ctx.head, MedalNode));
-                F5_PTR_SET(g_ui_canvas_ctx.head, MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_sparkle, void))->node);
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_sparkle, void))->node.next, struct MedalNode, F5_PTR_GET(g_ui_canvas_ctx.head, MedalNode));
+                F5_PTR_SET(g_ui_canvas_ctx.head, MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_sparkle, void))->node);
             } else if (g_medals_medal_tier == MEDAL_PLATINUM) {
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_platinum1, void))->node.next, struct MedalNode, F5_PTR_GET(g_ui_canvas_ctx.head, MedalNode));
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_platinum2, void))->node.next, struct MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_platinum1, void))->node);
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_platinum3, void))->node.next, struct MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_platinum2, void))->node);
-                F5_PTR_SET(g_ui_canvas_ctx.head, MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_platinum3, void))->node);
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum1, void))->node.next, struct MedalNode, F5_PTR_GET(g_ui_canvas_ctx.head, MedalNode));
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum2, void))->node.next, struct MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum1, void))->node);
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum3, void))->node.next, struct MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum2, void))->node);
+                F5_PTR_SET(g_ui_canvas_ctx.head, MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum3, void))->node);
             } else {
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_edge, void))->node.next, struct MedalNode, F5_PTR_GET(g_ui_canvas_ctx.head, MedalNode));
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_plate, void))->node.next, struct MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_edge, void))->node);
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_sparkle, void))->node.next, struct MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_plate, void))->node);
-                F5_PTR_SET(((MedalRenderObj *)F5_PTR_GET(g_medals_model_2p, void))->node.next, struct MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_sparkle, void))->node);
-                F5_PTR_SET(g_ui_canvas_ctx.head, MedalNode, &((MedalRenderObj *)F5_PTR_GET(g_medals_model_2p, void))->node);
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_edge, void))->node.next, struct MedalNode, F5_PTR_GET(g_ui_canvas_ctx.head, MedalNode));
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_plate, void))->node.next, struct MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_edge, void))->node);
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_sparkle, void))->node.next, struct MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_plate, void))->node);
+                F5_PTR_SET(((MedalModelInst *)F5_PTR_GET(g_medals_model_2p, void))->node.next, struct MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_sparkle, void))->node);
+                F5_PTR_SET(g_ui_canvas_ctx.head, MedalNode, &((MedalModelInst *)F5_PTR_GET(g_medals_model_2p, void))->node);
             }
             ring_cursor_zeroer();
             dl_segment_begin(&g_ui_canvas_ctx);
             dl_frame_seal();
             frame_post_seal_gc(0xFF);
         }
-        c_memcpy(g_medals_screen_data.raw, saved_layout, 0x1E0);
+        c_memcpy(g_medals_screen_data, saved_layout, 0x1E0);
         ui_screen_end();
         if (level_id == 0xC) {
             g_current_level_id = level_id;
@@ -514,24 +459,24 @@ void ui_screen_medals_intro_update(s32 *state_out) {
     if (ui_anim_track_eval(0, &fade_val) != 0) {
         ui_anim_track_eval(2, &prompt_alpha);
         ui_text_layout(9, string_table_get(0xD9), 1.2f, -1);
-        F5_PTR_AT(BfLayerRec, g_ui_text_slots, 9)->alpha = (u32)prompt_alpha;
-        F5_PTR_AT(BfLayerRec, g_ui_text_slots, 9)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, MedalFont)->font_data, MedalFontData)->line_height - 6) * 0.5f * g_medals_intro_scale * 0.20000005f;
+        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->alpha = (u32)prompt_alpha;
+        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, MedalFont)->font_data, MedalFontData)->line_height - 6) * 0.5f * g_medals_intro_scale * 0.20000005f;
         if (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) {
             ui_sfx_move();
-            F5_PTR_AT(BfLayerRec, g_ui_text_slots, 9)->alpha = 0xFF;
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->alpha = 0xFF;
             g_medals_intro_flags = 0;
             ui_anim_begin_in();
             *state_out = MEDALS_STATE_FADE;
         }
     }
-    F5_PTR(BfLayerRec, g_ui_layer_pool)[0].color.r = (u32)fade_val;
-    F5_PTR(BfLayerRec, g_ui_layer_pool)[0].color.g = (u32)fade_val;
-    F5_PTR(BfLayerRec, g_ui_layer_pool)[0].color.b = (u32)fade_val;
+    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.r = (u32)fade_val;
+    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.g = (u32)fade_val;
+    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.b = (u32)fade_val;
     for (i = 0; i < 12U; i++) {
         if ((i < 4U || i >= 8U) && i != 10U && i != 11U) {
-            F5_PTR_AT(BfLayerRec, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data.alphas[i].alpha) / 255.0f);
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
         } else {
-            F5_PTR_AT(BfLayerRec, g_ui_text_slots, i)->color.a = 0;
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = 0;
         }
     }
     g_medals_fade_alpha = fade_val / 255.0f;
@@ -550,25 +495,25 @@ void ui_screen_medals_fade_in(s32 *state_out, s32 *done_out) {
         }
     }
     if (g_medals_new_medal == 0 || g_ui_initialized == 0) {
-        F5_PTR(MedalLayerRecA, g_ui_layer_pool)[0].color.r = (u32)fade_val;
-        F5_PTR(MedalLayerRecA, g_ui_layer_pool)[0].color.g = (u32)fade_val;
-        F5_PTR(MedalLayerRecA, g_ui_layer_pool)[0].color.b = (u32)fade_val;
+        F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.r = (u32)fade_val;
+        F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.g = (u32)fade_val;
+        F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.b = (u32)fade_val;
         for (i = 0; i < 12U; i++) {
             if (i != 8 && i != 9) {
-                F5_PTR_AT(MedalLayerRecA, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data.alphas[i].alpha) / 255.0f);
+                F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
             }
         }
         g_medals_fade_alpha = fade_val / 255.0f;
     }
     for (i = 4; i < 12U; i++) {
         if (i != 8 && i != 9) {
-            F5_PTR_AT(MedalLayerRecA, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data.alphas[i].alpha) / 255.0f);
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
         }
     }
     if (g_medals_new_medal != 0 && g_ui_initialized != 0) {
         ui_anim_track_eval(1, &fade_val);
-        F5_PTR_AT(MedalLayerRecA, g_ui_text_slots, 8)->color.a = (u32)((fade_val * (f32)g_medals_screen_data.alphas[8].alpha) / 255.0f);
-        F5_PTR_AT(MedalLayerRecA, g_ui_text_slots, 9)->color.a = (u32)((fade_val * (f32)g_medals_screen_data.alphas[9].alpha) / 255.0f);
+        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 8)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[8].color.a) / 255.0f);
+        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[9].color.a) / 255.0f);
     }
 }
 
@@ -615,13 +560,13 @@ void ui_screen_medals_tab_input(MedalMenuState *state_out) {
         break;
     }
     ui_text_layout(0xA, ui_screen_medals_button_text(), continue_scale, -1);
-    F5_PTR_AT(MedalLayerRecB, g_ui_text_slots, 10)->alpha = continue_alpha;
+    F5_PTR_AT(UiLayerRec, g_ui_text_slots, 10)->alpha = continue_alpha;
     if (g_medals_show_secondary != 0) {
         ui_text_layout(0xB, string_table_get(0xDB), exit_scale, -1);
-        F5_PTR_AT(MedalLayerRecB, g_ui_text_slots, 11)->alpha = exit_alpha;
+        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 11)->alpha = exit_alpha;
     }
     slot_idx = g_medals_tab + 0xA;
-    F5_PTR_AT(MedalLayerRecB, g_ui_text_slots, slot_idx)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, MedalFont)->font_data, MedalFontData)->line_height - 6) * 0.5f * g_medals_screen_data.scales[slot_idx].anim_scale * 0.20000005f;
+    F5_PTR_AT(UiLayerRec, g_ui_text_slots, slot_idx)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, MedalFont)->font_data, MedalFontData)->line_height - 6) * 0.5f * g_medals_screen_data[slot_idx].anim_scale * 0.20000005f;
 }
 
 void ui_screen_medals_layout(void) {
@@ -635,20 +580,20 @@ void ui_screen_medals_layout(void) {
         u8 i;
         desc_idx = g_mission_fail_reason_idx;
         for (i = 0; i < g_current_level_id - 1; i++) {
-            desc_idx += g_medals_level_pairs.alt_pairs[i].a;
+            desc_idx += g_medals_level_pairs[i].a;
         }
-        g_medals_screen_data.slots[4].flags = 0x11;
+        g_medals_screen_data[4].flags = 0x11;
     }
 
     if (!g_medals_succeeded) {
-        g_medals_screen_data.slots[0].x = g_medals_layout.x0;
-        g_medals_screen_data.slots[0].y = g_medals_layout.y0;
-        g_medals_screen_data.slots[4].x = g_medals_layout.x4;
-        g_medals_screen_data.slots[4].y = g_medals_layout.y4;
-        g_medals_screen_data.slots[10].x = g_medals_layout.x10;
-        g_medals_screen_data.slots[10].y = g_medals_layout.y10;
-        g_medals_screen_data.slots[11].x = g_medals_layout.x11;
-        g_medals_screen_data.slots[11].y = g_medals_layout.y11;
+        g_medals_screen_data[0].x = g_medals_layout.x0;
+        g_medals_screen_data[0].y = g_medals_layout.y0;
+        g_medals_screen_data[4].x = g_medals_layout.x4;
+        g_medals_screen_data[4].y = g_medals_layout.y4;
+        g_medals_screen_data[10].x = g_medals_layout.x10;
+        g_medals_screen_data[10].y = g_medals_layout.y10;
+        g_medals_screen_data[11].x = g_medals_layout.x11;
+        g_medals_screen_data[11].y = g_medals_layout.y11;
     }
     if (g_medals_succeeded) {
         title_id = 0x12C;
@@ -664,7 +609,7 @@ void ui_screen_medals_layout(void) {
     if (g_medals_show_secondary) {
         ui_text_layout(0xB, string_table_get(0xDB), 1.0f, -1);
     } else {
-        g_medals_screen_data.slots[10].y += (g_medals_screen_data.slots[11].y - g_medals_screen_data.slots[10].y) * 0.5f;
+        g_medals_screen_data[10].y += (g_medals_screen_data[11].y - g_medals_screen_data[10].y) * 0.5f;
     }
 
     if (g_medals_succeeded) {
@@ -693,16 +638,16 @@ void ui_screen_medals_layout(void) {
         medal_info_load();
         new_medal = medal_eval_level_tier(g_current_level_id - 1, ((MissionStats *)g_mission_outcome));
         score = medal_calc_accuracy_pct(((MissionStats *)g_mission_outcome));
-        if (((SaveData *)g_game_ctx)->medals[g_current_level_id] < new_medal) {
-            ((SaveData *)g_game_ctx)->medals[g_current_level_id] = new_medal;
+        if (((MedalSave *)g_game_ctx)->medals[g_current_level_id] < new_medal) {
+            ((MedalSave *)g_game_ctx)->medals[g_current_level_id] = new_medal;
             save_highscore_submit(g_current_level_id);
         } else {
             new_medal = 0;
         }
 
-        ui_text_layout(1, string_table_get(((SaveData *)g_game_ctx)->medals[g_current_level_id] ? new_medal + 0x123 : 0x122), 1.0f, -1);
+        ui_text_layout(1, string_table_get(((MedalSave *)g_game_ctx)->medals[g_current_level_id] ? new_medal + 0x123 : 0x122), 1.0f, -1);
         ui_text_layout(2, string_table_get(0x128), 1.0f, -1);
-        ui_text_layout(3, string_table_get(medal_calc_rank_from_levels(((SaveData *)g_game_ctx)->medals) + 0xCC), 1.0f, -1);
+        ui_text_layout(3, string_table_get(medal_calc_rank_from_levels(((MedalSave *)g_game_ctx)->medals) + 0xCC), 1.0f, -1);
 
         bonus_str = (((MissionStats *)g_mission_outcome)->bonus && g_current_level_id != LEVEL_BONUS_1) ? 0xFA : 0xFB;
         sprintf(buf, "%ld:%02ld\n%d\n%d%%\n%d\n%s\n%d",
@@ -711,11 +656,11 @@ void ui_screen_medals_layout(void) {
                 string_table_get(bonus_str), ((MissionStats *)g_mission_outcome)->lives);
         ui_text_layout(5, buf, 1.0f, -1);
 
-        if (((SaveData *)g_game_ctx)->medals[g_current_level_id] >= MEDAL_GOLD) {
-            f32 dx = (g_medals_screen_data.slots[7].x - g_medals_screen_data.slots[5].x) * 0.5f;
-            F5_PTR_AT(MenuTextObj, g_ui_text_slots, 4)->x += dx;
-            F5_PTR_AT(MenuTextObj, g_ui_text_slots, 5)->x += dx;
-            F5_PTR_AT(MenuTextObj, g_ui_text_slots, 5)->color_a = g_medals_screen_data.slots[4].color;
+        if (((MedalSave *)g_game_ctx)->medals[g_current_level_id] >= MEDAL_GOLD) {
+            f32 dx = (g_medals_screen_data[7].x - g_medals_screen_data[5].x) * 0.5f;
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 4)->pos_x += dx;
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->pos_x += dx;
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->color = g_medals_screen_data[4].color;
             return;
         }
 
@@ -725,8 +670,8 @@ void ui_screen_medals_layout(void) {
             u8 line = 0;
             u8 idx;
 
-            F5_PTR_AT(MenuTextObj, g_ui_text_slots, 5)->color_b = g_medals_color_b;
-            req = medal_load_tier_threshold(g_current_level_id - 1, ((SaveData *)g_game_ctx)->medals[g_current_level_id] + 1);
+            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->color_b = g_medals_color_b;
+            req = medal_load_tier_threshold(g_current_level_id - 1, ((MedalSave *)g_game_ctx)->medals[g_current_level_id] + 1);
             mask = medal_eval_criteria_mask(req, ((MissionStats *)g_mission_outcome));
 
             idx = 0;
@@ -734,12 +679,12 @@ void ui_screen_medals_layout(void) {
                 if (buf[idx] == '\n') {
                     line++;
                 } else {
-                    F5_PTR_GET(F5_PTR_AT(MenuTextObj, g_ui_text_slots, 5)->char_flags, u16)[idx - line] |= ((mask >> line) & 1) ? 0x4000 : 0;
+                    F5_PTR_GET(F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->char_flags, u16)[idx - line] |= ((mask >> line) & 1) ? 0x4000 : 0;
                 }
                 idx++;
             }
 
-            ui_text_layout(6, string_table_get(((SaveData *)g_game_ctx)->medals[g_current_level_id] + 0x10F), 1.0f, -1);
+            ui_text_layout(6, string_table_get(((MedalSave *)g_game_ctx)->medals[g_current_level_id] + 0x10F), 1.0f, -1);
             sprintf(buf, "%ld:%02ld\n%d\n%d%%\n%d\n%s\n%d",
                     req->time / 60, req->time % 60,
                     req->kills, req->accuracy, req->friendlies,
@@ -768,7 +713,7 @@ const char k_str_mplatinum2p[12] = "mplatinum2p";
 
 void ui_screen_medals_assets_init(void) {
 
-    MedalModelNode *arr;
+    MedalLightNode *arr;
 
     ui_screen_medals_model_update(0);
     hob_model_load(&k_str_vrml_medal_edge_medal_edge, 0, 0, 0x860008, 0x100000, 0, 0);
@@ -787,19 +732,19 @@ void ui_screen_medals_assets_init(void) {
     F5_PTR_SET(g_medals_model_platinum2, void, (void *)(hob_inst_create(&k_str_mplatinum2, 0)));
     F5_PTR_SET(g_medals_model_platinum3, void, (void *)(hob_inst_create(&k_str_mplatinum3, 0)));
     F5_PTR_SET(g_medals_model_platinum2p, void, hob_inst_create(&k_str_mplatinum2p, 0));
-    arr = (MedalModelNode *)heap_alloc(0x1E0, 0);
+    arr = (MedalLightNode *)heap_alloc(0x1E0, 0);
     F5_PTR_SET(g_medals_model_data, void, (void *)(arr));
     mem_zero_dcache(arr, 0x1E0);
-    ((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[0].flag = 0;
-    ((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[1].flag = 1;
-    ((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[2].flag = 1;
-    F5_PTR_SET(((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[0].next, struct MedalModelNode, &((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[1]);
-    F5_PTR_SET(((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[1].next, struct MedalModelNode, &((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[2]);
-    ((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[3].flag = 0;
-    ((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[4].flag = 1;
-    ((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[5].flag = 1;
-    F5_PTR_SET(((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[3].next, struct MedalModelNode, &((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[4]);
-    F5_PTR_SET(((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[4].next, struct MedalModelNode, &((MedalModelNode *)F5_PTR_GET(g_medals_model_data, void))[5]);
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[0].flag = 0;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1].flag = 1;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[2].flag = 1;
+    F5_PTR_SET(((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[0].next, struct MedalLightNode, &((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1]);
+    F5_PTR_SET(((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1].next, struct MedalLightNode, &((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[2]);
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[3].flag = 0;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4].flag = 1;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[5].flag = 1;
+    F5_PTR_SET(((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[3].next, struct MedalLightNode, &((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4]);
+    F5_PTR_SET(((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4].next, struct MedalLightNode, &((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[5]);
     ui_screen_medals_bind_models(((void *)F5_PTR_GET(g_medals_model_edge, void)), 0);
     ui_screen_medals_bind_models(((void *)F5_PTR_GET(g_medals_model_plate, void)), 0);
     ui_screen_medals_bind_models(((void *)F5_PTR_GET(g_medals_model_sparkle, void)), 3);
@@ -810,13 +755,13 @@ void ui_screen_medals_assets_init(void) {
     ui_screen_medals_bind_models(F5_PTR_GET(g_medals_model_platinum2p, void), 3);
 }
 
-static __inline__ void ui_medals_vec3_set(MedalVec3 *v, f32 x, f32 y, f32 z) {
+static __inline__ void ui_medals_vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
 }
 
-static __inline__ void ui_medals_vec3_normalize(MedalVec3 *v) {
+static __inline__ void ui_medals_vec3_normalize(Vec3f *v) {
     f32 inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
     v->x *= inv;
     v->y *= inv;
@@ -825,51 +770,51 @@ static __inline__ void ui_medals_vec3_normalize(MedalVec3 *v) {
 
 void ui_screen_medals_lighting_update(void) {
 
-    MedalVec3Pad base;
-    MedalVec3Pad rot_vec_a;
-    MedalVec3Pad rot_vec_b;
+    F5Vec3fPadded base;
+    F5Vec3fPadded rot_vec_a;
+    F5Vec3fPadded rot_vec_b;
     MedalMtx44 mtx;
 
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].ambient.x = 0.0f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].ambient.y = 0.0f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].ambient.z = 0.0f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].ambient.x = 0.0f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].ambient.y = 0.0f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].ambient.z = 0.0f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[0].color.x = 0.0f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[0].color.y = 0.0f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[0].color.z = 0.0f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[3].color.x = 0.0f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[3].color.y = 0.0f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[3].color.z = 0.0f;
 
-    ui_medals_vec3_set(&base.v, 1.0f, 0.0f, 0.0f);
+    ui_medals_vec3_set((Vec3f *)&base, 1.0f, 0.0f, 0.0f);
 
     sincos_rotate_buffer_apply(&mtx, g_frame_dt * 10.56f);
     rot_matrix_angle_neg_call(&mtx, g_frame_dt * 20.7f);
     rot_matrix_angle_scaled_call(&mtx, g_frame_dt * -30.2f);
-    mtx34_transform_point(&mtx, &base.v, &rot_vec_a.v);
+    mtx34_transform_point(&mtx, (Vec3f *)&base, (Vec3f *)&rot_vec_a);
 
     rot_matrix_angle_fill(&mtx, g_frame_dt * 10.0f);
-    mtx34_transform_point(&mtx, &base.v, &rot_vec_b.v);
+    mtx34_transform_point(&mtx, (Vec3f *)&base, (Vec3f *)&rot_vec_b);
 
-    ui_medals_vec3_set(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].dir0, rot_vec_b.v.x, rot_vec_b.v.y, rot_vec_a.v.z * 0.4f * rot_vec_a.v.z + 1.0f);
-    ui_medals_vec3_set(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].dir0, rot_vec_b.v.x, rot_vec_b.v.y, rot_vec_a.v.z * 0.4f * rot_vec_a.v.z + 1.0f);
-    ui_medals_vec3_normalize(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].dir0);
-    ui_medals_vec3_normalize(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].dir0);
+    ui_medals_vec3_set(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1].dir, rot_vec_b.x, rot_vec_b.y, rot_vec_a.z * 0.4f * rot_vec_a.z + 1.0f);
+    ui_medals_vec3_set(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4].dir, rot_vec_b.x, rot_vec_b.y, rot_vec_a.z * 0.4f * rot_vec_a.z + 1.0f);
+    ui_medals_vec3_normalize(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1].dir);
+    ui_medals_vec3_normalize(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4].dir);
 
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].col0.x = g_medals_color_pairs[g_medals_medal_tier - 1].c0.x * 0.7f * g_medals_fade_alpha;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].col0.y = g_medals_color_pairs[g_medals_medal_tier - 1].c0.y * 0.7f * g_medals_fade_alpha;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].col0.z = g_medals_color_pairs[g_medals_medal_tier - 1].c0.z * 0.7f * g_medals_fade_alpha;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].col0.x = g_medals_fade_alpha * 0.4f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].col0.y = g_medals_fade_alpha * 0.4f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].col0.z = g_medals_fade_alpha * 0.4f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1].color.x = g_medals_color_pairs[g_medals_medal_tier - 1].c0.x * 0.7f * g_medals_fade_alpha;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1].color.y = g_medals_color_pairs[g_medals_medal_tier - 1].c0.y * 0.7f * g_medals_fade_alpha;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[1].color.z = g_medals_color_pairs[g_medals_medal_tier - 1].c0.z * 0.7f * g_medals_fade_alpha;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4].color.x = g_medals_fade_alpha * 0.4f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4].color.y = g_medals_fade_alpha * 0.4f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[4].color.z = g_medals_fade_alpha * 0.4f;
 
-    ui_medals_vec3_set(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].dir1, -rot_vec_b.v.x, -rot_vec_b.v.y, rot_vec_a.v.y * 0.4f * rot_vec_a.v.y + 1.0f);
-    ui_medals_vec3_set(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].dir1, -rot_vec_b.v.x, -rot_vec_b.v.y, rot_vec_a.v.y * 0.4f * rot_vec_a.v.y + 1.0f);
-    ui_medals_vec3_normalize(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].dir1);
-    ui_medals_vec3_normalize(&((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].dir1);
+    ui_medals_vec3_set(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[2].dir, -rot_vec_b.x, -rot_vec_b.y, rot_vec_a.y * 0.4f * rot_vec_a.y + 1.0f);
+    ui_medals_vec3_set(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[5].dir, -rot_vec_b.x, -rot_vec_b.y, rot_vec_a.y * 0.4f * rot_vec_a.y + 1.0f);
+    ui_medals_vec3_normalize(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[2].dir);
+    ui_medals_vec3_normalize(&((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[5].dir);
 
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].col1.x = g_medals_color_pairs[g_medals_medal_tier - 1].c1.x * 0.7f * g_medals_fade_alpha;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].col1.y = g_medals_color_pairs[g_medals_medal_tier - 1].c1.y * 0.7f * g_medals_fade_alpha;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[0].col1.z = g_medals_color_pairs[g_medals_medal_tier - 1].c1.z * 0.7f * g_medals_fade_alpha;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].col1.x = g_medals_fade_alpha * 0.4f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].col1.y = g_medals_fade_alpha * 0.4f;
-    ((MedalLightGroup *)F5_PTR_GET(g_medals_model_data, void))[1].col1.z = g_medals_fade_alpha * 0.4f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[2].color.x = g_medals_color_pairs[g_medals_medal_tier - 1].c1.x * 0.7f * g_medals_fade_alpha;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[2].color.y = g_medals_color_pairs[g_medals_medal_tier - 1].c1.y * 0.7f * g_medals_fade_alpha;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[2].color.z = g_medals_color_pairs[g_medals_medal_tier - 1].c1.z * 0.7f * g_medals_fade_alpha;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[5].color.x = g_medals_fade_alpha * 0.4f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[5].color.y = g_medals_fade_alpha * 0.4f;
+    ((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[5].color.z = g_medals_fade_alpha * 0.4f;
 }
 
 static __inline__ void vec_mul(Vec3f *a, Vec3f *b) {
@@ -893,15 +838,15 @@ void ui_screen_medals_model_update(s32 mode) {
     if (mode != 0) {
         matrix_identity_init(&m1);
         c_memcpy(&m2, &m1, 0x30);
-        c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_edge, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
-        c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_plate, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
-        c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_sparkle, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
-        c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_platinum1, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
-        c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_platinum2, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
-        matrix_scale_init(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_platinum3, void))->mtx_node, MedalMtxNode)->mtx, 0.2f, 0.2f, 0.2f);
+        c_memcpy(&F5_PTR_GET(((MedalModelInst *)F5_PTR_GET(g_medals_model_edge, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
+        c_memcpy(&F5_PTR_GET(((MedalModelInst *)F5_PTR_GET(g_medals_model_plate, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
+        c_memcpy(&F5_PTR_GET(((MedalModelInst *)F5_PTR_GET(g_medals_model_sparkle, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
+        c_memcpy(&F5_PTR_GET(((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum1, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
+        c_memcpy(&F5_PTR_GET(((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum2, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
+        matrix_scale_init(&F5_PTR_GET(((MedalModelInst *)F5_PTR_GET(g_medals_model_platinum3, void))->mtx_node, MedalMtxNode)->mtx, 0.2f, 0.2f, 0.2f);
         rot_matrix_angle_fill(&m2, (g_frame_dt * 10.0f) + 135.0f);
         mtx34_mul(&m1, &m2, &m1);
-        c_memcpy(&F5_PTR_GET(((MedalModelObj *)F5_PTR_GET(g_medals_model_2p, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
+        c_memcpy(&F5_PTR_GET(((MedalModelInst *)F5_PTR_GET(g_medals_model_2p, void))->mtx_node, MedalMtxNode)->mtx, &m1, 0x30);
     }
 }
 
@@ -941,18 +886,18 @@ u32 ui_screen_medals_button_text(void) {
 void ui_screen_medals_layer_init(void) {
 
     ui_layer_place(0, 0, 0, 0, 0x10, 7, 0x02400002, 0);
-    F5_PTR(BfLayerRec, g_ui_layer_pool)[0].color.r = 0;
-    F5_PTR(BfLayerRec, g_ui_layer_pool)[0].color.g = 0;
-    F5_PTR(BfLayerRec, g_ui_layer_pool)[0].color.b = 0;
+    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.r = 0;
+    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.g = 0;
+    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.b = 0;
 }
 
-void ui_screen_medals_bind_models(MedalTextArg *model, s32 light_idx) {
+void ui_screen_medals_bind_models(MedalModelInst *model, s32 light_idx) {
 
     u32 i;
 
-    for (i = 1; i < *F5_PTR_GET(F5_PTR_GET(model->hdr, MedalTextHdr)->count_ptr, u16); i++) {
-        if (F5_PTR_GET(model->subs[i].item, MedalTextItem) != NULL) {
-            F5_PTR_SET(F5_PTR_GET(model->subs[i].item, MedalTextItem)->model_ptr, void, &((MedalModelData *)F5_PTR_GET(g_medals_model_data, void))[light_idx]);
+    for (i = 1; i < *F5_PTR_GET(F5_PTR_GET(model->hdr, MedalModelHdr)->count_ptr, u16); i++) {
+        if (F5_PTR_GET(model->subs[i].item, MedalModelPart) != NULL) {
+            F5_PTR_SET(F5_PTR_GET(model->subs[i].item, MedalModelPart)->light_ptr, void, &((MedalLightNode *)F5_PTR_GET(g_medals_model_data, void))[light_idx]);
         }
     }
 }

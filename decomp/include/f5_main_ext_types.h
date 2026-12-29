@@ -158,7 +158,6 @@ typedef struct TexChan {
 
 typedef struct TexRelayArg {
   u16 flags;
-  u16 pad2;
   TexChan ch;
   u8 pad10[0x30];
 } TexRelayArg;

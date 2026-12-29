@@ -32,7 +32,6 @@ typedef struct {
     u16 tile_w;
     u16 tile_h;
     u16 bpp_half;
-    u16 pad_06;
     u32 num_tiles;
     F5_PTR_CELL(BdJpegGrid) grid;
     F5_PTR_CELL(BdJpegTexInfo) info;
@@ -56,7 +55,6 @@ typedef struct {
     u16 tile_w;
     u16 tile_h;
     u8 tiled;
-    u8 pad_45[3];
     u32 fmt;
     u32 pal_size;
     F5_PTR_CELL(BdJpegTex) tex;
@@ -96,7 +94,6 @@ typedef struct {
     u16 tile_w;
     u16 tile_h;
     u16 bpp_half;
-    u16 pad_06;
     s32 num_tiles;
     F5_PTR_CELL(BdTiledGrid) grid;
     F5_PTR_CELL(BdTiledTexInfo) info;
@@ -112,7 +109,6 @@ typedef struct {
     u16 tile_w;        /* 0x28 (spB8) */
     u16 tile_h;        /* 0x2A (spBA) */
     u8 tiled;         /* 0x2C (spBC) */
-    u8 pad_2D[3];
     u32 fmt;           /* 0x30 (spC0) */
     u32 pal_size;        /* 0x34 (spC4) */
 } BdTiledSlot;
@@ -182,7 +178,6 @@ typedef struct BfTextPageObjShadow {
                F5_PTR_CELL(u16) tile_table;
     /* 0x18 */ u8 page_id;
     /* 0x19 */ u8 bpp;
-    /* 0x1A */ u8 pad_1a[0x2];
     /* 0x1C */ BfLayerAnimArg anim;
     /* 0x30 */ s16 dim_w;
     /* 0x32 */ s16 dim_h;

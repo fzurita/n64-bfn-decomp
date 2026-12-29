@@ -3,7 +3,7 @@
 #include "bfn_constants.h"
 #include "f5_gfx_flags.h"
 #include "f5_fpu_intrinsics.h"
-#include "bfn_vec3f.h"
+#include "ovl_types.h"
 
 typedef enum HobEnvMapKind {
     HOB_ENVMAP_CHROME = 1,
@@ -75,16 +75,25 @@ typedef enum HobEnvMapKind {
 #define HOB_TAG_GLOW_PREFIX         0x676C7700 /* "glw\0" */
 #define HOB_TEX_FMT_RGB24           3
 
+typedef struct HobModelDef HobModelDef;
+typedef struct HobBoneNode HobBoneNode;
+typedef struct HobSubNode HobSubNode;
+typedef struct HobTreeNode HobTreeNode;
+typedef struct HobMeshObj HobMeshObj;
+
 typedef struct {
     u16 next;
-    u16 pad2;
-    F5_PTR_CELL(void) key;
+    F5_PTR_CELL(HobModelDef) key;
     F5_PTR_CELL(void) val;
 } HobHashNode;
 typedef struct {
-    F5_PTR_CELL(void) mips[8];      /* 0x00 */
-    F5_PTR_CELL(void) aux_data;        /* 0x20 */
-    F5_PTR_CELL(void) extra_data;        /* 0x24 */
+    F5_PTR_CELL(u8) mips[8];        /* 0x00 */
+    F5_PTR_CELL(void) aux_data;     /* 0x20 */
+    F5_PTR_CELL(void) extra_data;   /* 0x24 */
+    u16 width;                      /* 0x28 */
+    u16 height;                     /* 0x2A */
+    u8 pad2C[4];
+    s32 flags;                      /* 0x30 */
 } HmtTexRec;
 typedef struct {
     u16 flags;          /* 0x00 */
@@ -93,167 +102,158 @@ typedef struct {
 } HmtMatRec;
 typedef struct {
     u16 matCount;       /* 0x00 */
-    u16 pad02;          /* 0x02 */
     F5_PTR_CELL(HmtTexRec *) texTbl;/* 0x04 */
-    HmtMatRec mats[1]; /* 0x08 */
+    HmtMatRec mats[1];  /* 0x08 */
 } HmtFileHdr;
 typedef struct {
-    F5_PTR_CELL(void) ptr;          /* 0x00 */
-    u32 tag_id;          /* 0x04 */
-    u32 extra;          /* 0x08 */
+    s32 flags;
+    u32 hdr;
+} HobFaceHdr;
+typedef struct {
+    u32 poly_flags;
+    u32 poly_hdr;
+    u32 mat_word;
+} SubPoly;
+typedef struct HobFaceListNode {
+    F5_PTR_CELL(struct HobFaceListNode) next; /* 0x00 */
+    s32 aux_ptr;                              /* 0x04 */
+    F5_PTR_CELL(u8) ptr;                      /* 0x08 */
+    u32 cnt;                                  /* 0x0C */
+} HobFaceListNode;
+struct HobMeshObj {
+    F5_PTR_CELL(struct HobMeshObj) next; /* 0x00 */
+    u8 pad04[4];
+    u32 flags;                           /* 0x08 */
+    u32 render_flags;                    /* 0x0C */
+    u8 pad10[0x10];
+    F5_PTR_CELL(HobFaceListNode) meshes; /* 0x20 */
+    s32 extra_data;                      /* 0x24 */
+    s32 aux_ptr;                         /* 0x28 */
+};
+typedef struct {
+    u16 groupCount;                      /* 0x00 */
+    u16 subCount;                        /* 0x02 */
+    F5_PTR_CELL(HobMeshObj) objs[1];     /* 0x04 */
+} HobLodList;
+typedef struct {
+    F5_PTR_CELL(HobMeshObj) ptr; /* 0x00 */
+    union {
+        struct {
+            u32 tag_id;          /* 0x04 */
+            u32 extra;           /* 0x08 */
+        } w;
+        u8 name[8];              /* 0x04..0x0B */
+    } tag;
 } HobTagEntry;
 typedef struct {
-    u32 item_flags;          /* 0x00 */
-    F5_PTR_CELL(void) ptr;          /* 0x04 */
-} HobAnimItem;
+    f32 m[3][4];
+} Mtx3x4;
 typedef struct {
-    u16 count0;         /* 0x00 */
-    u16 count2;         /* 0x02 */
-    u32 pad04;          /* 0x04 */
-    F5_PTR_CELL(void) ptrs[1];      /* 0x08 (stride 8 -> pair) */
-} HobAnimTable;
-typedef struct HobMeshObj {
-    F5_PTR_CELL(struct HobMeshObj) next; /* 0x00 */
-    u8 pad04[0x24];
-    s32 aux_ptr;          /* 0x28 */
-} HobMeshObj;
-typedef struct {
-    u16 groupCount;     /* 0x00 */
-    u16 pad02;          /* 0x02 */
-    F5_PTR_CELL(HobMeshObj) objs[1]; /* 0x04 */
-} HobLodList;
-typedef struct HobTreeNode {
-    F5_PTR_CELL(struct HobTreeNode) next; /* 0x00 */
-    u32 tag_id;          /* 0x04 */
-    u32 child;          /* 0x08 */
-    F5_PTR_CELL(HobMeshObj *) mesh_list_ptr;/* 0x0C */
-} HobTreeNode;
-typedef struct {
-    u8 name[0x10];      /* 0x00 (+0x08) */
-    F5_PTR_CELL(HobTreeNode) root; /* 0x10 (+0x18) */
-    F5_PTR_CELL(HobAnimTable) anim;/* 0x14 (+0x1C) */
-    F5_PTR_CELL(HobLodList) lods[5];/* 0x18..0x28 (+0x20..+0x30) */
-    F5_PTR_CELL(void) bone_names;        /* 0x2C (+0x34) */
-    F5_PTR_CELL(HobTagEntry) tags; /* 0x30 (+0x38) */
-    F5_PTR_CELL(void) hardpoints;        /* 0x34 (+0x3C) */
-    u8 pad38[0x08];     /* 0x38..0x3F */
-    F5_PTR_CELL(void) anim_extra;        /* 0x40 (+0x48) */
-    u16 flags44;        /* 0x44 (+0x4C) */
-    s16 state_idx;          /* 0x46 (+0x4E) */
-    u16 pad48;          /* 0x48 (+0x50) */
-    s16 ref_count;          /* 0x4A (+0x52) */
-    u16 pad4C;          /* 0x4C (+0x54) */
-    u8 lodCount;        /* 0x4E (+0x56) */
-    u8 fx_type;           /* 0x4F (+0x57) */
-    u8 pad50[0x14];     /* 0x50..0x63 */
-    F5_PTR_CELL(void) clone_state64;        /* 0x64 (+0x6C) */
-    u8 pad68[0x18];     /* 0x68..0x7F */
-} HobModelEntry;
-typedef struct {
-    u16 count;          /* 0x00 */
-    u16 pad02;          /* 0x02 */
-    s32 dataSize;       /* 0x04 */
-    HobModelEntry entries[1]; /* 0x08 */
-} HobFileHdr;
-typedef struct {
-    u16 next;           /* 0x00 */
-    u16 pad02;          /* 0x02 */
-    F5_PTR_CELL(HobModelEntry) entry;/* 0x04 */
-    F5_PTR_CELL(HobFileHdr) file;  /* 0x08 */
-} HobLoadHashNode;
-typedef struct {
-    u16 next;
-    u16 pad2;
-    F5_PTR_CELL(u8) key;
-    F5_PTR_CELL(void) val;
-} HobFindHashNode;
-typedef struct HobInstHashNode {
-    u16 next;
-    u16 pad2;
-    F5_PTR_CELL(struct HobModelDef) def;
-    u32 val;
-} HobInstHashNode;
-typedef struct HobBoneSrcData {
-    u8 pad0[0x14];
-    u8 mat[0x30];
-} HobBoneSrcData;
+    f32 m[3][3];
+    Vec3f pos;
+} Mtx4x3;
+struct HobTreeNode {
+    F5_PTR_CELL(struct HobTreeNode) next;                  /* 0x00 */
+    s32 parent;                                            /* 0x04 */
+    F5_PTR_CELL(struct HobTreeNode) child;                 /* 0x08 */
+    F5_PTR_CELL(F5_PTR_CELL(HobMeshObj)) mesh_list_ptr;    /* 0x0C */
+    u32 mesh_list;                                         /* 0x10 */
+    f32 mtx[3][4];                                         /* 0x14 */
+    u32 flags;                                             /* 0x44 */
+    Vec3f pivot;                                           /* 0x48 */
+    f32 scaleX;                                            /* 0x54 */
+    f32 scaleY;                                            /* 0x58 */
+    f32 scaleZ;                                            /* 0x5C */
+    f32 quat[4];                                           /* 0x60 */
+    f32 posX;                                              /* 0x70 */
+    f32 posY;                                              /* 0x74 */
+    f32 posZ;                                              /* 0x78 */
+};
 typedef struct HobNodeSrcEntry {
     u32 links;
-    F5_PTR_CELL(HobBoneSrcData) data;
+    F5_PTR_CELL(HobTreeNode) data;
 } HobNodeSrcEntry;
 typedef struct HobModelGeom {
     u16 nodeCount;
     u16 subCount;
     HobNodeSrcEntry entries[1];
 } HobModelGeom;
-struct HobSubNode;
-typedef struct HobSubList {
-    u32 hdr;
-    F5_PTR_CELL(struct HobSubNode) entries[1];
-} HobSubList;
-typedef struct HobModelDef {
-    u8 name[0x14];
-    F5_PTR_CELL(HobModelGeom) geom;
-    F5_PTR_CELL(HobSubList) subList;
-    u8 pad1C[0x28];
-    u16 flags;
-    u8 pad46[4];
-    u16 refCount;
-    u8 pad4C[3];
-    u8 fx_type;
-} HobModelDef;
-typedef struct HobSubNode {
-    F5_PTR_CELL(struct HobSubNode) next; /* 0x00 */
-    F5_PTR_CELL(struct HobSubNode) src;  /* 0x04 */
-    u32 flags;                /* 0x08 */
-    u32 render_flags;                 /* 0x0C */
-    u32 aux_flags;                /* 0x10 */
-    u8 color_r;                 /* 0x14 */
-    u8 color_g;                 /* 0x15 */
-    u8 color_b;                 /* 0x16 */
-    u8 alpha_val;                 /* 0x17 */
-    u32 render_state;                /* 0x18 */
-    u8 pad1C[0x28];           /* 0x1C..0x44 */
-} HobSubNode;
-typedef struct HobBoneNode {
-    F5_PTR_CELL(struct HobBoneNode) parent; /* 0x00 */
-    F5_PTR_CELL(struct HobBoneNode) child;  /* 0x04 */
-    F5_PTR_CELL(struct HobBoneNode) next;   /* 0x08 */
-    F5_PTR_CELL(void) subs_ref;                /* 0x0C */
-    F5_PTR_CELL(HobSubNode) subs;           /* 0x10 */
-    u8 mat[0x30];                /* 0x14..0x44 */
-} HobBoneNode;
+typedef struct {
+    u8 name[9];
+    u8 idx;
+} HobBoneNameTag;
+struct HobModelDef {
+    u8 name[0x10];                       /* 0x00 */
+    F5_PTR_CELL(HobTreeNode) root;       /* 0x10 */
+    F5_PTR_CELL(HobModelGeom) geom;      /* 0x14 */
+    F5_PTR_CELL(HobLodList) lods[5];     /* 0x18..0x28 */
+    F5_PTR_CELL(HobBoneNameTag) bone_names; /* 0x2C */
+    F5_PTR_CELL(HobTagEntry) tags;       /* 0x30 */
+    F5_PTR_CELL(u8) hardpoints;          /* 0x34 */
+    f32 bounding_radius;                 /* 0x38 */
+    u8 pad3C[4];
+    F5_PTR_CELL(void) anim_extra;        /* 0x40 */
+    u16 flags;                           /* 0x44 */
+    s16 state_idx;                       /* 0x46 */
+    u16 pad48;                           /* 0x48 */
+    u16 ref_count;                       /* 0x4A */
+    u16 use_count;                       /* 0x4C */
+    u8 lodCount;                         /* 0x4E */
+    u8 fx_type;                          /* 0x4F */
+    f32 scale;                           /* 0x50 */
+    u8 pad54[0x10];                      /* 0x54..0x63 */
+    F5_PTR_CELL(void) clone_state64;     /* 0x64 */
+    u8 pad68[0x18];                      /* 0x68..0x7F */
+};
+typedef struct {
+    u16 count;          /* 0x00 */
+    s32 dataSize;       /* 0x04 */
+    HobModelDef entries[1]; /* 0x08 */
+} HobFileHdr;
+struct HobSubNode {
+    F5_PTR_CELL(struct HobSubNode) next;    /* 0x00 */
+    F5_PTR_CELL(struct HobSubNode) src;     /* 0x04 */
+    u32 flags;                              /* 0x08 */
+    u32 render_flags;                       /* 0x0C */
+    F5_PTR_CELL(struct HobSubNode) aux_sub; /* 0x10 */
+    u8 color_r;                             /* 0x14 */
+    u8 color_g;                             /* 0x15 */
+    u8 color_b;                             /* 0x16 */
+    u8 alpha_val;                           /* 0x17 */
+    F5_PTR_CELL(void) render_state;         /* 0x18 */
+    s32 pending_a;                          /* 0x1C */
+    F5_PTR_CELL(u8) clone_mesh_list;        /* 0x20 */
+    u8 pad24[0x20];                         /* 0x24..0x44 */
+};
+struct HobBoneNode {
+    F5_PTR_CELL(struct HobBoneNode) next;               /* 0x00 */
+    F5_PTR_CELL(struct HobBoneNode) parent;             /* 0x04 */
+    F5_PTR_CELL(struct HobBoneNode) child;              /* 0x08 */
+    F5_PTR_CELL(F5_PTR_CELL(HobSubNode)) subs_ref;      /* 0x0C */
+    F5_PTR_CELL(HobSubNode) subs;                       /* 0x10 */
+    union {
+        u8 bytes[0x30];
+        Mtx3x4 mtx34;
+        Mtx4x3 mtx43;
+    } mat;                                              /* 0x14..0x44 */
+};
 typedef struct HobInst {
-    F5_PTR_CELL(HobModelDef) def;  /* 0x00 */
-    F5_PTR_CELL(void) dist_table;         /* 0x04 */
-    u16 flags;          /* 0x08 */
-    u8 sub_state;            /* 0x0A */
-    u8 alpha;            /* 0x0B */
-    u8 lod;            /* 0x0C */
-    u8 slot_id;            /* 0x0D */
-    u16 anim_id;           /* 0x0E */
-    HobBoneNode nodes[1]; /* 0x10 */
+    F5_PTR_CELL(HobModelDef) def; /* 0x00 */
+    F5_PTR_CELL(void) dist_table; /* 0x04 */
+    u16 flags;                    /* 0x08 */
+    u8 sub_state;                 /* 0x0A */
+    u8 alpha;                     /* 0x0B */
+    u8 lod;                       /* 0x0C */
+    u8 slot_id;                   /* 0x0D */
+    u16 anim_id;                  /* 0x0E */
+    HobBoneNode nodes[1];         /* 0x10..0x54 */
 } HobInst;
-typedef struct HobFaceListNode {
-    F5_PTR_CELL(struct HobFaceListNode) next;
-    s32 aux_ptr;
-    F5_PTR_CELL(u8) ptr;
-    s32 cnt;
-} HobFaceListNode;
+typedef struct HobSimpleInst {
+    HobInst base;                 /* 0x00..0x54 */
+    HobSubNode node;              /* 0x54..0x98 */
+} HobSimpleInst;
 typedef struct {
-    u8 pad0[0x18];
-    F5_PTR_CELL(void *) lod0_list;
-    u8 pad1C[0x33];
-    u8 fx_type;
-} HobCloneModelDef;
-typedef struct {
-    u16 next;
-    u16 pad2;
-    F5_PTR_CELL(HobCloneModelDef) key;
-    F5_PTR_CELL(void) val;
-} HobCloneHashNode;
-typedef struct {
-    F5_PTR_CELL(HobCloneModelDef) def;
+    F5_PTR_CELL(HobModelDef) def;
     F5_PTR_CELL(void) dist_table;
     s16 flags;
     u8 sub_state;
@@ -266,23 +266,7 @@ typedef struct {
     s32 root_next;
     F5_PTR_CELL(void) subs_ptr_ref;
     F5_PTR_CELL(void) aux_data;
-    u8 pad24[0x30];
-} HobClonePrefix;
-typedef struct {
-    F5_PTR_CELL(HobCloneModelDef) def;
-    F5_PTR_CELL(void) dist_table;
-    s16 flags;
-    u8 sub_state;
-    u8 alpha;
-    u8 lod;
-    u8 slot_id;
-    u16 anim_id;
-    s32 root_parent;
-    s32 root_child;
-    s32 root_next;
-    F5_PTR_CELL(void) subs_ptr_ref;
-    F5_PTR_CELL(void) aux_data;
-    u8 pad24[0x30];
+    Mtx3x4 root_mtx;
     s32 clone_next;
     s32 clone_src;
     u32 clone_flags;
@@ -294,86 +278,9 @@ typedef struct {
     F5_PTR_CELL(u8) clone_mesh_list;
 } HobCloneInst;
 typedef struct {
-    u8 pad0[8];
-    u32 flags;
-} HobChunkNode;
-typedef struct {
-    u16 count;
-    u16 pad2;
-    F5_PTR_CELL(HobChunkNode) ptrs[1];
-} HobChunkTable;
-typedef struct {
-    u8 pad0[0x18];
-    F5_PTR_CELL(HobChunkTable) lods[4];
-    u8 pad28[0x1C];
-    u16 model_flags;
-    u8 pad46[4];
-    u16 ref_count;
-    u8 pad4C[3];
-    u8 fx_type;
-} HobDestroyModelDef;
-typedef struct {
-    F5_PTR_CELL(HobDestroyModelDef) def;
-    u8 pad4[4];
-    u16 flags;
-    u8 padA[3];
-    u8 slot_id;
-    u8 padE[0x8A];
-} HobDestroyInst;
-typedef struct 
-{
-    u8 pad0[8];
-    u32 flags;
-} HobEvictChunk;
-typedef struct 
-{
-    u16 count;
-    u16 pad2;
-    F5_PTR_CELL(HobEvictChunk) ptrs[1];
-} HobEvictList;
-typedef struct 
-{
-  F5_PTR_CELL(HobEvictList) arr[4];
-} HobEvictLists;
-typedef struct 
-{
-    u8 pad0[0x18];
-    HobEvictLists lists;
-    u8 pad28[0x1C];
-    u16 model_flags;
-} HobEvictModelDef;
-typedef struct 
-{
-    u16 next;
-    u16 pad2;
-    F5_PTR_CELL(HobEvictModelDef) obj;
-    u32 pad8;
-} HobEvictHashNode;
-typedef struct 
-{
-  F5_PTR_CELL(HobEvictModelDef) obj;
-} HobEvictInst;
-typedef struct {
-    u16 next;
-    u16 pad2;
-    F5_PTR_CELL(u8) key;
-    F5_PTR_CELL(void) val;
-} HobSimpleHashNode;
-typedef struct {
     u8 pad0[0x10];
     f32 max_dist_sq;
 } HobCullDistCfg;
-typedef struct {
-    s32 def;
-    F5_PTR_CELL(HobCullDistCfg) dist_cfg;
-    u16 flags;
-    u8 padA[3];
-    u8 slot_id;
-    u8 padE[0x3A];
-    f32 x;
-    f32 y;
-    f32 z;
-} HobCullInst;
 typedef struct {
     f32 x;
     f32 y;
@@ -388,116 +295,16 @@ typedef struct {
 typedef struct {
     s32 head;
     F5_PTR_CELL(HobFrustumCam) cam;
-    u8 pad8[0x128];
+    F5_PTR_CELL(void) draw_lists[0x4A];
 } HobViewportSlot;
 typedef struct {
     HobViewportSlot items[2];
 } HobViewportList;
-typedef struct HobVisSubNode {
-    F5_PTR_CELL(struct HobVisSubNode) next; /* 0x00 */
-    u32 src;                  /* 0x04 */
-    u32 flags;                /* 0x08 */
-    u32 render_flags;                 /* 0x0C */
-    u8 pad10[7];
-    u8 alpha;                 /* 0x17 */
-    u8 pad18[0x2C];           /* 0x18..0x44 */
-} HobVisSubNode;
-typedef struct HobVisBoneNode {
-    u8 pad0[0x10];
-    F5_PTR_CELL(HobVisSubNode) subs;        /* 0x10 */
-    u8 pad14[0x30];           /* 0x14..0x44 */
-} HobVisBoneNode;
-typedef struct HobVisLodList {
-    u16 group_count;
-    u16 subCount;
-    F5_PTR_CELL(void) entries[1];
-} HobVisLodList;
-typedef struct HobVisModelGeom {
-    u16 nodeCount;
-    u16 subCount;
-} HobVisModelGeom;
-typedef struct HobVisModelDef {
-    u8 pad0[0x14];
-    F5_PTR_CELL(HobVisModelGeom) geom;      /* 0x14 */
-    F5_PTR_CELL(HobVisLodList) lods[1];     /* 0x18 */
-    u8 pad1C[0x32];
-    u8 lodCount;              /* 0x4E */
-} HobVisModelDef;
-typedef struct HobVisInst {
-    F5_PTR_CELL(HobVisModelDef) def;        /* 0x00 */
-    F5_PTR_CELL(f32) distTable;           /* 0x04 */
-    u16 flags;                /* 0x08 */
-    u8 sub_state;                  /* 0x0A */
-    u8 alpha;                 /* 0x0B */
-    u8 lod;                   /* 0x0C */
-    u8 padD[3];
-    HobVisBoneNode nodes[1];    /* 0x10 */
-} HobVisInst;
-typedef struct HobScaledSubNode {
-    F5_PTR_CELL(struct HobScaledSubNode) next; /* 0x00 */
-    u32 src;                  /* 0x04 */
-    u32 flags;                /* 0x08 */
-    u32 render_flags;                 /* 0x0C */
-    u8 pad10[7];
-    u8 alpha;                 /* 0x17 */
-    u8 pad18[0x2C];           /* 0x18..0x44 */
-} HobScaledSubNode;
-typedef struct HobScaledBoneNode {
-    u8 pad0[0x10];
-    F5_PTR_CELL(HobScaledSubNode) subs;        /* 0x10 */
-    u8 mat[0x30];             /* 0x14..0x44 */
-} HobScaledBoneNode;
-typedef struct HobScaledLodList {
-    u16 group_count;
-    u16 subCount;
-    F5_PTR_CELL(void) entries[1];
-} HobScaledLodList;
-typedef struct HobScaledModelGeom {
-    u16 nodeCount;
-    u16 subCount;
-} HobScaledModelGeom;
-typedef struct HobScaledModelDef {
-    u8 pad0[0x14];
-    F5_PTR_CELL(HobScaledModelGeom) geom;      /* 0x14 */
-    F5_PTR_CELL(HobScaledLodList) lods[1];     /* 0x18 */
-    u8 pad1C[0x32];
-    u8 lodCount;              /* 0x4E */
-    u8 pad4F;
-    f32 scale;                /* 0x50 */
-} HobScaledModelDef;
-typedef struct HobScaledInst {
-    F5_PTR_CELL(HobScaledModelDef) def;        /* 0x00 */
-    F5_PTR_CELL(f32) distTable;           /* 0x04 */
-    u16 flags;                /* 0x08 */
-    u8 sub_state;                  /* 0x0A */
-    u8 alpha;                 /* 0x0B */
-    u8 lod;                   /* 0x0C */
-    u8 padD[3];
-    HobScaledBoneNode nodes[1];    /* 0x10 */
-} HobScaledInst;
 typedef struct {
     Vec3f pos;
     Vec3f dir1;
     Vec3f dir2;
 } HardpointData;
-typedef struct {
-    f32 m[3][4];
-} Mtx3x4;
-typedef struct HobHpBone {
-    u8 pad0[0x4];
-    F5_PTR_CELL(struct HobHpBone) parent;
-    u8 pad8[0xC];
-    Mtx3x4 mtx;
-} HobHpBone;
-typedef struct {
-    u8 pad0[0x34];
-    F5_PTR_CELL(u8) hardpoints;
-} HobHpModelDef;
-typedef struct {
-    F5_PTR_CELL(HobHpModelDef) model;
-    u8 pad4[0xC];
-    HobHpBone bones[1];
-} HobHpInst;
 typedef struct {
     u8 name[7];
     u8 count;
@@ -508,361 +315,23 @@ typedef struct {
     u8 count;
     HardpointData data[1];
 } HardpointEntry;
-typedef struct HobHpIdxBone {
-    u8 pad0[0x4];
-    F5_PTR_CELL(struct HobHpIdxBone) parent;
-    u8 pad8[0xC];
-    Mtx3x4 mtx;
-} HobHpIdxBone;
-typedef struct {
-    u8 pad0[0x34];
-    F5_PTR_CELL(u8) hardpoints;
-} HobHpIdxModelDef;
-typedef struct {
-    F5_PTR_CELL(HobHpIdxModelDef) model;
-    u8 pad4[0xC];
-    HobHpIdxBone bones[1];
-} HobHpIdxInst;
-typedef struct {
-    u32 poly_flags;
-    u32 poly_hdr;
-    u32 mat_word;
-} SubPoly;
-typedef struct HobRelocMesh {
-    F5_PTR_CELL(struct HobRelocMesh) next;
-    s32 aux_ptr;
-    F5_PTR_CELL(u8) faces;
-    u32 face_count;
-} HobRelocMesh;
-typedef struct HobRelocMeshObj {
-    F5_PTR_CELL(struct HobRelocMeshObj) next;
-    u8 pad4[0x4];
-    u32 flags8;
-    u32 flagsC;
-    u8 pad10[0x10];
-    F5_PTR_CELL(HobRelocMesh) mesh;
-    s32 extra_data;
-    s32 aux_ptr;
-} HobRelocMeshObj;
-typedef struct {
-    F5_PTR_CELL(HobRelocMeshObj) node;
-    s32 tag_id;
-    s32 extra;
-} HobRelocTagEntry;
-typedef struct HobRelocTreeNode {
-    F5_PTR_CELL(struct HobRelocTreeNode) next;  /* 0x00 */
-    s32 parent;               /* 0x04 */
-    F5_PTR_CELL(struct HobRelocTreeNode) child; /* 0x08 */
-    s32 mesh_list_ref;               /* 0x0C */
-    u32 mesh_list;              /* 0x10 */
-    f32 mtx[3][4];          /* 0x14 */
-    u32 flags;              /* 0x44 */
-    f32 pivotX;             /* 0x48 */
-    f32 pivotY;             /* 0x4C */
-    f32 pivotZ;             /* 0x50 */
-    f32 scaleX;             /* 0x54 */
-    f32 scaleY;             /* 0x58 */
-    f32 scaleZ;             /* 0x5C */
-    f32 quat[4];            /* 0x60 */
-    f32 posX;               /* 0x70 */
-    f32 posY;               /* 0x74 */
-    f32 posZ;               /* 0x78 */
-} HobRelocTreeNode;
 typedef struct {
     f32 r;
     f32 g;
     f32 b;
 } HobColorScale;
 typedef struct {
-    s32 flags;
-    u32 hdr;
-} HobFaceHdr;
-typedef struct HobColorMesh {
-    F5_PTR_CELL(struct HobColorMesh) next;  /* 0x00 */
-    u8 pad4[4];
-    F5_PTR_CELL(HobFaceHdr) faces;        /* 0x08 */
-    u32 faceCount;          /* 0x0C */
-} HobColorMesh;
-typedef struct HobColorObj {
-    F5_PTR_CELL(struct HobColorObj) next;   /* 0x00 */
-    u8 pad4[0x1C];
-    F5_PTR_CELL(HobColorMesh) meshes;       /* 0x20 */
-} HobColorObj;
-typedef struct {
-    u8 pad0[0x8];
-    u32 flags;
-} HobGlowMeshNode;
-typedef struct {
-    u16 count;
-    u16 pad2;
-    F5_PTR_CELL(HobGlowMeshNode) nodes[1];
-} HobGlowNodeList;
-typedef struct {
-    F5_PTR_CELL(HobGlowMeshNode) node;
-    u32 tag;
-    s32 extra;
-} HobGlowTagEntry;
-typedef struct {
-    u8 pad0[0x18];
-    F5_PTR_CELL(HobGlowNodeList) lists[4];
-    u8 pad28[0x8];
-    F5_PTR_CELL(HobGlowTagEntry) entries;
-} HobGlowModelDef;
-typedef struct {
-    F5_PTR_CELL(u8) data;       /* 0x00 */
-    u8 pad4[0x24];
-    u16 width;      /* 0x28 */
-    u16 height;     /* 0x2A */
-    u8 pad2C[4];
-    s32 flags;      /* 0x30 */
-} HobRgbTex;
-typedef struct {
     u16 r;
     u16 g;
     u16 b;
     u8 pad[0x3A];
 } HobRgbPixelBuf;
-typedef struct HobEmitRec {
-    F5_PTR_CELL(struct HobEmitRec) next;
-} HobEmitRec;
-typedef struct HobEmitTreeNode {
-    F5_PTR_CELL(struct HobEmitTreeNode) next;
-    s32 parent;
-    F5_PTR_CELL(struct HobEmitTreeNode) child;
-    F5_PTR_CELL(HobEmitRec *) list;
-} HobEmitTreeNode;
-typedef struct {
-    F5_PTR_CELL(HobEmitRec) rec;
-    s32 tag_id;
-    s32 extra;
-} FilterEntry;
-typedef struct {
-    u8 pad0[8];
-    u32 flags;
-    u32 render_flags;
-} HobSimpleSrcItem;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(HobSimpleSrcItem) first_item;
-} HobSimpleSrcList;
-typedef struct {
-    u8 pad0[0x18];
-    F5_PTR_CELL(HobSimpleSrcList) lod0_list;
-    u8 pad1C[0x2E];
-    u16 ref_count;
-    u8 pad4C[3];
-    u8 fx_type;
-} HobSimpleModelDef;
-typedef struct HobSimpleSubNode {
-    F5_PTR_CELL(void) next;
-    F5_PTR_CELL(void) src;
-    u32 flags;
-    u32 render_flags;
-    F5_PTR_CELL(struct HobSimpleSubNode) aux_sub;
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 alpha_val;
-    F5_PTR_CELL(void) render_state;
-    u8 pad1C[0x28];
-} HobSimpleSubNode;
-typedef struct {
-    F5_PTR_CELL(HobSimpleModelDef) def;
-    F5_PTR_CELL(void) dist_table;
-    u16 flags;
-    u8 sub_state;
-    u8 alpha;
-    u8 lod;
-    u8 slot_id;
-    u16 anim_id;
-    F5_PTR_CELL(void) root_parent;
-    F5_PTR_CELL(void) root_child;
-    F5_PTR_CELL(void) root_next;
-    F5_PTR_CELL(HobSimpleSubNode *) subs_ptr_ref;
-    F5_PTR_CELL(HobSimpleSubNode) aux_data;
-    u8 pad24[0x30];
-    HobSimpleSubNode node;
-} HobSimpleInst;
-typedef struct HobLodBoneNode {
-    F5_PTR_CELL(struct HobLodBoneNode) next;
-    F5_PTR_CELL(void) src;
-    u8 pad8[8];
-    F5_PTR_CELL(struct HobLodBoneNode) subs;
-    u8 pad14[0x30];
-} HobLodBoneNode;
-typedef struct {
-    u16 node_count;
-    u16 sub_count;
-} HobLodGeomInfo;
-typedef struct {
-    u8 pad0[0x14];
-    F5_PTR_CELL(HobLodGeomInfo) geom;
-    F5_PTR_CELL(s32) lods[1];
-} HobLodModelDef;
-typedef struct {
-    F5_PTR_CELL(HobLodModelDef) def;
-    u8 pad4[4];
-    u16 flags;
-    u8 padA[2];
-    s8 lod;
-    u8 padD[3];
-    HobLodBoneNode nodes[1];
-} HobLodInst;
-typedef struct HobWreckBoneNode {
-    F5_PTR_CELL(struct HobWreckBoneNode) next;
-    F5_PTR_CELL(void) src;
-    F5_PTR_CELL(void) next_sibling;
-    u8 padC[4];
-    F5_PTR_CELL(struct HobWreckBoneNode) subs;
-    u8 pad14[0x30];
-} HobWreckBoneNode;
-typedef struct {
-    u16 node_count;
-    u16 sub_count;
-} HobWreckGeomInfo;
-typedef struct {
-    u8 pad0[0x14];
-    F5_PTR_CELL(HobWreckGeomInfo) geom;
-    u8 pad18[0x10];
-    F5_PTR_CELL(s32) aux_ptr;
-} HobWreckModelDef;
-typedef struct {
-    F5_PTR_CELL(HobWreckModelDef) def;
-    u8 pad4[4];
-    u16 flags;
-    u8 padA[6];
-    HobWreckBoneNode nodes[1];
-} HobWreckInst;
-typedef struct {
-    u8 pad0[0x44];
-    u16 model_flags;
-    u8 pad46[6];
-    u16 use_count;
-} HobDrawModelDef;
-typedef struct {
-    F5_PTR_CELL(HobDrawModelDef) def;
-    u8 pad4[4];
-    u16 flags;
-    u8 sub_state;
-    u8 alpha;
-    u8 padC[4];
-    F5_PTR_CELL(void) draw_next;
-} HobDrawInst;
-typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} HobRgba8;
-typedef struct {
-    u8 pad0[0x0C];
-    F5_PTR_CELL(F5_PTR_CELL(HobColorObj)) mesh_obj_ref;
-} HobTintTreeNode;
-typedef struct {
-    u8 pad0[0x10];
-    F5_PTR_CELL(HobTintTreeNode) root;
-} HobTintModelDef;
-typedef struct {
-    F5_PTR_CELL(HobTintModelDef) def;
-    u8 pad4[0x1C];
-    F5_PTR_CELL(HobColorObj) cloned_obj;
-} HobTintInst;
-typedef struct HobFlagTreeNode {
-    F5_PTR_CELL(struct HobFlagTreeNode) next;
-    u32 pad04;
-    F5_PTR_CELL(struct HobFlagTreeNode) child;
-    F5_PTR_CELL(F5_PTR_CELL(HobRelocMeshObj)) mesh_list_ptr;
-} HobFlagTreeNode;
-typedef struct {
-    u8 pad0[8];
-    F5_PTR_CELL(void) draw_lists[0x4A];
-} HobDrawViewportList;
-typedef struct {
-    u8 pad0[0x44];
-} HobNamedBoneNode;
-typedef struct {
-    u8 pad0[8];
-    struct {
-        s32 node_id;
-        s32 data_ptr;
-    } entries[1];
-} HobNamedGeomInfo;
-typedef struct {
-    u8 name[9];
-    u8 idx;
-} HobBoneNameTag;
-typedef struct {
-    u8 pad0[0x14];
-    F5_PTR_CELL(HobNamedGeomInfo) geom;
-    u8 pad18[0x14];
-    F5_PTR_CELL(HobBoneNameTag) bone_names;
-} HobNamedModelDef;
-typedef struct {
-    F5_PTR_CELL(HobNamedModelDef) def;
-    u8 pad4[0xC];
-    HobNamedBoneNode nodes[1];
-} HobNamedInst;
-typedef struct HobTagMeshItem {
-    F5_PTR_CELL(struct HobTagMeshItem) next;
-    s32 src_mesh;
-} HobTagMeshItem;
-typedef struct HobTagTreeNode {
-    F5_PTR_CELL(struct HobTagTreeNode) next;
-    u8 pad4[4];
-    F5_PTR_CELL(struct HobTagTreeNode) child;
-    F5_PTR_CELL(HobTagMeshItem *) items;
-} HobTagTreeNode;
-typedef struct {
-    s32 mesh_ptr;
-    u8 name[8];
-} HobTagNameEntry;
-typedef struct {
-    u8 pad0[0x30];
-    F5_PTR_CELL(HobTagNameEntry) tag_entries;
-} HobTagModelDef;
-typedef struct {
-    F5_PTR_CELL(HobTagModelDef) def;
-    u8 pad4[0xC];
-    HobTagTreeNode root;
-} HobTagInst;
-typedef struct {
-    f32 m[3][3];
-    Vec3f pos;
-} Mtx4x3;
-typedef struct HobWorldBoneNode {
-    u8 pad0[4];
-    F5_PTR_CELL(struct HobWorldBoneNode) parent;
-    u8 pad8[0xC];
-    Mtx4x3 mtx;
-} HobWorldBoneNode;
-typedef struct {
-    u8 pad0[0x44];
-    u32 model_flags;
-    Vec3f pivot_pos;
-} HobPivotSpec;
-typedef struct {
-    u8 pad0[0x38];
-    f32 bounding_radius;
-} HobRadiusModelDef;
-typedef struct {
-    F5_PTR_CELL(HobRadiusModelDef) def;
-} HobRadiusInst;
 typedef struct HobHardpointIter {
     s8 name_first;
     u8 pad_0[0x5];
     s16 count;
     F5_PTR_CELL(void) next_entry;
 } HobHardpointIter;
-typedef struct HobSearchMeshItem {
-    F5_PTR_CELL(struct HobSearchMeshItem) next;
-    s32 src_mesh;
-} HobSearchMeshItem;
-typedef struct HobSearchTreeNode {
-    F5_PTR_CELL(struct HobSearchTreeNode) next;
-    u8 pad4[4];
-    F5_PTR_CELL(struct HobSearchTreeNode) child;
-    F5_PTR_CELL(HobSearchMeshItem *) items;
-} HobSearchTreeNode;
 
 extern u8 g_is_low_ram_4mb;
 extern u16 g_envmap_chrome_tex;
@@ -886,7 +355,7 @@ extern s32 drive_entry_stored_size(s32, char *);
 extern void drive_ring_post_close(s32);
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
-extern void opkg_cache_register_model(HobModelEntry *, char *, HobFileHdr *, HobFileHdr *, u16 *);
+extern void opkg_cache_register_model(HobModelDef *, char *, HobFileHdr *, HobFileHdr *, u16 *);
 extern u16 tpool_register_texture(void *);
 extern void *tpool_tex_data_ptr(void *);
 extern u16 tpool_get_texmat_id(u16);
@@ -894,13 +363,13 @@ extern void tpool_io_lock(void);
 extern void tpool_io_unlock(void);
 extern void anim_bind_model_nodes(void *);
 extern u16 tex_anim_register_tex(HmtMatRec *, HmtTexRec *, u32);
-extern void tex_anim_shutdown_noop(HobModelEntry *, u32);
+extern void tex_anim_shutdown_noop(HobModelDef *, u32);
 extern void heap_free(void *);
 extern void sprintf(char *, const char *, const char *);
 extern u16 tex_desc_relay(HmtMatRec *, HmtTexRec *);
 extern void c_memcpy(void *, void *, s32);
-extern void tex_anim_detach_model(HobDestroyModelDef *, HobDestroyInst *, u8);
-extern s32 world_sector_cull_hob(HobCullInst *, Vec3f *, f32);
+extern void tex_anim_detach_model(HobModelDef *, HobInst *, u8);
+extern s32 world_sector_cull_hob(HobInst *, Vec3f *, f32);
 extern void pose_to_mtx34_scaled(void *, s32, f32);
 extern void mtx34_rotate_vec3(Mtx3x4 *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
@@ -910,18 +379,18 @@ extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void mtx34_apply_quat(void *, f32 *);
 extern void opkg_cache_shutdown(void);
 extern void tex_anim_reset(void);
-extern void hob_inst_set_alpha_clamped(HobDrawInst *, s32);
-void hob_mesh_list_relocate(HobRelocMeshObj *mesh_node, s32 source_base, s32 mesh_base, u16 *material_handles, HobRelocTagEntry *tags, s32 set_flags);
-void hob_node_tree_relocate(HobRelocTreeNode *tree_node, u32 source_base, u32 mesh_base, u32 material_handles, u32 tags, s32 set_flags);
-void hob_mesh_scale_vertex_colors(HobColorObj *color_obj, HobColorScale *color_scale);
-void hob_model_mark_glow_meshes(HobGlowModelDef *model_def);
-s32 hob_tex_downsample_half(HobRgbTex *texture);
-void hob_node_tree_emit_meshes(HobEmitTreeNode *node, FilterEntry *filter);
-void hob_inst_enqueue_draw(HobDrawViewportList *viewport, HobDrawInst *model_instance, s32 visibility_mask, s32 draw_layer);
-void hob_mesh_list_set_flags(HobRelocMeshObj *mesh, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high);
-void hob_node_tree_set_flags(HobFlagTreeNode *node, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high);
-void hob_node_tree_scale_colors(HobFlagTreeNode *node, HobColorScale *color_scale);
-HobSearchMeshItem *hob_node_tree_find_mesh(HobSearchTreeNode *node, s32 target);
+extern void hob_inst_set_alpha_clamped(HobInst *, s32);
+void hob_mesh_list_relocate(HobMeshObj *mesh_node, s32 source_base, s32 mesh_base, u16 *material_handles, HobTagEntry *tags, s32 set_flags);
+void hob_node_tree_relocate(HobTreeNode *tree_node, u32 source_base, u32 mesh_base, u32 material_handles, u32 tags, s32 set_flags);
+void hob_mesh_scale_vertex_colors(HobMeshObj *color_obj, HobColorScale *color_scale);
+void hob_model_mark_glow_meshes(HobModelDef *model_def);
+s32 hob_tex_downsample_half(HmtTexRec *texture);
+void hob_node_tree_emit_meshes(HobTreeNode *node, HobTagEntry *filter);
+void hob_inst_enqueue_draw(HobViewportSlot *viewport, HobInst *model_instance, s32 visibility_mask, s32 draw_layer);
+void hob_mesh_list_set_flags(HobMeshObj *mesh, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high);
+void hob_node_tree_set_flags(HobTreeNode *node, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high);
+void hob_node_tree_scale_colors(HobTreeNode *node, HobColorScale *color_scale);
+HobSubNode *hob_node_tree_find_mesh(HobBoneNode *node, s32 target);
 
 extern void *heap_alloc(u32, u16);
 extern F5_PTR_CELL(u8) g_hob_hash_nodes;
@@ -984,7 +453,7 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
     HobFileHdr *hobSrc;
     s32 isFlag1;
     s32 lodIdx;
-    HobAnimTable *at;
+    HobModelGeom *at;
 
     sprintf(pathBuf, "%s_HMT", model_name);
     size = drive_entry_stored_size(g_data_drive, pathBuf);
@@ -1012,8 +481,8 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
                     F5_PTR_SET(F5_PTR_GET(tbl[i], HmtTexRec)->extra_data, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(tbl[i], HmtTexRec)->extra_data, void) + (u32)F5_PTR_GET(tbl[i], HmtTexRec)));
                 }
                 for (k = 0; k < 8; k++) {
-                    if (F5_PTR_GET(F5_PTR_GET(tbl[i], HmtTexRec)->mips[k], void) != NULL) {
-                        F5_PTR_SET(F5_PTR_GET(tbl[i], HmtTexRec)->mips[k], void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(tbl[i], HmtTexRec)->mips[k], void) + (u32)F5_PTR_GET(tbl[i], HmtTexRec)));
+                    if (F5_PTR_GET(F5_PTR_GET(tbl[i], HmtTexRec)->mips[k], u8) != NULL) {
+                        F5_PTR_SET(F5_PTR_GET(tbl[i], HmtTexRec)->mips[k], u8, (u8 *)((u32)F5_PTR_GET(F5_PTR_GET(tbl[i], HmtTexRec)->mips[k], u8) + (u32)F5_PTR_GET(tbl[i], HmtTexRec)));
                     }
                 }
                 if (g_is_low_ram_4mb != 0 && !(load_flags & HOB_LOAD_FLAG_TEX_ANIM_MASK)) {
@@ -1094,31 +563,31 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
         }
 
         for (i = 0; i < hob->count; i++) {
-            hob->entries[i].flags44 = HOB_MODEL_FLAG_SIMPLE;
+            hob->entries[i].flags = HOB_MODEL_FLAG_SIMPLE;
             hob->entries[i].ref_count = 0;
             hob->entries[i].state_idx = 0;
             hob->entries[i].fx_type = (u8)((u32)(load_flags & HOB_LOAD_FLAG_TEX_ANIM_MASK) >> 8);
 
-            F5_PTR_SET(hob->entries[i].bone_names, void, (void *)((u32)F5_PTR_GET(hob->entries[i].bone_names, void) + (u32)hob));
+            F5_PTR_SET(hob->entries[i].bone_names, HobBoneNameTag, (HobBoneNameTag *)((u32)F5_PTR_GET(hob->entries[i].bone_names, HobBoneNameTag) + (u32)hob));
             tags = (HobTagEntry *)((u32)F5_PTR_GET(hob->entries[i].tags, HobTagEntry) + (u32)hob);
             F5_PTR_SET(hob->entries[i].tags, HobTagEntry, tags);
-            for (j = 0; F5_PTR_GET(tags[j].ptr, void) != NULL; j++) {
-                F5_PTR_SET(tags[j].ptr, void, (void *)((u32)F5_PTR_GET(tags[j].ptr, void) + (u32)hob));
+            for (j = 0; F5_PTR_GET(tags[j].ptr, HobMeshObj) != NULL; j++) {
+                F5_PTR_SET(tags[j].ptr, HobMeshObj, (HobMeshObj *)((u32)F5_PTR_GET(tags[j].ptr, HobMeshObj) + (u32)hob));
             }
 
-            F5_PTR_SET(hob->entries[i].hardpoints, void, (void *)((u32)F5_PTR_GET(hob->entries[i].hardpoints, void) + (u32)hob));
+            F5_PTR_SET(hob->entries[i].hardpoints, u8, (u8 *)((u32)F5_PTR_GET(hob->entries[i].hardpoints, u8) + (u32)hob));
             F5_PTR_SET(hob->entries[i].clone_state64, void, (void *)((u32)F5_PTR_GET(hob->entries[i].clone_state64, void) + (u32)hob));
             if (F5_PTR_GET(hob->entries[i].root, HobTreeNode) != NULL) {
                 F5_PTR_SET(hob->entries[i].root, HobTreeNode, (HobTreeNode *)((u32)F5_PTR_GET(hob->entries[i].root, HobTreeNode) + (u32)hob));
             }
-            if (F5_PTR_GET(hob->entries[i].anim, HobAnimTable) != NULL) {
-                at = (HobAnimTable *)((u32)F5_PTR_GET(hob->entries[i].anim, HobAnimTable) + (u32)hob);
-                F5_PTR_SET(hob->entries[i].anim, HobAnimTable, at);
-                for (j = 0; j < at->count0; j++) {
-                    F5_PTR_SET(at->ptrs[j * 2], void, (void *)((u32)F5_PTR_GET(at->ptrs[j * 2], void) + (u32)hob));
+            if (F5_PTR_GET(hob->entries[i].geom, HobModelGeom) != NULL) {
+                at = (HobModelGeom *)((u32)F5_PTR_GET(hob->entries[i].geom, HobModelGeom) + (u32)hob);
+                F5_PTR_SET(hob->entries[i].geom, HobModelGeom, at);
+                for (j = 0; j < at->nodeCount; j++) {
+                    F5_PTR_SET(at->entries[j].data, HobTreeNode, (HobTreeNode *)((u32)F5_PTR_GET(at->entries[j].data, HobTreeNode) + (u32)hob));
                 }
-                if (at->count0 >= 2 || at->count2 >= 2) {
-                    hob->entries[i].flags44 &= ~HOB_MODEL_FLAG_SIMPLE;
+                if (at->nodeCount >= 2 || at->subCount >= 2) {
+                    hob->entries[i].flags &= ~HOB_MODEL_FLAG_SIMPLE;
                 }
                 if (F5_PTR_GET(hob->entries[i].anim_extra, void) != NULL) {
                     F5_PTR_SET(hob->entries[i].anim_extra, void, (void *)((u32)F5_PTR_GET(hob->entries[i].anim_extra, void) + (u32)hob));
@@ -1126,7 +595,7 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
                 }
             }
 
-            hob->entries[i].flags44 &= ~HOB_MODEL_FLAG_HAS_AUX;
+            hob->entries[i].flags &= ~HOB_MODEL_FLAG_HAS_AUX;
             for (lodIdx = 0; lodIdx < 5; lodIdx++) {
                 if (F5_PTR_GET(hob->entries[i].lods[lodIdx], HobLodList) != NULL) {
                     HobLodList *ll = (HobLodList *)((u32)F5_PTR_GET(hob->entries[i].lods[lodIdx], HobLodList) + (u32)hob);
@@ -1147,7 +616,7 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
                                     }
                                 }
                                 if (F5_PTR_GET(ll->objs[j], HobMeshObj)->aux_ptr != 0) {
-                                    hob->entries[i].flags44 |= HOB_MODEL_FLAG_HAS_AUX;
+                                    hob->entries[i].flags |= HOB_MODEL_FLAG_HAS_AUX;
                                 }
                                 j++;
                             }
@@ -1182,14 +651,14 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
             if (isFlag1) {
                 HobTreeNode *tn = F5_PTR_GET(hob->entries[i].root, HobTreeNode);
                 while (tn != NULL) {
-                    if (F5_PTR_LOAD(F5_PTR_GET(tn->mesh_list_ptr, HobMeshObj *), HobMeshObj) != NULL) {
-                        HobMeshObj *mo = F5_PTR_LOAD(F5_PTR_GET(tn->mesh_list_ptr, HobMeshObj *), HobMeshObj);
+                    if (F5_PTR_LOAD(F5_PTR_GET(tn->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)), HobMeshObj) != NULL) {
+                        HobMeshObj *mo = F5_PTR_LOAD(F5_PTR_GET(tn->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)), HobMeshObj);
                         do {
                             s32 ti = 0;
-                            while (F5_PTR_GET(tags[ti].ptr, void) != NULL && mo != F5_PTR_GET(tags[ti].ptr, void)) {
+                            while (F5_PTR_GET(tags[ti].ptr, HobMeshObj) != NULL && mo != F5_PTR_GET(tags[ti].ptr, HobMeshObj)) {
                                 ti++;
                             }
-                            if (F5_PTR_GET(tags[ti].ptr, void) == NULL) {
+                            if (F5_PTR_GET(tags[ti].ptr, HobMeshObj) == NULL) {
                                 tpool_io_lock();
                                 record_emit_driver(mo);
                                 tpool_io_unlock();
@@ -1197,8 +666,8 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
                             mo = F5_PTR_GET(mo->next, struct HobMeshObj);
                         } while (mo != NULL);
                     }
-                    if (tn->child != 0) {
-                        hob_node_tree_emit_meshes(tn->child, tags);
+                    if (F5_PTR_GET(tn->child, struct HobTreeNode) != NULL) {
+                        hob_node_tree_emit_meshes(F5_PTR_GET(tn->child, struct HobTreeNode), tags);
                     }
                     tn = F5_PTR_GET(tn->next, struct HobTreeNode);
                 }
@@ -1225,7 +694,7 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
                     }
                 }
                 hob->entries[i].ref_count = 1;
-                hob->entries[i].flags44 |= HOB_MODEL_FLAG_RESIDENT;
+                hob->entries[i].flags |= HOB_MODEL_FLAG_RESIDENT;
             }
 
             k = 0;
@@ -1234,17 +703,17 @@ void hob_model_load(const char *model_name, u32 color_scale, u16 load_flags, s32
             }
             k %= 25;
             j = g_hob_hash_free_head;
-            g_hob_hash_free_head = ((HobLoadHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].next;
-            ((HobLoadHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].next = g_hob_hash_buckets[k];
+            g_hob_hash_free_head = ((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].next;
+            ((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].next = g_hob_hash_buckets[k];
             g_hob_hash_buckets[k] = j;
-            F5_PTR_SET(((HobLoadHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].entry, HobModelEntry, &hob->entries[i]);
+            F5_PTR_SET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].key, HobModelDef, &hob->entries[i]);
             if (i == 0) {
-                F5_PTR_SET(((HobLoadHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].file, HobFileHdr, hob);
+                F5_PTR_SET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].val, void, hob);
             } else {
-                F5_PTR_SET(((HobLoadHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].file, HobFileHdr, NULL);
+                F5_PTR_SET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].val, void, NULL);
             }
             if (load_flags & HOB_LOAD_FLAG_STREAM_OPKG) {
-                opkg_cache_register_model(F5_PTR_GET(((HobLoadHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].entry, HobModelEntry), pathBuf, hob, hobSrc, matHandles);
+                opkg_cache_register_model(F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[j].key, HobModelDef), pathBuf, hob, hobSrc, matHandles);
             }
         }
 
@@ -1267,16 +736,16 @@ u8 *hob_model_find(u8 *model_name) {
     }
     idx = g_hob_hash_buckets[i % 25];
     while (idx != INVALID_IDX_U16) {
-        u8 *key = F5_PTR_GET(((HobFindHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
+        u8 *key = F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
         for (i = 0; i < 16 && model_name[i] != 0 && model_name[i] == key[i]; i++) {
         }
         if (model_name[i] == key[i]) {
             break;
         }
-        idx = ((HobFindHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
+        idx = ((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
     }
     if (idx != INVALID_IDX_U16) {
-        return F5_PTR_GET(((HobFindHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
+        return F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
     }
     return NULL;
 }
@@ -1300,7 +769,7 @@ HobInst *hob_inst_create(u8 *model_name, HobModelDef *model_def) {
         }
         k = g_hob_hash_buckets[i % 25];
         while (k != INVALID_IDX_U16) {
-            u8 *name = F5_PTR_GET(((HobInstHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[k].def, struct HobModelDef)->name;
+            u8 *name = F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[k].key, HobModelDef)->name;
             i = 0;
             while (i < 16 && model_name[i] != 0 && model_name[i] == name[i]) {
                 i++;
@@ -1308,20 +777,20 @@ HobInst *hob_inst_create(u8 *model_name, HobModelDef *model_def) {
             if (model_name[i] == name[i]) {
                 break;
             }
-            k = ((HobInstHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[k].next;
+            k = ((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[k].next;
         }
         if (k == INVALID_IDX_U16) {
             return NULL;
         }
         do {
-            model_def = F5_PTR_GET(((HobInstHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[k].def, struct HobModelDef);
+            model_def = F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[k].key, HobModelDef);
         } while (0);
     }
 
     geom = F5_PTR_GET(model_def->geom, HobModelGeom);
-    sub_ptr = F5_PTR_GET(model_def->subList, HobSubList)->entries;
+    sub_ptr = (F5_PTR_CELL(HobSubNode) *)F5_PTR_GET(model_def->lods[0], HobLodList)->objs;
     if ((model_def->flags & HOB_MODEL_FLAG_SIMPLE) && g_hob_inst_free_count != 0) {
-        inst = (HobInst *)&F5_PTR_GET(g_hob_inst_pool, HobDestroyInst)[g_hob_inst_free_stack[--g_hob_inst_free_count]];
+        inst = (HobInst *)&F5_PTR_GET(g_hob_inst_pool, HobSimpleInst)[g_hob_inst_free_stack[--g_hob_inst_free_count]];
         inst->flags = HOB_INST_FLAG_POOLED;
         g_hob_pool_active_count++;
     } else {
@@ -1332,7 +801,7 @@ HobInst *hob_inst_create(u8 *model_name, HobModelDef *model_def) {
     }
 
     F5_PTR_SET(inst->dist_table, void, ((s32 *)k_hob_default_lod_dist_sq));
-    model_def->refCount++;
+    model_def->ref_count++;
     inst->lod = 0;
     inst->slot_id = 0;
     inst->anim_id = INVALID_IDX_U16;
@@ -1346,8 +815,8 @@ HobInst *hob_inst_create(u8 *model_name, HobModelDef *model_def) {
         HobSubNode *s = &subCur[k];
         s->flags = HOB_MESH_FLAG_EMISSIVE | HOB_MESH_FLAG_ACTIVE;
         s->render_flags = 0;
-        F5_PTR_SET(s->render_state, void *, NULL);
-        s->aux_flags = 0;
+        F5_PTR_SET(s->render_state, void, NULL);
+        F5_PTR_SET(s->aux_sub, struct HobSubNode, NULL);
         s->alpha_val = 0xFF;
         s->color_b = 0xFF;
         s->color_g = 0xFF;
@@ -1357,11 +826,11 @@ HobInst *hob_inst_create(u8 *model_name, HobModelDef *model_def) {
 
     for (i = 0; i < geom->nodeCount; i++) {
         u32 links = geom->entries[i].links;
-        F5_PTR_SET(nodes[i].parent, struct HobBoneNode, (links & HOB_BONE_LINK_PARENT_MASK) ? &nodes[(links >> 24) - 1] : NULL);
-        F5_PTR_SET(nodes[i].child, struct HobBoneNode, (links & HOB_BONE_LINK_CHILD_MASK) ? &nodes[((links >> 8) & HOB_BONE_LINK_IDX_MASK) - 1] : NULL);
-        F5_PTR_SET(nodes[i].next, struct HobBoneNode, (links & HOB_BONE_LINK_NEXT_MASK) ? &nodes[(links & HOB_BONE_LINK_IDX_MASK) - 1] : NULL);
-        F5_PTR_SET(nodes[i].subs_ref, void, &nodes[i].subs);
-        c_memcpy(nodes[i].mat, F5_PTR_GET(geom->entries[i].data, HobBoneSrcData)->mat, 0x30);
+        F5_PTR_SET(nodes[i].next, struct HobBoneNode, (links & HOB_BONE_LINK_PARENT_MASK) ? &nodes[(links >> 24) - 1] : NULL);
+        F5_PTR_SET(nodes[i].parent, struct HobBoneNode, (links & HOB_BONE_LINK_CHILD_MASK) ? &nodes[((links >> 8) & HOB_BONE_LINK_IDX_MASK) - 1] : NULL);
+        F5_PTR_SET(nodes[i].child, struct HobBoneNode, (links & HOB_BONE_LINK_NEXT_MASK) ? &nodes[(links & HOB_BONE_LINK_IDX_MASK) - 1] : NULL);
+        F5_PTR_SET(nodes[i].subs_ref, F5_PTR_CELL(HobSubNode), &nodes[i].subs);
+        c_memcpy(nodes[i].mat.bytes, F5_PTR_GET(geom->entries[i].data, HobTreeNode)->mtx, 0x30);
         if (F5_PTR_GET(*sub_ptr, HobSubNode) != NULL) {
             F5_PTR_SET(nodes[i].subs, HobSubNode, subCur);
             do {
@@ -1403,22 +872,22 @@ HobCloneInst *hob_inst_create_cloned_mesh(u8 *model_name) {
     }
     idx = g_hob_hash_buckets[i % 25];
     while (idx != INVALID_IDX_U16) {
-        u8 *key = (u8 *)F5_PTR_GET(((HobCloneHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, HobCloneModelDef);
+        u8 *key = (u8 *)F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, HobModelDef);
         for (i = 0; i < 16 && model_name[i] != 0 && model_name[i] == key[i]; i++) {
         }
         if (model_name[i] == key[i]) {
             break;
         }
-        idx = ((HobCloneHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
+        idx = ((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
     }
     if (idx != INVALID_IDX_U16) {
-        u8 *src = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((HobCloneHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, HobCloneModelDef)->lod0_list, void *), 1, u8);
+        u8 *src = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, HobModelDef)->lods[0], void *), 1, u8);
         HobCloneInst *obj = heap_alloc(((s32 *)src)[-1] + 0x54, 0);
         u8 *dst = (u8 *)&obj->clone_next;
         HobFaceListNode *n;
 
         c_memcpy(dst, src, ((s32 *)src)[-1]);
-        F5_PTR_SET(obj->def, HobCloneModelDef, F5_PTR_GET(((HobCloneHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, HobCloneModelDef));
+        F5_PTR_SET(obj->def, HobModelDef, F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, HobModelDef));
         F5_PTR_SET(obj->dist_table, void, ((s32 *)k_hob_default_lod_dist_sq));
         obj->flags = HOB_INST_FLAG_CLONED_MESH | HOB_INST_FLAG_SIMPLE;
         obj->root_next = 0;
@@ -1431,20 +900,20 @@ HobCloneInst *hob_inst_create_cloned_mesh(u8 *model_name) {
         obj->clone_aux_state = 0;
         obj->lod = 0;
         obj->slot_id = 0;
-        n = (HobFaceListNode *)((u8 *)obj + ((s32)(F5_PTR_GET(obj->clone_mesh_list, u8) - src) + (s32)sizeof(HobClonePrefix)));
+        n = (HobFaceListNode *)((u8 *)obj + ((s32)(F5_PTR_GET(obj->clone_mesh_list, u8) - src) + (s32)sizeof(HobInst)));
         F5_PTR_SET(obj->clone_mesh_list, u8, (u8 *)n);
         obj->clone_flags &= ~HOB_MESH_FLAG_DIRTY;
-        F5_PTR_SET(n->ptr, u8, (u8 *)obj + ((s32)(F5_PTR_GET(n->ptr, u8) - src) + (s32)sizeof(HobClonePrefix)));
+        F5_PTR_SET(n->ptr, u8, (u8 *)obj + ((s32)(F5_PTR_GET(n->ptr, u8) - src) + (s32)sizeof(HobInst)));
         node_pending_pair_clear(dst);
-        if (F5_PTR_GET(obj->def, HobCloneModelDef)->fx_type != 0) {
-            tex_anim_attach_model(F5_PTR_GET(obj->def, HobCloneModelDef), obj, F5_PTR_GET(obj->def, HobCloneModelDef)->fx_type);
+        if (F5_PTR_GET(obj->def, HobModelDef)->fx_type != 0) {
+            tex_anim_attach_model(F5_PTR_GET(obj->def, HobModelDef), obj, F5_PTR_GET(obj->def, HobModelDef)->fx_type);
         }
         return obj;
     }
     return NULL;
 }
 
-void hob_inst_tint_vertex_colors(HobTintInst *model_instance, HobRgba8 *rgba) {
+void hob_inst_tint_vertex_colors(HobInst *model_instance, ColorRGBA *rgba) {
     s32 scale_b;
     s32 scale_a;
     s32 scale_g;
@@ -1453,24 +922,24 @@ void hob_inst_tint_vertex_colors(HobTintInst *model_instance, HobRgba8 *rgba) {
     u8 *src_face;
     u32 color_off;
     u32 stride;
-    HobRgba8 *src_col;
-    HobRgba8 *dst_col;
-    HobColorMesh *dst_mesh;
+    ColorRGBA *src_col;
+    ColorRGBA *dst_col;
+    HobFaceListNode *dst_mesh;
     HobFaceHdr *dst_face;
 
-    dst_mesh = F5_PTR_GET(F5_PTR_GET(model_instance->cloned_obj, HobColorObj)->meshes, HobColorMesh);
-    dst_face = F5_PTR_GET(dst_mesh->faces, HobFaceHdr);
-    face_count = dst_mesh->faceCount;
+    dst_mesh = F5_PTR_GET(((HobMeshObj *)F5_PTR_GET(model_instance->nodes[0].subs, HobSubNode))->meshes, HobFaceListNode);
+    dst_face = F5_PTR_GET(dst_mesh->ptr, HobFaceHdr);
+    face_count = dst_mesh->cnt;
     scale_r = (rgba->r << 8) / 255;
-    src_face = F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(*F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(model_instance->def, HobTintModelDef)->root, HobTintTreeNode)->mesh_obj_ref, F5_PTR_CELL(HobColorObj)), HobColorObj)->meshes, HobColorMesh)->faces, u8);
+    src_face = F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(*F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->root, HobTreeNode)->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)), HobMeshObj)->meshes, HobFaceListNode)->ptr, u8);
     scale_g = (rgba->g << 8) / 255;
     scale_b = (rgba->b << 8) / 255;
     scale_a = (rgba->a << 8) / 255;
     if (face_count > 0) {
         do {
             color_off = (dst_face->hdr & HOB_FACE_HDR_COLOR_OFF_MASK) >> 10;
-            src_col = (HobRgba8 *)(src_face + color_off);
-            dst_col = (HobRgba8 *)((u8 *)dst_face + color_off);
+            src_col = (ColorRGBA *)(src_face + color_off);
+            dst_col = (ColorRGBA *)((u8 *)dst_face + color_off);
             dst_col[0].r = (u8)((s32)(src_col[0].r * scale_r) >> 8);
             dst_col[0].g = (u8)((s32)(src_col[0].g * scale_g) >> 8);
             dst_col[0].b = (u8)((s32)(src_col[0].b * scale_b) >> 8);
@@ -1499,25 +968,25 @@ void hob_inst_tint_vertex_colors(HobTintInst *model_instance, HobRgba8 *rgba) {
     }
 }
 
-void hob_inst_destroy(HobDestroyInst *model_instance) {
+void hob_inst_destroy(HobInst *model_instance) {
 
-    HobDestroyModelDef *hdr = F5_PTR_GET(model_instance->def, HobDestroyModelDef);
+    HobModelDef *hdr = F5_PTR_GET(model_instance->def, HobModelDef);
     u16 flags;
 
     if (hdr->fx_type != 0) {
         tex_anim_detach_model(hdr, model_instance, hdr->fx_type);
     }
-    if (!(model_instance->flags & (HOB_INST_FLAG_CLONED_MESH | HOB_INST_FLAG_NO_REFCOUNT)) && !(hdr->model_flags & (HOB_MODEL_FLAG_STREAMED | HOB_MODEL_FLAG_RESIDENT))) {
+    if (!(model_instance->flags & (HOB_INST_FLAG_CLONED_MESH | HOB_INST_FLAG_NO_REFCOUNT)) && !(hdr->flags & (HOB_MODEL_FLAG_STREAMED | HOB_MODEL_FLAG_RESIDENT))) {
         hdr->ref_count--;
         if (hdr->ref_count == 0) {
-            if (F5_PTR_GET(hdr->lods[0], HobChunkTable) != NULL) {
+            if (F5_PTR_GET(hdr->lods[0], HobLodList) != NULL) {
                 s32 i = 0;
                 do {
-                    HobChunkTable *t = F5_PTR_GET(hdr->lods[i], HobChunkTable);
+                    HobLodList *t = F5_PTR_GET(hdr->lods[i], HobLodList);
                     s32 cnt;
-                    F5_PTR_CELL(HobChunkNode) *p = t->ptrs;
-                    for (cnt = t->count; cnt > 0; cnt--) {
-                        HobChunkNode *n = F5_PTR_GET(*p, HobChunkNode);
+                    F5_PTR_CELL(HobMeshObj) *p = t->objs;
+                    for (cnt = t->groupCount; cnt > 0; cnt--) {
+                        HobMeshObj *n = F5_PTR_GET(*p, HobMeshObj);
                         if (n != NULL) {
                             do {
                                 if (n->flags & HOB_MESH_FLAG_RESIDENT) {
@@ -1525,13 +994,13 @@ void hob_inst_destroy(HobDestroyInst *model_instance) {
                                     n->flags |= HOB_MESH_FLAG_DIRTY;
                                 }
                                 p++;
-                                n = F5_PTR_GET(*p, HobChunkNode);
+                                n = F5_PTR_GET(*p, HobMeshObj);
                             } while (n != NULL);
                         }
                         p++;
                     }
                     i++;
-                } while (i < 4 && F5_PTR_GET(hdr->lods[i], HobChunkTable) != NULL);
+                } while (i < 4 && F5_PTR_GET(hdr->lods[i], HobLodList) != NULL);
             }
         }
     }
@@ -1546,14 +1015,14 @@ void hob_inst_destroy(HobDestroyInst *model_instance) {
         g_hob_extra_inst_count--;
     }
     if (flags & HOB_INST_FLAG_POOLED) {
-        g_hob_inst_free_stack[g_hob_inst_free_count++] = ((u32)model_instance - (u32)((HobDestroyInst *)F5_PTR_GET(g_hob_inst_pool, void))) / 0x98U;
+        g_hob_inst_free_stack[g_hob_inst_free_count++] = ((u32)model_instance - (u32)((HobSimpleInst *)F5_PTR_GET(g_hob_inst_pool, void))) / 0x98U;
         g_hob_pool_active_count--;
     } else if (((model_instance->flags ^ HOB_INST_FLAG_SIMPLE) & HOB_INST_FLAG_SIMPLE) || (model_instance->flags & HOB_INST_FLAG_CLONED_MESH)) {
         heap_free(model_instance);
     }
 }
 
-void hob_model_evict_chunks(HobEvictInst *model_instance)
+void hob_model_evict_chunks(HobInst *model_instance)
 {
         extern u16 g_hob_hash_buckets[25];
 
@@ -1565,24 +1034,24 @@ void hob_model_evict_chunks(HobEvictInst *model_instance)
             u16 idx = g_hob_hash_buckets[i];
             while (idx != INVALID_IDX_U16)
             {
-                HobEvictModelDef *obj = F5_PTR_GET(((HobEvictHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].obj, HobEvictModelDef);
-                if (!(obj->model_flags & HOB_MODEL_FLAG_RESIDENT))
+                HobModelDef *obj = F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, HobModelDef);
+                if (!(obj->flags & HOB_MODEL_FLAG_RESIDENT))
                 {
                     s32 i;
                     for (i = 0; i < 4; i++)
                     {
-                        if (F5_PTR_GET(obj->lists.arr[i], HobEvictList) == ((void *) 0))
+                        if (F5_PTR_GET(obj->lods[i], HobLodList) == ((void *) 0))
                         {
                             break;
                         }
                         {
-                            HobEvictList *list = F5_PTR_GET(obj->lists.arr[i], HobEvictList);
-                            s32 count = list->count;
-                            F5_PTR_CELL(HobEvictChunk) *p = list->ptrs;
+                            HobLodList *list = F5_PTR_GET(obj->lods[i], HobLodList);
+                            s32 count = list->groupCount;
+                            F5_PTR_CELL(HobMeshObj) *p = list->objs;
                             while (count > 0)
                             {
-                                HobEvictChunk *chunk;
-                                while ((chunk = F5_PTR_GET(*p, HobEvictChunk)) != ((void *) 0))
+                                HobMeshObj *chunk;
+                                while ((chunk = F5_PTR_GET(*p, HobMeshObj)) != ((void *) 0))
                                 {
                                     if (chunk->flags & HOB_MESH_FLAG_RESIDENT)
                                     {
@@ -1598,7 +1067,7 @@ void hob_model_evict_chunks(HobEvictInst *model_instance)
                         }
                     }
                 }
-                idx = ((HobEvictHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
+                idx = ((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
             }
 
         }
@@ -1606,22 +1075,22 @@ void hob_model_evict_chunks(HobEvictInst *model_instance)
     }
     else
     {
-        HobEvictModelDef *obj = F5_PTR_GET(model_instance->obj, HobEvictModelDef);
+        HobModelDef *obj = F5_PTR_GET(model_instance->def, HobModelDef);
         s32 i;
         for (i = 0; i < 4; i++)
         {
-            if (F5_PTR_GET(obj->lists.arr[i], HobEvictList) == ((void *) 0))
+            if (F5_PTR_GET(obj->lods[i], HobLodList) == ((void *) 0))
             {
                 break;
             }
             {
-                HobEvictList *list = F5_PTR_GET(obj->lists.arr[i], HobEvictList);
-                s32 count = list->count;
-                F5_PTR_CELL(HobEvictChunk) *p = list->ptrs;
+                HobLodList *list = F5_PTR_GET(obj->lods[i], HobLodList);
+                s32 count = list->groupCount;
+                F5_PTR_CELL(HobMeshObj) *p = list->objs;
                 while (count > 0)
                 {
-                    HobEvictChunk *chunk;
-                    while ((chunk = F5_PTR_GET(*p, HobEvictChunk)) != ((void *) 0))
+                    HobMeshObj *chunk;
+                    while ((chunk = F5_PTR_GET(*p, HobMeshObj)) != ((void *) 0))
                     {
                         if (chunk->flags & HOB_MESH_FLAG_RESIDENT)
                         {
@@ -1651,24 +1120,24 @@ u8 *hob_model_find_simple(u8 *model_name) {
     }
     idx = g_hob_hash_buckets[i % 25];
     while (idx != INVALID_IDX_U16) {
-        u8 *key = F5_PTR_GET(((HobSimpleHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
+        u8 *key = F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
         for (i = 0; i < 16 && model_name[i] != 0 && model_name[i] == key[i]; i++) {
         }
         if (model_name[i] == key[i]) {
             break;
         }
-        idx = ((HobSimpleHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
+        idx = ((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].next;
     }
     if (idx != INVALID_IDX_U16) {
-        HobModelEntry *res = (HobModelEntry *)F5_PTR_GET(((HobSimpleHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
-        if (res->flags44 & HOB_MODEL_FLAG_SIMPLE) {
+        HobModelDef *res = (HobModelDef *)F5_PTR_GET(((HobHashNode *)F5_PTR_GET(g_hob_hash_nodes, void))[idx].key, u8);
+        if (res->flags & HOB_MODEL_FLAG_SIMPLE) {
             return res;
         }
     }
     return NULL;
 }
 
-s32 hob_inst_frustum_cull(HobViewportList *viewport, HobCullInst *model_instance, Vec3f *position, f32 cull_radius, f32 *out_distance) {
+s32 hob_inst_frustum_cull(HobViewportList *viewport, HobInst *model_instance, Vec3f *position, f32 cull_radius, f32 *out_distance) {
     s32 res = 0;
     f32 vx;
     f32 vy;
@@ -1681,9 +1150,9 @@ s32 hob_inst_frustum_cull(HobViewportList *viewport, HobCullInst *model_instance
         model_instance->slot_id = 0;
     }
     if (position == NULL) {
-        vx = model_instance->x;
-        vy = model_instance->y;
-        vz = model_instance->z;
+        vx = model_instance->nodes[0].mat.mtx43.pos.x;
+        vy = model_instance->nodes[0].mat.mtx43.pos.y;
+        vz = model_instance->nodes[0].mat.mtx43.pos.z;
     } else {
         vx = position->x;
         vy = position->y;
@@ -1719,7 +1188,7 @@ s32 hob_inst_frustum_cull(HobViewportList *viewport, HobCullInst *model_instance
             }
         }
         dist2 = (vx - cam->x) * (vx - cam->x) + (vy - cam->y) * (vy - cam->y) + (vz - cam->z) * (vz - cam->z);
-        if (!(model_instance->flags & HOB_INST_FLAG_DIST_FADE) || !(dist2 > F5_PTR_GET(model_instance->dist_cfg, HobCullDistCfg)->max_dist_sq)) {
+        if (!(model_instance->flags & HOB_INST_FLAG_DIST_FADE) || !(dist2 > F5_PTR_GET(model_instance->dist_table, HobCullDistCfg)->max_dist_sq)) {
             res |= 1 << i;
         }
     }
@@ -1757,37 +1226,37 @@ s32 hob_sphere_frustum_cull(HobViewportList *viewport, f32 *center, f32 radius) 
     return mask;
 }
 
-static __inline__ void set_inst_lod(HobVisInst *inst, s32 lod) {
-    HobVisModelDef *def;
-    HobVisLodList *list;
+static __inline__ void set_inst_lod(HobInst *inst, s32 lod) {
+    HobModelDef *def;
+    HobLodList *list;
     inst->lod = lod;
-    def = F5_PTR_GET(inst->def, HobVisModelDef);
-    list = F5_PTR_GET(def->lods[lod], HobVisLodList);
+    def = F5_PTR_GET(inst->def, HobModelDef);
+    list = F5_PTR_GET(def->lods[lod], HobLodList);
     if (list != NULL) {
-        HobVisModelGeom *geom = F5_PTR_GET(def->geom, HobVisModelGeom);
+        HobModelGeom *geom = F5_PTR_GET(def->geom, HobModelGeom);
         if (geom->subCount >= list->subCount) {
             if (!(inst->flags & HOB_INST_FLAG_WRECK_LOD)) {
-                HobVisBoneNode *node = inst->nodes;
-                F5_PTR_CELL(void) *p = list->entries;
+                HobBoneNode *node = inst->nodes;
+                F5_PTR_CELL(HobMeshObj) *p = list->objs;
                 u16 nodeCount = geom->nodeCount;
-                HobVisSubNode *sub = (HobVisSubNode *)&inst->nodes[nodeCount];
+                HobSubNode *sub = (HobSubNode *)&inst->nodes[nodeCount];
                 s32 i = 0;
                 if (nodeCount != 0) {
                     do {
-                        if (F5_PTR_GET(*p, void) != NULL) {
-                            F5_PTR_SET(node->subs, HobVisSubNode, sub);
+                        if (F5_PTR_GET(*p, HobMeshObj) != NULL) {
+                            F5_PTR_SET(node->subs, HobSubNode, sub);
                             do {
-                                HobVisSubNode *next = NULL;
-                                if (F5_PTR_GET(p[1], void) != NULL) {
+                                HobSubNode *next = NULL;
+                                if (F5_PTR_GET(p[1], HobMeshObj) != NULL) {
                                     next = sub + 1;
                                 }
-                                F5_PTR_SET(sub->next, struct HobVisSubNode, next);
-                                sub->src = F5_PTR_ADDR(F5_PTR_GET(*p, void));
+                                F5_PTR_SET(sub->next, struct HobSubNode, next);
+                                F5_PTR_SET(sub->src, struct HobSubNode, (HobSubNode *)F5_PTR_GET(*p, HobMeshObj));
                                 p++;
                                 sub++;
-                            } while (F5_PTR_GET(*p, void) != NULL);
+                            } while (F5_PTR_GET(*p, HobMeshObj) != NULL);
                         } else {
-                            F5_PTR_SET(node->subs, HobVisSubNode, NULL);
+                            F5_PTR_SET(node->subs, HobSubNode, NULL);
                         }
                         i++;
                         node++;
@@ -1800,7 +1269,7 @@ static __inline__ void set_inst_lod(HobVisInst *inst, s32 lod) {
     }
 }
 
-static __inline__ void set_inst_alpha(HobVisInst *inst, u8 alpha) {
+static __inline__ void set_inst_alpha(HobInst *inst, u8 alpha) {
     if (alpha != inst->alpha) {
         if (inst->alpha < alpha) {
             if ((alpha - inst->alpha) > 0x30) {
@@ -1812,20 +1281,20 @@ static __inline__ void set_inst_alpha(HobVisInst *inst, u8 alpha) {
             s32 orMask = HOB_RENDER_FLAG_ALPHA_DIRTY;
             s32 andMask = ~HOB_RENDER_FLAG_ALPHA_DIRTY;
             s32 count;
-            HobVisBoneNode *node;
+            HobBoneNode *node;
             if (alpha == HOB_ALPHA_OPAQUE) {
                 andMask = ~(HOB_RENDER_FLAG_ALPHA_DIRTY | HOB_RENDER_FLAG_TRANSLUCENT);
             } else {
                 orMask = HOB_RENDER_FLAG_ALPHA_DIRTY | HOB_RENDER_FLAG_TRANSLUCENT;
             }
-            count = F5_PTR_GET(F5_PTR_GET(inst->def, HobVisModelDef)->geom, HobVisModelGeom)->nodeCount;
+            count = F5_PTR_GET(F5_PTR_GET(inst->def, HobModelDef)->geom, HobModelGeom)->nodeCount;
             node = inst->nodes;
             while (count > 0) {
-                HobVisSubNode *sub = F5_PTR_GET(node->subs, HobVisSubNode);
+                HobSubNode *sub = F5_PTR_GET(node->subs, HobSubNode);
                 while (sub != NULL) {
-                    sub->alpha = alpha;
+                    sub->alpha_val = alpha;
                     sub->render_flags = (sub->render_flags & andMask) | orMask;
-                    sub = F5_PTR_GET(sub->next, struct HobVisSubNode);
+                    sub = F5_PTR_GET(sub->next, struct HobSubNode);
                 }
                 count--;
                 node++;
@@ -1834,7 +1303,7 @@ static __inline__ void set_inst_alpha(HobVisInst *inst, u8 alpha) {
     }
 }
 
-s32 hob_inst_submit_visible(void *viewport, HobVisInst *model_instance, u32 position, f32 cull_radius, s32 draw_layer) {
+s32 hob_inst_submit_visible(void *viewport, HobInst *model_instance, u32 position, f32 cull_radius, s32 draw_layer) {
     f32 dist;
     s32 vis = hob_inst_frustum_cull(viewport, model_instance, position, cull_radius, &dist);
 
@@ -1843,10 +1312,10 @@ s32 hob_inst_submit_visible(void *viewport, HobVisInst *model_instance, u32 posi
     }
 
     {
-        s32 lodCount = F5_PTR_GET(model_instance->def, HobVisModelDef)->lodCount;
+        s32 lodCount = F5_PTR_GET(model_instance->def, HobModelDef)->lodCount;
         if (lodCount > 0) {
             s32 lod = 0;
-            f32 *dists = F5_PTR_GET(model_instance->distTable, f32);
+            f32 *dists = F5_PTR_GET(model_instance->dist_table, f32);
             while (lod < lodCount && !(*dists > dist)) {
                 lod++;
                 dists++;
@@ -1858,7 +1327,7 @@ s32 hob_inst_submit_visible(void *viewport, HobVisInst *model_instance, u32 posi
     }
 
     if (model_instance->flags & HOB_INST_FLAG_DIST_FADE) {
-        f32 *dists = F5_PTR_GET(model_instance->distTable, f32);
+        f32 *dists = F5_PTR_GET(model_instance->dist_table, f32);
         f32 fadeEnd = dists[4];
         f32 fadeStart = dists[3];
         u8 newAlpha;
@@ -1876,37 +1345,37 @@ s32 hob_inst_submit_visible(void *viewport, HobVisInst *model_instance, u32 posi
     return 1;
 }
 
-static __inline__ void set_scaled_inst_lod(HobScaledInst *inst, s32 lod) {
-    HobScaledModelDef *def;
-    HobScaledLodList *list;
+static __inline__ void set_scaled_inst_lod(HobInst *inst, s32 lod) {
+    HobModelDef *def;
+    HobLodList *list;
     inst->lod = lod;
-    def = F5_PTR_GET(inst->def, HobScaledModelDef);
-    list = F5_PTR_GET(def->lods[lod], HobScaledLodList);
+    def = F5_PTR_GET(inst->def, HobModelDef);
+    list = F5_PTR_GET(def->lods[lod], HobLodList);
     if (list != NULL) {
-        HobScaledModelGeom *geom = F5_PTR_GET(def->geom, HobScaledModelGeom);
+        HobModelGeom *geom = F5_PTR_GET(def->geom, HobModelGeom);
         if (geom->subCount >= list->subCount) {
             if (!(inst->flags & HOB_INST_FLAG_WRECK_LOD)) {
-                HobScaledBoneNode *node = inst->nodes;
-                F5_PTR_CELL(void) *p = list->entries;
+                HobBoneNode *node = inst->nodes;
+                F5_PTR_CELL(HobMeshObj) *p = list->objs;
                 u16 nodeCount = geom->nodeCount;
-                HobScaledSubNode *sub = (HobScaledSubNode *)&inst->nodes[nodeCount];
+                HobSubNode *sub = (HobSubNode *)&inst->nodes[nodeCount];
                 s32 i = 0;
                 if (nodeCount != 0) {
                     do {
-                        if (F5_PTR_GET(*p, void) != NULL) {
-                            F5_PTR_SET(node->subs, HobScaledSubNode, sub);
+                        if (F5_PTR_GET(*p, HobMeshObj) != NULL) {
+                            F5_PTR_SET(node->subs, HobSubNode, sub);
                             do {
-                                HobScaledSubNode *next = NULL;
-                                if (F5_PTR_GET(p[1], void) != NULL) {
+                                HobSubNode *next = NULL;
+                                if (F5_PTR_GET(p[1], HobMeshObj) != NULL) {
                                     next = sub + 1;
                                 }
-                                F5_PTR_SET(sub->next, struct HobScaledSubNode, next);
-                                sub->src = F5_PTR_ADDR(F5_PTR_GET(*p, void));
+                                F5_PTR_SET(sub->next, struct HobSubNode, next);
+                                F5_PTR_SET(sub->src, struct HobSubNode, (HobSubNode *)F5_PTR_GET(*p, HobMeshObj));
                                 p++;
                                 sub++;
-                            } while (F5_PTR_GET(*p, void) != NULL);
+                            } while (F5_PTR_GET(*p, HobMeshObj) != NULL);
                         } else {
-                            F5_PTR_SET(node->subs, HobScaledSubNode, NULL);
+                            F5_PTR_SET(node->subs, HobSubNode, NULL);
                         }
                         i++;
                         node++;
@@ -1919,7 +1388,7 @@ static __inline__ void set_scaled_inst_lod(HobScaledInst *inst, s32 lod) {
     }
 }
 
-static __inline__ void set_scaled_inst_alpha(HobScaledInst *inst, u8 alpha) {
+static __inline__ void set_scaled_inst_alpha(HobInst *inst, u8 alpha) {
     if (alpha != inst->alpha) {
         if (inst->alpha < alpha) {
             if ((alpha - inst->alpha) > 0x30) {
@@ -1931,20 +1400,20 @@ static __inline__ void set_scaled_inst_alpha(HobScaledInst *inst, u8 alpha) {
             s32 orMask = HOB_RENDER_FLAG_ALPHA_DIRTY;
             s32 andMask = ~HOB_RENDER_FLAG_ALPHA_DIRTY;
             s32 count;
-            HobScaledBoneNode *node;
+            HobBoneNode *node;
             if (alpha == HOB_ALPHA_OPAQUE) {
                 andMask = ~(HOB_RENDER_FLAG_ALPHA_DIRTY | HOB_RENDER_FLAG_TRANSLUCENT);
             } else {
                 orMask = HOB_RENDER_FLAG_ALPHA_DIRTY | HOB_RENDER_FLAG_TRANSLUCENT;
             }
-            count = F5_PTR_GET(F5_PTR_GET(inst->def, HobScaledModelDef)->geom, HobScaledModelGeom)->nodeCount;
+            count = F5_PTR_GET(F5_PTR_GET(inst->def, HobModelDef)->geom, HobModelGeom)->nodeCount;
             node = inst->nodes;
             while (count > 0) {
-                HobScaledSubNode *sub = F5_PTR_GET(node->subs, HobScaledSubNode);
+                HobSubNode *sub = F5_PTR_GET(node->subs, HobSubNode);
                 while (sub != NULL) {
-                    sub->alpha = alpha;
+                    sub->alpha_val = alpha;
                     sub->render_flags = (sub->render_flags & andMask) | orMask;
-                    sub = F5_PTR_GET(sub->next, struct HobScaledSubNode);
+                    sub = F5_PTR_GET(sub->next, struct HobSubNode);
                 }
                 count--;
                 node++;
@@ -1953,9 +1422,9 @@ static __inline__ void set_scaled_inst_alpha(HobScaledInst *inst, u8 alpha) {
     }
 }
 
-s32 hob_inst_submit_scaled_visible(void *viewport, HobScaledInst *model_instance, u32 pose, f32 scale, f32 scale_limit, s32 draw_layer) {
+s32 hob_inst_submit_scaled_visible(void *viewport, HobInst *model_instance, u32 pose, f32 scale, f32 scale_limit, s32 draw_layer) {
     f32 dist;
-    s32 vis = hob_inst_frustum_cull(viewport, model_instance, pose, F5_PTR_GET(model_instance->def, HobScaledModelDef)->scale * (scale + scale_limit), &dist);
+    s32 vis = hob_inst_frustum_cull(viewport, model_instance, pose, F5_PTR_GET(model_instance->def, HobModelDef)->scale * (scale + scale_limit), &dist);
     f32 t;
 
     if (vis == 0) {
@@ -1963,10 +1432,10 @@ s32 hob_inst_submit_scaled_visible(void *viewport, HobScaledInst *model_instance
     }
 
     {
-        s32 lodCount = F5_PTR_GET(model_instance->def, HobScaledModelDef)->lodCount;
+        s32 lodCount = F5_PTR_GET(model_instance->def, HobModelDef)->lodCount;
         if (lodCount > 0) {
             s32 lod = 0;
-            f32 *dists = F5_PTR_GET(model_instance->distTable, f32);
+            f32 *dists = F5_PTR_GET(model_instance->dist_table, f32);
             while (lod < lodCount && !(*dists > dist)) {
                 lod++;
                 dists++;
@@ -1978,7 +1447,7 @@ s32 hob_inst_submit_scaled_visible(void *viewport, HobScaledInst *model_instance
     }
 
     if (model_instance->flags & HOB_INST_FLAG_DIST_FADE) {
-        f32 *dists = F5_PTR_GET(model_instance->distTable, f32);
+        f32 *dists = F5_PTR_GET(model_instance->dist_table, f32);
         f32 fadeEnd = dists[4];
         f32 fadeStart = dists[3];
         u8 newAlpha;
@@ -1999,14 +1468,14 @@ s32 hob_inst_submit_scaled_visible(void *viewport, HobScaledInst *model_instance
     } else {
         t = t * scale_limit;
     }
-    pose_to_mtx34_scaled(model_instance->nodes[0].mat, pose, scale + t);
+    pose_to_mtx34_scaled(model_instance->nodes[0].mat.bytes, pose, scale + t);
     hob_inst_enqueue_draw(viewport, model_instance, vis, draw_layer);
     return 1;
 }
 
-s32 hob_inst_get_hardpoint(HobHpInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
+s32 hob_inst_get_hardpoint(HobInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
 
-    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->model, HobHpModelDef)->hardpoints, u8);
+    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->hardpoints, u8);
     Mtx3x4 chain_mtx[2];
     s32 i;
 
@@ -2026,27 +1495,27 @@ s32 hob_inst_get_hardpoint(HobHpInst *model_instance, u8 *hardpoint_name, s32 ha
             if (out_matrix != NULL && use_matrix != 0) {
                 mtx = out_matrix;
             } else {
-                HobHpBone *bone = &model_instance->bones[p->boneIdx];
-                if (F5_PTR_GET(bone->parent, struct HobHpBone) == NULL) {
+                HobBoneNode *bone = &model_instance->nodes[p->boneIdx];
+                if (F5_PTR_GET(bone->parent, struct HobBoneNode) == NULL) {
                     if (out_matrix != NULL) {
                         mtx = out_matrix;
-                        c_memcpy(mtx, &bone->mtx, 0x30);
+                        c_memcpy(mtx, &bone->mat.mtx34, 0x30);
                     } else {
-                        mtx = &bone->mtx;
+                        mtx = &bone->mat.mtx34;
                     }
                 } else {
-                    Mtx3x4 *src = &bone->mtx;
-                    bone = F5_PTR_GET(bone->parent, struct HobHpBone);
+                    Mtx3x4 *src = &bone->mat.mtx34;
+                    bone = F5_PTR_GET(bone->parent, struct HobBoneNode);
                     do {
-                        if (F5_PTR_GET(bone->parent, struct HobHpBone) != NULL || out_matrix == NULL) {
+                        if (F5_PTR_GET(bone->parent, struct HobBoneNode) != NULL || out_matrix == NULL) {
                             i++;
                             mtx = &chain_mtx[i & 1];
                         } else {
                             mtx = out_matrix;
                         }
-                        mtx34_mul(&bone->mtx, src, mtx);
+                        mtx34_mul(&bone->mat.mtx34, src, mtx);
                         src = mtx;
-                        bone = F5_PTR_GET(bone->parent, struct HobHpBone);
+                        bone = F5_PTR_GET(bone->parent, struct HobBoneNode);
                     } while (bone != NULL);
                 }
             }
@@ -2063,9 +1532,9 @@ s32 hob_inst_get_hardpoint(HobHpInst *model_instance, u8 *hardpoint_name, s32 ha
     return 0;
 }
 
-s32 hob_inst_get_hardpoint_indexed(HobHpIdxInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, s32 *index_ptr, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
+s32 hob_inst_get_hardpoint_indexed(HobInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, s32 *index_ptr, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
 
-    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->model, HobHpIdxModelDef)->hardpoints, u8);
+    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->hardpoints, u8);
     Mtx3x4 chain_mtx[2];
     s32 i;
     s32 idx = 0;
@@ -2101,27 +1570,27 @@ s32 hob_inst_get_hardpoint_indexed(HobHpIdxInst *model_instance, u8 *hardpoint_n
             if (out_matrix != NULL && use_matrix != 0) {
                 mtx = out_matrix;
             } else {
-                HobHpIdxBone *bone = &model_instance->bones[p->boneIdx];
-                if (F5_PTR_GET(bone->parent, struct HobHpIdxBone) == NULL) {
+                HobBoneNode *bone = &model_instance->nodes[p->boneIdx];
+                if (F5_PTR_GET(bone->parent, struct HobBoneNode) == NULL) {
                     if (out_matrix != NULL) {
                         mtx = out_matrix;
-                        c_memcpy(mtx, &bone->mtx, 0x30);
+                        c_memcpy(mtx, &bone->mat.mtx34, 0x30);
                     } else {
-                        mtx = &bone->mtx;
+                        mtx = &bone->mat.mtx34;
                     }
                 } else {
-                    Mtx3x4 *src = &bone->mtx;
-                    bone = F5_PTR_GET(bone->parent, struct HobHpIdxBone);
+                    Mtx3x4 *src = &bone->mat.mtx34;
+                    bone = F5_PTR_GET(bone->parent, struct HobBoneNode);
                     do {
-                        if (F5_PTR_GET(bone->parent, struct HobHpIdxBone) != NULL || out_matrix == NULL) {
+                        if (F5_PTR_GET(bone->parent, struct HobBoneNode) != NULL || out_matrix == NULL) {
                             i++;
                             mtx = &chain_mtx[i & 1];
                         } else {
                             mtx = out_matrix;
                         }
-                        mtx34_mul(&bone->mtx, src, mtx);
+                        mtx34_mul(&bone->mat.mtx34, src, mtx);
                         src = mtx;
-                        bone = F5_PTR_GET(bone->parent, struct HobHpIdxBone);
+                        bone = F5_PTR_GET(bone->parent, struct HobBoneNode);
                     } while (bone != NULL);
                 }
             }
@@ -2142,17 +1611,17 @@ s32 hob_inst_get_hardpoint_indexed(HobHpIdxInst *model_instance, u8 *hardpoint_n
     return 0;
 }
 
-void hob_mesh_list_relocate(HobRelocMeshObj *mesh_node, s32 source_base, s32 mesh_base, u16 *material_handles, HobRelocTagEntry *tags, s32 set_flags) {
+void hob_mesh_list_relocate(HobMeshObj *mesh_node, s32 source_base, s32 mesh_base, u16 *material_handles, HobTagEntry *tags, s32 set_flags) {
 
-    HobRelocMeshObj *node = mesh_node;
+    HobMeshObj *node = mesh_node;
 
     if (node != NULL) {
         s32 base = mesh_base;
         do {
             s32 i = 0;
             s32 delta = (s32)node - source_base;
-            while (F5_PTR_GET(tags[i].node, HobRelocMeshObj) != NULL) {
-                if (node == F5_PTR_GET(tags[i].node, HobRelocMeshObj)) {
+            while (F5_PTR_GET(tags[i].ptr, HobMeshObj) != NULL) {
+                if (node == F5_PTR_GET(tags[i].ptr, HobMeshObj)) {
                     base = source_base;
                     break;
                 }
@@ -2160,28 +1629,28 @@ void hob_mesh_list_relocate(HobRelocMeshObj *mesh_node, s32 source_base, s32 mes
             }
             ((s32 *)node)[-1] -= delta;
             node_pending_pair_clear(node);
-            node->flags8 |= HOB_MESH_FLAG_EMISSIVE | HOB_MESH_FLAG_DIRTY;
-            node->flagsC &= ~HOB_RENDER_FLAG_RELOC_CLEAR;
-            if (F5_PTR_GET(node->next, struct HobRelocMeshObj) != NULL) {
-                F5_PTR_SET(node->next, struct HobRelocMeshObj, (HobRelocMeshObj *)((s32)F5_PTR_GET(node->next, struct HobRelocMeshObj) + source_base));
+            node->flags |= HOB_MESH_FLAG_EMISSIVE | HOB_MESH_FLAG_DIRTY;
+            node->render_flags &= ~HOB_RENDER_FLAG_RELOC_CLEAR;
+            if (F5_PTR_GET(node->next, struct HobMeshObj) != NULL) {
+                F5_PTR_SET(node->next, struct HobMeshObj, (HobMeshObj *)((s32)F5_PTR_GET(node->next, struct HobMeshObj) + source_base));
             }
-            if (F5_PTR_GET(node->mesh, HobRelocMesh) != NULL) {
-                HobRelocMesh *mesh;
-                F5_PTR_SET(node->mesh, HobRelocMesh, (HobRelocMesh *)((s32)F5_PTR_GET(node->mesh, HobRelocMesh) + base));
-                mesh = F5_PTR_GET(node->mesh, HobRelocMesh);
+            if (F5_PTR_GET(node->meshes, HobFaceListNode) != NULL) {
+                HobFaceListNode *mesh;
+                F5_PTR_SET(node->meshes, HobFaceListNode, (HobFaceListNode *)((s32)F5_PTR_GET(node->meshes, HobFaceListNode) + base));
+                mesh = F5_PTR_GET(node->meshes, HobFaceListNode);
                 while (mesh != NULL) {
-                    if (F5_PTR_GET(mesh->next, struct HobRelocMesh) != NULL) {
-                        F5_PTR_SET(mesh->next, struct HobRelocMesh, (HobRelocMesh *)((s32)F5_PTR_GET(mesh->next, struct HobRelocMesh) + base));
+                    if (F5_PTR_GET(mesh->next, struct HobFaceListNode) != NULL) {
+                        F5_PTR_SET(mesh->next, struct HobFaceListNode, (HobFaceListNode *)((s32)F5_PTR_GET(mesh->next, struct HobFaceListNode) + base));
                     }
                     if (mesh->aux_ptr != 0) {
                         mesh->aux_ptr += base;
                     }
-                    if (F5_PTR_GET(mesh->faces, u8) != NULL && material_handles != NULL) {
+                    if (F5_PTR_GET(mesh->ptr, u8) != NULL && material_handles != NULL) {
                         u8 *p;
                         u32 j;
-                        F5_PTR_SET(mesh->faces, u8, F5_PTR_GET(mesh->faces, u8) + base);
-                        p = F5_PTR_GET(mesh->faces, u8);
-                        for (j = 0; j < mesh->face_count; j++) {
+                        F5_PTR_SET(mesh->ptr, u8, F5_PTR_GET(mesh->ptr, u8) + base);
+                        p = F5_PTR_GET(mesh->ptr, u8);
+                        for (j = 0; j < mesh->cnt; j++) {
                             SubPoly *sp = (SubPoly *)p;
                             switch (sp->mat_word & HOB_MAT_ENVMAP_MASK) {
                             case HOB_ENVMAP_CHROME:
@@ -2200,7 +1669,7 @@ void hob_mesh_list_relocate(HobRelocMeshObj *mesh_node, s32 source_base, s32 mes
                             p += (sp->poly_hdr & HOB_FACE_HDR_STRIDE_MASK) >> 22;
                         }
                     }
-                    mesh = F5_PTR_GET(mesh->next, struct HobRelocMesh);
+                    mesh = F5_PTR_GET(mesh->next, struct HobFaceListNode);
                 }
             }
             if (node->extra_data != 0) {
@@ -2209,40 +1678,40 @@ void hob_mesh_list_relocate(HobRelocMeshObj *mesh_node, s32 source_base, s32 mes
             if (node->aux_ptr != 0) {
                 node->aux_ptr += base;
             }
-            node = F5_PTR_GET(node->next, struct HobRelocMeshObj);
+            node = F5_PTR_GET(node->next, struct HobMeshObj);
             base = mesh_base;
         } while (node != NULL);
     }
 }
 
-void hob_node_tree_relocate(HobRelocTreeNode *tree_node, u32 source_base, u32 mesh_base, u32 material_handles, u32 tags, s32 set_flags) {
-    HobRelocTreeNode *node = tree_node;
+void hob_node_tree_relocate(HobTreeNode *tree_node, u32 source_base, u32 mesh_base, u32 material_handles, u32 tags, s32 set_flags) {
+    HobTreeNode *node = tree_node;
 
     while (node != NULL) {
-        if (F5_PTR_GET(node->next, struct HobRelocTreeNode) != NULL) {
-            F5_PTR_SET(node->next, struct HobRelocTreeNode, (HobRelocTreeNode *)((u32)F5_PTR_GET(node->next, struct HobRelocTreeNode) + source_base));
+        if (F5_PTR_GET(node->next, struct HobTreeNode) != NULL) {
+            F5_PTR_SET(node->next, struct HobTreeNode, (HobTreeNode *)((u32)F5_PTR_GET(node->next, struct HobTreeNode) + source_base));
         }
         if (node->parent != 0) {
             node->parent += source_base;
         }
-        if (F5_PTR_GET(node->child, struct HobRelocTreeNode) != NULL) {
-            F5_PTR_SET(node->child, struct HobRelocTreeNode, (HobRelocTreeNode *)((u32)F5_PTR_GET(node->child, struct HobRelocTreeNode) + source_base));
+        if (F5_PTR_GET(node->child, struct HobTreeNode) != NULL) {
+            F5_PTR_SET(node->child, struct HobTreeNode, (HobTreeNode *)((u32)F5_PTR_GET(node->child, struct HobTreeNode) + source_base));
         }
-        if (node->mesh_list_ref != 0) {
-            node->mesh_list_ref += source_base;
+        if (F5_PTR_GET(node->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)) != NULL) {
+            F5_PTR_SET(node->mesh_list_ptr, F5_PTR_CELL(HobMeshObj), (F5_PTR_CELL(HobMeshObj) *)((u32)F5_PTR_GET(node->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)) + source_base));
         }
         if (node->mesh_list != 0) {
             node->mesh_list += source_base;
             hob_mesh_list_relocate(node->mesh_list, source_base, mesh_base, material_handles, tags, set_flags);
         }
-        if (F5_PTR_GET(node->child, struct HobRelocTreeNode) != NULL) {
-            hob_node_tree_relocate(F5_PTR_GET(node->child, struct HobRelocTreeNode), source_base, mesh_base, material_handles, tags, set_flags);
+        if (F5_PTR_GET(node->child, struct HobTreeNode) != NULL) {
+            hob_node_tree_relocate(F5_PTR_GET(node->child, struct HobTreeNode), source_base, mesh_base, material_handles, tags, set_flags);
         }
 
         matrix_identity_init(node->mtx);
 
         if (node->flags & HOB_XFORM_FLAG_PIVOT) {
-            vec3_add_inplace(node->mtx, -node->pivotX, -node->pivotY, -node->pivotZ);
+            vec3_add_inplace(node->mtx, -node->pivot.x, -node->pivot.y, -node->pivot.z);
         }
         if (node->flags & HOB_XFORM_FLAG_SCALE) {
             matrix_scale_mul(node->mtx, node->scaleX, node->scaleY, node->scaleZ);
@@ -2261,14 +1730,14 @@ void hob_node_tree_relocate(HobRelocTreeNode *tree_node, u32 source_base, u32 me
             if (node->posZ < 0.00001f && node->posZ > -0.00001f) {
                 node->posZ = 0.0f;
             }
-            vec3_add_inplace(node->mtx, node->posX + node->pivotX, node->posY + node->pivotY, node->posZ + node->pivotZ);
+            vec3_add_inplace(node->mtx, node->posX + node->pivot.x, node->posY + node->pivot.y, node->posZ + node->pivot.z);
         } else if ((node->flags & (HOB_XFORM_FLAG_POS | HOB_XFORM_FLAG_PIVOT)) == HOB_XFORM_FLAG_POS) {
             vec3_add_inplace(node->mtx, node->posX, node->posY, node->posZ);
         } else if (node->flags & HOB_XFORM_FLAG_PIVOT) {
-            vec3_add_inplace(node->mtx, node->pivotX, node->pivotY, node->pivotZ);
+            vec3_add_inplace(node->mtx, node->pivot.x, node->pivot.y, node->pivot.z);
         }
 
-        node = F5_PTR_GET(node->next, struct HobRelocTreeNode);
+        node = F5_PTR_GET(node->next, struct HobTreeNode);
     }
 }
 
@@ -2283,15 +1752,15 @@ static __inline__ u8 scale_u8(u8 c, f32 s) {
     return (u8)(u32)v;
 }
 
-void hob_mesh_scale_vertex_colors(HobColorObj *color_obj, HobColorScale *color_scale) {
+void hob_mesh_scale_vertex_colors(HobMeshObj *color_obj, HobColorScale *color_scale) {
     while (color_obj != NULL) {
-        if (F5_PTR_GET(color_obj->meshes, HobColorMesh) != NULL) {
-            HobColorMesh *mesh = F5_PTR_GET(color_obj->meshes, HobColorMesh);
+        if (F5_PTR_GET(color_obj->meshes, HobFaceListNode) != NULL) {
+            HobFaceListNode *mesh = F5_PTR_GET(color_obj->meshes, HobFaceListNode);
             do {
-                if (F5_PTR_GET(mesh->faces, HobFaceHdr) != NULL) {
-                    HobFaceHdr *face = F5_PTR_GET(mesh->faces, HobFaceHdr);
+                if (F5_PTR_GET(mesh->ptr, HobFaceHdr) != NULL) {
+                    HobFaceHdr *face = F5_PTR_GET(mesh->ptr, HobFaceHdr);
                     u32 i;
-                    for (i = 0; i < mesh->faceCount; i++) {
+                    for (i = 0; i < mesh->cnt; i++) {
                         u8 *col = (u8 *)face + ((face->hdr >> 10) & HOB_FACE_OFF_MASK);
                         if (face->flags & HOB_FACE_FLAG_VERTEX_COLOR) {
                             col[0] = scale_u8(col[0], color_scale->r);
@@ -2316,45 +1785,45 @@ void hob_mesh_scale_vertex_colors(HobColorObj *color_obj, HobColorScale *color_s
                         face = (HobFaceHdr *)((u8 *)face + ((face->hdr >> 22) & HOB_FACE_OFF_MASK));
                     }
                 }
-                mesh = F5_PTR_GET(mesh->next, struct HobColorMesh);
+                mesh = F5_PTR_GET(mesh->next, struct HobFaceListNode);
             } while (mesh != NULL);
         }
-        color_obj = F5_PTR_GET(color_obj->next, struct HobColorObj);
+        color_obj = F5_PTR_GET(color_obj->next, struct HobMeshObj);
     }
 }
 
-void hob_model_mark_glow_meshes(HobGlowModelDef *model_def) {
-    HobGlowTagEntry *entry;
+void hob_model_mark_glow_meshes(HobModelDef *model_def) {
+    HobTagEntry *entry;
     s32 idx;
     u32 group;
     u32 lod;
-    HobGlowNodeList *list;
+    HobLodList *list;
 
-    for (entry = F5_PTR_GET(model_def->entries, HobGlowTagEntry); F5_PTR_GET(entry->node, HobGlowMeshNode) != NULL; entry++) {
+    for (entry = F5_PTR_GET(model_def->tags, HobTagEntry); F5_PTR_GET(entry->ptr, HobMeshObj) != NULL; entry++) {
 #ifdef PC_PORT
         /* PC_PORT: HOB tag entries store raw ASCII bytes ("eng_a", "glw_a", ...) at +0x04..+0x0A
          * followed by u8 node_idx at +0x0B (left unswapped by pc_asset_endian.c so string lookups
          * and node_idx stay intact). On big-endian N64, loading +0x04 as u32 places the first 3
          * ASCII bytes in bits 31..8 (0x656E6700 / 0x676C7700); on little-endian x86-64, byte-swap
          * entry->tag with F5_BE_BYTES32() before masking against the big-endian prefix constants. */
-        u32 tag = F5_BE_BYTES32(entry->tag) & ~HOB_TAG_SUFFIX_MASK;
+        u32 tag = F5_BE_BYTES32(entry->tag.w.tag_id) & ~HOB_TAG_SUFFIX_MASK;
 #else
-        u32 tag = entry->tag & ~HOB_TAG_SUFFIX_MASK;
+        u32 tag = entry->tag.w.tag_id & ~HOB_TAG_SUFFIX_MASK;
 #endif
         if (tag == HOB_TAG_ENGINE_PREFIX || tag == HOB_TAG_GLOW_PREFIX) {
             idx = 0;
-            list = F5_PTR_GET(model_def->lists[0], HobGlowNodeList);
+            list = F5_PTR_GET(model_def->lods[0], HobLodList);
             group = 0;
-            while (group < list->count) {
-                while (F5_PTR_GET(list->nodes[idx], HobGlowMeshNode) != NULL && F5_PTR_GET(list->nodes[idx], HobGlowMeshNode) != F5_PTR_GET(entry->node, HobGlowMeshNode)) {
+            while (group < list->groupCount) {
+                while (F5_PTR_GET(list->objs[idx], HobMeshObj) != NULL && F5_PTR_GET(list->objs[idx], HobMeshObj) != F5_PTR_GET(entry->ptr, HobMeshObj)) {
                     idx++;
                 }
-                if (F5_PTR_GET(list->nodes[idx], HobGlowMeshNode) == F5_PTR_GET(entry->node, HobGlowMeshNode)) {
-                    F5_PTR_GET(list->nodes[idx], HobGlowMeshNode)->flags |= HOB_MESH_FLAG_EMISSIVE;
+                if (F5_PTR_GET(list->objs[idx], HobMeshObj) == F5_PTR_GET(entry->ptr, HobMeshObj)) {
+                    F5_PTR_GET(list->objs[idx], HobMeshObj)->flags |= HOB_MESH_FLAG_EMISSIVE;
                     for (lod = 1; lod < 4; lod++) {
-                        list = F5_PTR_GET(model_def->lists[lod], HobGlowNodeList);
-                        if (list != NULL && F5_PTR_GET(list->nodes[idx], HobGlowMeshNode) != NULL) {
-                            F5_PTR_GET(list->nodes[idx], HobGlowMeshNode)->flags |= HOB_MESH_FLAG_EMISSIVE;
+                        list = F5_PTR_GET(model_def->lods[lod], HobLodList);
+                        if (list != NULL && F5_PTR_GET(list->objs[idx], HobMeshObj) != NULL) {
+                            F5_PTR_GET(list->objs[idx], HobMeshObj)->flags |= HOB_MESH_FLAG_EMISSIVE;
                         }
                     }
                     break;
@@ -2401,7 +1870,7 @@ void hob_tex_sample_2x2_rgb(u16 *out, u8 *img, s32 stride, f32 u, f32 v) {
         (dst)[(idx)++] = ((px).g < 0xFF) ? (u8)(px).g : 0xFF;      \
         (dst)[(idx)++] = ((px).b < 0xFF) ? (u8)(px).b : 0xFF;      \
     }
-s32 hob_tex_downsample_half(HobRgbTex *texture) {
+s32 hob_tex_downsample_half(HmtTexRec *texture) {
 
     HobRgbPixelBuf px;
     s32 w16 = (s32)texture->width << 16;
@@ -2432,7 +1901,7 @@ s32 hob_tex_downsample_half(HobRgbTex *texture) {
         newW = w16 >> 17;
         newH = h16 >> 17;
         size = w * h * 3;
-        dst = F5_PTR_GET(texture->data, u8);
+        dst = F5_PTR_GET(texture->mips[0], u8);
         src_copy = heap_alloc(size, 0);
 
         c_memcpy(src_copy, dst, size);
@@ -2518,84 +1987,84 @@ void hob_model_shutdown(void) {
     tex_anim_reset();
 }
 
-void hob_node_tree_emit_meshes(HobEmitTreeNode *node, FilterEntry *filter) {
+void hob_node_tree_emit_meshes(HobTreeNode *node, HobTagEntry *filter) {
 
     while (node != NULL) {
-        if (F5_PTR_LOAD(F5_PTR_GET(node->list, HobEmitRec *), HobEmitRec) != NULL) {
-            HobEmitRec *rec = F5_PTR_LOAD(F5_PTR_GET(node->list, HobEmitRec *), HobEmitRec);
+        if (F5_PTR_LOAD(F5_PTR_GET(node->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)), HobMeshObj) != NULL) {
+            HobMeshObj *rec = F5_PTR_LOAD(F5_PTR_GET(node->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)), HobMeshObj);
             do {
                 s32 i = 0;
-                while (F5_PTR_GET(filter[i].rec, HobEmitRec) != NULL && rec != F5_PTR_GET(filter[i].rec, HobEmitRec)) {
+                while (F5_PTR_GET(filter[i].ptr, HobMeshObj) != NULL && rec != F5_PTR_GET(filter[i].ptr, HobMeshObj)) {
                     i++;
                 }
-                if (F5_PTR_GET(filter[i].rec, HobEmitRec) == NULL) {
+                if (F5_PTR_GET(filter[i].ptr, HobMeshObj) == NULL) {
                     tpool_io_lock();
                     record_emit_driver(rec);
                     tpool_io_unlock();
                 }
-                rec = F5_PTR_GET(rec->next, struct HobEmitRec);
+                rec = F5_PTR_GET(rec->next, struct HobMeshObj);
             } while (rec != NULL);
         }
-        if (F5_PTR_GET(node->child, struct HobEmitTreeNode) != NULL) {
-            hob_node_tree_emit_meshes(F5_PTR_GET(node->child, struct HobEmitTreeNode), filter);
+        if (F5_PTR_GET(node->child, struct HobTreeNode) != NULL) {
+            hob_node_tree_emit_meshes(F5_PTR_GET(node->child, struct HobTreeNode), filter);
         }
-        node = F5_PTR_GET(node->next, struct HobEmitTreeNode);
+        node = F5_PTR_GET(node->next, struct HobTreeNode);
     }
 }
 
-HobSimpleInst *hob_inst_create_simple(HobSimpleModelDef *model_def, HobSimpleInst *model_instance) {
+HobSimpleInst *hob_inst_create_simple(HobModelDef *model_def, HobSimpleInst *model_instance) {
 
-    HobSimpleSrcItem *item;
+    HobMeshObj *item;
 
     if (model_instance == NULL) {
         model_instance = heap_alloc(0x98, 0);
     }
     model_def->ref_count++;
-    model_instance->lod = 0;
-    model_instance->slot_id = 0;
-    model_instance->sub_state = 0;
-    model_instance->alpha = 0;
-    F5_PTR_SET(model_instance->dist_table, void, ((u8 *)k_hob_default_lod_dist_sq));
-    F5_PTR_SET(model_instance->aux_data, HobSimpleSubNode, &model_instance->node);
-    F5_PTR_SET(model_instance->subs_ptr_ref, HobSimpleSubNode *, &model_instance->aux_data);
-    F5_PTR_SET(model_instance->def, HobSimpleModelDef, model_def);
-    F5_PTR_SET(model_instance->root_next, void, NULL);
-    F5_PTR_SET(model_instance->root_child, void, NULL);
-    F5_PTR_SET(model_instance->root_parent, void, NULL);
-    F5_PTR_SET(model_instance->node.next, void, NULL);
+    model_instance->base.lod = 0;
+    model_instance->base.slot_id = 0;
+    model_instance->base.sub_state = 0;
+    model_instance->base.alpha = 0;
+    F5_PTR_SET(model_instance->base.dist_table, void, ((u8 *)k_hob_default_lod_dist_sq));
+    F5_PTR_SET(model_instance->base.nodes[0].subs, HobSubNode, &model_instance->node);
+    F5_PTR_SET(model_instance->base.nodes[0].subs_ref, F5_PTR_CELL(HobSubNode), &model_instance->base.nodes[0].subs);
+    F5_PTR_SET(model_instance->base.def, HobModelDef, model_def);
+    F5_PTR_SET(model_instance->base.nodes[0].child, struct HobBoneNode, NULL);
+    F5_PTR_SET(model_instance->base.nodes[0].parent, struct HobBoneNode, NULL);
+    F5_PTR_SET(model_instance->base.nodes[0].next, struct HobBoneNode, NULL);
+    F5_PTR_SET(model_instance->node.next, struct HobSubNode, NULL);
     F5_PTR_SET(model_instance->node.render_state, void, NULL);
-    F5_PTR_SET(model_instance->node.aux_sub, struct HobSimpleSubNode, NULL);
-    model_instance->flags = HOB_INST_FLAG_SIMPLE;
-    item = F5_PTR_GET(F5_PTR_GET(model_def->lod0_list, HobSimpleSrcList)->first_item, HobSimpleSrcItem);
+    F5_PTR_SET(model_instance->node.aux_sub, struct HobSubNode, NULL);
+    model_instance->base.flags = HOB_INST_FLAG_SIMPLE;
+    item = F5_PTR_GET(F5_PTR_GET(model_def->lods[0], HobLodList)->objs[0], HobMeshObj);
     model_instance->node.flags = item->flags | (HOB_MESH_FLAG_EMISSIVE | HOB_MESH_FLAG_ACTIVE);
     model_instance->node.render_flags = item->render_flags;
-    model_instance->anim_id = 0xFFFF;
-    F5_PTR_SET(model_instance->node.src, void, item);
+    model_instance->base.anim_id = 0xFFFF;
+    F5_PTR_SET(model_instance->node.src, struct HobSubNode, (HobSubNode *)item);
     model_instance->node.alpha_val = 0xFF;
     model_instance->node.color_b = 0xFF;
     model_instance->node.color_g = 0xFF;
     model_instance->node.color_r = 0xFF;
     node_pending_pair_clear(&model_instance->node);
-    if (F5_PTR_GET(model_instance->def, HobSimpleModelDef)->fx_type != 0) {
-        tex_anim_attach_model(F5_PTR_GET(model_instance->def, HobSimpleModelDef), model_instance, F5_PTR_GET(model_instance->def, HobSimpleModelDef)->fx_type);
+    if (F5_PTR_GET(model_instance->base.def, HobModelDef)->fx_type != 0) {
+        tex_anim_attach_model(F5_PTR_GET(model_instance->base.def, HobModelDef), model_instance, F5_PTR_GET(model_instance->base.def, HobModelDef)->fx_type);
     }
     return model_instance;
 }
 
-void hob_inst_set_lod(HobLodInst *model_instance, s32 lod) {
-    HobLodModelDef *sub = F5_PTR_GET(model_instance->def, HobLodModelDef);
+void hob_inst_set_lod(HobInst *model_instance, s32 lod) {
+    HobModelDef *sub = F5_PTR_GET(model_instance->def, HobModelDef);
     s32 *p = F5_PTR_GET(sub->lods[lod], s32);
-    HobLodGeomInfo *info;
-    HobLodBoneNode *node;
-    HobLodBoneNode *extra;
+    HobModelGeom *info;
+    HobBoneNode *node;
+    HobSubNode *extra;
     u16 count;
     s32 i;
 
     if (p == NULL) {
         return;
     }
-    info = F5_PTR_GET(sub->geom, HobLodGeomInfo);
-    if (info->sub_count < ((u16 *)p)[1]) {
+    info = F5_PTR_GET(sub->geom, HobModelGeom);
+    if (info->subCount < ((u16 *)p)[1]) {
         return;
     }
     node = model_instance->nodes;
@@ -2603,49 +2072,49 @@ void hob_inst_set_lod(HobLodInst *model_instance, s32 lod) {
         return;
     }
     p++;
-    count = info->node_count;
-    extra = &model_instance->nodes[count];
+    count = info->nodeCount;
+    extra = (HobSubNode *)&model_instance->nodes[count];
     for (i = 0; i < count; i++, node++, p++) {
         if (*p != 0) {
-            F5_PTR_SET(node->subs, struct HobLodBoneNode, extra);
+            F5_PTR_SET(node->subs, HobSubNode, extra);
             do {
-                HobLodBoneNode *next = NULL;
+                HobSubNode *next = NULL;
                 if (p[1] != 0) {
                     next = extra + 1;
                 }
-                F5_PTR_SET(extra->next, struct HobLodBoneNode, next);
-                F5_PTR_SET(extra->src, void, (void *)*p++);
+                F5_PTR_SET(extra->next, struct HobSubNode, next);
+                F5_PTR_SET(extra->src, struct HobSubNode, (HobSubNode *)*p++);
                 extra++;
             } while (*p != 0);
         } else {
-            F5_PTR_SET(node->subs, struct HobLodBoneNode, NULL);
+            F5_PTR_SET(node->subs, HobSubNode, NULL);
         }
     }
     model_instance->lod = lod;
 }
 
-s32 hob_inst_set_destroyed_lod(HobWreckInst *model_instance) {
-    HobWreckModelDef *sub = F5_PTR_GET(model_instance->def, HobWreckModelDef);
-    s32 *aux_ptr = F5_PTR_GET(sub->aux_ptr, s32);
-    HobWreckBoneNode *node;
+s32 hob_inst_set_destroyed_lod(HobInst *model_instance) {
+    HobModelDef *sub = F5_PTR_GET(model_instance->def, HobModelDef);
+    s32 *aux_ptr = F5_PTR_GET(sub->lods[4], s32);
+    HobSubNode *node;
     if (aux_ptr == NULL) {
         return 0;
     }
-    node = &model_instance->nodes[F5_PTR_GET(sub->geom, HobWreckGeomInfo)->node_count];
-    F5_PTR_SET(model_instance->nodes[0].next_sibling, void, NULL);
+    node = (HobSubNode *)&model_instance->nodes[F5_PTR_GET(sub->geom, HobModelGeom)->nodeCount];
+    F5_PTR_SET(model_instance->nodes[0].child, struct HobBoneNode, NULL);
     model_instance->flags |= HOB_INST_FLAG_WRECK_LOD;
-    F5_PTR_SET(node->next, struct HobWreckBoneNode, NULL);
-    F5_PTR_SET(node->src, void, (void *)aux_ptr[1]);
-    F5_PTR_SET(model_instance->nodes[0].subs, struct HobWreckBoneNode, node);
+    F5_PTR_SET(node->next, struct HobSubNode, NULL);
+    F5_PTR_SET(node->src, struct HobSubNode, (HobSubNode *)aux_ptr[1]);
+    F5_PTR_SET(model_instance->nodes[0].subs, HobSubNode, node);
     return 1;
 }
 
-void hob_inst_enqueue_draw(HobDrawViewportList *viewport, HobDrawInst *model_instance, s32 visibility_mask, s32 draw_layer) {
-    HobDrawModelDef *sub = F5_PTR_GET(model_instance->def, HobDrawModelDef);
+void hob_inst_enqueue_draw(HobViewportSlot *viewport, HobInst *model_instance, s32 visibility_mask, s32 draw_layer) {
+    HobModelDef *sub = F5_PTR_GET(model_instance->def, HobModelDef);
 
-    if (sub->model_flags & HOB_MODEL_FLAG_STREAMED) {
+    if (sub->flags & HOB_MODEL_FLAG_STREAMED) {
         sub->use_count++;
-        if (!(sub->model_flags & HOB_MODEL_FLAG_LOADED)) {
+        if (!(sub->flags & HOB_MODEL_FLAG_LOADED)) {
             model_instance->alpha = 0;
             model_instance->flags &= ~HOB_INST_FLAG_STREAM_READY;
             return;
@@ -2668,11 +2137,11 @@ void hob_inst_enqueue_draw(HobDrawViewportList *viewport, HobDrawInst *model_ins
         while (visibility_mask != 0) {
             F5_PTR_CELL(void) *cell = (F5_PTR_CELL(void) *)((u8 *)base + byte_off);
             prev = F5_PTR_GET(*cell, void);
-            F5_PTR_SET(*cell, void, &model_instance->draw_next);
-            byte_off += (s32)sizeof(HobDrawViewportList);
+            F5_PTR_SET(*cell, void, &model_instance->nodes[0].next);
+            byte_off += (s32)sizeof(HobViewportSlot);
             visibility_mask >>= 1;
         }
-        F5_PTR_SET(model_instance->draw_next, void, prev);
+        F5_PTR_SET(model_instance->nodes[0].next, struct HobBoneNode, (HobBoneNode *)prev);
     }
 }
 
@@ -2685,8 +2154,8 @@ void hob_inst_release_slot(HobInst *model_instance) {
     }
 }
 
-HobNamedBoneNode *hob_inst_find_node_by_name(HobNamedInst *model_instance, u8 *node_name, s32 *out_index) {
-    HobBoneNameTag *tag = F5_PTR_GET(F5_PTR_GET(model_instance->def, HobNamedModelDef)->bone_names, HobBoneNameTag);
+HobBoneNode *hob_inst_find_node_by_name(HobInst *model_instance, u8 *node_name, s32 *out_index) {
+    HobBoneNameTag *tag = F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->bone_names, HobBoneNameTag);
 
     if (tag == NULL) {
         return NULL;
@@ -2696,7 +2165,7 @@ HobNamedBoneNode *hob_inst_find_node_by_name(HobNamedInst *model_instance, u8 *n
         for (i = 0; i < 9 && tag->name[i] == node_name[i]; i++) {
             if (node_name[i] == 0) {
                 if (out_index != NULL) {
-                    *out_index = F5_PTR_GET(F5_PTR_GET(model_instance->def, HobNamedModelDef)->geom, HobNamedGeomInfo)->entries[tag->idx].node_id;
+                    *out_index = (s32)F5_PTR_ADDR(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->geom, HobModelGeom)->entries[tag->idx].data, HobTreeNode));
                 }
                 return &model_instance->nodes[tag->idx];
             }
@@ -2706,40 +2175,40 @@ HobNamedBoneNode *hob_inst_find_node_by_name(HobNamedInst *model_instance, u8 *n
     return NULL;
 }
 
-static __inline__ HobTagMeshItem *find_item(HobTagTreeNode *node, s32 target) {
-    HobTagMeshItem *item;
+static __inline__ HobSubNode *find_item(HobBoneNode *node, s32 target) {
+    HobSubNode *item;
 
     while (node != NULL) {
-        item = F5_PTR_LOAD(F5_PTR_GET(node->items, HobTagMeshItem *), HobTagMeshItem);
+        item = F5_PTR_LOAD(F5_PTR_GET(node->subs_ref, F5_PTR_CELL(HobSubNode)), HobSubNode);
         while (item != NULL) {
-            if (item->src_mesh == target) {
+            if ((s32)F5_PTR_ADDR(F5_PTR_GET(item->src, struct HobSubNode)) == target) {
                 return item;
             }
-            item = F5_PTR_GET(item->next, struct HobTagMeshItem);
+            item = F5_PTR_GET(item->next, struct HobSubNode);
         }
-        if (F5_PTR_GET(node->child, struct HobTagTreeNode) != NULL) {
-            item = hob_node_tree_find_mesh(F5_PTR_GET(node->child, struct HobTagTreeNode), target);
+        if (F5_PTR_GET(node->child, struct HobBoneNode) != NULL) {
+            item = hob_node_tree_find_mesh(F5_PTR_GET(node->child, struct HobBoneNode), target);
             if (item != NULL) {
                 return item;
             }
         }
-        node = F5_PTR_GET(node->next, struct HobTagTreeNode);
+        node = F5_PTR_GET(node->next, struct HobBoneNode);
     }
     return NULL;
 }
 
-HobTagNameEntry *hob_inst_find_tag_by_name(HobTagInst *model_instance, u8 *tag_name, HobTagMeshItem **out_item) {
-    HobTagNameEntry *entry = F5_PTR_GET(F5_PTR_GET(model_instance->def, HobTagModelDef)->tag_entries, HobTagNameEntry);
+HobTagEntry *hob_inst_find_tag_by_name(HobInst *model_instance, u8 *tag_name, HobSubNode **out_item) {
+    HobTagEntry *entry = F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->tags, HobTagEntry);
 
     if (entry == NULL) {
         return NULL;
     }
-    while (entry->mesh_ptr != 0) {
+    while (F5_PTR_GET(entry->ptr, HobMeshObj) != NULL) {
         u32 i;
-        for (i = 0; i < 7 && entry->name[i] == tag_name[i]; i++) {
+        for (i = 0; i < 7 && entry->tag.name[i] == tag_name[i]; i++) {
             if (tag_name[i] == 0) {
                 if (out_item != NULL) {
-                    *out_item = find_item(&model_instance->root, entry->mesh_ptr);
+                    *out_item = find_item(&model_instance->nodes[0], (s32)F5_PTR_ADDR(F5_PTR_GET(entry->ptr, HobMeshObj)));
                 }
                 return entry;
             }
@@ -2749,42 +2218,42 @@ HobTagNameEntry *hob_inst_find_tag_by_name(HobTagInst *model_instance, u8 *tag_n
     return NULL;
 }
 
-static __inline__ void build_mtx(Mtx4x3 *out, HobWorldBoneNode *node) {
+static __inline__ void build_mtx(Mtx4x3 *out, HobBoneNode *node) {
 
     Mtx4x3 chain_mtx[2];
     s32 toggle = 0;
     Mtx4x3 *cur;
     Mtx4x3 *dst;
 
-    if (F5_PTR_GET(node->parent, struct HobWorldBoneNode) == NULL) {
-        c_memcpy(out, &node->mtx, sizeof(Mtx4x3));
+    if (F5_PTR_GET(node->parent, struct HobBoneNode) == NULL) {
+        c_memcpy(out, &node->mat.mtx43, sizeof(Mtx4x3));
         return;
     }
-    cur = &node->mtx;
-    node = F5_PTR_GET(node->parent, struct HobWorldBoneNode);
+    cur = &node->mat.mtx43;
+    node = F5_PTR_GET(node->parent, struct HobBoneNode);
     while (node != NULL) {
         dst = out;
-        if (F5_PTR_GET(node->parent, struct HobWorldBoneNode) != NULL) {
+        if (F5_PTR_GET(node->parent, struct HobBoneNode) != NULL) {
             toggle++;
             dst = &chain_mtx[toggle & 1];
         }
-        mtx34_mul(&node->mtx, cur, dst);
+        mtx34_mul(&node->mat.mtx43, cur, dst);
         cur = dst;
-        node = F5_PTR_GET(node->parent, struct HobWorldBoneNode);
+        node = F5_PTR_GET(node->parent, struct HobBoneNode);
     }
 }
 
-void hob_node_compute_world_mtx(Mtx4x3 *out, HobWorldBoneNode *node) {
+void hob_node_compute_world_mtx(Mtx4x3 *out, HobBoneNode *node) {
     build_mtx(out, node);
 }
 
-void hob_node_compute_world_pos(Vec3f *out, HobWorldBoneNode *node, HobPivotSpec *pivot) {
+void hob_node_compute_world_pos(Vec3f *out, HobBoneNode *node, HobTreeNode *pivot) {
 
     Mtx4x3 mat;
 
     build_mtx(&mat, node);
-    if (pivot->model_flags & 1) {
-        mtx34_transform_point(&mat, &pivot->pivot_pos, out);
+    if (pivot->flags & 1) {
+        mtx34_transform_point(&mat, &pivot->pivot, out);
     } else {
         out->x = mat.pos.x;
         out->y = mat.pos.y;
@@ -2792,8 +2261,8 @@ void hob_node_compute_world_pos(Vec3f *out, HobWorldBoneNode *node, HobPivotSpec
     }
 }
 
-f32 hob_inst_get_bounding_radius(HobRadiusInst *model_instance) {
-    return F5_PTR_GET(model_instance->def, HobRadiusModelDef)->bounding_radius;
+f32 hob_inst_get_bounding_radius(HobInst *model_instance) {
+    return F5_PTR_GET(model_instance->def, HobModelDef)->bounding_radius;
 }
 
 void hob_inst_update_mesh_flags(u32 **node_ptr, u32 mesh, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high) {
@@ -2804,8 +2273,8 @@ void hob_inst_update_mesh_flags(u32 **node_ptr, u32 mesh, s32 set_flags, s32 cle
     hob_mesh_list_set_flags(mesh, set_flags, clear_flags, set_flags_high, clear_flags_high);
 }
 
-void hob_mesh_replace_material(HobColorObj *mesh_obj, u16 material_id, u16 new_material_id) {
-    HobFaceListNode *mesh = (HobFaceListNode *)F5_PTR_GET(mesh_obj->meshes, HobColorMesh);
+void hob_mesh_replace_material(HobMeshObj *mesh_obj, u16 material_id, u16 new_material_id) {
+    HobFaceListNode *mesh = F5_PTR_GET(mesh_obj->meshes, HobFaceListNode);
     while (mesh != NULL) {
         s32 cnt = mesh->cnt;
         SubPoly *poly = (SubPoly *)F5_PTR_GET(mesh->ptr, u8);
@@ -2828,8 +2297,8 @@ void hob_mesh_replace_material(HobColorObj *mesh_obj, u16 material_id, u16 new_m
     }
 }
 
-s32 hob_inst_get_hardpoint_count(HobHpInst *model_instance, u8 *hardpoint_name, s32 *out_index) {
-    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->model, HobHpModelDef)->hardpoints, u8);
+s32 hob_inst_get_hardpoint_count(HobInst *model_instance, u8 *hardpoint_name, s32 *out_index) {
+    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->hardpoints, u8);
     s32 idx = 0;
 
     while (p->name[0] != 0) {
@@ -2851,8 +2320,8 @@ s32 hob_inst_get_hardpoint_count(HobHpInst *model_instance, u8 *hardpoint_name, 
     return 0;
 }
 
-void *hob_inst_get_hardpoint_local(HobHpInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index) {
-    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->model, HobHpModelDef)->hardpoints, u8);
+void *hob_inst_get_hardpoint_local(HobInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index) {
+    HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->hardpoints, u8);
 
     while (p->name[0] != 0) {
         s32 i;
@@ -2866,13 +2335,13 @@ void *hob_inst_get_hardpoint_local(HobHpInst *model_instance, u8 *hardpoint_name
     return NULL;
 }
 
-s32 hob_hardpoint_iter_begin(HobHpInst *model_instance, HobHardpointIter *iterator) {
+s32 hob_hardpoint_iter_begin(HobInst *model_instance, HobHardpointIter *iterator) {
     extern s32 name_table_entry_walk();
 
     HardpointEntry *entry;
 
     iterator->name_first = 0;
-    entry = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->model, HobHpModelDef)->hardpoints, u8);
+    entry = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->hardpoints, u8);
     F5_PTR_SET(iterator->next_entry, void, NULL);
     iterator->count = 0;
     if ((entry != NULL) && (entry->name[0] != 0)) {
@@ -2902,83 +2371,83 @@ s32 hob_hardpoint_iter_next(HobHardpointIter *iterator) {
     return 0;
 }
 
-void hob_mesh_list_set_flags(HobRelocMeshObj *mesh, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high) {
-    HobRelocMeshObj *cur;
+void hob_mesh_list_set_flags(HobMeshObj *mesh, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high) {
+    HobMeshObj *cur;
 
     cur = mesh;
     if (cur != NULL) {
         do {
-            cur->flags8 = (cur->flags8 & ~clear_flags) | set_flags;
-            cur->flagsC = (cur->flagsC & ~clear_flags_high) | set_flags_high;
-            cur = F5_PTR_GET(cur->next, struct HobRelocMeshObj);
+            cur->flags = (cur->flags & ~clear_flags) | set_flags;
+            cur->render_flags = (cur->render_flags & ~clear_flags_high) | set_flags_high;
+            cur = F5_PTR_GET(cur->next, struct HobMeshObj);
         } while (cur != NULL);
     }
 }
 
-void hob_node_tree_set_flags(HobFlagTreeNode *node, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high) {
-    HobRelocMeshObj *mesh_head;
-    HobRelocMeshObj *mesh_cur;
-    HobFlagTreeNode *cur_node;
+void hob_node_tree_set_flags(HobTreeNode *node, s32 set_flags, s32 clear_flags, s32 set_flags_high, s32 clear_flags_high) {
+    HobMeshObj *mesh_head;
+    HobMeshObj *mesh_cur;
+    HobTreeNode *cur_node;
 
     cur_node = node;
     if (cur_node != NULL) {
         do {
-            mesh_head = F5_PTR_GET(*F5_PTR_GET(cur_node->mesh_list_ptr, F5_PTR_CELL(HobRelocMeshObj)), HobRelocMeshObj);
+            mesh_head = F5_PTR_GET(*F5_PTR_GET(cur_node->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)), HobMeshObj);
             if (mesh_head != NULL) {
                 mesh_cur = mesh_head;
                 do {
-                    mesh_cur->flags8 = (mesh_cur->flags8 & ~clear_flags) | set_flags;
-                    mesh_cur->flagsC = (mesh_cur->flagsC & ~clear_flags_high) | set_flags_high;
-                    mesh_cur = F5_PTR_GET(mesh_cur->next, struct HobRelocMeshObj);
+                    mesh_cur->flags = (mesh_cur->flags & ~clear_flags) | set_flags;
+                    mesh_cur->render_flags = (mesh_cur->render_flags & ~clear_flags_high) | set_flags_high;
+                    mesh_cur = F5_PTR_GET(mesh_cur->next, struct HobMeshObj);
                 } while (mesh_cur != NULL);
             }
-            if (F5_PTR_GET(cur_node->child, struct HobFlagTreeNode) != NULL) {
-                hob_node_tree_set_flags(F5_PTR_GET(cur_node->child, struct HobFlagTreeNode), set_flags, clear_flags, set_flags_high, clear_flags_high);
+            if (F5_PTR_GET(cur_node->child, struct HobTreeNode) != NULL) {
+                hob_node_tree_set_flags(F5_PTR_GET(cur_node->child, struct HobTreeNode), set_flags, clear_flags, set_flags_high, clear_flags_high);
             }
-            cur_node = F5_PTR_GET(cur_node->next, struct HobFlagTreeNode);
+            cur_node = F5_PTR_GET(cur_node->next, struct HobTreeNode);
         } while (cur_node != NULL);
     }
 }
 
-void hob_node_tree_scale_colors(HobFlagTreeNode *node, HobColorScale *color_scale) {
-    HobColorObj *color_obj;
-    HobFlagTreeNode *child;
-    HobFlagTreeNode *cur_node;
+void hob_node_tree_scale_colors(HobTreeNode *node, HobColorScale *color_scale) {
+    HobMeshObj *color_obj;
+    HobTreeNode *child;
+    HobTreeNode *cur_node;
 
     cur_node = node;
     if (cur_node != NULL) {
         do {
-            color_obj = F5_PTR_GET(*F5_PTR_GET(cur_node->mesh_list_ptr, F5_PTR_CELL(HobColorObj)), HobColorObj);
+            color_obj = F5_PTR_GET(*F5_PTR_GET(cur_node->mesh_list_ptr, F5_PTR_CELL(HobMeshObj)), HobMeshObj);
             if (color_obj != NULL) {
                 hob_mesh_scale_vertex_colors(color_obj, color_scale);
             }
-            child = F5_PTR_GET(cur_node->child, struct HobFlagTreeNode);
+            child = F5_PTR_GET(cur_node->child, struct HobTreeNode);
             if (child != NULL) {
                 hob_node_tree_scale_colors(child, color_scale);
             }
-            cur_node = F5_PTR_GET(cur_node->next, struct HobFlagTreeNode);
+            cur_node = F5_PTR_GET(cur_node->next, struct HobTreeNode);
         } while (cur_node != NULL);
     }
 }
 
-HobSearchMeshItem *hob_node_tree_find_mesh(HobSearchTreeNode *node, s32 target) {
-    HobSearchMeshItem *item;
+HobSubNode *hob_node_tree_find_mesh(HobBoneNode *node, s32 target) {
+    HobSubNode *item;
 
     while (node != NULL) {
-        item = F5_PTR_LOAD(F5_PTR_GET(node->items, HobSearchMeshItem *), HobSearchMeshItem);
+        item = F5_PTR_LOAD(F5_PTR_GET(node->subs_ref, F5_PTR_CELL(HobSubNode)), HobSubNode);
         while (item != NULL) {
-            if (item->src_mesh == target) {
+            if ((s32)F5_PTR_ADDR(F5_PTR_GET(item->src, struct HobSubNode)) == target) {
                 return item;
             }
-            item = F5_PTR_GET(item->next, struct HobSearchMeshItem);
+            item = F5_PTR_GET(item->next, struct HobSubNode);
         }
-        if (F5_PTR_GET(node->child, struct HobSearchTreeNode) != NULL) {
-            item = hob_node_tree_find_mesh(F5_PTR_GET(node->child, struct HobSearchTreeNode), target);
+        if (F5_PTR_GET(node->child, struct HobBoneNode) != NULL) {
+            item = hob_node_tree_find_mesh(F5_PTR_GET(node->child, struct HobBoneNode), target);
             if (item != NULL) {
                 return item;
             }
         }
-        node = F5_PTR_GET(node->next, struct HobSearchTreeNode);
+        node = F5_PTR_GET(node->next, struct HobBoneNode);
     }
     return NULL;
 }
