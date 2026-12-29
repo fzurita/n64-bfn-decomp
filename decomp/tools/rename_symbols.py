@@ -216,7 +216,7 @@ def rename_tu(old_id, new_id, dry_run=False):
     if hit is None:
         sys.exit(f"ERROR: source TU id not found: {old_id}")
     old_src = os.path.join(DECOMP_DIR, hit["src"])
-    new_src_rel = f"src/matching/{new_id}.c"
+    new_src_rel = f"src/{new_id}.c"
     new_src = os.path.join(DECOMP_DIR, new_src_rel)
     if os.path.exists(new_src):
         sys.exit(f"ERROR: target file already exists: {new_src}")
@@ -236,7 +236,7 @@ def rename_tu(old_id, new_id, dry_run=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", help="JSON file mapping old_name -> new_name")
-    ap.add_argument("--files", nargs="*", help="Limit C/H rewrites to specific files (default: all src/matching + include)")
+    ap.add_argument("--files", nargs="*", help="Limit C/H rewrites to specific files (default: all src + include)")
     ap.add_argument("--allow-alias", action="store_true", help="Allow new_name to already exist at the same VMA (alias collapse)")
     ap.add_argument("--skip-member-dot", action="store_true", help="Do not replace tokens immediately following . or ->")
     ap.add_argument("--no-dedup-externs", action="store_true", help="Disable deduplication of duplicate extern declarations")

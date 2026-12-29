@@ -1,10 +1,10 @@
 # `pc_port/` — Native Source-Level PC Port (`BFN64`)
 
 A native 64-bit PC port that compiles the **263 unified retail C translation
-units from `../decomp/src/matching/` directly to x86_64 host code**, using:
+units from `../decomp/src/` directly to x86_64 host code**, using:
 
 - **Sparse 32-bit guest VA mirror** (`src/pc_guestmem.c`): maps a physical-indexed memfd (or Windows virtual mapping) into KUSEG (`0x40000000`), KSEG0 (`0x80000000`), and KSEG1 (`0xA0000000`) so N64 virtual addresses and `F5_PTR` guest dereferences work natively on LP64 without altering game logic.
-- **8 minimal compatibility overlays** (`src/matched_compat/`) + **3 zero-fuzz feature patches** (`patches/decomp/`): host/runtime adaptations live in `matched_compat/` (`dl_renderer.c`, `heap.c`, `drive_mount.c`, `pimgr.c`, `vimgr.c`, `devmgr.c`, `contreaddata.c`, `timerintr.c`) and optional gameplay enhancements (60/30 FPS, 16:9 widescreen frustums, HD I4 font combiner) are applied at CMake configure time into `build*/patched_decomp/`, leaving `../decomp/src/matching/` 100% untouched and byte-exact.
+- **8 minimal compatibility overlays** (`src/matched_compat/`) + **4 zero-fuzz feature patches** (`patches/decomp/`): host/runtime adaptations live in `matched_compat/` (`dl_renderer.c`, `heap.c`, `drive_mount.c`, `pimgr.c`, `vimgr.c`, `devmgr.c`, `contreaddata.c`, `timerintr.c`) and optional gameplay enhancements (60/30 FPS, 16:9 widescreen frustums, HD I4 font combiner, shadow ground fix) are applied at CMake configure time into `build*/patched_decomp/`, leaving `../decomp/src/` 100% untouched and byte-exact.
 - **HLE OS, fiber threads, audio synthesis, and ASM rewrites** (`src/hle/`): host-native replacements for retail hand-written MIPS assembly routines and `libultra` OS threads (`PC_PORT_HLE_THREADS=ON`).
 - **RT64 renderer + custom 3D/2D/terrain/water GBI HLE** ([`fzurita/rt64` `f5-pc-port`](https://github.com/fzurita/rt64/tree/f5-pc-port) + `src/gfx/pc_gfx_rt64.cpp`): unified Factor 5 RT64 fork fetched at a pinned SHA by `tools/vendor_rt64.sh` (no repo-local RT64 patches), providing SDL3 windowing, offline headless capture, 3D/2D + heightfield terrain + animated two-layer sine-wave water microcode HLE, high-FPS interpolation with split world/camera transforms, true widescreen viewport expansion, MinGW cross-build support, and Dear ImGui chrome.
 - **Embedded ELF metadata** (`tools/gen_embedded_elf.py`): embeds section ranges and function-pointer metadata from `../decomp/build/bfn_game.elf` at build time so runtime only needs the retail `.z64`.

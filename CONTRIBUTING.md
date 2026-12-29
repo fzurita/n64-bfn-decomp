@@ -11,8 +11,8 @@ Contributions are welcome across all areas of the repository:
      - **Never** commit retail ROM images, extracted assets, screenshots of copyrighted assets, IPL3 binaries, RSP microcode binaries, or raw retail `.s` data dumps.
 
 2. **`pc_port/` (Native Source-Level PC Port):**
-   - Keep enhancements (60/30 FPS, widescreen, HD HUD) in `pc_port/patches/decomp/*.patch` so `decomp/src/matching/` remains 100% byte-exact with zero `#ifdef` clutter.
-   - Verify `pc_port/tools/apply_decomp_patches.py --check` passes with zero fuzz after editing any patched TU in `decomp/src/matching/`.
+   - Keep enhancements (60/30 FPS, widescreen, HD HUD) in `pc_port/patches/decomp/*.patch` so `decomp/src/` remains 100% byte-exact with zero `#ifdef` clutter.
+   - Verify `pc_port/tools/apply_decomp_patches.py --check` passes with zero fuzz after editing any patched TU in `decomp/src/`.
    - Whenever you edit a matched C file that also has a minimal compatibility overlay in `pc_port/src/matched_compat/`, 3-way merge the change while preserving all `[pc_port ...]` tagged hooks.
    - Test both Linux (`build_offline` / `build_interactive`) and Windows MinGW (`build_win`) builds when changing host/runtime code.
 

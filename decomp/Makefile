@@ -44,7 +44,7 @@ disasm:
 hygiene:
 	$(PYTHON) tools/asm_hygiene_check.py --strict
 
-GAME_OBJS := build/main/main_pre_mod_000.o build/matching/main/sys/engine_boot_early.o build/main/main_pre_mod_001.o build/matching/main/sys/engine_boot.o build/main/main_pre_mod_002.o build/matching/main/io/heap.o build/matching/main/sys/boot_flags.o build/main/main_pre_mod_003.o build/matching/main/io/pad_event_daemon.o build/matching/main/io/drive_mount.o build/main/main_pre_mod_004.o build/matching/main/io/drive_relay_ring.o build/main/main_pre_mod_005.o build/matching/main/io/pak_workbuf.o build/matching/main/sys/engine_task.o build/main/main_pre_mod_006.o build/matching/main/gfx/dl_renderer.o build/main/main_pre_mod_007.o build/matching/main/math/math_lib.o build/main/main_pre_mod_008.o build/matching/main/gfx/rsp_othermode.o build/main/main_pre_mod_009.o build/matching/main/sys/profiler.o build/main/main_pre_mod_010.o build/matching/main/math/math_perspective_string.o build/main/main_pre_mod_011.o build/matching/main/gfx/coldtbl_tex.o build/main/main_pre_mod_012.o build/matching/main/gfx/vi_fb_mode.o build/main/main_pre_mod_013.o build/matching/musyx/runtime/hw_init.o build/main/main_pre_mod_014.o build/matching/musyx/runtime/hw_pitch.o build/main/main_pre_mod_015.o build/matching/musyx/runtime/synth.o build/main/main_pre_mod_016.o build/matching/musyx/runtime/seq.o build/main/main_pre_mod_017.o build/matching/musyx/runtime/s_data.o build/main/main_pre_mod_018.o build/matching/musyx/runtime/s_3d.o build/matching/musyx/runtime/snd_math.o build/matching/musyx/runtime/snd_service.o build/main/main_pre_mod_019.o build/matching/musyx/runtime/snd_midictrl.o build/main/main_pre_mod_020.o build/matching/musyx/runtime/synthdata.o build/main/main_pre_mod_021.o build/matching/musyx/runtime/synthvoice.o build/main/main_pre_mod_022.o build/matching/musyx/runtime/synthmacros.o build/main/main_pre_mod_023.o build/matching/musyx/runtime/snd_synthapi.o build/main/main_pre_mod_024.o build/matching/musyx/runtime/hardware_cache.o build/main/main_pre_mod_025.o build/matching/musyx/runtime/hardware_studio_buf.o build/main/main_pre_mod_026.o build/matching/musyx/runtime/hardware_dsp.o build/main/main_pre_mod_027.o build/matching/musyx/runtime/hardware_aux.o build/main/main_pre_mod_028.o build/matching/musyx/runtime/hardware_studio.o build/main/main_pre_mod_029.o build/matching/musyx/runtime/stream_core.o build/main/main_pre_mod_030.o build/matching/musyx/runtime/stream.o build/main/main_pre_mod_031.o build/matching/main/io/stream_dma.o build/main/main_pre_mod_032.o build/matching/main/sys/mode_launch.o build/main/main_pre_mod_033.o build/matching/musyx/runtime/snd_init.o build/main/main_pre_mod_034.o build/main/rsp_ucode.o build/matching/libultra/io/aisetfreq.o build/matching/libultra/io/aisetnextbuf.o build/main/main_post_mod_000.o build/matching/libultra/io/ai.o build/main/main_post_mod_001.o build/matching/libultra/io/conteeplongread.o build/main/main_post_mod_002.o build/matching/libultra/io/conteeplongwrite.o build/main/main_post_mod_003.o build/matching/libultra/io/conteepprobe.o build/matching/libultra/io/conteepread.o build/matching/libultra/io/conteepwrite.o build/main/main_post_mod_004.o build/matching/libultra/io/contquery.o build/main/main_post_mod_005.o build/matching/libultra/io/contreaddata.o build/matching/libultra/io/controller.o build/main/main_post_mod_006.o build/matching/libultra/gu/cosf.o build/main/main_post_mod_007.o build/matching/libultra/os/createmesgqueue.o build/main/main_post_mod_008.o build/matching/libultra/os/createthread.o build/main/main_post_mod_009.o build/matching/libultra/os/destroythread.o build/main/main_post_mod_010.o build/matching/libultra/io/dpctr.o build/main/main_post_mod_011.o build/matching/libultra/io/dpsetstat.o build/main/main_post_mod_012.o build/matching/libultra/os/gettime.o build/main/main_post_mod_013.o build/matching/libultra/os/initialize.o build/main/main_post_mod_014.o build/matching/libultra/os/jammesg.o build/matching/libultra/io/leointerrupt.o build/main/main_post_mod_015.o build/matching/libultra/io/epirawdma.o build/main/main_post_mod_016.o build/matching/libultra/io/leodiskinit.o build/matching/libultra/libc/ll.o build/main/main_post_mod_017.o build/matching/libultra/io/motor.o build/main/main_post_mod_018.o build/matching/libultra/io/contramread.o build/main/main_post_mod_019.o build/matching/libultra/io/contramwrite.o build/main/main_post_mod_020.o build/matching/libultra/io/crc.o build/main/main_post_mod_021.o build/matching/libultra/io/pfsallocatefile.o build/matching/libultra/io/contpfs.o build/main/main_post_mod_022.o build/matching/libultra/io/pfsdeletefile.o build/main/main_post_mod_023.o build/matching/libultra/io/pfsfreeblocks.o build/main/main_post_mod_024.o build/matching/libultra/io/pfsgetstatus.o build/matching/libultra/io/pfsinitpak.o build/main/main_post_mod_025.o build/matching/libultra/io/pfschecker.o build/matching/libultra/io/pfsisplug.o build/matching/libultra/io/pfsreadwritefile.o build/main/main_post_mod_026.o build/matching/libultra/io/pfsrepairid.o build/main/main_post_mod_027.o build/matching/libultra/io/pfssearchfile.o build/main/main_post_mod_028.o build/matching/libultra/io/pidma.o build/main/main_post_mod_029.o build/matching/libultra/io/pigetcmdq.o build/main/main_post_mod_030.o build/matching/libultra/io/pigetstat.o build/main/main_post_mod_031.o build/matching/libultra/io/pimgr.o build/main/main_post_mod_032.o build/matching/libultra/io/cartrominit.o build/main/main_post_mod_033.o build/matching/libultra/io/devmgr.o build/matching/libultra/io/epirawread.o build/main/main_post_mod_034.o build/matching/libultra/io/epirawwrite.o build/matching/libultra/os/getthreadpri.o build/main/main_post_mod_035.o build/matching/libultra/io/piacs.o build/matching/libultra/io/pirawdma.o build/matching/libultra/io/pirawread.o build/main/main_post_mod_036.o build/matching/libultra/os/recvmesg.o build/main/main_post_mod_037.o build/matching/libultra/os/resetglobalintmask.o build/main/main_post_mod_038.o build/matching/libultra/os/sendmesg.o build/main/main_post_mod_039.o build/matching/libultra/os/seteventmesg.o build/main/main_post_mod_040.o build/matching/libultra/os/setglobalintmask.o build/main/main_post_mod_041.o build/matching/libultra/os/setthreadpri.o build/matching/libultra/os/settimer.o build/main/main_post_mod_042.o build/matching/libultra/io/siacs.o build/matching/libultra/gu/sinf.o build/matching/libultra/io/sirawdma.o build/main/main_post_mod_043.o build/matching/libultra/io/si.o build/main/main_post_mod_044.o build/matching/libultra/io/sirawread.o build/matching/libultra/io/sirawwrite.o build/main/main_post_mod_045.o build/matching/libultra/io/sp.o build/main/main_post_mod_046.o build/matching/libultra/io/sprawdma.o build/main/main_post_mod_047.o build/matching/libultra/libc/sprintf.o build/main/main_post_mod_048.o build/matching/libultra/io/sptask.o build/main/main_post_mod_049.o build/matching/libultra/io/spsetpc.o build/main/main_post_mod_050.o build/matching/libultra/io/spsetstat.o build/main/main_post_mod_051.o build/matching/libultra/io/sptaskyield.o build/matching/libultra/io/sptaskyielded.o build/matching/libultra/io/spgetstat.o build/main/main_post_mod_052.o build/matching/libultra/os/startthread.o build/matching/libultra/os/stopthread.o build/matching/libultra/libc/string.o build/main/main_post_mod_053.o build/matching/libultra/os/thread.o build/matching/libultra/os/timerintr.o build/main/main_post_mod_054.o build/matching/libultra/io/viblack.o build/matching/libultra/io/vi.o build/main/main_post_mod_055.o build/matching/libultra/io/vigetfield.o build/main/main_post_mod_056.o build/matching/libultra/io/vimgr.o build/main/main_post_mod_057.o build/matching/libultra/io/vigetcurrcontext.o build/main/main_post_mod_058.o build/matching/libultra/os/virtualtophysical.o build/main/main_post_mod_059.o build/matching/libultra/io/visetevent.o build/main/main_post_mod_060.o build/matching/libultra/io/visetmode.o build/main/main_post_mod_061.o build/matching/libultra/io/visetspecial.o build/main/main_post_mod_062.o build/matching/libultra/io/viswapbuf.o build/matching/libultra/io/viswapcontext.o build/main/main_post_mod_063.o build/matching/libultra/libc/xprintf.o build/main/main_post_mod_064.o build/matching/libultra/libc/xldtob.o build/main/main_post_mod_065.o build/matching/libultra/libc/ldiv.o build/main/main_post_mod_066.o build/matching/libultra/libc/xlitob.o build/main/main_post_mod_067.o build/matching/libultra/os/yieldthread.o build/main/main_post_mod_068.o build/main/main_data_000.o build/main/main_data_001.o build/main/main_data_002.o build/main/main_data_003.o build/main/main_data_004.o build/main/main_data_005.o build/main/main_data_006.o build/main/main_data_007.o build/main/main_data_008.o build/main/main_data_009.o build/main/main_data_010.o build/main/main_data_011.o build/main/main_data_012.o build/main/main_data_013.o build/main/main_data_014.o build/main/main_data_015.o build/main/main_data_016.o build/main/main_data_017.o build/main/main_data_018.o build/matching/overlay/sys/overlay_main.o build/main/main_data_019.o build/matching/overlay/sys/level_load.o build/main/main_data_020.o build/matching/overlay/sys/font_mgr.o build/matching/overlay/sys/hob_model.o build/main/main_data_021.o build/matching/overlay/sys/collision.o build/main/main_data_022.o build/matching/overlay/sys/speech_mgr.o build/main/main_data_023.o build/matching/overlay/sys/tpool.o build/main/main_data_024.o build/matching/overlay/sector/world_sector.o build/main/main_data_025.o build/matching/overlay/sector/script_vm.o build/main/main_data_026.o build/matching/overlay/sector/actor_mgr.o build/main/main_data_027.o build/matching/overlay/math/pose_math.o build/main/main_data_028.o build/matching/overlay/math/ai_targeting.o build/main/main_data_029.o build/matching/overlay/rs3d/ai_flight_path.o build/main/main_data_030.o build/matching/overlay/rs3d/actor_ai_lifecycle.o build/main/main_data_031.o build/matching/overlay/rs3d/actor_script_cmd.o build/main/main_data_032.o build/matching/overlay/rs3d/camera_core.o build/main/main_data_033.o build/matching/overlay/rs3d/camera_modes.o build/main/main_data_034.o build/matching/overlay/audio/sound_bank.o build/main/main_data_035.o build/matching/overlay/audio/music_mgr.o build/matching/overlay/actors/actor_mikes_cube.o build/main/main_data_036.o build/matching/overlay/actors/actor_player_stap.o build/main/main_data_037.o build/matching/overlay/actors/actor_player_flash_speeder.o build/main/main_data_038.o build/matching/overlay/actors/actor_player_gian.o build/main/main_data_039.o build/matching/overlay/actors/actor_player_n1.o build/main/main_data_040.o build/matching/overlay/actors/actor_player_police_cruiser.o build/main/main_data_041.o build/matching/overlay/actors/actor_player_bomber.o build/main/main_data_042.o build/matching/overlay/actors/actor_player_gunboat.o build/main/main_data_043.o build/matching/overlay/actors/actor_player_aat.o build/main/main_data_044.o build/matching/overlay/actors/actor_player_swamp_speeder.o build/main/main_data_045.o build/matching/overlay/actors/actor_player_royal_starfighter.o build/main/main_data_046.o build/matching/overlay/actors/actor_player_sith_infiltrator.o build/matching/overlay/actors/static_objects.o build/main/main_data_047.o build/matching/overlay/actors/actor_droid_fighter.o build/main/main_data_048.o build/matching/overlay/actors/actor_banner.o build/main/main_data_049.o build/matching/overlay/actors/actor_mission_obj.o build/main/main_data_050.o build/matching/overlay/actors/actor_bdroid.o build/main/main_data_051.o build/matching/overlay/actors/actor_stap.o build/main/main_data_052.o build/matching/overlay/actors/actor_droideka.o build/main/main_data_053.o build/matching/overlay/actors/actor_windmill.o build/main/main_data_054.o build/matching/overlay/actors/actor_turret.o build/main/main_data_055.o build/matching/overlay/actors/actor_mine.o build/main/main_data_056.o build/matching/overlay/actors/actor_crowd_person.o build/main/main_data_057.o build/matching/overlay/actors/actor_aat.o build/main/main_data_058.o build/matching/overlay/actors/actor_control_core.o build/main/main_data_059.o build/matching/overlay/actors/actor_ai_craft.o build/main/main_data_060.o build/matching/overlay/terrain/terrain_render.o build/main/main_data_061.o build/matching/overlay/terrain/terrain_tex_cache.o build/main/main_data_062.o build/matching/overlay/terrain/terrain_raycast.o build/main/main_data_063.o build/matching/overlay/terrain/heightmap.o build/matching/overlay/terrain/fog_blend.o build/main/main_data_064.o build/matching/overlay/terrain/terrain_lighting.o build/main/main_data_065.o build/matching/overlay/terrain/water.o build/main/main_data_066.o build/matching/overlay/terrain/obb_raycast.o build/main/main_data_067.o build/matching/overlay/terrain/sky_weather.o build/matching/overlay/fx/level_config.o build/matching/overlay/fx/level_objects.o build/main/main_data_068.o build/matching/overlay/fx/trigger_volume.o build/main/main_data_069.o build/matching/overlay/fx/font_atlas.o build/main/main_data_070.o build/matching/overlay/fx/craft_configs.o build/main/main_data_071.o build/matching/overlay/fx/player_craft_mgr.o build/main/main_data_072.o build/matching/overlay/fx/craft_lifecycle.o build/main/main_data_073.o build/matching/overlay/fx/craft_controls.o build/main/main_data_074.o build/matching/overlay/fx/craft_autopilot.o build/main/main_data_075.o build/matching/overlay/fx/craft_movement.o build/main/main_data_076.o build/matching/overlay/fx/craft_lighting.o build/main/main_data_077.o build/matching/overlay/fx/craft_collision.o build/main/main_data_078.o build/matching/overlay/fx/weapons.o build/main/main_data_079.o build/matching/overlay/fx/weapons_bomb.o build/main/main_data_080.o build/matching/overlay/fx/weapons_missile.o build/main/main_data_081.o build/matching/overlay/fx/lasers.o build/main/main_data_082.o build/matching/overlay/fx/explosion_fx.o build/main/main_data_083.o build/matching/overlay/fx/explosions.o build/main/main_data_084.o build/matching/overlay/fx/tex_loader.o build/matching/overlay/fx/anim_mgr.o build/main/main_data_085.o build/matching/overlay/fx/poly_collision.o build/main/main_data_086.o build/matching/overlay/fx/world_collision.o build/main/main_data_087.o build/matching/overlay/fx/frame_timer.o build/main/main_data_088.o build/matching/libjpeg/f5jpeg.o build/main/main_data_089.o build/matching/overlay/ui/ui_backdrop.o build/main/main_data_090.o build/matching/overlay/ui/pad_input.o build/matching/overlay/ui/ui_jpeg_screen.o build/main/main_data_091.o build/matching/overlay/ui/ui_credits.o build/main/main_data_092.o build/matching/overlay/ui/ui_screen_main.o build/main/main_data_093.o build/matching/overlay/ui/ui_screen_medals.o build/main/main_data_094.o build/matching/overlay/ui/ui_screen_options.o build/main/main_data_095.o build/matching/overlay/ui/ui_screen_briefing.o build/main/main_data_096.o build/matching/overlay/ui/ui_screen_stats.o build/main/main_data_097.o build/matching/overlay/ui/ui_screen_controller.o build/main/main_data_098.o build/matching/overlay/ui/ui_screen_level_select.o build/main/main_data_099.o build/matching/overlay/ui/ui_screen_mission_select.o build/main/main_data_100.o build/matching/overlay/ui/ui_legal_screen.o build/main/main_data_101.o build/matching/overlay/ui/ui_boot_logos.o build/main/main_data_102.o build/matching/overlay/ui/ui_frontend_core.o build/main/main_data_103.o build/matching/overlay/ui/ui_hangar_viewer.o build/main/main_data_104.o build/matching/overlay/ui/ui_passcode.o build/main/main_data_105.o build/matching/overlay/ui/ui_jukebox.o build/main/main_data_106.o build/matching/overlay/world/save_manager.o build/main/main_data_107.o build/matching/overlay/world/medal_info.o build/main/main_data_108.o build/matching/overlay/hud/hud_craft_overlay.o build/matching/overlay/game/craft_shadow.o build/main/main_data_109.o build/matching/overlay/game/space_skybox.o build/main/main_data_110.o build/matching/overlay/game/craft_thruster_fx.o build/main/main_data_111.o build/matching/overlay/game/shockwave_fx.o build/main/main_data_112.o build/matching/overlay/game/water_spray_fx.o build/main/main_data_113.o build/matching/overlay/game/billboard_explosion.o build/main/main_data_114.o build/matching/overlay/game/actor_dsphere.o build/main/main_data_115.o build/matching/overlay/game/tex_anim.o build/main/main_data_116.o build/matching/overlay/game/particles.o build/matching/overlay/game/quad_particles.o build/main/main_data_117.o build/matching/overlay/hud/hud_target.o build/main/main_data_118.o build/matching/overlay/game/dynamic_lights.o build/main/main_data_119.o build/matching/overlay/game/cutscene.o build/main/main_data_120.o build/matching/overlay/hud/hud_radar_arrow.o build/main/main_data_121.o build/matching/overlay/game/powerups.o build/main/main_data_122.o build/matching/overlay/game/destruct_fx.o build/main/main_data_123.o build/matching/overlay/game/engine_exhaust.o build/main/main_data_124.o build/matching/overlay/game/craft_pad_rumble.o build/main/main_data_125.o build/matching/overlay/game/actor_comm_tower.o build/main/main_data_126.o build/matching/zlib/inflate.o build/main/main_data_127.o build/matching/zlib/infblock.o build/main/main_data_128.o build/matching/zlib/infcodes.o build/main/main_data_129.o build/matching/zlib/zutil.o build/main/main_data_130.o build/overlay/ovl_mod_000.o build/overlay/ovl_mod_001.o build/overlay/ovl_mod_002.o build/overlay/ovl_mod_003.o build/matching/overlay/sys/opkg_stream.o build/overlay/ovl_mod_004.o build/overlay/ovl_mod_005.o build/overlay/ovl_mod_006.o build/overlay/ovl_mod_007.o build/overlay/ovl_mod_008.o build/overlay/ovl_mod_009.o build/overlay/ovl_mod_010.o build/overlay/ovl_mod_011.o build/overlay/ovl_mod_012.o build/overlay/ovl_mod_013.o build/overlay/ovl_mod_014.o build/overlay/ovl_mod_015.o build/overlay/ovl_mod_016.o build/overlay/ovl_mod_017.o build/overlay/ovl_mod_018.o build/overlay/ovl_mod_019.o build/overlay/ovl_mod_020.o build/overlay/ovl_mod_021.o build/overlay/ovl_mod_022.o build/overlay/ovl_mod_023.o build/overlay/ovl_mod_024.o build/overlay/ovl_mod_025.o build/overlay/ovl_mod_026.o build/overlay/ovl_mod_027.o build/overlay/ovl_mod_028.o build/overlay/ovl_mod_029.o build/overlay/ovl_mod_030.o build/overlay/ovl_mod_031.o build/overlay/ovl_mod_032.o build/overlay/ovl_mod_033.o build/overlay/ovl_mod_034.o build/overlay/ovl_mod_035.o build/overlay/ovl_mod_036.o build/overlay/ovl_mod_037.o build/overlay/ovl_mod_038.o build/overlay/ovl_mod_039.o build/overlay/ovl_mod_040.o build/overlay/ovl_mod_041.o build/overlay/ovl_mod_042.o build/overlay/ovl_mod_043.o build/overlay/ovl_mod_044.o build/overlay/ovl_mod_045.o build/overlay/ovl_mod_046.o build/matching/overlay/fx/asset_load.o build/overlay/ovl_mod_047.o build/overlay/ovl_mod_048.o build/overlay/ovl_mod_049.o build/overlay/ovl_mod_050.o build/overlay/ovl_mod_051.o build/overlay/ovl_mod_052.o build/overlay/ovl_mod_053.o build/overlay/ovl_mod_054.o build/overlay/ovl_mod_055.o build/overlay/ovl_mod_056.o build/overlay/ovl_mod_057.o build/overlay/ovl_mod_058.o build/overlay/ovl_mod_059.o build/overlay/ovl_mod_060.o build/overlay/ovl_mod_061.o build/overlay/ovl_mod_062.o build/overlay/ovl_mod_063.o build/overlay/ovl_mod_064.o build/matching/overlay/fx/string_table.o build/overlay/ovl_mod_065.o build/overlay/ovl_mod_066.o build/overlay/ovl_mod_067.o build/overlay/ovl_mod_068.o build/overlay/ovl_mod_069.o build/overlay/ovl_mod_070.o build/overlay/ovl_mod_071.o build/overlay/ovl_mod_072.o build/overlay/ovl_mod_073.o build/overlay/ovl_mod_074.o build/overlay/ovl_mod_075.o build/overlay/ovl_mod_076.o build/overlay/ovl_mod_077.o build/overlay/ovl_mod_078.o build/overlay/ovl_mod_079.o build/overlay/ovl_mod_080.o build/overlay/ovl_mod_081.o build/overlay/ovl_mod_082.o build/overlay/ovl_mod_083.o build/overlay/ovl_mod_084.o build/overlay/ovl_mod_085.o build/overlay/ovl_mod_086.o build/overlay/ovl_mod_087.o build/overlay/ovl_mod_088.o build/overlay/ovl_mod_089.o build/overlay/ovl_mod_090.o build/overlay/ovl_mod_091.o build/overlay/ovl_mod_092.o build/overlay/ovl_mod_093.o build/overlay/ovl_mod_094.o build/overlay/ovl_mod_095.o build/overlay/ovl_mod_096.o build/matching/zlib/adler32.o build/overlay/ovl_mod_097.o build/overlay/ovl_mod_098.o build/overlay/ovl_mod_099.o build/matching/zlib/inffast.o build/overlay/ovl_mod_100.o build/matching/zlib/inftrees.o build/overlay/ovl_mod_101.o build/matching/zlib/infutil.o build/overlay/ovl_mod_102.o build/matching/overlay/audio/gsm_audio_decode.o build/overlay/ovl_mod_103.o build/overlay/ovl_data_000.o
+GAME_OBJS := build/main/main_pre_mod_000.o build/src/main/sys/engine_boot_early.o build/main/main_pre_mod_001.o build/src/main/sys/engine_boot.o build/main/main_pre_mod_002.o build/src/main/io/heap.o build/src/main/sys/boot_flags.o build/main/main_pre_mod_003.o build/src/main/io/pad_event_daemon.o build/src/main/io/drive_mount.o build/main/main_pre_mod_004.o build/src/main/io/drive_relay_ring.o build/main/main_pre_mod_005.o build/src/main/io/pak_workbuf.o build/src/main/sys/engine_task.o build/main/main_pre_mod_006.o build/src/main/gfx/dl_renderer.o build/main/main_pre_mod_007.o build/src/main/math/math_lib.o build/main/main_pre_mod_008.o build/src/main/gfx/rsp_othermode.o build/main/main_pre_mod_009.o build/src/main/sys/profiler.o build/main/main_pre_mod_010.o build/src/main/math/math_perspective_string.o build/main/main_pre_mod_011.o build/src/main/gfx/coldtbl_tex.o build/main/main_pre_mod_012.o build/src/main/gfx/vi_fb_mode.o build/main/main_pre_mod_013.o build/src/musyx/runtime/hw_init.o build/main/main_pre_mod_014.o build/src/musyx/runtime/hw_pitch.o build/main/main_pre_mod_015.o build/src/musyx/runtime/synth.o build/main/main_pre_mod_016.o build/src/musyx/runtime/seq.o build/main/main_pre_mod_017.o build/src/musyx/runtime/s_data.o build/main/main_pre_mod_018.o build/src/musyx/runtime/s_3d.o build/src/musyx/runtime/snd_math.o build/src/musyx/runtime/snd_service.o build/main/main_pre_mod_019.o build/src/musyx/runtime/snd_midictrl.o build/main/main_pre_mod_020.o build/src/musyx/runtime/synthdata.o build/main/main_pre_mod_021.o build/src/musyx/runtime/synthvoice.o build/main/main_pre_mod_022.o build/src/musyx/runtime/synthmacros.o build/main/main_pre_mod_023.o build/src/musyx/runtime/snd_synthapi.o build/main/main_pre_mod_024.o build/src/musyx/runtime/hardware_cache.o build/main/main_pre_mod_025.o build/src/musyx/runtime/hardware_studio_buf.o build/main/main_pre_mod_026.o build/src/musyx/runtime/hardware_dsp.o build/main/main_pre_mod_027.o build/src/musyx/runtime/hardware_aux.o build/main/main_pre_mod_028.o build/src/musyx/runtime/hardware_studio.o build/main/main_pre_mod_029.o build/src/musyx/runtime/stream_core.o build/main/main_pre_mod_030.o build/src/musyx/runtime/stream.o build/main/main_pre_mod_031.o build/src/main/io/stream_dma.o build/main/main_pre_mod_032.o build/src/main/sys/mode_launch.o build/main/main_pre_mod_033.o build/src/musyx/runtime/snd_init.o build/main/main_pre_mod_034.o build/main/rsp_ucode.o build/src/libultra/io/aisetfreq.o build/src/libultra/io/aisetnextbuf.o build/main/main_post_mod_000.o build/src/libultra/io/ai.o build/main/main_post_mod_001.o build/src/libultra/io/conteeplongread.o build/main/main_post_mod_002.o build/src/libultra/io/conteeplongwrite.o build/main/main_post_mod_003.o build/src/libultra/io/conteepprobe.o build/src/libultra/io/conteepread.o build/src/libultra/io/conteepwrite.o build/main/main_post_mod_004.o build/src/libultra/io/contquery.o build/main/main_post_mod_005.o build/src/libultra/io/contreaddata.o build/src/libultra/io/controller.o build/main/main_post_mod_006.o build/src/libultra/gu/cosf.o build/main/main_post_mod_007.o build/src/libultra/os/createmesgqueue.o build/main/main_post_mod_008.o build/src/libultra/os/createthread.o build/main/main_post_mod_009.o build/src/libultra/os/destroythread.o build/main/main_post_mod_010.o build/src/libultra/io/dpctr.o build/main/main_post_mod_011.o build/src/libultra/io/dpsetstat.o build/main/main_post_mod_012.o build/src/libultra/os/gettime.o build/main/main_post_mod_013.o build/src/libultra/os/initialize.o build/main/main_post_mod_014.o build/src/libultra/os/jammesg.o build/src/libultra/io/leointerrupt.o build/main/main_post_mod_015.o build/src/libultra/io/epirawdma.o build/main/main_post_mod_016.o build/src/libultra/io/leodiskinit.o build/src/libultra/libc/ll.o build/main/main_post_mod_017.o build/src/libultra/io/motor.o build/main/main_post_mod_018.o build/src/libultra/io/contramread.o build/main/main_post_mod_019.o build/src/libultra/io/contramwrite.o build/main/main_post_mod_020.o build/src/libultra/io/crc.o build/main/main_post_mod_021.o build/src/libultra/io/pfsallocatefile.o build/src/libultra/io/contpfs.o build/main/main_post_mod_022.o build/src/libultra/io/pfsdeletefile.o build/main/main_post_mod_023.o build/src/libultra/io/pfsfreeblocks.o build/main/main_post_mod_024.o build/src/libultra/io/pfsgetstatus.o build/src/libultra/io/pfsinitpak.o build/main/main_post_mod_025.o build/src/libultra/io/pfschecker.o build/src/libultra/io/pfsisplug.o build/src/libultra/io/pfsreadwritefile.o build/main/main_post_mod_026.o build/src/libultra/io/pfsrepairid.o build/main/main_post_mod_027.o build/src/libultra/io/pfssearchfile.o build/main/main_post_mod_028.o build/src/libultra/io/pidma.o build/main/main_post_mod_029.o build/src/libultra/io/pigetcmdq.o build/main/main_post_mod_030.o build/src/libultra/io/pigetstat.o build/main/main_post_mod_031.o build/src/libultra/io/pimgr.o build/main/main_post_mod_032.o build/src/libultra/io/cartrominit.o build/main/main_post_mod_033.o build/src/libultra/io/devmgr.o build/src/libultra/io/epirawread.o build/main/main_post_mod_034.o build/src/libultra/io/epirawwrite.o build/src/libultra/os/getthreadpri.o build/main/main_post_mod_035.o build/src/libultra/io/piacs.o build/src/libultra/io/pirawdma.o build/src/libultra/io/pirawread.o build/main/main_post_mod_036.o build/src/libultra/os/recvmesg.o build/main/main_post_mod_037.o build/src/libultra/os/resetglobalintmask.o build/main/main_post_mod_038.o build/src/libultra/os/sendmesg.o build/main/main_post_mod_039.o build/src/libultra/os/seteventmesg.o build/main/main_post_mod_040.o build/src/libultra/os/setglobalintmask.o build/main/main_post_mod_041.o build/src/libultra/os/setthreadpri.o build/src/libultra/os/settimer.o build/main/main_post_mod_042.o build/src/libultra/io/siacs.o build/src/libultra/gu/sinf.o build/src/libultra/io/sirawdma.o build/main/main_post_mod_043.o build/src/libultra/io/si.o build/main/main_post_mod_044.o build/src/libultra/io/sirawread.o build/src/libultra/io/sirawwrite.o build/main/main_post_mod_045.o build/src/libultra/io/sp.o build/main/main_post_mod_046.o build/src/libultra/io/sprawdma.o build/main/main_post_mod_047.o build/src/libultra/libc/sprintf.o build/main/main_post_mod_048.o build/src/libultra/io/sptask.o build/main/main_post_mod_049.o build/src/libultra/io/spsetpc.o build/main/main_post_mod_050.o build/src/libultra/io/spsetstat.o build/main/main_post_mod_051.o build/src/libultra/io/sptaskyield.o build/src/libultra/io/sptaskyielded.o build/src/libultra/io/spgetstat.o build/main/main_post_mod_052.o build/src/libultra/os/startthread.o build/src/libultra/os/stopthread.o build/src/libultra/libc/string.o build/main/main_post_mod_053.o build/src/libultra/os/thread.o build/src/libultra/os/timerintr.o build/main/main_post_mod_054.o build/src/libultra/io/viblack.o build/src/libultra/io/vi.o build/main/main_post_mod_055.o build/src/libultra/io/vigetfield.o build/main/main_post_mod_056.o build/src/libultra/io/vimgr.o build/main/main_post_mod_057.o build/src/libultra/io/vigetcurrcontext.o build/main/main_post_mod_058.o build/src/libultra/os/virtualtophysical.o build/main/main_post_mod_059.o build/src/libultra/io/visetevent.o build/main/main_post_mod_060.o build/src/libultra/io/visetmode.o build/main/main_post_mod_061.o build/src/libultra/io/visetspecial.o build/main/main_post_mod_062.o build/src/libultra/io/viswapbuf.o build/src/libultra/io/viswapcontext.o build/main/main_post_mod_063.o build/src/libultra/libc/xprintf.o build/main/main_post_mod_064.o build/src/libultra/libc/xldtob.o build/main/main_post_mod_065.o build/src/libultra/libc/ldiv.o build/main/main_post_mod_066.o build/src/libultra/libc/xlitob.o build/main/main_post_mod_067.o build/src/libultra/os/yieldthread.o build/main/main_post_mod_068.o build/main/main_data_000.o build/main/main_data_001.o build/main/main_data_002.o build/main/main_data_003.o build/main/main_data_004.o build/main/main_data_005.o build/main/main_data_006.o build/main/main_data_007.o build/main/main_data_008.o build/main/main_data_009.o build/main/main_data_010.o build/main/main_data_011.o build/main/main_data_012.o build/main/main_data_013.o build/main/main_data_014.o build/main/main_data_015.o build/main/main_data_016.o build/main/main_data_017.o build/main/main_data_018.o build/src/overlay/sys/overlay_main.o build/main/main_data_019.o build/src/overlay/sys/level_load.o build/main/main_data_020.o build/src/overlay/sys/font_mgr.o build/src/overlay/sys/hob_model.o build/main/main_data_021.o build/src/overlay/collision/collision.o build/main/main_data_022.o build/src/overlay/audio/speech_mgr.o build/main/main_data_023.o build/src/overlay/sys/tpool.o build/main/main_data_024.o build/src/overlay/world/world_sector.o build/main/main_data_025.o build/src/overlay/world/script_vm.o build/main/main_data_026.o build/src/overlay/world/actor_mgr.o build/main/main_data_027.o build/src/overlay/math/pose_math.o build/main/main_data_028.o build/src/overlay/ai/ai_targeting.o build/main/main_data_029.o build/src/overlay/ai/ai_flight_path.o build/main/main_data_030.o build/src/overlay/ai/actor_ai_lifecycle.o build/main/main_data_031.o build/src/overlay/ai/actor_script_cmd.o build/main/main_data_032.o build/src/overlay/camera/camera_core.o build/main/main_data_033.o build/src/overlay/camera/camera_modes.o build/main/main_data_034.o build/src/overlay/audio/sound_bank.o build/main/main_data_035.o build/src/overlay/audio/music_mgr.o build/src/overlay/actors/actor_mikes_cube.o build/main/main_data_036.o build/src/overlay/actors/actor_player_stap.o build/main/main_data_037.o build/src/overlay/actors/actor_player_flash_speeder.o build/main/main_data_038.o build/src/overlay/actors/actor_player_gian.o build/main/main_data_039.o build/src/overlay/actors/actor_player_n1.o build/main/main_data_040.o build/src/overlay/actors/actor_player_police_cruiser.o build/main/main_data_041.o build/src/overlay/actors/actor_player_bomber.o build/main/main_data_042.o build/src/overlay/actors/actor_player_gunboat.o build/main/main_data_043.o build/src/overlay/actors/actor_player_aat.o build/main/main_data_044.o build/src/overlay/actors/actor_player_swamp_speeder.o build/main/main_data_045.o build/src/overlay/actors/actor_player_royal_starfighter.o build/main/main_data_046.o build/src/overlay/actors/actor_player_sith_infiltrator.o build/src/overlay/actors/static_objects.o build/main/main_data_047.o build/src/overlay/actors/actor_droid_fighter.o build/main/main_data_048.o build/src/overlay/actors/actor_banner.o build/main/main_data_049.o build/src/overlay/actors/actor_mission_obj.o build/main/main_data_050.o build/src/overlay/actors/actor_bdroid.o build/main/main_data_051.o build/src/overlay/actors/actor_stap.o build/main/main_data_052.o build/src/overlay/actors/actor_droideka.o build/main/main_data_053.o build/src/overlay/actors/actor_windmill.o build/main/main_data_054.o build/src/overlay/actors/actor_turret.o build/main/main_data_055.o build/src/overlay/actors/actor_mine.o build/main/main_data_056.o build/src/overlay/actors/actor_crowd_person.o build/main/main_data_057.o build/src/overlay/actors/actor_aat.o build/main/main_data_058.o build/src/overlay/actors/actor_control_core.o build/main/main_data_059.o build/src/overlay/actors/actor_ai_craft.o build/main/main_data_060.o build/src/overlay/terrain/terrain_render.o build/main/main_data_061.o build/src/overlay/terrain/terrain_tex_cache.o build/main/main_data_062.o build/src/overlay/terrain/terrain_raycast.o build/main/main_data_063.o build/src/overlay/terrain/heightmap.o build/src/overlay/terrain/fog_blend.o build/main/main_data_064.o build/src/overlay/terrain/terrain_lighting.o build/main/main_data_065.o build/src/overlay/terrain/water.o build/main/main_data_066.o build/src/overlay/terrain/obb_raycast.o build/main/main_data_067.o build/src/overlay/terrain/sky_weather.o build/src/overlay/sys/level_config.o build/src/overlay/sys/level_objects.o build/main/main_data_068.o build/src/overlay/world/trigger_volume.o build/main/main_data_069.o build/src/overlay/sys/font_atlas.o build/main/main_data_070.o build/src/overlay/craft/craft_configs.o build/main/main_data_071.o build/src/overlay/craft/player_craft_mgr.o build/main/main_data_072.o build/src/overlay/craft/craft_lifecycle.o build/main/main_data_073.o build/src/overlay/craft/craft_controls.o build/main/main_data_074.o build/src/overlay/craft/craft_autopilot.o build/main/main_data_075.o build/src/overlay/craft/craft_movement.o build/main/main_data_076.o build/src/overlay/craft/craft_lighting.o build/main/main_data_077.o build/src/overlay/craft/craft_collision.o build/main/main_data_078.o build/src/overlay/weapons/weapons.o build/main/main_data_079.o build/src/overlay/weapons/weapons_bomb.o build/main/main_data_080.o build/src/overlay/weapons/weapons_missile.o build/main/main_data_081.o build/src/overlay/weapons/lasers.o build/main/main_data_082.o build/src/overlay/fx/explosion_fx.o build/main/main_data_083.o build/src/overlay/fx/explosions.o build/main/main_data_084.o build/src/overlay/sys/tex_loader.o build/src/overlay/sys/anim_mgr.o build/main/main_data_085.o build/src/overlay/collision/poly_collision.o build/main/main_data_086.o build/src/overlay/collision/world_collision.o build/main/main_data_087.o build/src/overlay/sys/frame_timer.o build/main/main_data_088.o build/src/libjpeg/f5jpeg.o build/main/main_data_089.o build/src/overlay/ui/ui_backdrop.o build/main/main_data_090.o build/src/overlay/sys/pad_input.o build/src/overlay/ui/ui_jpeg_screen.o build/main/main_data_091.o build/src/overlay/ui/ui_credits.o build/main/main_data_092.o build/src/overlay/ui/ui_screen_main.o build/main/main_data_093.o build/src/overlay/ui/ui_screen_medals.o build/main/main_data_094.o build/src/overlay/ui/ui_screen_options.o build/main/main_data_095.o build/src/overlay/ui/ui_screen_briefing.o build/main/main_data_096.o build/src/overlay/ui/ui_screen_stats.o build/main/main_data_097.o build/src/overlay/ui/ui_screen_controller.o build/main/main_data_098.o build/src/overlay/ui/ui_screen_level_select.o build/main/main_data_099.o build/src/overlay/ui/ui_screen_mission_select.o build/main/main_data_100.o build/src/overlay/ui/ui_legal_screen.o build/main/main_data_101.o build/src/overlay/ui/ui_boot_logos.o build/main/main_data_102.o build/src/overlay/ui/ui_frontend_core.o build/main/main_data_103.o build/src/overlay/ui/ui_hangar_viewer.o build/main/main_data_104.o build/src/overlay/ui/ui_passcode.o build/main/main_data_105.o build/src/overlay/ui/ui_jukebox.o build/main/main_data_106.o build/src/overlay/world/save_manager.o build/main/main_data_107.o build/src/overlay/world/medal_info.o build/main/main_data_108.o build/src/overlay/hud/hud_craft_overlay.o build/src/overlay/craft/craft_shadow.o build/main/main_data_109.o build/src/overlay/world/space_skybox.o build/main/main_data_110.o build/src/overlay/fx/craft_thruster_fx.o build/main/main_data_111.o build/src/overlay/fx/shockwave_fx.o build/main/main_data_112.o build/src/overlay/fx/water_spray_fx.o build/main/main_data_113.o build/src/overlay/fx/billboard_explosion.o build/main/main_data_114.o build/src/overlay/actors/actor_dsphere.o build/main/main_data_115.o build/src/overlay/sys/tex_anim.o build/main/main_data_116.o build/src/overlay/fx/particles.o build/src/overlay/fx/quad_particles.o build/main/main_data_117.o build/src/overlay/hud/hud_target.o build/main/main_data_118.o build/src/overlay/fx/dynamic_lights.o build/main/main_data_119.o build/src/overlay/world/cutscene.o build/main/main_data_120.o build/src/overlay/hud/hud_radar_arrow.o build/main/main_data_121.o build/src/overlay/actors/powerups.o build/main/main_data_122.o build/src/overlay/fx/destruct_fx.o build/main/main_data_123.o build/src/overlay/fx/engine_exhaust.o build/main/main_data_124.o build/src/overlay/craft/craft_pad_rumble.o build/main/main_data_125.o build/src/overlay/actors/actor_comm_tower.o build/main/main_data_126.o build/src/zlib/inflate.o build/main/main_data_127.o build/src/zlib/infblock.o build/main/main_data_128.o build/src/zlib/infcodes.o build/main/main_data_129.o build/src/zlib/zutil.o build/main/main_data_130.o build/overlay/ovl_mod_000.o build/overlay/ovl_mod_001.o build/overlay/ovl_mod_002.o build/overlay/ovl_mod_003.o build/src/overlay/sys/opkg_stream.o build/overlay/ovl_mod_004.o build/overlay/ovl_mod_005.o build/overlay/ovl_mod_006.o build/overlay/ovl_mod_007.o build/overlay/ovl_mod_008.o build/overlay/ovl_mod_009.o build/overlay/ovl_mod_010.o build/overlay/ovl_mod_011.o build/overlay/ovl_mod_012.o build/overlay/ovl_mod_013.o build/overlay/ovl_mod_014.o build/overlay/ovl_mod_015.o build/overlay/ovl_mod_016.o build/overlay/ovl_mod_017.o build/overlay/ovl_mod_018.o build/overlay/ovl_mod_019.o build/overlay/ovl_mod_020.o build/overlay/ovl_mod_021.o build/overlay/ovl_mod_022.o build/overlay/ovl_mod_023.o build/overlay/ovl_mod_024.o build/overlay/ovl_mod_025.o build/overlay/ovl_mod_026.o build/overlay/ovl_mod_027.o build/overlay/ovl_mod_028.o build/overlay/ovl_mod_029.o build/overlay/ovl_mod_030.o build/overlay/ovl_mod_031.o build/overlay/ovl_mod_032.o build/overlay/ovl_mod_033.o build/overlay/ovl_mod_034.o build/overlay/ovl_mod_035.o build/overlay/ovl_mod_036.o build/overlay/ovl_mod_037.o build/overlay/ovl_mod_038.o build/overlay/ovl_mod_039.o build/overlay/ovl_mod_040.o build/overlay/ovl_mod_041.o build/overlay/ovl_mod_042.o build/overlay/ovl_mod_043.o build/overlay/ovl_mod_044.o build/overlay/ovl_mod_045.o build/overlay/ovl_mod_046.o build/src/overlay/sys/asset_load.o build/overlay/ovl_mod_047.o build/overlay/ovl_mod_048.o build/overlay/ovl_mod_049.o build/overlay/ovl_mod_050.o build/overlay/ovl_mod_051.o build/overlay/ovl_mod_052.o build/overlay/ovl_mod_053.o build/overlay/ovl_mod_054.o build/overlay/ovl_mod_055.o build/overlay/ovl_mod_056.o build/overlay/ovl_mod_057.o build/overlay/ovl_mod_058.o build/overlay/ovl_mod_059.o build/overlay/ovl_mod_060.o build/overlay/ovl_mod_061.o build/overlay/ovl_mod_062.o build/overlay/ovl_mod_063.o build/overlay/ovl_mod_064.o build/src/overlay/sys/string_table.o build/overlay/ovl_mod_065.o build/overlay/ovl_mod_066.o build/overlay/ovl_mod_067.o build/overlay/ovl_mod_068.o build/overlay/ovl_mod_069.o build/overlay/ovl_mod_070.o build/overlay/ovl_mod_071.o build/overlay/ovl_mod_072.o build/overlay/ovl_mod_073.o build/overlay/ovl_mod_074.o build/overlay/ovl_mod_075.o build/overlay/ovl_mod_076.o build/overlay/ovl_mod_077.o build/overlay/ovl_mod_078.o build/overlay/ovl_mod_079.o build/overlay/ovl_mod_080.o build/overlay/ovl_mod_081.o build/overlay/ovl_mod_082.o build/overlay/ovl_mod_083.o build/overlay/ovl_mod_084.o build/overlay/ovl_mod_085.o build/overlay/ovl_mod_086.o build/overlay/ovl_mod_087.o build/overlay/ovl_mod_088.o build/overlay/ovl_mod_089.o build/overlay/ovl_mod_090.o build/overlay/ovl_mod_091.o build/overlay/ovl_mod_092.o build/overlay/ovl_mod_093.o build/overlay/ovl_mod_094.o build/overlay/ovl_mod_095.o build/overlay/ovl_mod_096.o build/src/zlib/adler32.o build/overlay/ovl_mod_097.o build/overlay/ovl_mod_098.o build/overlay/ovl_mod_099.o build/src/zlib/inffast.o build/overlay/ovl_mod_100.o build/src/zlib/inftrees.o build/overlay/ovl_mod_101.o build/src/zlib/infutil.o build/overlay/ovl_mod_102.o build/src/overlay/audio/gsm_audio_decode.o build/overlay/ovl_mod_103.o build/overlay/ovl_data_000.o
 
 # --- Tier-2 Extracted ASM & Data Modules ---
 $(BUILD)/main/main_pre_mod_000.o: $(EXTRACTED)/asm/main/main_pre_mod_000.s
@@ -1544,1055 +1544,1055 @@ $(BUILD)/overlay/ovl_data_000.o: $(EXTRACTED)/data/overlay/ovl_data_000.s
 	$(CC_WRAP) --trim-elf $@ --section .ovl.data
 
 # --- Tier-1 Matched C Translation Units ---
-$(BUILD)/matching/main/sys/engine_boot_early.o: src/matching/main/sys/engine_boot_early.c
+$(BUILD)/src/main/sys/engine_boot_early.o: src/main/sys/engine_boot_early.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/sys/engine_boot.o: src/matching/main/sys/engine_boot.c
+$(BUILD)/src/main/sys/engine_boot.o: src/main/sys/engine_boot.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/io/heap.o: src/matching/main/io/heap.c
+$(BUILD)/src/main/io/heap.o: src/main/io/heap.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/sys/boot_flags.o: src/matching/main/sys/boot_flags.c
+$(BUILD)/src/main/sys/boot_flags.o: src/main/sys/boot_flags.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/io/pad_event_daemon.o: src/matching/main/io/pad_event_daemon.c
+$(BUILD)/src/main/io/pad_event_daemon.o: src/main/io/pad_event_daemon.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/io/drive_mount.o: src/matching/main/io/drive_mount.c
+$(BUILD)/src/main/io/drive_mount.o: src/main/io/drive_mount.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/io/drive_relay_ring.o: src/matching/main/io/drive_relay_ring.c
+$(BUILD)/src/main/io/drive_relay_ring.o: src/main/io/drive_relay_ring.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/io/pak_workbuf.o: src/matching/main/io/pak_workbuf.c
+$(BUILD)/src/main/io/pak_workbuf.o: src/main/io/pak_workbuf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/sys/engine_task.o: src/matching/main/sys/engine_task.c
+$(BUILD)/src/main/sys/engine_task.o: src/main/sys/engine_task.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/gfx/dl_renderer.o: src/matching/main/gfx/dl_renderer.c
+$(BUILD)/src/main/gfx/dl_renderer.o: src/main/gfx/dl_renderer.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/math/math_lib.o: src/matching/main/math/math_lib.c
+$(BUILD)/src/main/math/math_lib.o: src/main/math/math_lib.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/gfx/rsp_othermode.o: src/matching/main/gfx/rsp_othermode.c
+$(BUILD)/src/main/gfx/rsp_othermode.o: src/main/gfx/rsp_othermode.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/sys/profiler.o: src/matching/main/sys/profiler.c
+$(BUILD)/src/main/sys/profiler.o: src/main/sys/profiler.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/math/math_perspective_string.o: src/matching/main/math/math_perspective_string.c
+$(BUILD)/src/main/math/math_perspective_string.o: src/main/math/math_perspective_string.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/gfx/coldtbl_tex.o: src/matching/main/gfx/coldtbl_tex.c
+$(BUILD)/src/main/gfx/coldtbl_tex.o: src/main/gfx/coldtbl_tex.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/gfx/vi_fb_mode.o: src/matching/main/gfx/vi_fb_mode.c
+$(BUILD)/src/main/gfx/vi_fb_mode.o: src/main/gfx/vi_fb_mode.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/hw_init.o: src/matching/musyx/runtime/hw_init.c
+$(BUILD)/src/musyx/runtime/hw_init.o: src/musyx/runtime/hw_init.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/hw_pitch.o: src/matching/musyx/runtime/hw_pitch.c
+$(BUILD)/src/musyx/runtime/hw_pitch.o: src/musyx/runtime/hw_pitch.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/synth.o: src/matching/musyx/runtime/synth.c
+$(BUILD)/src/musyx/runtime/synth.o: src/musyx/runtime/synth.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/seq.o: src/matching/musyx/runtime/seq.c
+$(BUILD)/src/musyx/runtime/seq.o: src/musyx/runtime/seq.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/s_data.o: src/matching/musyx/runtime/s_data.c
+$(BUILD)/src/musyx/runtime/s_data.o: src/musyx/runtime/s_data.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/s_3d.o: src/matching/musyx/runtime/s_3d.c
+$(BUILD)/src/musyx/runtime/s_3d.o: src/musyx/runtime/s_3d.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/snd_math.o: src/matching/musyx/runtime/snd_math.c
+$(BUILD)/src/musyx/runtime/snd_math.o: src/musyx/runtime/snd_math.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/snd_service.o: src/matching/musyx/runtime/snd_service.c
+$(BUILD)/src/musyx/runtime/snd_service.o: src/musyx/runtime/snd_service.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/snd_midictrl.o: src/matching/musyx/runtime/snd_midictrl.c
+$(BUILD)/src/musyx/runtime/snd_midictrl.o: src/musyx/runtime/snd_midictrl.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/synthdata.o: src/matching/musyx/runtime/synthdata.c
+$(BUILD)/src/musyx/runtime/synthdata.o: src/musyx/runtime/synthdata.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/synthvoice.o: src/matching/musyx/runtime/synthvoice.c
+$(BUILD)/src/musyx/runtime/synthvoice.o: src/musyx/runtime/synthvoice.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/synthmacros.o: src/matching/musyx/runtime/synthmacros.c
+$(BUILD)/src/musyx/runtime/synthmacros.o: src/musyx/runtime/synthmacros.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/snd_synthapi.o: src/matching/musyx/runtime/snd_synthapi.c
+$(BUILD)/src/musyx/runtime/snd_synthapi.o: src/musyx/runtime/snd_synthapi.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/hardware_cache.o: src/matching/musyx/runtime/hardware_cache.c
+$(BUILD)/src/musyx/runtime/hardware_cache.o: src/musyx/runtime/hardware_cache.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/hardware_studio_buf.o: src/matching/musyx/runtime/hardware_studio_buf.c
+$(BUILD)/src/musyx/runtime/hardware_studio_buf.o: src/musyx/runtime/hardware_studio_buf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/hardware_dsp.o: src/matching/musyx/runtime/hardware_dsp.c
+$(BUILD)/src/musyx/runtime/hardware_dsp.o: src/musyx/runtime/hardware_dsp.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/hardware_aux.o: src/matching/musyx/runtime/hardware_aux.c
+$(BUILD)/src/musyx/runtime/hardware_aux.o: src/musyx/runtime/hardware_aux.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/hardware_studio.o: src/matching/musyx/runtime/hardware_studio.c
+$(BUILD)/src/musyx/runtime/hardware_studio.o: src/musyx/runtime/hardware_studio.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/stream_core.o: src/matching/musyx/runtime/stream_core.c
+$(BUILD)/src/musyx/runtime/stream_core.o: src/musyx/runtime/stream_core.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/stream.o: src/matching/musyx/runtime/stream.c
+$(BUILD)/src/musyx/runtime/stream.o: src/musyx/runtime/stream.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/io/stream_dma.o: src/matching/main/io/stream_dma.c
+$(BUILD)/src/main/io/stream_dma.o: src/main/io/stream_dma.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/main/sys/mode_launch.o: src/matching/main/sys/mode_launch.c
+$(BUILD)/src/main/sys/mode_launch.o: src/main/sys/mode_launch.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/musyx/runtime/snd_init.o: src/matching/musyx/runtime/snd_init.c
+$(BUILD)/src/musyx/runtime/snd_init.o: src/musyx/runtime/snd_init.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_r4k_asn64 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/aisetfreq.o: src/matching/libultra/io/aisetfreq.c
+$(BUILD)/src/libultra/io/aisetfreq.o: src/libultra/io/aisetfreq.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/aisetnextbuf.o: src/matching/libultra/io/aisetnextbuf.c
+$(BUILD)/src/libultra/io/aisetnextbuf.o: src/libultra/io/aisetnextbuf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/ai.o: src/matching/libultra/io/ai.c
+$(BUILD)/src/libultra/io/ai.o: src/libultra/io/ai.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/conteeplongread.o: src/matching/libultra/io/conteeplongread.c
+$(BUILD)/src/libultra/io/conteeplongread.o: src/libultra/io/conteeplongread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/conteeplongwrite.o: src/matching/libultra/io/conteeplongwrite.c
+$(BUILD)/src/libultra/io/conteeplongwrite.o: src/libultra/io/conteeplongwrite.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/conteepprobe.o: src/matching/libultra/io/conteepprobe.c
+$(BUILD)/src/libultra/io/conteepprobe.o: src/libultra/io/conteepprobe.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/conteepread.o: src/matching/libultra/io/conteepread.c
+$(BUILD)/src/libultra/io/conteepread.o: src/libultra/io/conteepread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/conteepwrite.o: src/matching/libultra/io/conteepwrite.c
+$(BUILD)/src/libultra/io/conteepwrite.o: src/libultra/io/conteepwrite.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/contquery.o: src/matching/libultra/io/contquery.c
+$(BUILD)/src/libultra/io/contquery.o: src/libultra/io/contquery.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/contreaddata.o: src/matching/libultra/io/contreaddata.c
+$(BUILD)/src/libultra/io/contreaddata.o: src/libultra/io/contreaddata.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/controller.o: src/matching/libultra/io/controller.c
+$(BUILD)/src/libultra/io/controller.o: src/libultra/io/controller.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/gu/cosf.o: src/matching/libultra/gu/cosf.c
+$(BUILD)/src/libultra/gu/cosf.o: src/libultra/gu/cosf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/createmesgqueue.o: src/matching/libultra/os/createmesgqueue.c
+$(BUILD)/src/libultra/os/createmesgqueue.o: src/libultra/os/createmesgqueue.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/createthread.o: src/matching/libultra/os/createthread.c
+$(BUILD)/src/libultra/os/createthread.o: src/libultra/os/createthread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/destroythread.o: src/matching/libultra/os/destroythread.c
+$(BUILD)/src/libultra/os/destroythread.o: src/libultra/os/destroythread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/dpctr.o: src/matching/libultra/io/dpctr.c
+$(BUILD)/src/libultra/io/dpctr.o: src/libultra/io/dpctr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/dpsetstat.o: src/matching/libultra/io/dpsetstat.c
+$(BUILD)/src/libultra/io/dpsetstat.o: src/libultra/io/dpsetstat.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/gettime.o: src/matching/libultra/os/gettime.c
+$(BUILD)/src/libultra/os/gettime.o: src/libultra/os/gettime.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/initialize.o: src/matching/libultra/os/initialize.c
+$(BUILD)/src/libultra/os/initialize.o: src/libultra/os/initialize.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/jammesg.o: src/matching/libultra/os/jammesg.c
+$(BUILD)/src/libultra/os/jammesg.o: src/libultra/os/jammesg.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/leointerrupt.o: src/matching/libultra/io/leointerrupt.c
+$(BUILD)/src/libultra/io/leointerrupt.o: src/libultra/io/leointerrupt.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/epirawdma.o: src/matching/libultra/io/epirawdma.c
+$(BUILD)/src/libultra/io/epirawdma.o: src/libultra/io/epirawdma.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/leodiskinit.o: src/matching/libultra/io/leodiskinit.c
+$(BUILD)/src/libultra/io/leodiskinit.o: src/libultra/io/leodiskinit.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/libc/ll.o: src/matching/libultra/libc/ll.c
+$(BUILD)/src/libultra/libc/ll.o: src/libultra/libc/ll.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_m3 -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/motor.o: src/matching/libultra/io/motor.c
+$(BUILD)/src/libultra/io/motor.o: src/libultra/io/motor.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/contramread.o: src/matching/libultra/io/contramread.c
+$(BUILD)/src/libultra/io/contramread.o: src/libultra/io/contramread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/contramwrite.o: src/matching/libultra/io/contramwrite.c
+$(BUILD)/src/libultra/io/contramwrite.o: src/libultra/io/contramwrite.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/crc.o: src/matching/libultra/io/crc.c
+$(BUILD)/src/libultra/io/crc.o: src/libultra/io/crc.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsallocatefile.o: src/matching/libultra/io/pfsallocatefile.c
+$(BUILD)/src/libultra/io/pfsallocatefile.o: src/libultra/io/pfsallocatefile.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/contpfs.o: src/matching/libultra/io/contpfs.c
+$(BUILD)/src/libultra/io/contpfs.o: src/libultra/io/contpfs.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsdeletefile.o: src/matching/libultra/io/pfsdeletefile.c
+$(BUILD)/src/libultra/io/pfsdeletefile.o: src/libultra/io/pfsdeletefile.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsfreeblocks.o: src/matching/libultra/io/pfsfreeblocks.c
+$(BUILD)/src/libultra/io/pfsfreeblocks.o: src/libultra/io/pfsfreeblocks.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsgetstatus.o: src/matching/libultra/io/pfsgetstatus.c
+$(BUILD)/src/libultra/io/pfsgetstatus.o: src/libultra/io/pfsgetstatus.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsinitpak.o: src/matching/libultra/io/pfsinitpak.c
+$(BUILD)/src/libultra/io/pfsinitpak.o: src/libultra/io/pfsinitpak.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfschecker.o: src/matching/libultra/io/pfschecker.c
+$(BUILD)/src/libultra/io/pfschecker.o: src/libultra/io/pfschecker.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsisplug.o: src/matching/libultra/io/pfsisplug.c
+$(BUILD)/src/libultra/io/pfsisplug.o: src/libultra/io/pfsisplug.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsreadwritefile.o: src/matching/libultra/io/pfsreadwritefile.c
+$(BUILD)/src/libultra/io/pfsreadwritefile.o: src/libultra/io/pfsreadwritefile.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfsrepairid.o: src/matching/libultra/io/pfsrepairid.c
+$(BUILD)/src/libultra/io/pfsrepairid.o: src/libultra/io/pfsrepairid.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pfssearchfile.o: src/matching/libultra/io/pfssearchfile.c
+$(BUILD)/src/libultra/io/pfssearchfile.o: src/libultra/io/pfssearchfile.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pidma.o: src/matching/libultra/io/pidma.c
+$(BUILD)/src/libultra/io/pidma.o: src/libultra/io/pidma.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pigetcmdq.o: src/matching/libultra/io/pigetcmdq.c
+$(BUILD)/src/libultra/io/pigetcmdq.o: src/libultra/io/pigetcmdq.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pigetstat.o: src/matching/libultra/io/pigetstat.c
+$(BUILD)/src/libultra/io/pigetstat.o: src/libultra/io/pigetstat.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pimgr.o: src/matching/libultra/io/pimgr.c
+$(BUILD)/src/libultra/io/pimgr.o: src/libultra/io/pimgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/cartrominit.o: src/matching/libultra/io/cartrominit.c
+$(BUILD)/src/libultra/io/cartrominit.o: src/libultra/io/cartrominit.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/devmgr.o: src/matching/libultra/io/devmgr.c
+$(BUILD)/src/libultra/io/devmgr.o: src/libultra/io/devmgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/epirawread.o: src/matching/libultra/io/epirawread.c
+$(BUILD)/src/libultra/io/epirawread.o: src/libultra/io/epirawread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/epirawwrite.o: src/matching/libultra/io/epirawwrite.c
+$(BUILD)/src/libultra/io/epirawwrite.o: src/libultra/io/epirawwrite.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/getthreadpri.o: src/matching/libultra/os/getthreadpri.c
+$(BUILD)/src/libultra/os/getthreadpri.o: src/libultra/os/getthreadpri.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/piacs.o: src/matching/libultra/io/piacs.c
+$(BUILD)/src/libultra/io/piacs.o: src/libultra/io/piacs.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pirawdma.o: src/matching/libultra/io/pirawdma.c
+$(BUILD)/src/libultra/io/pirawdma.o: src/libultra/io/pirawdma.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/pirawread.o: src/matching/libultra/io/pirawread.c
+$(BUILD)/src/libultra/io/pirawread.o: src/libultra/io/pirawread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/recvmesg.o: src/matching/libultra/os/recvmesg.c
+$(BUILD)/src/libultra/os/recvmesg.o: src/libultra/os/recvmesg.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/resetglobalintmask.o: src/matching/libultra/os/resetglobalintmask.c
+$(BUILD)/src/libultra/os/resetglobalintmask.o: src/libultra/os/resetglobalintmask.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/sendmesg.o: src/matching/libultra/os/sendmesg.c
+$(BUILD)/src/libultra/os/sendmesg.o: src/libultra/os/sendmesg.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/seteventmesg.o: src/matching/libultra/os/seteventmesg.c
+$(BUILD)/src/libultra/os/seteventmesg.o: src/libultra/os/seteventmesg.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/setglobalintmask.o: src/matching/libultra/os/setglobalintmask.c
+$(BUILD)/src/libultra/os/setglobalintmask.o: src/libultra/os/setglobalintmask.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/setthreadpri.o: src/matching/libultra/os/setthreadpri.c
+$(BUILD)/src/libultra/os/setthreadpri.o: src/libultra/os/setthreadpri.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/settimer.o: src/matching/libultra/os/settimer.c
+$(BUILD)/src/libultra/os/settimer.o: src/libultra/os/settimer.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/siacs.o: src/matching/libultra/io/siacs.c
+$(BUILD)/src/libultra/io/siacs.o: src/libultra/io/siacs.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/gu/sinf.o: src/matching/libultra/gu/sinf.c
+$(BUILD)/src/libultra/gu/sinf.o: src/libultra/gu/sinf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sirawdma.o: src/matching/libultra/io/sirawdma.c
+$(BUILD)/src/libultra/io/sirawdma.o: src/libultra/io/sirawdma.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/si.o: src/matching/libultra/io/si.c
+$(BUILD)/src/libultra/io/si.o: src/libultra/io/si.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sirawread.o: src/matching/libultra/io/sirawread.c
+$(BUILD)/src/libultra/io/sirawread.o: src/libultra/io/sirawread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sirawwrite.o: src/matching/libultra/io/sirawwrite.c
+$(BUILD)/src/libultra/io/sirawwrite.o: src/libultra/io/sirawwrite.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sp.o: src/matching/libultra/io/sp.c
+$(BUILD)/src/libultra/io/sp.o: src/libultra/io/sp.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sprawdma.o: src/matching/libultra/io/sprawdma.c
+$(BUILD)/src/libultra/io/sprawdma.o: src/libultra/io/sprawdma.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/libc/sprintf.o: src/matching/libultra/libc/sprintf.c
+$(BUILD)/src/libultra/libc/sprintf.o: src/libultra/libc/sprintf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sptask.o: src/matching/libultra/io/sptask.c
+$(BUILD)/src/libultra/io/sptask.o: src/libultra/io/sptask.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/spsetpc.o: src/matching/libultra/io/spsetpc.c
+$(BUILD)/src/libultra/io/spsetpc.o: src/libultra/io/spsetpc.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/spsetstat.o: src/matching/libultra/io/spsetstat.c
+$(BUILD)/src/libultra/io/spsetstat.o: src/libultra/io/spsetstat.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sptaskyield.o: src/matching/libultra/io/sptaskyield.c
+$(BUILD)/src/libultra/io/sptaskyield.o: src/libultra/io/sptaskyield.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/sptaskyielded.o: src/matching/libultra/io/sptaskyielded.c
+$(BUILD)/src/libultra/io/sptaskyielded.o: src/libultra/io/sptaskyielded.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/spgetstat.o: src/matching/libultra/io/spgetstat.c
+$(BUILD)/src/libultra/io/spgetstat.o: src/libultra/io/spgetstat.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/startthread.o: src/matching/libultra/os/startthread.c
+$(BUILD)/src/libultra/os/startthread.o: src/libultra/os/startthread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/stopthread.o: src/matching/libultra/os/stopthread.c
+$(BUILD)/src/libultra/os/stopthread.o: src/libultra/os/stopthread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/libc/string.o: src/matching/libultra/libc/string.c
+$(BUILD)/src/libultra/libc/string.o: src/libultra/libc/string.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/thread.o: src/matching/libultra/os/thread.c
+$(BUILD)/src/libultra/os/thread.o: src/libultra/os/thread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/timerintr.o: src/matching/libultra/os/timerintr.c
+$(BUILD)/src/libultra/os/timerintr.o: src/libultra/os/timerintr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/viblack.o: src/matching/libultra/io/viblack.c
+$(BUILD)/src/libultra/io/viblack.o: src/libultra/io/viblack.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/vi.o: src/matching/libultra/io/vi.c
+$(BUILD)/src/libultra/io/vi.o: src/libultra/io/vi.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/vigetfield.o: src/matching/libultra/io/vigetfield.c
+$(BUILD)/src/libultra/io/vigetfield.o: src/libultra/io/vigetfield.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/vimgr.o: src/matching/libultra/io/vimgr.c
+$(BUILD)/src/libultra/io/vimgr.o: src/libultra/io/vimgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/vigetcurrcontext.o: src/matching/libultra/io/vigetcurrcontext.c
+$(BUILD)/src/libultra/io/vigetcurrcontext.o: src/libultra/io/vigetcurrcontext.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/virtualtophysical.o: src/matching/libultra/os/virtualtophysical.c
+$(BUILD)/src/libultra/os/virtualtophysical.o: src/libultra/os/virtualtophysical.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/visetevent.o: src/matching/libultra/io/visetevent.c
+$(BUILD)/src/libultra/io/visetevent.o: src/libultra/io/visetevent.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/visetmode.o: src/matching/libultra/io/visetmode.c
+$(BUILD)/src/libultra/io/visetmode.o: src/libultra/io/visetmode.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/visetspecial.o: src/matching/libultra/io/visetspecial.c
+$(BUILD)/src/libultra/io/visetspecial.o: src/libultra/io/visetspecial.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/viswapbuf.o: src/matching/libultra/io/viswapbuf.c
+$(BUILD)/src/libultra/io/viswapbuf.o: src/libultra/io/viswapbuf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/io/viswapcontext.o: src/matching/libultra/io/viswapcontext.c
+$(BUILD)/src/libultra/io/viswapcontext.o: src/libultra/io/viswapcontext.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/libc/xprintf.o: src/matching/libultra/libc/xprintf.c
+$(BUILD)/src/libultra/libc/xprintf.o: src/libultra/libc/xprintf.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o3_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/libc/xldtob.o: src/matching/libultra/libc/xldtob.c
+$(BUILD)/src/libultra/libc/xldtob.o: src/libultra/libc/xldtob.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o3_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/libc/ldiv.o: src/matching/libultra/libc/ldiv.c
+$(BUILD)/src/libultra/libc/ldiv.o: src/libultra/libc/ldiv.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/libc/xlitob.o: src/matching/libultra/libc/xlitob.c
+$(BUILD)/src/libultra/libc/xlitob.o: src/libultra/libc/xlitob.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o2_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/libultra/os/yieldthread.o: src/matching/libultra/os/yieldthread.c
+$(BUILD)/src/libultra/os/yieldthread.o: src/libultra/os/yieldthread.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=ido53_o1_mul -I include -I . --section=.main.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/overlay_main.o: src/matching/overlay/sys/overlay_main.c
+$(BUILD)/src/overlay/sys/overlay_main.o: src/overlay/sys/overlay_main.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/level_load.o: src/matching/overlay/sys/level_load.c
+$(BUILD)/src/overlay/sys/level_load.o: src/overlay/sys/level_load.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/font_mgr.o: src/matching/overlay/sys/font_mgr.c
+$(BUILD)/src/overlay/sys/font_mgr.o: src/overlay/sys/font_mgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/hob_model.o: src/matching/overlay/sys/hob_model.c
+$(BUILD)/src/overlay/sys/hob_model.o: src/overlay/sys/hob_model.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/opkg_stream.o: src/matching/overlay/sys/opkg_stream.c
+$(BUILD)/src/overlay/sys/opkg_stream.o: src/overlay/sys/opkg_stream.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/collision.o: src/matching/overlay/sys/collision.c
+$(BUILD)/src/overlay/collision/collision.o: src/overlay/collision/collision.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/speech_mgr.o: src/matching/overlay/sys/speech_mgr.c
+$(BUILD)/src/overlay/audio/speech_mgr.o: src/overlay/audio/speech_mgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sys/tpool.o: src/matching/overlay/sys/tpool.c
+$(BUILD)/src/overlay/sys/tpool.o: src/overlay/sys/tpool.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sector/world_sector.o: src/matching/overlay/sector/world_sector.c
+$(BUILD)/src/overlay/world/world_sector.o: src/overlay/world/world_sector.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sector/script_vm.o: src/matching/overlay/sector/script_vm.c
+$(BUILD)/src/overlay/world/script_vm.o: src/overlay/world/script_vm.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/sector/actor_mgr.o: src/matching/overlay/sector/actor_mgr.c
+$(BUILD)/src/overlay/world/actor_mgr.o: src/overlay/world/actor_mgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/math/pose_math.o: src/matching/overlay/math/pose_math.c
+$(BUILD)/src/overlay/math/pose_math.o: src/overlay/math/pose_math.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/math/ai_targeting.o: src/matching/overlay/math/ai_targeting.c
+$(BUILD)/src/overlay/ai/ai_targeting.o: src/overlay/ai/ai_targeting.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/rs3d/ai_flight_path.o: src/matching/overlay/rs3d/ai_flight_path.c
+$(BUILD)/src/overlay/ai/ai_flight_path.o: src/overlay/ai/ai_flight_path.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/rs3d/actor_ai_lifecycle.o: src/matching/overlay/rs3d/actor_ai_lifecycle.c
+$(BUILD)/src/overlay/ai/actor_ai_lifecycle.o: src/overlay/ai/actor_ai_lifecycle.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/rs3d/actor_script_cmd.o: src/matching/overlay/rs3d/actor_script_cmd.c
+$(BUILD)/src/overlay/ai/actor_script_cmd.o: src/overlay/ai/actor_script_cmd.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/rs3d/camera_core.o: src/matching/overlay/rs3d/camera_core.c
+$(BUILD)/src/overlay/camera/camera_core.o: src/overlay/camera/camera_core.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/rs3d/camera_modes.o: src/matching/overlay/rs3d/camera_modes.c
+$(BUILD)/src/overlay/camera/camera_modes.o: src/overlay/camera/camera_modes.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/audio/sound_bank.o: src/matching/overlay/audio/sound_bank.c
+$(BUILD)/src/overlay/audio/sound_bank.o: src/overlay/audio/sound_bank.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/audio/music_mgr.o: src/matching/overlay/audio/music_mgr.c
+$(BUILD)/src/overlay/audio/music_mgr.o: src/overlay/audio/music_mgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_mikes_cube.o: src/matching/overlay/actors/actor_mikes_cube.c
+$(BUILD)/src/overlay/actors/actor_mikes_cube.o: src/overlay/actors/actor_mikes_cube.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_stap.o: src/matching/overlay/actors/actor_player_stap.c
+$(BUILD)/src/overlay/actors/actor_player_stap.o: src/overlay/actors/actor_player_stap.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_flash_speeder.o: src/matching/overlay/actors/actor_player_flash_speeder.c
+$(BUILD)/src/overlay/actors/actor_player_flash_speeder.o: src/overlay/actors/actor_player_flash_speeder.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_gian.o: src/matching/overlay/actors/actor_player_gian.c
+$(BUILD)/src/overlay/actors/actor_player_gian.o: src/overlay/actors/actor_player_gian.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_n1.o: src/matching/overlay/actors/actor_player_n1.c
+$(BUILD)/src/overlay/actors/actor_player_n1.o: src/overlay/actors/actor_player_n1.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_police_cruiser.o: src/matching/overlay/actors/actor_player_police_cruiser.c
+$(BUILD)/src/overlay/actors/actor_player_police_cruiser.o: src/overlay/actors/actor_player_police_cruiser.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_bomber.o: src/matching/overlay/actors/actor_player_bomber.c
+$(BUILD)/src/overlay/actors/actor_player_bomber.o: src/overlay/actors/actor_player_bomber.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_gunboat.o: src/matching/overlay/actors/actor_player_gunboat.c
+$(BUILD)/src/overlay/actors/actor_player_gunboat.o: src/overlay/actors/actor_player_gunboat.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_aat.o: src/matching/overlay/actors/actor_player_aat.c
+$(BUILD)/src/overlay/actors/actor_player_aat.o: src/overlay/actors/actor_player_aat.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_swamp_speeder.o: src/matching/overlay/actors/actor_player_swamp_speeder.c
+$(BUILD)/src/overlay/actors/actor_player_swamp_speeder.o: src/overlay/actors/actor_player_swamp_speeder.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_royal_starfighter.o: src/matching/overlay/actors/actor_player_royal_starfighter.c
+$(BUILD)/src/overlay/actors/actor_player_royal_starfighter.o: src/overlay/actors/actor_player_royal_starfighter.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_player_sith_infiltrator.o: src/matching/overlay/actors/actor_player_sith_infiltrator.c
+$(BUILD)/src/overlay/actors/actor_player_sith_infiltrator.o: src/overlay/actors/actor_player_sith_infiltrator.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/static_objects.o: src/matching/overlay/actors/static_objects.c
+$(BUILD)/src/overlay/actors/static_objects.o: src/overlay/actors/static_objects.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_droid_fighter.o: src/matching/overlay/actors/actor_droid_fighter.c
+$(BUILD)/src/overlay/actors/actor_droid_fighter.o: src/overlay/actors/actor_droid_fighter.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_banner.o: src/matching/overlay/actors/actor_banner.c
+$(BUILD)/src/overlay/actors/actor_banner.o: src/overlay/actors/actor_banner.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_mission_obj.o: src/matching/overlay/actors/actor_mission_obj.c
+$(BUILD)/src/overlay/actors/actor_mission_obj.o: src/overlay/actors/actor_mission_obj.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_bdroid.o: src/matching/overlay/actors/actor_bdroid.c
+$(BUILD)/src/overlay/actors/actor_bdroid.o: src/overlay/actors/actor_bdroid.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_stap.o: src/matching/overlay/actors/actor_stap.c
+$(BUILD)/src/overlay/actors/actor_stap.o: src/overlay/actors/actor_stap.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_droideka.o: src/matching/overlay/actors/actor_droideka.c
+$(BUILD)/src/overlay/actors/actor_droideka.o: src/overlay/actors/actor_droideka.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_windmill.o: src/matching/overlay/actors/actor_windmill.c
+$(BUILD)/src/overlay/actors/actor_windmill.o: src/overlay/actors/actor_windmill.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_turret.o: src/matching/overlay/actors/actor_turret.c
+$(BUILD)/src/overlay/actors/actor_turret.o: src/overlay/actors/actor_turret.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_mine.o: src/matching/overlay/actors/actor_mine.c
+$(BUILD)/src/overlay/actors/actor_mine.o: src/overlay/actors/actor_mine.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_crowd_person.o: src/matching/overlay/actors/actor_crowd_person.c
+$(BUILD)/src/overlay/actors/actor_crowd_person.o: src/overlay/actors/actor_crowd_person.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_aat.o: src/matching/overlay/actors/actor_aat.c
+$(BUILD)/src/overlay/actors/actor_aat.o: src/overlay/actors/actor_aat.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_control_core.o: src/matching/overlay/actors/actor_control_core.c
+$(BUILD)/src/overlay/actors/actor_control_core.o: src/overlay/actors/actor_control_core.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/actors/actor_ai_craft.o: src/matching/overlay/actors/actor_ai_craft.c
+$(BUILD)/src/overlay/actors/actor_ai_craft.o: src/overlay/actors/actor_ai_craft.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/terrain_render.o: src/matching/overlay/terrain/terrain_render.c
+$(BUILD)/src/overlay/terrain/terrain_render.o: src/overlay/terrain/terrain_render.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/terrain_tex_cache.o: src/matching/overlay/terrain/terrain_tex_cache.c
+$(BUILD)/src/overlay/terrain/terrain_tex_cache.o: src/overlay/terrain/terrain_tex_cache.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/terrain_raycast.o: src/matching/overlay/terrain/terrain_raycast.c
+$(BUILD)/src/overlay/terrain/terrain_raycast.o: src/overlay/terrain/terrain_raycast.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/heightmap.o: src/matching/overlay/terrain/heightmap.c
+$(BUILD)/src/overlay/terrain/heightmap.o: src/overlay/terrain/heightmap.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/fog_blend.o: src/matching/overlay/terrain/fog_blend.c
+$(BUILD)/src/overlay/terrain/fog_blend.o: src/overlay/terrain/fog_blend.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/terrain_lighting.o: src/matching/overlay/terrain/terrain_lighting.c
+$(BUILD)/src/overlay/terrain/terrain_lighting.o: src/overlay/terrain/terrain_lighting.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/water.o: src/matching/overlay/terrain/water.c
+$(BUILD)/src/overlay/terrain/water.o: src/overlay/terrain/water.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/obb_raycast.o: src/matching/overlay/terrain/obb_raycast.c
+$(BUILD)/src/overlay/terrain/obb_raycast.o: src/overlay/terrain/obb_raycast.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/terrain/sky_weather.o: src/matching/overlay/terrain/sky_weather.c
+$(BUILD)/src/overlay/terrain/sky_weather.o: src/overlay/terrain/sky_weather.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/level_config.o: src/matching/overlay/fx/level_config.c
+$(BUILD)/src/overlay/sys/level_config.o: src/overlay/sys/level_config.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/level_objects.o: src/matching/overlay/fx/level_objects.c
+$(BUILD)/src/overlay/sys/level_objects.o: src/overlay/sys/level_objects.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/trigger_volume.o: src/matching/overlay/fx/trigger_volume.c
+$(BUILD)/src/overlay/world/trigger_volume.o: src/overlay/world/trigger_volume.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/asset_load.o: src/matching/overlay/fx/asset_load.c
+$(BUILD)/src/overlay/sys/asset_load.o: src/overlay/sys/asset_load.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/font_atlas.o: src/matching/overlay/fx/font_atlas.c
+$(BUILD)/src/overlay/sys/font_atlas.o: src/overlay/sys/font_atlas.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/craft_configs.o: src/matching/overlay/fx/craft_configs.c
+$(BUILD)/src/overlay/craft/craft_configs.o: src/overlay/craft/craft_configs.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/player_craft_mgr.o: src/matching/overlay/fx/player_craft_mgr.c
+$(BUILD)/src/overlay/craft/player_craft_mgr.o: src/overlay/craft/player_craft_mgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/craft_lifecycle.o: src/matching/overlay/fx/craft_lifecycle.c
+$(BUILD)/src/overlay/craft/craft_lifecycle.o: src/overlay/craft/craft_lifecycle.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/craft_controls.o: src/matching/overlay/fx/craft_controls.c
+$(BUILD)/src/overlay/craft/craft_controls.o: src/overlay/craft/craft_controls.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/craft_autopilot.o: src/matching/overlay/fx/craft_autopilot.c
+$(BUILD)/src/overlay/craft/craft_autopilot.o: src/overlay/craft/craft_autopilot.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/craft_movement.o: src/matching/overlay/fx/craft_movement.c
+$(BUILD)/src/overlay/craft/craft_movement.o: src/overlay/craft/craft_movement.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/craft_lighting.o: src/matching/overlay/fx/craft_lighting.c
+$(BUILD)/src/overlay/craft/craft_lighting.o: src/overlay/craft/craft_lighting.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/craft_collision.o: src/matching/overlay/fx/craft_collision.c
+$(BUILD)/src/overlay/craft/craft_collision.o: src/overlay/craft/craft_collision.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/weapons.o: src/matching/overlay/fx/weapons.c
+$(BUILD)/src/overlay/weapons/weapons.o: src/overlay/weapons/weapons.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/weapons_bomb.o: src/matching/overlay/fx/weapons_bomb.c
+$(BUILD)/src/overlay/weapons/weapons_bomb.o: src/overlay/weapons/weapons_bomb.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/weapons_missile.o: src/matching/overlay/fx/weapons_missile.c
+$(BUILD)/src/overlay/weapons/weapons_missile.o: src/overlay/weapons/weapons_missile.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/lasers.o: src/matching/overlay/fx/lasers.c
+$(BUILD)/src/overlay/weapons/lasers.o: src/overlay/weapons/lasers.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/explosion_fx.o: src/matching/overlay/fx/explosion_fx.c
+$(BUILD)/src/overlay/fx/explosion_fx.o: src/overlay/fx/explosion_fx.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/explosions.o: src/matching/overlay/fx/explosions.c
+$(BUILD)/src/overlay/fx/explosions.o: src/overlay/fx/explosions.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/tex_loader.o: src/matching/overlay/fx/tex_loader.c
+$(BUILD)/src/overlay/sys/tex_loader.o: src/overlay/sys/tex_loader.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/anim_mgr.o: src/matching/overlay/fx/anim_mgr.c
+$(BUILD)/src/overlay/sys/anim_mgr.o: src/overlay/sys/anim_mgr.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/poly_collision.o: src/matching/overlay/fx/poly_collision.c
+$(BUILD)/src/overlay/collision/poly_collision.o: src/overlay/collision/poly_collision.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/world_collision.o: src/matching/overlay/fx/world_collision.c
+$(BUILD)/src/overlay/collision/world_collision.o: src/overlay/collision/world_collision.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/string_table.o: src/matching/overlay/fx/string_table.c
+$(BUILD)/src/overlay/sys/string_table.o: src/overlay/sys/string_table.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/fx/frame_timer.o: src/matching/overlay/fx/frame_timer.c
+$(BUILD)/src/overlay/sys/frame_timer.o: src/overlay/sys/frame_timer.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/libjpeg/f5jpeg.o: src/matching/libjpeg/f5jpeg.c
+$(BUILD)/src/libjpeg/f5jpeg.o: src/libjpeg/f5jpeg.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_backdrop.o: src/matching/overlay/ui/ui_backdrop.c
+$(BUILD)/src/overlay/ui/ui_backdrop.o: src/overlay/ui/ui_backdrop.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/pad_input.o: src/matching/overlay/ui/pad_input.c
+$(BUILD)/src/overlay/sys/pad_input.o: src/overlay/sys/pad_input.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_jpeg_screen.o: src/matching/overlay/ui/ui_jpeg_screen.c
+$(BUILD)/src/overlay/ui/ui_jpeg_screen.o: src/overlay/ui/ui_jpeg_screen.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_credits.o: src/matching/overlay/ui/ui_credits.c
+$(BUILD)/src/overlay/ui/ui_credits.o: src/overlay/ui/ui_credits.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_main.o: src/matching/overlay/ui/ui_screen_main.c
+$(BUILD)/src/overlay/ui/ui_screen_main.o: src/overlay/ui/ui_screen_main.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_medals.o: src/matching/overlay/ui/ui_screen_medals.c
+$(BUILD)/src/overlay/ui/ui_screen_medals.o: src/overlay/ui/ui_screen_medals.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_options.o: src/matching/overlay/ui/ui_screen_options.c
+$(BUILD)/src/overlay/ui/ui_screen_options.o: src/overlay/ui/ui_screen_options.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_briefing.o: src/matching/overlay/ui/ui_screen_briefing.c
+$(BUILD)/src/overlay/ui/ui_screen_briefing.o: src/overlay/ui/ui_screen_briefing.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_stats.o: src/matching/overlay/ui/ui_screen_stats.c
+$(BUILD)/src/overlay/ui/ui_screen_stats.o: src/overlay/ui/ui_screen_stats.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_controller.o: src/matching/overlay/ui/ui_screen_controller.c
+$(BUILD)/src/overlay/ui/ui_screen_controller.o: src/overlay/ui/ui_screen_controller.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_level_select.o: src/matching/overlay/ui/ui_screen_level_select.c
+$(BUILD)/src/overlay/ui/ui_screen_level_select.o: src/overlay/ui/ui_screen_level_select.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_screen_mission_select.o: src/matching/overlay/ui/ui_screen_mission_select.c
+$(BUILD)/src/overlay/ui/ui_screen_mission_select.o: src/overlay/ui/ui_screen_mission_select.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_legal_screen.o: src/matching/overlay/ui/ui_legal_screen.c
+$(BUILD)/src/overlay/ui/ui_legal_screen.o: src/overlay/ui/ui_legal_screen.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_boot_logos.o: src/matching/overlay/ui/ui_boot_logos.c
+$(BUILD)/src/overlay/ui/ui_boot_logos.o: src/overlay/ui/ui_boot_logos.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_frontend_core.o: src/matching/overlay/ui/ui_frontend_core.c
+$(BUILD)/src/overlay/ui/ui_frontend_core.o: src/overlay/ui/ui_frontend_core.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_hangar_viewer.o: src/matching/overlay/ui/ui_hangar_viewer.c
+$(BUILD)/src/overlay/ui/ui_hangar_viewer.o: src/overlay/ui/ui_hangar_viewer.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_passcode.o: src/matching/overlay/ui/ui_passcode.c
+$(BUILD)/src/overlay/ui/ui_passcode.o: src/overlay/ui/ui_passcode.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/ui/ui_jukebox.o: src/matching/overlay/ui/ui_jukebox.c
+$(BUILD)/src/overlay/ui/ui_jukebox.o: src/overlay/ui/ui_jukebox.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/world/save_manager.o: src/matching/overlay/world/save_manager.c
+$(BUILD)/src/overlay/world/save_manager.o: src/overlay/world/save_manager.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/world/medal_info.o: src/matching/overlay/world/medal_info.c
+$(BUILD)/src/overlay/world/medal_info.o: src/overlay/world/medal_info.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/hud/hud_craft_overlay.o: src/matching/overlay/hud/hud_craft_overlay.c
+$(BUILD)/src/overlay/hud/hud_craft_overlay.o: src/overlay/hud/hud_craft_overlay.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/craft_shadow.o: src/matching/overlay/game/craft_shadow.c
+$(BUILD)/src/overlay/craft/craft_shadow.o: src/overlay/craft/craft_shadow.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/space_skybox.o: src/matching/overlay/game/space_skybox.c
+$(BUILD)/src/overlay/world/space_skybox.o: src/overlay/world/space_skybox.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/craft_thruster_fx.o: src/matching/overlay/game/craft_thruster_fx.c
+$(BUILD)/src/overlay/fx/craft_thruster_fx.o: src/overlay/fx/craft_thruster_fx.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/shockwave_fx.o: src/matching/overlay/game/shockwave_fx.c
+$(BUILD)/src/overlay/fx/shockwave_fx.o: src/overlay/fx/shockwave_fx.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/water_spray_fx.o: src/matching/overlay/game/water_spray_fx.c
+$(BUILD)/src/overlay/fx/water_spray_fx.o: src/overlay/fx/water_spray_fx.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/billboard_explosion.o: src/matching/overlay/game/billboard_explosion.c
+$(BUILD)/src/overlay/fx/billboard_explosion.o: src/overlay/fx/billboard_explosion.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/actor_dsphere.o: src/matching/overlay/game/actor_dsphere.c
+$(BUILD)/src/overlay/actors/actor_dsphere.o: src/overlay/actors/actor_dsphere.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/tex_anim.o: src/matching/overlay/game/tex_anim.c
+$(BUILD)/src/overlay/sys/tex_anim.o: src/overlay/sys/tex_anim.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/particles.o: src/matching/overlay/game/particles.c
+$(BUILD)/src/overlay/fx/particles.o: src/overlay/fx/particles.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/quad_particles.o: src/matching/overlay/game/quad_particles.c
+$(BUILD)/src/overlay/fx/quad_particles.o: src/overlay/fx/quad_particles.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/hud/hud_target.o: src/matching/overlay/hud/hud_target.c
+$(BUILD)/src/overlay/hud/hud_target.o: src/overlay/hud/hud_target.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/dynamic_lights.o: src/matching/overlay/game/dynamic_lights.c
+$(BUILD)/src/overlay/fx/dynamic_lights.o: src/overlay/fx/dynamic_lights.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/cutscene.o: src/matching/overlay/game/cutscene.c
+$(BUILD)/src/overlay/world/cutscene.o: src/overlay/world/cutscene.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/hud/hud_radar_arrow.o: src/matching/overlay/hud/hud_radar_arrow.c
+$(BUILD)/src/overlay/hud/hud_radar_arrow.o: src/overlay/hud/hud_radar_arrow.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/powerups.o: src/matching/overlay/game/powerups.c
+$(BUILD)/src/overlay/actors/powerups.o: src/overlay/actors/powerups.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/destruct_fx.o: src/matching/overlay/game/destruct_fx.c
+$(BUILD)/src/overlay/fx/destruct_fx.o: src/overlay/fx/destruct_fx.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/engine_exhaust.o: src/matching/overlay/game/engine_exhaust.c
+$(BUILD)/src/overlay/fx/engine_exhaust.o: src/overlay/fx/engine_exhaust.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/craft_pad_rumble.o: src/matching/overlay/game/craft_pad_rumble.c
+$(BUILD)/src/overlay/craft/craft_pad_rumble.o: src/overlay/craft/craft_pad_rumble.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/game/actor_comm_tower.o: src/matching/overlay/game/actor_comm_tower.c
+$(BUILD)/src/overlay/actors/actor_comm_tower.o: src/overlay/actors/actor_comm_tower.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc2951_w32_o2_4300_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/adler32.o: src/matching/zlib/adler32.c
+$(BUILD)/src/zlib/adler32.o: src/zlib/adler32.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/inflate.o: src/matching/zlib/inflate.c
+$(BUILD)/src/zlib/inflate.o: src/zlib/inflate.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/infblock.o: src/matching/zlib/infblock.c
+$(BUILD)/src/zlib/infblock.o: src/zlib/infblock.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/infcodes.o: src/matching/zlib/infcodes.c
+$(BUILD)/src/zlib/infcodes.o: src/zlib/infcodes.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/inffast.o: src/matching/zlib/inffast.c
+$(BUILD)/src/zlib/inffast.o: src/zlib/inffast.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/inftrees.o: src/matching/zlib/inftrees.c
+$(BUILD)/src/zlib/inftrees.o: src/zlib/inftrees.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/infutil.o: src/matching/zlib/infutil.c
+$(BUILD)/src/zlib/infutil.o: src/zlib/infutil.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/zlib/zutil.o: src/matching/zlib/zutil.c
+$(BUILD)/src/zlib/zutil.o: src/zlib/zutil.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=kmc_o3_asn64 -I include -I . --section=.ovl.text  $< -o $@
 
-$(BUILD)/matching/overlay/audio/gsm_audio_decode.o: src/matching/overlay/audio/gsm_audio_decode.c
+$(BUILD)/src/overlay/audio/gsm_audio_decode.o: src/overlay/audio/gsm_audio_decode.c
 	@mkdir -p $(dir $@)
 	$(CC_WRAP) --profile=gcc281_o2_asn64 -I include -I . --section=.ovl.text  $< -o $@
 

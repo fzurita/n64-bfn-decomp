@@ -3,7 +3,7 @@
  "tus": [
   {
    "id": "main/sys/engine_boot_early",
-   "src": "src/matching/main/sys/engine_boot_early.c",
+   "src": "src/main/sys/engine_boot_early.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".main.text",
    "text_vma": "0x40000f90",
@@ -11,7 +11,7 @@
   },
   {
    "id": "main/sys/engine_boot",
-   "src": "src/matching/main/sys/engine_boot.c",
+   "src": "src/main/sys/engine_boot.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40001150",
@@ -22,7 +22,7 @@
   },
   {
    "id": "main/io/heap",
-   "src": "src/matching/main/io/heap.c",
+   "src": "src/main/io/heap.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40001830",
@@ -30,7 +30,7 @@
   },
   {
    "id": "main/sys/boot_flags",
-   "src": "src/matching/main/sys/boot_flags.c",
+   "src": "src/main/sys/boot_flags.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x400025c0",
@@ -38,7 +38,7 @@
   },
   {
    "id": "main/io/pad_event_daemon",
-   "src": "src/matching/main/io/pad_event_daemon.c",
+   "src": "src/main/io/pad_event_daemon.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40002660",
@@ -49,7 +49,7 @@
   },
   {
    "id": "main/io/drive_mount",
-   "src": "src/matching/main/io/drive_mount.c",
+   "src": "src/main/io/drive_mount.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x400032b0",
@@ -57,7 +57,7 @@
   },
   {
    "id": "main/io/drive_relay_ring",
-   "src": "src/matching/main/io/drive_relay_ring.c",
+   "src": "src/main/io/drive_relay_ring.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40005170",
@@ -65,7 +65,7 @@
   },
   {
    "id": "main/io/pak_workbuf",
-   "src": "src/matching/main/io/pak_workbuf.c",
+   "src": "src/main/io/pak_workbuf.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40005550",
@@ -76,7 +76,7 @@
   },
   {
    "id": "main/sys/engine_task",
-   "src": "src/matching/main/sys/engine_task.c",
+   "src": "src/main/sys/engine_task.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x400063f0",
@@ -84,7 +84,7 @@
   },
   {
    "id": "main/gfx/dl_renderer",
-   "src": "src/matching/main/gfx/dl_renderer.c",
+   "src": "src/main/gfx/dl_renderer.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x400068a0",
@@ -95,7 +95,7 @@
   },
   {
    "id": "main/math/math_lib",
-   "src": "src/matching/main/math/math_lib.c",
+   "src": "src/main/math/math_lib.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40018780",
@@ -106,7 +106,7 @@
   },
   {
    "id": "main/gfx/rsp_othermode",
-   "src": "src/matching/main/gfx/rsp_othermode.c",
+   "src": "src/main/gfx/rsp_othermode.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4001a140",
@@ -114,7 +114,7 @@
   },
   {
    "id": "main/sys/profiler",
-   "src": "src/matching/main/sys/profiler.c",
+   "src": "src/main/sys/profiler.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4001a600",
@@ -125,7 +125,7 @@
   },
   {
    "id": "main/math/math_perspective_string",
-   "src": "src/matching/main/math/math_perspective_string.c",
+   "src": "src/main/math/math_perspective_string.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4001b4c0",
@@ -133,7 +133,7 @@
   },
   {
    "id": "main/gfx/coldtbl_tex",
-   "src": "src/matching/main/gfx/coldtbl_tex.c",
+   "src": "src/main/gfx/coldtbl_tex.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4001b6b0",
@@ -144,7 +144,7 @@
   },
   {
    "id": "main/gfx/vi_fb_mode",
-   "src": "src/matching/main/gfx/vi_fb_mode.c",
+   "src": "src/main/gfx/vi_fb_mode.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40021700",
@@ -155,7 +155,7 @@
   },
   {
    "id": "musyx/runtime/hw_init",
-   "src": "src/matching/musyx/runtime/hw_init.c",
+   "src": "src/musyx/runtime/hw_init.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40024060",
@@ -163,7 +163,7 @@
   },
   {
    "id": "musyx/runtime/hw_pitch",
-   "src": "src/matching/musyx/runtime/hw_pitch.c",
+   "src": "src/musyx/runtime/hw_pitch.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40024a30",
@@ -171,7 +171,7 @@
   },
   {
    "id": "musyx/runtime/synth",
-   "src": "src/matching/musyx/runtime/synth.c",
+   "src": "src/musyx/runtime/synth.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40024fe0",
@@ -182,7 +182,7 @@
   },
   {
    "id": "musyx/runtime/seq",
-   "src": "src/matching/musyx/runtime/seq.c",
+   "src": "src/musyx/runtime/seq.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40027420",
@@ -190,7 +190,7 @@
   },
   {
    "id": "musyx/runtime/s_data",
-   "src": "src/matching/musyx/runtime/s_data.c",
+   "src": "src/musyx/runtime/s_data.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4002a0e0",
@@ -201,7 +201,7 @@
   },
   {
    "id": "musyx/runtime/s_3d",
-   "src": "src/matching/musyx/runtime/s_3d.c",
+   "src": "src/musyx/runtime/s_3d.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4002ad80",
@@ -212,7 +212,7 @@
   },
   {
    "id": "musyx/runtime/snd_math",
-   "src": "src/matching/musyx/runtime/snd_math.c",
+   "src": "src/musyx/runtime/snd_math.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4002c760",
@@ -223,7 +223,7 @@
   },
   {
    "id": "musyx/runtime/snd_service",
-   "src": "src/matching/musyx/runtime/snd_service.c",
+   "src": "src/musyx/runtime/snd_service.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4002ca10",
@@ -231,7 +231,7 @@
   },
   {
    "id": "musyx/runtime/snd_midictrl",
-   "src": "src/matching/musyx/runtime/snd_midictrl.c",
+   "src": "src/musyx/runtime/snd_midictrl.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4002cc10",
@@ -242,7 +242,7 @@
   },
   {
    "id": "musyx/runtime/synthdata",
-   "src": "src/matching/musyx/runtime/synthdata.c",
+   "src": "src/musyx/runtime/synthdata.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4002e060",
@@ -250,7 +250,7 @@
   },
   {
    "id": "musyx/runtime/synthvoice",
-   "src": "src/matching/musyx/runtime/synthvoice.c",
+   "src": "src/musyx/runtime/synthvoice.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4002f4b0",
@@ -258,7 +258,7 @@
   },
   {
    "id": "musyx/runtime/synthmacros",
-   "src": "src/matching/musyx/runtime/synthmacros.c",
+   "src": "src/musyx/runtime/synthmacros.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x400304e0",
@@ -269,7 +269,7 @@
   },
   {
    "id": "musyx/runtime/snd_synthapi",
-   "src": "src/matching/musyx/runtime/snd_synthapi.c",
+   "src": "src/musyx/runtime/snd_synthapi.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40032ee0",
@@ -277,7 +277,7 @@
   },
   {
    "id": "musyx/runtime/hardware_cache",
-   "src": "src/matching/musyx/runtime/hardware_cache.c",
+   "src": "src/musyx/runtime/hardware_cache.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40033e00",
@@ -285,7 +285,7 @@
   },
   {
    "id": "musyx/runtime/hardware_studio_buf",
-   "src": "src/matching/musyx/runtime/hardware_studio_buf.c",
+   "src": "src/musyx/runtime/hardware_studio_buf.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40034e30",
@@ -293,7 +293,7 @@
   },
   {
    "id": "musyx/runtime/hardware_dsp",
-   "src": "src/matching/musyx/runtime/hardware_dsp.c",
+   "src": "src/musyx/runtime/hardware_dsp.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40035330",
@@ -301,7 +301,7 @@
   },
   {
    "id": "musyx/runtime/hardware_aux",
-   "src": "src/matching/musyx/runtime/hardware_aux.c",
+   "src": "src/musyx/runtime/hardware_aux.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40035bd0",
@@ -309,7 +309,7 @@
   },
   {
    "id": "musyx/runtime/hardware_studio",
-   "src": "src/matching/musyx/runtime/hardware_studio.c",
+   "src": "src/musyx/runtime/hardware_studio.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40035da0",
@@ -317,7 +317,7 @@
   },
   {
    "id": "musyx/runtime/stream_core",
-   "src": "src/matching/musyx/runtime/stream_core.c",
+   "src": "src/musyx/runtime/stream_core.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40037ec0",
@@ -325,7 +325,7 @@
   },
   {
    "id": "musyx/runtime/stream",
-   "src": "src/matching/musyx/runtime/stream.c",
+   "src": "src/musyx/runtime/stream.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x400385c0",
@@ -333,7 +333,7 @@
   },
   {
    "id": "main/io/stream_dma",
-   "src": "src/matching/main/io/stream_dma.c",
+   "src": "src/main/io/stream_dma.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40039510",
@@ -341,7 +341,7 @@
   },
   {
    "id": "main/sys/mode_launch",
-   "src": "src/matching/main/sys/mode_launch.c",
+   "src": "src/main/sys/mode_launch.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x40039960",
@@ -349,7 +349,7 @@
   },
   {
    "id": "musyx/runtime/snd_init",
-   "src": "src/matching/musyx/runtime/snd_init.c",
+   "src": "src/musyx/runtime/snd_init.c",
    "profile": "gcc2951_w32_o2_r4k_asn64",
    "section": ".main.text",
    "text_vma": "0x4003a6d0",
@@ -357,7 +357,7 @@
   },
   {
    "id": "libultra/io/aisetfreq",
-   "src": "src/matching/libultra/io/aisetfreq.c",
+   "src": "src/libultra/io/aisetfreq.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003e630",
@@ -365,7 +365,7 @@
   },
   {
    "id": "libultra/io/aisetnextbuf",
-   "src": "src/matching/libultra/io/aisetnextbuf.c",
+   "src": "src/libultra/io/aisetnextbuf.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003e790",
@@ -373,7 +373,7 @@
   },
   {
    "id": "libultra/io/ai",
-   "src": "src/matching/libultra/io/ai.c",
+   "src": "src/libultra/io/ai.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003e840",
@@ -381,7 +381,7 @@
   },
   {
    "id": "libultra/io/conteeplongread",
-   "src": "src/matching/libultra/io/conteeplongread.c",
+   "src": "src/libultra/io/conteeplongread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003ea30",
@@ -389,7 +389,7 @@
   },
   {
    "id": "libultra/io/conteeplongwrite",
-   "src": "src/matching/libultra/io/conteeplongwrite.c",
+   "src": "src/libultra/io/conteeplongwrite.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003eac0",
@@ -397,7 +397,7 @@
   },
   {
    "id": "libultra/io/conteepprobe",
-   "src": "src/matching/libultra/io/conteepprobe.c",
+   "src": "src/libultra/io/conteepprobe.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003ebb0",
@@ -405,7 +405,7 @@
   },
   {
    "id": "libultra/io/conteepread",
-   "src": "src/matching/libultra/io/conteepread.c",
+   "src": "src/libultra/io/conteepread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003ec50",
@@ -413,7 +413,7 @@
   },
   {
    "id": "libultra/io/conteepwrite",
-   "src": "src/matching/libultra/io/conteepwrite.c",
+   "src": "src/libultra/io/conteepwrite.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003ef70",
@@ -421,7 +421,7 @@
   },
   {
    "id": "libultra/io/contquery",
-   "src": "src/matching/libultra/io/contquery.c",
+   "src": "src/libultra/io/contquery.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003f490",
@@ -429,7 +429,7 @@
   },
   {
    "id": "libultra/io/contreaddata",
-   "src": "src/matching/libultra/io/contreaddata.c",
+   "src": "src/libultra/io/contreaddata.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003f540",
@@ -437,7 +437,7 @@
   },
   {
    "id": "libultra/io/controller",
-   "src": "src/matching/libultra/io/controller.c",
+   "src": "src/libultra/io/controller.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003f760",
@@ -445,7 +445,7 @@
   },
   {
    "id": "libultra/gu/cosf",
-   "src": "src/matching/libultra/gu/cosf.c",
+   "src": "src/libultra/gu/cosf.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x4003faa0",
@@ -456,7 +456,7 @@
   },
   {
    "id": "libultra/os/createmesgqueue",
-   "src": "src/matching/libultra/os/createmesgqueue.c",
+   "src": "src/libultra/os/createmesgqueue.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003fc10",
@@ -464,7 +464,7 @@
   },
   {
    "id": "libultra/os/createthread",
-   "src": "src/matching/libultra/os/createthread.c",
+   "src": "src/libultra/os/createthread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003fc40",
@@ -472,7 +472,7 @@
   },
   {
    "id": "libultra/os/destroythread",
-   "src": "src/matching/libultra/os/destroythread.c",
+   "src": "src/libultra/os/destroythread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003fd90",
@@ -480,7 +480,7 @@
   },
   {
    "id": "libultra/io/dpctr",
-   "src": "src/matching/libultra/io/dpctr.c",
+   "src": "src/libultra/io/dpctr.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4003fea0",
@@ -488,7 +488,7 @@
   },
   {
    "id": "libultra/io/dpsetstat",
-   "src": "src/matching/libultra/io/dpsetstat.c",
+   "src": "src/libultra/io/dpsetstat.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x4003fef0",
@@ -496,7 +496,7 @@
   },
   {
    "id": "libultra/os/gettime",
-   "src": "src/matching/libultra/os/gettime.c",
+   "src": "src/libultra/os/gettime.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40040820",
@@ -504,7 +504,7 @@
   },
   {
    "id": "libultra/os/initialize",
-   "src": "src/matching/libultra/os/initialize.c",
+   "src": "src/libultra/os/initialize.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400408c0",
@@ -516,7 +516,7 @@
   },
   {
    "id": "libultra/os/jammesg",
-   "src": "src/matching/libultra/os/jammesg.c",
+   "src": "src/libultra/os/jammesg.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40040cc0",
@@ -524,7 +524,7 @@
   },
   {
    "id": "libultra/io/leointerrupt",
-   "src": "src/matching/libultra/io/leointerrupt.c",
+   "src": "src/libultra/io/leointerrupt.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40040e10",
@@ -532,7 +532,7 @@
   },
   {
    "id": "libultra/io/epirawdma",
-   "src": "src/matching/libultra/io/epirawdma.c",
+   "src": "src/libultra/io/epirawdma.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40041690",
@@ -540,7 +540,7 @@
   },
   {
    "id": "libultra/io/leodiskinit",
-   "src": "src/matching/libultra/io/leodiskinit.c",
+   "src": "src/libultra/io/leodiskinit.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400418c0",
@@ -549,7 +549,7 @@
   },
   {
    "id": "libultra/libc/ll",
-   "src": "src/matching/libultra/libc/ll.c",
+   "src": "src/libultra/libc/ll.c",
    "profile": "ido53_o1_m3",
    "section": ".main.text",
    "text_vma": "0x400419c0",
@@ -557,7 +557,7 @@
   },
   {
    "id": "libultra/io/motor",
-   "src": "src/matching/libultra/io/motor.c",
+   "src": "src/libultra/io/motor.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40041da0",
@@ -565,7 +565,7 @@
   },
   {
    "id": "libultra/io/contramread",
-   "src": "src/matching/libultra/io/contramread.c",
+   "src": "src/libultra/io/contramread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40042540",
@@ -573,7 +573,7 @@
   },
   {
    "id": "libultra/io/contramwrite",
-   "src": "src/matching/libultra/io/contramwrite.c",
+   "src": "src/libultra/io/contramwrite.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400428a0",
@@ -581,7 +581,7 @@
   },
   {
    "id": "libultra/io/crc",
-   "src": "src/matching/libultra/io/crc.c",
+   "src": "src/libultra/io/crc.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40042c00",
@@ -589,7 +589,7 @@
   },
   {
    "id": "libultra/io/pfsallocatefile",
-   "src": "src/matching/libultra/io/pfsallocatefile.c",
+   "src": "src/libultra/io/pfsallocatefile.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40042de0",
@@ -597,7 +597,7 @@
   },
   {
    "id": "libultra/io/contpfs",
-   "src": "src/matching/libultra/io/contpfs.c",
+   "src": "src/libultra/io/contpfs.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40043590",
@@ -605,7 +605,7 @@
   },
   {
    "id": "libultra/io/pfsdeletefile",
-   "src": "src/matching/libultra/io/pfsdeletefile.c",
+   "src": "src/libultra/io/pfsdeletefile.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400442f0",
@@ -613,7 +613,7 @@
   },
   {
    "id": "libultra/io/pfsfreeblocks",
-   "src": "src/matching/libultra/io/pfsfreeblocks.c",
+   "src": "src/libultra/io/pfsfreeblocks.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40044910",
@@ -621,7 +621,7 @@
   },
   {
    "id": "libultra/io/pfsgetstatus",
-   "src": "src/matching/libultra/io/pfsgetstatus.c",
+   "src": "src/libultra/io/pfsgetstatus.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40044a60",
@@ -629,7 +629,7 @@
   },
   {
    "id": "libultra/io/pfsinitpak",
-   "src": "src/matching/libultra/io/pfsinitpak.c",
+   "src": "src/libultra/io/pfsinitpak.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40044ca0",
@@ -637,7 +637,7 @@
   },
   {
    "id": "libultra/io/pfschecker",
-   "src": "src/matching/libultra/io/pfschecker.c",
+   "src": "src/libultra/io/pfschecker.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40044f40",
@@ -645,7 +645,7 @@
   },
   {
    "id": "libultra/io/pfsisplug",
-   "src": "src/matching/libultra/io/pfsisplug.c",
+   "src": "src/libultra/io/pfsisplug.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400459a0",
@@ -653,7 +653,7 @@
   },
   {
    "id": "libultra/io/pfsreadwritefile",
-   "src": "src/matching/libultra/io/pfsreadwritefile.c",
+   "src": "src/libultra/io/pfsreadwritefile.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40045ce0",
@@ -661,7 +661,7 @@
   },
   {
    "id": "libultra/io/pfsrepairid",
-   "src": "src/matching/libultra/io/pfsrepairid.c",
+   "src": "src/libultra/io/pfsrepairid.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046200",
@@ -669,7 +669,7 @@
   },
   {
    "id": "libultra/io/pfssearchfile",
-   "src": "src/matching/libultra/io/pfssearchfile.c",
+   "src": "src/libultra/io/pfssearchfile.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046460",
@@ -677,7 +677,7 @@
   },
   {
    "id": "libultra/io/pidma",
-   "src": "src/matching/libultra/io/pidma.c",
+   "src": "src/libultra/io/pidma.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046620",
@@ -685,7 +685,7 @@
   },
   {
    "id": "libultra/io/pigetcmdq",
-   "src": "src/matching/libultra/io/pigetcmdq.c",
+   "src": "src/libultra/io/pigetcmdq.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046730",
@@ -693,7 +693,7 @@
   },
   {
    "id": "libultra/io/pigetstat",
-   "src": "src/matching/libultra/io/pigetstat.c",
+   "src": "src/libultra/io/pigetstat.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046760",
@@ -701,7 +701,7 @@
   },
   {
    "id": "libultra/io/pimgr",
-   "src": "src/matching/libultra/io/pimgr.c",
+   "src": "src/libultra/io/pimgr.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046770",
@@ -713,7 +713,7 @@
   },
   {
    "id": "libultra/io/cartrominit",
-   "src": "src/matching/libultra/io/cartrominit.c",
+   "src": "src/libultra/io/cartrominit.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046900",
@@ -722,7 +722,7 @@
   },
   {
    "id": "libultra/io/devmgr",
-   "src": "src/matching/libultra/io/devmgr.c",
+   "src": "src/libultra/io/devmgr.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046a00",
@@ -733,7 +733,7 @@
   },
   {
    "id": "libultra/io/epirawread",
-   "src": "src/matching/libultra/io/epirawread.c",
+   "src": "src/libultra/io/epirawread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40046e90",
@@ -741,7 +741,7 @@
   },
   {
    "id": "libultra/io/epirawwrite",
-   "src": "src/matching/libultra/io/epirawwrite.c",
+   "src": "src/libultra/io/epirawwrite.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047030",
@@ -749,7 +749,7 @@
   },
   {
    "id": "libultra/os/getthreadpri",
-   "src": "src/matching/libultra/os/getthreadpri.c",
+   "src": "src/libultra/os/getthreadpri.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x400471c0",
@@ -757,7 +757,7 @@
   },
   {
    "id": "libultra/io/piacs",
-   "src": "src/matching/libultra/io/piacs.c",
+   "src": "src/libultra/io/piacs.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400471e0",
@@ -765,7 +765,7 @@
   },
   {
    "id": "libultra/io/pirawdma",
-   "src": "src/matching/libultra/io/pirawdma.c",
+   "src": "src/libultra/io/pirawdma.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400472a0",
@@ -773,7 +773,7 @@
   },
   {
    "id": "libultra/io/pirawread",
-   "src": "src/matching/libultra/io/pirawread.c",
+   "src": "src/libultra/io/pirawread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047380",
@@ -781,7 +781,7 @@
   },
   {
    "id": "libultra/os/recvmesg",
-   "src": "src/matching/libultra/os/recvmesg.c",
+   "src": "src/libultra/os/recvmesg.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400473e0",
@@ -789,7 +789,7 @@
   },
   {
    "id": "libultra/os/resetglobalintmask",
-   "src": "src/matching/libultra/os/resetglobalintmask.c",
+   "src": "src/libultra/os/resetglobalintmask.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047520",
@@ -797,7 +797,7 @@
   },
   {
    "id": "libultra/os/sendmesg",
-   "src": "src/matching/libultra/os/sendmesg.c",
+   "src": "src/libultra/os/sendmesg.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047580",
@@ -805,7 +805,7 @@
   },
   {
    "id": "libultra/os/seteventmesg",
-   "src": "src/matching/libultra/os/seteventmesg.c",
+   "src": "src/libultra/os/seteventmesg.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400476d0",
@@ -813,7 +813,7 @@
   },
   {
    "id": "libultra/os/setglobalintmask",
-   "src": "src/matching/libultra/os/setglobalintmask.c",
+   "src": "src/libultra/os/setglobalintmask.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047750",
@@ -821,7 +821,7 @@
   },
   {
    "id": "libultra/os/setthreadpri",
-   "src": "src/matching/libultra/os/setthreadpri.c",
+   "src": "src/libultra/os/setthreadpri.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047850",
@@ -829,7 +829,7 @@
   },
   {
    "id": "libultra/os/settimer",
-   "src": "src/matching/libultra/os/settimer.c",
+   "src": "src/libultra/os/settimer.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047930",
@@ -837,7 +837,7 @@
   },
   {
    "id": "libultra/io/siacs",
-   "src": "src/matching/libultra/io/siacs.c",
+   "src": "src/libultra/io/siacs.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047a10",
@@ -845,7 +845,7 @@
   },
   {
    "id": "libultra/gu/sinf",
-   "src": "src/matching/libultra/gu/sinf.c",
+   "src": "src/libultra/gu/sinf.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x40047ad0",
@@ -856,7 +856,7 @@
   },
   {
    "id": "libultra/io/sirawdma",
-   "src": "src/matching/libultra/io/sirawdma.c",
+   "src": "src/libultra/io/sirawdma.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047c90",
@@ -864,7 +864,7 @@
   },
   {
    "id": "libultra/io/si",
-   "src": "src/matching/libultra/io/si.c",
+   "src": "src/libultra/io/si.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047d40",
@@ -872,7 +872,7 @@
   },
   {
    "id": "libultra/io/sirawread",
-   "src": "src/matching/libultra/io/sirawread.c",
+   "src": "src/libultra/io/sirawread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047d70",
@@ -880,7 +880,7 @@
   },
   {
    "id": "libultra/io/sirawwrite",
-   "src": "src/matching/libultra/io/sirawwrite.c",
+   "src": "src/libultra/io/sirawwrite.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047dc0",
@@ -888,7 +888,7 @@
   },
   {
    "id": "libultra/io/sp",
-   "src": "src/matching/libultra/io/sp.c",
+   "src": "src/libultra/io/sp.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047e10",
@@ -896,7 +896,7 @@
   },
   {
    "id": "libultra/io/sprawdma",
-   "src": "src/matching/libultra/io/sprawdma.c",
+   "src": "src/libultra/io/sprawdma.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047e40",
@@ -904,7 +904,7 @@
   },
   {
    "id": "libultra/libc/sprintf",
-   "src": "src/matching/libultra/libc/sprintf.c",
+   "src": "src/libultra/libc/sprintf.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x40047ed0",
@@ -912,7 +912,7 @@
   },
   {
    "id": "libultra/io/sptask",
-   "src": "src/matching/libultra/io/sptask.c",
+   "src": "src/libultra/io/sptask.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40047f50",
@@ -920,7 +920,7 @@
   },
   {
    "id": "libultra/io/spsetpc",
-   "src": "src/matching/libultra/io/spsetpc.c",
+   "src": "src/libultra/io/spsetpc.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048550",
@@ -928,7 +928,7 @@
   },
   {
    "id": "libultra/io/spsetstat",
-   "src": "src/matching/libultra/io/spsetstat.c",
+   "src": "src/libultra/io/spsetstat.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x40048590",
@@ -936,7 +936,7 @@
   },
   {
    "id": "libultra/io/sptaskyield",
-   "src": "src/matching/libultra/io/sptaskyield.c",
+   "src": "src/libultra/io/sptaskyield.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400485a0",
@@ -944,7 +944,7 @@
   },
   {
    "id": "libultra/io/sptaskyielded",
-   "src": "src/matching/libultra/io/sptaskyielded.c",
+   "src": "src/libultra/io/sptaskyielded.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400485c0",
@@ -952,7 +952,7 @@
   },
   {
    "id": "libultra/io/spgetstat",
-   "src": "src/matching/libultra/io/spgetstat.c",
+   "src": "src/libultra/io/spgetstat.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048640",
@@ -960,7 +960,7 @@
   },
   {
    "id": "libultra/os/startthread",
-   "src": "src/matching/libultra/os/startthread.c",
+   "src": "src/libultra/os/startthread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048650",
@@ -968,7 +968,7 @@
   },
   {
    "id": "libultra/os/stopthread",
-   "src": "src/matching/libultra/os/stopthread.c",
+   "src": "src/libultra/os/stopthread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400487a0",
@@ -976,7 +976,7 @@
   },
   {
    "id": "libultra/libc/string",
-   "src": "src/matching/libultra/libc/string.c",
+   "src": "src/libultra/libc/string.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x40048860",
@@ -984,7 +984,7 @@
   },
   {
    "id": "libultra/os/thread",
-   "src": "src/matching/libultra/os/thread.c",
+   "src": "src/libultra/os/thread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048900",
@@ -992,7 +992,7 @@
   },
   {
    "id": "libultra/os/timerintr",
-   "src": "src/matching/libultra/os/timerintr.c",
+   "src": "src/libultra/os/timerintr.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048940",
@@ -1004,7 +1004,7 @@
   },
   {
    "id": "libultra/io/viblack",
-   "src": "src/matching/libultra/io/viblack.c",
+   "src": "src/libultra/io/viblack.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048d50",
@@ -1012,7 +1012,7 @@
   },
   {
    "id": "libultra/io/vi",
-   "src": "src/matching/libultra/io/vi.c",
+   "src": "src/libultra/io/vi.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048dc0",
@@ -1020,7 +1020,7 @@
   },
   {
    "id": "libultra/io/vigetfield",
-   "src": "src/matching/libultra/io/vigetfield.c",
+   "src": "src/libultra/io/vigetfield.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x40048f00",
@@ -1028,7 +1028,7 @@
   },
   {
    "id": "libultra/io/vimgr",
-   "src": "src/matching/libultra/io/vimgr.c",
+   "src": "src/libultra/io/vimgr.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40048f20",
@@ -1040,7 +1040,7 @@
   },
   {
    "id": "libultra/io/vigetcurrcontext",
-   "src": "src/matching/libultra/io/vigetcurrcontext.c",
+   "src": "src/libultra/io/vigetcurrcontext.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40049280",
@@ -1048,7 +1048,7 @@
   },
   {
    "id": "libultra/os/virtualtophysical",
-   "src": "src/matching/libultra/os/virtualtophysical.c",
+   "src": "src/libultra/os/virtualtophysical.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40049290",
@@ -1056,7 +1056,7 @@
   },
   {
    "id": "libultra/io/visetevent",
-   "src": "src/matching/libultra/io/visetevent.c",
+   "src": "src/libultra/io/visetevent.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400493d0",
@@ -1064,7 +1064,7 @@
   },
   {
    "id": "libultra/io/visetmode",
-   "src": "src/matching/libultra/io/visetmode.c",
+   "src": "src/libultra/io/visetmode.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40049440",
@@ -1072,7 +1072,7 @@
   },
   {
    "id": "libultra/io/visetspecial",
-   "src": "src/matching/libultra/io/visetspecial.c",
+   "src": "src/libultra/io/visetspecial.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400494b0",
@@ -1080,7 +1080,7 @@
   },
   {
    "id": "libultra/io/viswapbuf",
-   "src": "src/matching/libultra/io/viswapbuf.c",
+   "src": "src/libultra/io/viswapbuf.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x40049670",
@@ -1088,7 +1088,7 @@
   },
   {
    "id": "libultra/io/viswapcontext",
-   "src": "src/matching/libultra/io/viswapcontext.c",
+   "src": "src/libultra/io/viswapcontext.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x400496c0",
@@ -1096,7 +1096,7 @@
   },
   {
    "id": "libultra/libc/xprintf",
-   "src": "src/matching/libultra/libc/xprintf.c",
+   "src": "src/libultra/libc/xprintf.c",
    "profile": "ido53_o3_mul",
    "section": ".main.text",
    "text_vma": "0x40049ad0",
@@ -1110,7 +1110,7 @@
   },
   {
    "id": "libultra/libc/xldtob",
-   "src": "src/matching/libultra/libc/xldtob.c",
+   "src": "src/libultra/libc/xldtob.c",
    "profile": "ido53_o3_mul",
    "section": ".main.text",
    "text_vma": "0x4004a790",
@@ -1121,7 +1121,7 @@
   },
   {
    "id": "libultra/libc/ldiv",
-   "src": "src/matching/libultra/libc/ldiv.c",
+   "src": "src/libultra/libc/ldiv.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x4004b250",
@@ -1129,7 +1129,7 @@
   },
   {
    "id": "libultra/libc/xlitob",
-   "src": "src/matching/libultra/libc/xlitob.c",
+   "src": "src/libultra/libc/xlitob.c",
    "profile": "ido53_o2_mul",
    "section": ".main.text",
    "text_vma": "0x4004b3e0",
@@ -1137,7 +1137,7 @@
   },
   {
    "id": "libultra/os/yieldthread",
-   "src": "src/matching/libultra/os/yieldthread.c",
+   "src": "src/libultra/os/yieldthread.c",
    "profile": "ido53_o1_mul",
    "section": ".main.text",
    "text_vma": "0x4004b680",
@@ -1145,7 +1145,7 @@
   },
   {
    "id": "overlay/sys/overlay_main",
-   "src": "src/matching/overlay/sys/overlay_main.c",
+   "src": "src/overlay/sys/overlay_main.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41000000",
@@ -1156,7 +1156,7 @@
   },
   {
    "id": "overlay/sys/level_load",
-   "src": "src/matching/overlay/sys/level_load.c",
+   "src": "src/overlay/sys/level_load.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41000420",
@@ -1167,7 +1167,7 @@
   },
   {
    "id": "overlay/sys/font_mgr",
-   "src": "src/matching/overlay/sys/font_mgr.c",
+   "src": "src/overlay/sys/font_mgr.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41002730",
@@ -1178,7 +1178,7 @@
   },
   {
    "id": "overlay/sys/hob_model",
-   "src": "src/matching/overlay/sys/hob_model.c",
+   "src": "src/overlay/sys/hob_model.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410040e0",
@@ -1189,15 +1189,15 @@
   },
   {
    "id": "overlay/sys/opkg_stream",
-   "src": "src/matching/overlay/sys/opkg_stream.c",
+   "src": "src/overlay/sys/opkg_stream.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41009180",
    "text_size": 4356
   },
   {
-   "id": "overlay/sys/collision",
-   "src": "src/matching/overlay/sys/collision.c",
+   "id": "overlay/collision/collision",
+   "src": "src/overlay/collision/collision.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4100a290",
@@ -1207,8 +1207,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/sys/speech_mgr",
-   "src": "src/matching/overlay/sys/speech_mgr.c",
+   "id": "overlay/audio/speech_mgr",
+   "src": "src/overlay/audio/speech_mgr.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4100e690",
@@ -1219,7 +1219,7 @@
   },
   {
    "id": "overlay/sys/tpool",
-   "src": "src/matching/overlay/sys/tpool.c",
+   "src": "src/overlay/sys/tpool.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4100f750",
@@ -1229,8 +1229,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/sector/world_sector",
-   "src": "src/matching/overlay/sector/world_sector.c",
+   "id": "overlay/world/world_sector",
+   "src": "src/overlay/world/world_sector.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41010620",
@@ -1240,8 +1240,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/sector/script_vm",
-   "src": "src/matching/overlay/sector/script_vm.c",
+   "id": "overlay/world/script_vm",
+   "src": "src/overlay/world/script_vm.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41015020",
@@ -1251,8 +1251,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/sector/actor_mgr",
-   "src": "src/matching/overlay/sector/actor_mgr.c",
+   "id": "overlay/world/actor_mgr",
+   "src": "src/overlay/world/actor_mgr.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410170b0",
@@ -1263,7 +1263,7 @@
   },
   {
    "id": "overlay/math/pose_math",
-   "src": "src/matching/overlay/math/pose_math.c",
+   "src": "src/overlay/math/pose_math.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41018710",
@@ -1273,8 +1273,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/math/ai_targeting",
-   "src": "src/matching/overlay/math/ai_targeting.c",
+   "id": "overlay/ai/ai_targeting",
+   "src": "src/overlay/ai/ai_targeting.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41018e60",
@@ -1284,8 +1284,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/rs3d/ai_flight_path",
-   "src": "src/matching/overlay/rs3d/ai_flight_path.c",
+   "id": "overlay/ai/ai_flight_path",
+   "src": "src/overlay/ai/ai_flight_path.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4101c810",
@@ -1295,8 +1295,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/rs3d/actor_ai_lifecycle",
-   "src": "src/matching/overlay/rs3d/actor_ai_lifecycle.c",
+   "id": "overlay/ai/actor_ai_lifecycle",
+   "src": "src/overlay/ai/actor_ai_lifecycle.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41020df0",
@@ -1306,8 +1306,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/rs3d/actor_script_cmd",
-   "src": "src/matching/overlay/rs3d/actor_script_cmd.c",
+   "id": "overlay/ai/actor_script_cmd",
+   "src": "src/overlay/ai/actor_script_cmd.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41021c70",
@@ -1317,8 +1317,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/rs3d/camera_core",
-   "src": "src/matching/overlay/rs3d/camera_core.c",
+   "id": "overlay/camera/camera_core",
+   "src": "src/overlay/camera/camera_core.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41022110",
@@ -1328,8 +1328,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/rs3d/camera_modes",
-   "src": "src/matching/overlay/rs3d/camera_modes.c",
+   "id": "overlay/camera/camera_modes",
+   "src": "src/overlay/camera/camera_modes.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41027630",
@@ -1340,7 +1340,7 @@
   },
   {
    "id": "overlay/audio/sound_bank",
-   "src": "src/matching/overlay/audio/sound_bank.c",
+   "src": "src/overlay/audio/sound_bank.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4102dad0",
@@ -1351,7 +1351,7 @@
   },
   {
    "id": "overlay/audio/music_mgr",
-   "src": "src/matching/overlay/audio/music_mgr.c",
+   "src": "src/overlay/audio/music_mgr.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4102ef90",
@@ -1362,7 +1362,7 @@
   },
   {
    "id": "overlay/actors/actor_mikes_cube",
-   "src": "src/matching/overlay/actors/actor_mikes_cube.c",
+   "src": "src/overlay/actors/actor_mikes_cube.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4102ffb0",
@@ -1373,7 +1373,7 @@
   },
   {
    "id": "overlay/actors/actor_player_stap",
-   "src": "src/matching/overlay/actors/actor_player_stap.c",
+   "src": "src/overlay/actors/actor_player_stap.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41030320",
@@ -1384,7 +1384,7 @@
   },
   {
    "id": "overlay/actors/actor_player_flash_speeder",
-   "src": "src/matching/overlay/actors/actor_player_flash_speeder.c",
+   "src": "src/overlay/actors/actor_player_flash_speeder.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41030b10",
@@ -1395,7 +1395,7 @@
   },
   {
    "id": "overlay/actors/actor_player_gian",
-   "src": "src/matching/overlay/actors/actor_player_gian.c",
+   "src": "src/overlay/actors/actor_player_gian.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41030e90",
@@ -1406,7 +1406,7 @@
   },
   {
    "id": "overlay/actors/actor_player_n1",
-   "src": "src/matching/overlay/actors/actor_player_n1.c",
+   "src": "src/overlay/actors/actor_player_n1.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41031280",
@@ -1417,7 +1417,7 @@
   },
   {
    "id": "overlay/actors/actor_player_police_cruiser",
-   "src": "src/matching/overlay/actors/actor_player_police_cruiser.c",
+   "src": "src/overlay/actors/actor_player_police_cruiser.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41031540",
@@ -1428,7 +1428,7 @@
   },
   {
    "id": "overlay/actors/actor_player_bomber",
-   "src": "src/matching/overlay/actors/actor_player_bomber.c",
+   "src": "src/overlay/actors/actor_player_bomber.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410317f0",
@@ -1439,7 +1439,7 @@
   },
   {
    "id": "overlay/actors/actor_player_gunboat",
-   "src": "src/matching/overlay/actors/actor_player_gunboat.c",
+   "src": "src/overlay/actors/actor_player_gunboat.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41031aa0",
@@ -1450,7 +1450,7 @@
   },
   {
    "id": "overlay/actors/actor_player_aat",
-   "src": "src/matching/overlay/actors/actor_player_aat.c",
+   "src": "src/overlay/actors/actor_player_aat.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41032330",
@@ -1461,7 +1461,7 @@
   },
   {
    "id": "overlay/actors/actor_player_swamp_speeder",
-   "src": "src/matching/overlay/actors/actor_player_swamp_speeder.c",
+   "src": "src/overlay/actors/actor_player_swamp_speeder.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410326c0",
@@ -1472,7 +1472,7 @@
   },
   {
    "id": "overlay/actors/actor_player_royal_starfighter",
-   "src": "src/matching/overlay/actors/actor_player_royal_starfighter.c",
+   "src": "src/overlay/actors/actor_player_royal_starfighter.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41032a80",
@@ -1483,7 +1483,7 @@
   },
   {
    "id": "overlay/actors/actor_player_sith_infiltrator",
-   "src": "src/matching/overlay/actors/actor_player_sith_infiltrator.c",
+   "src": "src/overlay/actors/actor_player_sith_infiltrator.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41032c30",
@@ -1494,7 +1494,7 @@
   },
   {
    "id": "overlay/actors/static_objects",
-   "src": "src/matching/overlay/actors/static_objects.c",
+   "src": "src/overlay/actors/static_objects.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41032ef0",
@@ -1505,7 +1505,7 @@
   },
   {
    "id": "overlay/actors/actor_droid_fighter",
-   "src": "src/matching/overlay/actors/actor_droid_fighter.c",
+   "src": "src/overlay/actors/actor_droid_fighter.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41037ad0",
@@ -1516,7 +1516,7 @@
   },
   {
    "id": "overlay/actors/actor_banner",
-   "src": "src/matching/overlay/actors/actor_banner.c",
+   "src": "src/overlay/actors/actor_banner.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410395b0",
@@ -1527,7 +1527,7 @@
   },
   {
    "id": "overlay/actors/actor_mission_obj",
-   "src": "src/matching/overlay/actors/actor_mission_obj.c",
+   "src": "src/overlay/actors/actor_mission_obj.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41039bc0",
@@ -1538,7 +1538,7 @@
   },
   {
    "id": "overlay/actors/actor_bdroid",
-   "src": "src/matching/overlay/actors/actor_bdroid.c",
+   "src": "src/overlay/actors/actor_bdroid.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4103d020",
@@ -1549,7 +1549,7 @@
   },
   {
    "id": "overlay/actors/actor_stap",
-   "src": "src/matching/overlay/actors/actor_stap.c",
+   "src": "src/overlay/actors/actor_stap.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4103f9c0",
@@ -1560,7 +1560,7 @@
   },
   {
    "id": "overlay/actors/actor_droideka",
-   "src": "src/matching/overlay/actors/actor_droideka.c",
+   "src": "src/overlay/actors/actor_droideka.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410402c0",
@@ -1571,7 +1571,7 @@
   },
   {
    "id": "overlay/actors/actor_windmill",
-   "src": "src/matching/overlay/actors/actor_windmill.c",
+   "src": "src/overlay/actors/actor_windmill.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41041920",
@@ -1582,7 +1582,7 @@
   },
   {
    "id": "overlay/actors/actor_turret",
-   "src": "src/matching/overlay/actors/actor_turret.c",
+   "src": "src/overlay/actors/actor_turret.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41041fc0",
@@ -1593,7 +1593,7 @@
   },
   {
    "id": "overlay/actors/actor_mine",
-   "src": "src/matching/overlay/actors/actor_mine.c",
+   "src": "src/overlay/actors/actor_mine.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41043fa0",
@@ -1604,7 +1604,7 @@
   },
   {
    "id": "overlay/actors/actor_crowd_person",
-   "src": "src/matching/overlay/actors/actor_crowd_person.c",
+   "src": "src/overlay/actors/actor_crowd_person.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410454a0",
@@ -1615,7 +1615,7 @@
   },
   {
    "id": "overlay/actors/actor_aat",
-   "src": "src/matching/overlay/actors/actor_aat.c",
+   "src": "src/overlay/actors/actor_aat.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41045b70",
@@ -1626,7 +1626,7 @@
   },
   {
    "id": "overlay/actors/actor_control_core",
-   "src": "src/matching/overlay/actors/actor_control_core.c",
+   "src": "src/overlay/actors/actor_control_core.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41046970",
@@ -1637,7 +1637,7 @@
   },
   {
    "id": "overlay/actors/actor_ai_craft",
-   "src": "src/matching/overlay/actors/actor_ai_craft.c",
+   "src": "src/overlay/actors/actor_ai_craft.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41047d70",
@@ -1648,7 +1648,7 @@
   },
   {
    "id": "overlay/terrain/terrain_render",
-   "src": "src/matching/overlay/terrain/terrain_render.c",
+   "src": "src/overlay/terrain/terrain_render.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41049dc0",
@@ -1659,7 +1659,7 @@
   },
   {
    "id": "overlay/terrain/terrain_tex_cache",
-   "src": "src/matching/overlay/terrain/terrain_tex_cache.c",
+   "src": "src/overlay/terrain/terrain_tex_cache.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4104ec60",
@@ -1670,7 +1670,7 @@
   },
   {
    "id": "overlay/terrain/terrain_raycast",
-   "src": "src/matching/overlay/terrain/terrain_raycast.c",
+   "src": "src/overlay/terrain/terrain_raycast.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4104fa50",
@@ -1681,7 +1681,7 @@
   },
   {
    "id": "overlay/terrain/heightmap",
-   "src": "src/matching/overlay/terrain/heightmap.c",
+   "src": "src/overlay/terrain/heightmap.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41052fa0",
@@ -1692,7 +1692,7 @@
   },
   {
    "id": "overlay/terrain/fog_blend",
-   "src": "src/matching/overlay/terrain/fog_blend.c",
+   "src": "src/overlay/terrain/fog_blend.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410549c0",
@@ -1703,7 +1703,7 @@
   },
   {
    "id": "overlay/terrain/terrain_lighting",
-   "src": "src/matching/overlay/terrain/terrain_lighting.c",
+   "src": "src/overlay/terrain/terrain_lighting.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410553a0",
@@ -1714,7 +1714,7 @@
   },
   {
    "id": "overlay/terrain/water",
-   "src": "src/matching/overlay/terrain/water.c",
+   "src": "src/overlay/terrain/water.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41057100",
@@ -1725,7 +1725,7 @@
   },
   {
    "id": "overlay/terrain/obb_raycast",
-   "src": "src/matching/overlay/terrain/obb_raycast.c",
+   "src": "src/overlay/terrain/obb_raycast.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41057640",
@@ -1736,7 +1736,7 @@
   },
   {
    "id": "overlay/terrain/sky_weather",
-   "src": "src/matching/overlay/terrain/sky_weather.c",
+   "src": "src/overlay/terrain/sky_weather.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41058df0",
@@ -1746,8 +1746,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/level_config",
-   "src": "src/matching/overlay/fx/level_config.c",
+   "id": "overlay/sys/level_config",
+   "src": "src/overlay/sys/level_config.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4105ab40",
@@ -1757,8 +1757,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/level_objects",
-   "src": "src/matching/overlay/fx/level_objects.c",
+   "id": "overlay/sys/level_objects",
+   "src": "src/overlay/sys/level_objects.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4105b480",
@@ -1768,8 +1768,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/trigger_volume",
-   "src": "src/matching/overlay/fx/trigger_volume.c",
+   "id": "overlay/world/trigger_volume",
+   "src": "src/overlay/world/trigger_volume.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4105ef40",
@@ -1779,16 +1779,16 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/asset_load",
-   "src": "src/matching/overlay/fx/asset_load.c",
+   "id": "overlay/sys/asset_load",
+   "src": "src/overlay/sys/asset_load.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4105f8b0",
    "text_size": 156
   },
   {
-   "id": "overlay/fx/font_atlas",
-   "src": "src/matching/overlay/fx/font_atlas.c",
+   "id": "overlay/sys/font_atlas",
+   "src": "src/overlay/sys/font_atlas.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4105f950",
@@ -1798,8 +1798,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/craft_configs",
-   "src": "src/matching/overlay/fx/craft_configs.c",
+   "id": "overlay/craft/craft_configs",
+   "src": "src/overlay/craft/craft_configs.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410602c0",
@@ -1809,8 +1809,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/player_craft_mgr",
-   "src": "src/matching/overlay/fx/player_craft_mgr.c",
+   "id": "overlay/craft/player_craft_mgr",
+   "src": "src/overlay/craft/player_craft_mgr.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41063520",
@@ -1820,8 +1820,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/craft_lifecycle",
-   "src": "src/matching/overlay/fx/craft_lifecycle.c",
+   "id": "overlay/craft/craft_lifecycle",
+   "src": "src/overlay/craft/craft_lifecycle.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410647c0",
@@ -1831,8 +1831,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/craft_controls",
-   "src": "src/matching/overlay/fx/craft_controls.c",
+   "id": "overlay/craft/craft_controls",
+   "src": "src/overlay/craft/craft_controls.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41068840",
@@ -1842,8 +1842,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/craft_autopilot",
-   "src": "src/matching/overlay/fx/craft_autopilot.c",
+   "id": "overlay/craft/craft_autopilot",
+   "src": "src/overlay/craft/craft_autopilot.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4106eac0",
@@ -1853,8 +1853,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/craft_movement",
-   "src": "src/matching/overlay/fx/craft_movement.c",
+   "id": "overlay/craft/craft_movement",
+   "src": "src/overlay/craft/craft_movement.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41072010",
@@ -1864,8 +1864,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/craft_lighting",
-   "src": "src/matching/overlay/fx/craft_lighting.c",
+   "id": "overlay/craft/craft_lighting",
+   "src": "src/overlay/craft/craft_lighting.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41075b30",
@@ -1875,8 +1875,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/craft_collision",
-   "src": "src/matching/overlay/fx/craft_collision.c",
+   "id": "overlay/craft/craft_collision",
+   "src": "src/overlay/craft/craft_collision.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41076a00",
@@ -1886,8 +1886,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/weapons",
-   "src": "src/matching/overlay/fx/weapons.c",
+   "id": "overlay/weapons/weapons",
+   "src": "src/overlay/weapons/weapons.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4107a9e0",
@@ -1897,8 +1897,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/weapons_bomb",
-   "src": "src/matching/overlay/fx/weapons_bomb.c",
+   "id": "overlay/weapons/weapons_bomb",
+   "src": "src/overlay/weapons/weapons_bomb.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4107b740",
@@ -1908,8 +1908,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/weapons_missile",
-   "src": "src/matching/overlay/fx/weapons_missile.c",
+   "id": "overlay/weapons/weapons_missile",
+   "src": "src/overlay/weapons/weapons_missile.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4107d150",
@@ -1919,8 +1919,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/lasers",
-   "src": "src/matching/overlay/fx/lasers.c",
+   "id": "overlay/weapons/lasers",
+   "src": "src/overlay/weapons/lasers.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4107eed0",
@@ -1931,7 +1931,7 @@
   },
   {
    "id": "overlay/fx/explosion_fx",
-   "src": "src/matching/overlay/fx/explosion_fx.c",
+   "src": "src/overlay/fx/explosion_fx.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41080980",
@@ -1942,7 +1942,7 @@
   },
   {
    "id": "overlay/fx/explosions",
-   "src": "src/matching/overlay/fx/explosions.c",
+   "src": "src/overlay/fx/explosions.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41081af0",
@@ -1952,8 +1952,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/tex_loader",
-   "src": "src/matching/overlay/fx/tex_loader.c",
+   "id": "overlay/sys/tex_loader",
+   "src": "src/overlay/sys/tex_loader.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41082f70",
@@ -1963,8 +1963,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/anim_mgr",
-   "src": "src/matching/overlay/fx/anim_mgr.c",
+   "id": "overlay/sys/anim_mgr",
+   "src": "src/overlay/sys/anim_mgr.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41083720",
@@ -1974,8 +1974,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/poly_collision",
-   "src": "src/matching/overlay/fx/poly_collision.c",
+   "id": "overlay/collision/poly_collision",
+   "src": "src/overlay/collision/poly_collision.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41085160",
@@ -1985,8 +1985,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/world_collision",
-   "src": "src/matching/overlay/fx/world_collision.c",
+   "id": "overlay/collision/world_collision",
+   "src": "src/overlay/collision/world_collision.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41086ba0",
@@ -1996,16 +1996,16 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/fx/string_table",
-   "src": "src/matching/overlay/fx/string_table.c",
+   "id": "overlay/sys/string_table",
+   "src": "src/overlay/sys/string_table.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4108a630",
    "text_size": 436
   },
   {
-   "id": "overlay/fx/frame_timer",
-   "src": "src/matching/overlay/fx/frame_timer.c",
+   "id": "overlay/sys/frame_timer",
+   "src": "src/overlay/sys/frame_timer.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4108a7f0",
@@ -2016,7 +2016,7 @@
   },
   {
    "id": "libjpeg/f5jpeg",
-   "src": "src/matching/libjpeg/f5jpeg.c",
+   "src": "src/libjpeg/f5jpeg.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4108a910",
@@ -2027,7 +2027,7 @@
   },
   {
    "id": "overlay/ui/ui_backdrop",
-   "src": "src/matching/overlay/ui/ui_backdrop.c",
+   "src": "src/overlay/ui/ui_backdrop.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4108d420",
@@ -2037,8 +2037,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/ui/pad_input",
-   "src": "src/matching/overlay/ui/pad_input.c",
+   "id": "overlay/sys/pad_input",
+   "src": "src/overlay/sys/pad_input.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4108e560",
@@ -2049,7 +2049,7 @@
   },
   {
    "id": "overlay/ui/ui_jpeg_screen",
-   "src": "src/matching/overlay/ui/ui_jpeg_screen.c",
+   "src": "src/overlay/ui/ui_jpeg_screen.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4108e8a0",
@@ -2060,7 +2060,7 @@
   },
   {
    "id": "overlay/ui/ui_credits",
-   "src": "src/matching/overlay/ui/ui_credits.c",
+   "src": "src/overlay/ui/ui_credits.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4108ed40",
@@ -2071,7 +2071,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_main",
-   "src": "src/matching/overlay/ui/ui_screen_main.c",
+   "src": "src/overlay/ui/ui_screen_main.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410900a0",
@@ -2082,7 +2082,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_medals",
-   "src": "src/matching/overlay/ui/ui_screen_medals.c",
+   "src": "src/overlay/ui/ui_screen_medals.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41091630",
@@ -2093,7 +2093,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_options",
-   "src": "src/matching/overlay/ui/ui_screen_options.c",
+   "src": "src/overlay/ui/ui_screen_options.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410937c0",
@@ -2104,7 +2104,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_briefing",
-   "src": "src/matching/overlay/ui/ui_screen_briefing.c",
+   "src": "src/overlay/ui/ui_screen_briefing.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41095a30",
@@ -2115,7 +2115,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_stats",
-   "src": "src/matching/overlay/ui/ui_screen_stats.c",
+   "src": "src/overlay/ui/ui_screen_stats.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410976e0",
@@ -2126,7 +2126,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_controller",
-   "src": "src/matching/overlay/ui/ui_screen_controller.c",
+   "src": "src/overlay/ui/ui_screen_controller.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x41098a70",
@@ -2137,7 +2137,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_level_select",
-   "src": "src/matching/overlay/ui/ui_screen_level_select.c",
+   "src": "src/overlay/ui/ui_screen_level_select.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4109a040",
@@ -2148,7 +2148,7 @@
   },
   {
    "id": "overlay/ui/ui_screen_mission_select",
-   "src": "src/matching/overlay/ui/ui_screen_mission_select.c",
+   "src": "src/overlay/ui/ui_screen_mission_select.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4109cf30",
@@ -2159,7 +2159,7 @@
   },
   {
    "id": "overlay/ui/ui_legal_screen",
-   "src": "src/matching/overlay/ui/ui_legal_screen.c",
+   "src": "src/overlay/ui/ui_legal_screen.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4109e620",
@@ -2170,7 +2170,7 @@
   },
   {
    "id": "overlay/ui/ui_boot_logos",
-   "src": "src/matching/overlay/ui/ui_boot_logos.c",
+   "src": "src/overlay/ui/ui_boot_logos.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4109ed20",
@@ -2181,7 +2181,7 @@
   },
   {
    "id": "overlay/ui/ui_frontend_core",
-   "src": "src/matching/overlay/ui/ui_frontend_core.c",
+   "src": "src/overlay/ui/ui_frontend_core.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x4109f370",
@@ -2192,7 +2192,7 @@
   },
   {
    "id": "overlay/ui/ui_hangar_viewer",
-   "src": "src/matching/overlay/ui/ui_hangar_viewer.c",
+   "src": "src/overlay/ui/ui_hangar_viewer.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410a0b50",
@@ -2203,7 +2203,7 @@
   },
   {
    "id": "overlay/ui/ui_passcode",
-   "src": "src/matching/overlay/ui/ui_passcode.c",
+   "src": "src/overlay/ui/ui_passcode.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410a2eb0",
@@ -2214,7 +2214,7 @@
   },
   {
    "id": "overlay/ui/ui_jukebox",
-   "src": "src/matching/overlay/ui/ui_jukebox.c",
+   "src": "src/overlay/ui/ui_jukebox.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410a3a80",
@@ -2225,7 +2225,7 @@
   },
   {
    "id": "overlay/world/save_manager",
-   "src": "src/matching/overlay/world/save_manager.c",
+   "src": "src/overlay/world/save_manager.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410a5370",
@@ -2236,7 +2236,7 @@
   },
   {
    "id": "overlay/world/medal_info",
-   "src": "src/matching/overlay/world/medal_info.c",
+   "src": "src/overlay/world/medal_info.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410a6e70",
@@ -2247,7 +2247,7 @@
   },
   {
    "id": "overlay/hud/hud_craft_overlay",
-   "src": "src/matching/overlay/hud/hud_craft_overlay.c",
+   "src": "src/overlay/hud/hud_craft_overlay.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410a7380",
@@ -2257,8 +2257,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/craft_shadow",
-   "src": "src/matching/overlay/game/craft_shadow.c",
+   "id": "overlay/craft/craft_shadow",
+   "src": "src/overlay/craft/craft_shadow.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410aec30",
@@ -2268,8 +2268,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/space_skybox",
-   "src": "src/matching/overlay/game/space_skybox.c",
+   "id": "overlay/world/space_skybox",
+   "src": "src/overlay/world/space_skybox.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410b0950",
@@ -2279,8 +2279,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/craft_thruster_fx",
-   "src": "src/matching/overlay/game/craft_thruster_fx.c",
+   "id": "overlay/fx/craft_thruster_fx",
+   "src": "src/overlay/fx/craft_thruster_fx.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410b1860",
@@ -2290,8 +2290,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/shockwave_fx",
-   "src": "src/matching/overlay/game/shockwave_fx.c",
+   "id": "overlay/fx/shockwave_fx",
+   "src": "src/overlay/fx/shockwave_fx.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410b34f0",
@@ -2301,8 +2301,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/water_spray_fx",
-   "src": "src/matching/overlay/game/water_spray_fx.c",
+   "id": "overlay/fx/water_spray_fx",
+   "src": "src/overlay/fx/water_spray_fx.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410b7790",
@@ -2312,8 +2312,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/billboard_explosion",
-   "src": "src/matching/overlay/game/billboard_explosion.c",
+   "id": "overlay/fx/billboard_explosion",
+   "src": "src/overlay/fx/billboard_explosion.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410bfef0",
@@ -2323,8 +2323,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/actor_dsphere",
-   "src": "src/matching/overlay/game/actor_dsphere.c",
+   "id": "overlay/actors/actor_dsphere",
+   "src": "src/overlay/actors/actor_dsphere.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410c06e0",
@@ -2334,8 +2334,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/tex_anim",
-   "src": "src/matching/overlay/game/tex_anim.c",
+   "id": "overlay/sys/tex_anim",
+   "src": "src/overlay/sys/tex_anim.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410c16d0",
@@ -2345,8 +2345,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/particles",
-   "src": "src/matching/overlay/game/particles.c",
+   "id": "overlay/fx/particles",
+   "src": "src/overlay/fx/particles.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410c2620",
@@ -2356,8 +2356,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/quad_particles",
-   "src": "src/matching/overlay/game/quad_particles.c",
+   "id": "overlay/fx/quad_particles",
+   "src": "src/overlay/fx/quad_particles.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410c4070",
@@ -2368,7 +2368,7 @@
   },
   {
    "id": "overlay/hud/hud_target",
-   "src": "src/matching/overlay/hud/hud_target.c",
+   "src": "src/overlay/hud/hud_target.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410c4280",
@@ -2378,8 +2378,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/dynamic_lights",
-   "src": "src/matching/overlay/game/dynamic_lights.c",
+   "id": "overlay/fx/dynamic_lights",
+   "src": "src/overlay/fx/dynamic_lights.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410c7680",
@@ -2389,8 +2389,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/cutscene",
-   "src": "src/matching/overlay/game/cutscene.c",
+   "id": "overlay/world/cutscene",
+   "src": "src/overlay/world/cutscene.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410c9fa0",
@@ -2401,7 +2401,7 @@
   },
   {
    "id": "overlay/hud/hud_radar_arrow",
-   "src": "src/matching/overlay/hud/hud_radar_arrow.c",
+   "src": "src/overlay/hud/hud_radar_arrow.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410cd1c0",
@@ -2411,8 +2411,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/powerups",
-   "src": "src/matching/overlay/game/powerups.c",
+   "id": "overlay/actors/powerups",
+   "src": "src/overlay/actors/powerups.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d1f90",
@@ -2422,8 +2422,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/destruct_fx",
-   "src": "src/matching/overlay/game/destruct_fx.c",
+   "id": "overlay/fx/destruct_fx",
+   "src": "src/overlay/fx/destruct_fx.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d2640",
@@ -2433,8 +2433,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/engine_exhaust",
-   "src": "src/matching/overlay/game/engine_exhaust.c",
+   "id": "overlay/fx/engine_exhaust",
+   "src": "src/overlay/fx/engine_exhaust.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d3700",
@@ -2444,8 +2444,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/craft_pad_rumble",
-   "src": "src/matching/overlay/game/craft_pad_rumble.c",
+   "id": "overlay/craft/craft_pad_rumble",
+   "src": "src/overlay/craft/craft_pad_rumble.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d3fc0",
@@ -2455,8 +2455,8 @@
    "rodata_seg": "main_data"
   },
   {
-   "id": "overlay/game/actor_comm_tower",
-   "src": "src/matching/overlay/game/actor_comm_tower.c",
+   "id": "overlay/actors/actor_comm_tower",
+   "src": "src/overlay/actors/actor_comm_tower.c",
    "profile": "gcc2951_w32_o2_4300_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d4350",
@@ -2467,7 +2467,7 @@
   },
   {
    "id": "zlib/adler32",
-   "src": "src/matching/zlib/adler32.c",
+   "src": "src/zlib/adler32.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d4f30",
@@ -2475,7 +2475,7 @@
   },
   {
    "id": "zlib/inflate",
-   "src": "src/matching/zlib/inflate.c",
+   "src": "src/zlib/inflate.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d5120",
@@ -2486,7 +2486,7 @@
   },
   {
    "id": "zlib/infblock",
-   "src": "src/matching/zlib/infblock.c",
+   "src": "src/zlib/infblock.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d5b70",
@@ -2497,7 +2497,7 @@
   },
   {
    "id": "zlib/infcodes",
-   "src": "src/matching/zlib/infcodes.c",
+   "src": "src/zlib/infcodes.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d6aa0",
@@ -2508,7 +2508,7 @@
   },
   {
    "id": "zlib/inffast",
-   "src": "src/matching/zlib/inffast.c",
+   "src": "src/zlib/inffast.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d72e0",
@@ -2516,7 +2516,7 @@
   },
   {
    "id": "zlib/inftrees",
-   "src": "src/matching/zlib/inftrees.c",
+   "src": "src/zlib/inftrees.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d7660",
@@ -2524,7 +2524,7 @@
   },
   {
    "id": "zlib/infutil",
-   "src": "src/matching/zlib/infutil.c",
+   "src": "src/zlib/infutil.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d80a0",
@@ -2532,7 +2532,7 @@
   },
   {
    "id": "zlib/zutil",
-   "src": "src/matching/zlib/zutil.c",
+   "src": "src/zlib/zutil.c",
    "profile": "kmc_o3_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d8240",
@@ -2543,7 +2543,7 @@
   },
   {
    "id": "overlay/audio/gsm_audio_decode",
-   "src": "src/matching/overlay/audio/gsm_audio_decode.c",
+   "src": "src/overlay/audio/gsm_audio_decode.c",
    "profile": "gcc281_o2_asn64",
    "section": ".ovl.text",
    "text_vma": "0x410d82a0",

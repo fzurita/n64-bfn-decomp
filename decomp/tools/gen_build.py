@@ -108,7 +108,7 @@ def main():
     main_post_start = _parse_int(segs["segments"]["main_post"]["vma"])
 
     for tu in tus:
-        obj = f"build/matching/{tu['id']}.o"
+        obj = f"build/src/{tu['id']}.o"
         sec = tu["section"]
         tvma = _parse_int(tu["text_vma"])
         tsz = _parse_int(tu["text_size"])
@@ -203,7 +203,7 @@ def main():
     # Emit NOLOAD BSS sections for TUs that define static/global BSS variables
     for tu in sorted([t for t in tus if t.get("bss_vma")], key=lambda t: _parse_int(t["bss_vma"])):
         bvma = _parse_int(tu["bss_vma"])
-        obj = f"build/matching/{tu['id']}.o"
+        obj = f"build/src/{tu['id']}.o"
         ld_lines += [
             f"  .bss_{bvma:08x} 0x{bvma:08X} (NOLOAD) : SUBALIGN(4)",
             "  {",
@@ -313,7 +313,7 @@ def main():
 
     mk.append("# --- Tier-1 Matched C Translation Units ---")
     for tu in tus:
-        obj = f"$(BUILD)/matching/{tu['id']}.o"
+        obj = f"$(BUILD)/src/{tu['id']}.o"
         src = tu["src"]
         prof = tu["profile"]
         sec = tu["section"]

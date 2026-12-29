@@ -19,7 +19,7 @@ def main():
 
     bad = 0
     for t in tu_map:
-        obj = os.path.join(DECOMP_DIR, "build", "matching", t["id"] + ".o")
+        obj = os.path.join(DECOMP_DIR, "build", "src", t["id"] + ".o")
         if not os.path.exists(obj):
             print(f"MISSING_O: {t['id']}")
             bad += 1

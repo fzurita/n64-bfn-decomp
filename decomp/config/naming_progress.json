@@ -1,8 +1,8 @@
 {
   "summary": {
-    "functions_named": 2344,
+    "functions_named": 1544,
     "functions_unnamed": 0,
-    "functions_total": 2344,
+    "functions_total": 1544,
     "functions_by_segment": {
       "main_pre": {
         "named": 623,
@@ -13,7 +13,7 @@
         "unnamed": 0
       },
       "ovl_text": {
-        "named": 1568,
+        "named": 768,
         "unnamed": 0
       }
     },
@@ -113,10 +113,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/sys/collision",
+      "id": "overlay/collision/collision",
       "vma": "0x4100a290",
       "size": 16184,
-      "funcs_named": 14,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -127,10 +127,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/sys/speech_mgr",
+      "id": "overlay/audio/speech_mgr",
       "vma": "0x4100e690",
       "size": 4276,
-      "funcs_named": 17,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -155,10 +155,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/sector/world_sector",
+      "id": "overlay/world/world_sector",
       "vma": "0x41010620",
       "size": 16424,
-      "funcs_named": 30,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -169,10 +169,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/sector/script_vm",
+      "id": "overlay/world/script_vm",
       "vma": "0x41015020",
       "size": 8332,
-      "funcs_named": 13,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -183,10 +183,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/sector/actor_mgr",
+      "id": "overlay/world/actor_mgr",
       "vma": "0x410170b0",
       "size": 5720,
-      "funcs_named": 25,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -211,10 +211,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/math/ai_targeting",
+      "id": "overlay/ai/ai_targeting",
       "vma": "0x41018e60",
       "size": 14768,
-      "funcs_named": 53,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -225,10 +225,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/rs3d/ai_flight_path",
+      "id": "overlay/ai/ai_flight_path",
       "vma": "0x4101c810",
       "size": 17876,
-      "funcs_named": 36,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -239,10 +239,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/rs3d/actor_ai_lifecycle",
+      "id": "overlay/ai/actor_ai_lifecycle",
       "vma": "0x41020df0",
       "size": 3708,
-      "funcs_named": 13,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -253,10 +253,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/rs3d/actor_script_cmd",
+      "id": "overlay/ai/actor_script_cmd",
       "vma": "0x41021c70",
       "size": 1184,
-      "funcs_named": 1,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -267,10 +267,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/rs3d/camera_core",
+      "id": "overlay/camera/camera_core",
       "vma": "0x41022110",
       "size": 21788,
-      "funcs_named": 38,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -281,10 +281,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/rs3d/camera_modes",
+      "id": "overlay/camera/camera_modes",
       "vma": "0x41027630",
       "size": 25748,
-      "funcs_named": 40,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -813,10 +813,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/level_config",
+      "id": "overlay/sys/level_config",
       "vma": "0x4105ab40",
       "size": 2364,
-      "funcs_named": 18,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -827,10 +827,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/level_objects",
+      "id": "overlay/sys/level_objects",
       "vma": "0x4105b480",
       "size": 15040,
-      "funcs_named": 28,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -841,10 +841,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/trigger_volume",
+      "id": "overlay/world/trigger_volume",
       "vma": "0x4105ef40",
       "size": 2408,
-      "funcs_named": 2,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -855,10 +855,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/asset_load",
+      "id": "overlay/sys/asset_load",
       "vma": "0x4105f8b0",
       "size": 156,
-      "funcs_named": 1,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -869,10 +869,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/font_atlas",
+      "id": "overlay/sys/font_atlas",
       "vma": "0x4105f950",
       "size": 2412,
-      "funcs_named": 14,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -883,10 +883,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/craft_configs",
+      "id": "overlay/craft/craft_configs",
       "vma": "0x410602c0",
       "size": 12884,
-      "funcs_named": 17,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -897,10 +897,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/player_craft_mgr",
+      "id": "overlay/craft/player_craft_mgr",
       "vma": "0x41063520",
       "size": 4764,
-      "funcs_named": 12,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -911,10 +911,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/craft_lifecycle",
+      "id": "overlay/craft/craft_lifecycle",
       "vma": "0x410647c0",
       "size": 16504,
-      "funcs_named": 29,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -925,10 +925,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/craft_controls",
+      "id": "overlay/craft/craft_controls",
       "vma": "0x41068840",
       "size": 25204,
-      "funcs_named": 27,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -939,10 +939,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/craft_autopilot",
+      "id": "overlay/craft/craft_autopilot",
       "vma": "0x4106eac0",
       "size": 13644,
-      "funcs_named": 14,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -953,10 +953,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/craft_movement",
+      "id": "overlay/craft/craft_movement",
       "vma": "0x41072010",
       "size": 15124,
-      "funcs_named": 10,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -967,10 +967,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/craft_lighting",
+      "id": "overlay/craft/craft_lighting",
       "vma": "0x41075b30",
       "size": 3780,
-      "funcs_named": 4,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -981,10 +981,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/craft_collision",
+      "id": "overlay/craft/craft_collision",
       "vma": "0x41076a00",
       "size": 16348,
-      "funcs_named": 11,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -995,10 +995,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/weapons",
+      "id": "overlay/weapons/weapons",
       "vma": "0x4107a9e0",
       "size": 3420,
-      "funcs_named": 7,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1009,10 +1009,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/weapons_bomb",
+      "id": "overlay/weapons/weapons_bomb",
       "vma": "0x4107b740",
       "size": 6660,
-      "funcs_named": 4,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1023,10 +1023,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/weapons_missile",
+      "id": "overlay/weapons/weapons_missile",
       "vma": "0x4107d150",
       "size": 7552,
-      "funcs_named": 4,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1037,10 +1037,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/lasers",
+      "id": "overlay/weapons/lasers",
       "vma": "0x4107eed0",
       "size": 6824,
-      "funcs_named": 9,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1079,10 +1079,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/tex_loader",
+      "id": "overlay/sys/tex_loader",
       "vma": "0x41082f70",
       "size": 1960,
-      "funcs_named": 5,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1093,10 +1093,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/anim_mgr",
+      "id": "overlay/sys/anim_mgr",
       "vma": "0x41083720",
       "size": 6712,
-      "funcs_named": 21,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1107,10 +1107,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/poly_collision",
+      "id": "overlay/collision/poly_collision",
       "vma": "0x41085160",
       "size": 6712,
-      "funcs_named": 9,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1121,10 +1121,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/world_collision",
+      "id": "overlay/collision/world_collision",
       "vma": "0x41086ba0",
       "size": 14984,
-      "funcs_named": 18,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1135,10 +1135,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/string_table",
+      "id": "overlay/sys/string_table",
       "vma": "0x4108a630",
       "size": 436,
-      "funcs_named": 3,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1149,10 +1149,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/fx/frame_timer",
+      "id": "overlay/sys/frame_timer",
       "vma": "0x4108a7f0",
       "size": 284,
-      "funcs_named": 2,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1191,10 +1191,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/ui/pad_input",
+      "id": "overlay/sys/pad_input",
       "vma": "0x4108e560",
       "size": 832,
-      "funcs_named": 12,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1471,10 +1471,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/craft_shadow",
+      "id": "overlay/craft/craft_shadow",
       "vma": "0x410aec30",
       "size": 7448,
-      "funcs_named": 14,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1485,10 +1485,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/space_skybox",
+      "id": "overlay/world/space_skybox",
       "vma": "0x410b0950",
       "size": 3852,
-      "funcs_named": 4,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1499,10 +1499,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/craft_thruster_fx",
+      "id": "overlay/fx/craft_thruster_fx",
       "vma": "0x410b1860",
       "size": 7308,
-      "funcs_named": 16,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1513,10 +1513,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/shockwave_fx",
+      "id": "overlay/fx/shockwave_fx",
       "vma": "0x410b34f0",
       "size": 17052,
-      "funcs_named": 26,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1527,10 +1527,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/water_spray_fx",
+      "id": "overlay/fx/water_spray_fx",
       "vma": "0x410b7790",
       "size": 34656,
-      "funcs_named": 61,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1541,10 +1541,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/billboard_explosion",
+      "id": "overlay/fx/billboard_explosion",
       "vma": "0x410bfef0",
       "size": 2024,
-      "funcs_named": 5,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1555,10 +1555,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/actor_dsphere",
+      "id": "overlay/actors/actor_dsphere",
       "vma": "0x410c06e0",
       "size": 4076,
-      "funcs_named": 12,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1569,10 +1569,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/tex_anim",
+      "id": "overlay/sys/tex_anim",
       "vma": "0x410c16d0",
       "size": 3912,
-      "funcs_named": 15,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1583,10 +1583,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/particles",
+      "id": "overlay/fx/particles",
       "vma": "0x410c2620",
       "size": 6732,
-      "funcs_named": 13,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1597,10 +1597,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/quad_particles",
+      "id": "overlay/fx/quad_particles",
       "vma": "0x410c4070",
       "size": 520,
-      "funcs_named": 2,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1625,10 +1625,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/dynamic_lights",
+      "id": "overlay/fx/dynamic_lights",
       "vma": "0x410c7680",
       "size": 10528,
-      "funcs_named": 26,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1639,10 +1639,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/cutscene",
+      "id": "overlay/world/cutscene",
       "vma": "0x410c9fa0",
       "size": 12828,
-      "funcs_named": 27,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1667,10 +1667,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/powerups",
+      "id": "overlay/actors/powerups",
       "vma": "0x410d1f90",
       "size": 1708,
-      "funcs_named": 1,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1681,10 +1681,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/destruct_fx",
+      "id": "overlay/fx/destruct_fx",
       "vma": "0x410d2640",
       "size": 4284,
-      "funcs_named": 6,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1695,10 +1695,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/engine_exhaust",
+      "id": "overlay/fx/engine_exhaust",
       "vma": "0x410d3700",
       "size": 2232,
-      "funcs_named": 5,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1709,10 +1709,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/craft_pad_rumble",
+      "id": "overlay/craft/craft_pad_rumble",
       "vma": "0x410d3fc0",
       "size": 908,
-      "funcs_named": 3,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1723,10 +1723,10 @@
       "status": "complete"
     },
     {
-      "id": "overlay/game/actor_comm_tower",
+      "id": "overlay/actors/actor_comm_tower",
       "vma": "0x410d4350",
       "size": 3040,
-      "funcs_named": 3,
+      "funcs_named": 0,
       "funcs_unnamed": 0,
       "d_refs": 0,
       "func_refs": 0,
@@ -1864,7 +1864,7 @@
     }
   ],
   "source_audits": {
-    "src/matching": {
+    "src": {
       "files_scanned": 263,
       "patterns": {
         "undefined_types": 0,
@@ -1893,11 +1893,11 @@
         "untyped_ptr_index": [],
         "tbaa_field_cast": [
           [
-            "overlay/fx/craft_collision.c",
+            "overlay/craft/craft_collision.c",
             9
           ],
           [
-            "overlay/sys/collision.c",
+            "overlay/collision/collision.c",
             8
           ],
           [
@@ -1905,7 +1905,7 @@
             5
           ],
           [
-            "overlay/fx/anim_mgr.c",
+            "overlay/sys/anim_mgr.c",
             3
           ],
           [
@@ -1923,7 +1923,7 @@
             16
           ],
           [
-            "overlay/sector/world_sector.c",
+            "overlay/world/world_sector.c",
             15
           ],
           [

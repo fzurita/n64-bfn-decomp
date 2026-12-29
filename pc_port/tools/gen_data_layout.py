@@ -484,7 +484,7 @@ def main():
         r"^\s*extern\s+(?:const\s+)?(?:volatile\s+)?([^;()]+?)\s+([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*;",
         re.M,
     )
-    all_c = sorted(glob.glob(os.path.join(rb, "src/matching/**/*.c"), recursive=True))
+    all_c = sorted(glob.glob(os.path.join(rb, "src/**/*.c"), recursive=True))
     all_h = sorted(glob.glob(os.path.join(rb, "include/*.h")))
     for f in all_c + all_h:
         txt = open(f, errors="ignore").read()
@@ -659,10 +659,10 @@ def main():
     # 6. Compiled matching C .rodata string literals (matched against each TU's own .rodata chunk!)
     chunks = parse_map_chunks(a.map)
     for sec, va, sz, sn, obj in chunks:
-        if "/matching/" not in obj or sn != ".rodata":
+        if "/src/" not in obj or sn != ".rodata":
             continue
-        c_rel = obj[len("build/matching/"):-2] + ".c"
-        c_path = os.path.join(rb, "src/matching", c_rel)
+        c_rel = obj[len("build/src/"):-2] + ".c"
+        c_path = os.path.join(rb, "src", c_rel)
         if not os.path.isfile(c_path):
             continue
         sbase, ssz, sraw = secs[sec]
@@ -680,7 +680,7 @@ def main():
                 pos = idx + 1
 
     # 7. Pointer-table string targets & ASCII strings inside *_data_*.s
-    sdata_ranges = [(va, va + sz) for _, va, sz, _, obj in chunks if "/matching/" not in obj]
+    sdata_ranges = [(va, va + sz) for _, va, sz, _, obj in chunks if "/src/" not in obj]
     def in_sdata(addr):
         return any(lo <= addr < hi for lo, hi in sdata_ranges)
 
@@ -718,7 +718,7 @@ def main():
     # so IEEE-754 floats in static .data (e.g. 0.35f+15.0f "33Ap\0", 0.95f "?s33",
     # 0.9f "?fff", -2.8f+3.0f "333@@\0") are never misclassified as strings.
     for _, cva, csz, _, obj in chunks:
-        if "/matching/" in obj:
+        if "/src/" in obj:
             continue
         sec, base, sz = sec_of(cva)
         raw = secs[sec][2]

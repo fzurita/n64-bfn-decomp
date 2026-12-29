@@ -19,7 +19,7 @@ jobs:
       - name: Verify decomp feature patches apply with zero fuzz
         run: |
           python3 pc_port/tools/apply_decomp_patches.py \
-            --src-dir decomp/src/matching \
+            --src-dir decomp/src \
             --patch-dir pc_port/patches/decomp \
             --out-dir /tmp/patched_decomp_check \
             --check

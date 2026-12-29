@@ -9,7 +9,7 @@ import sys
 
 DECOMP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(DECOMP_DIR, "tools"))
-sys.path.insert(0, os.path.join(DECOMP_DIR, "tools", "matching_kit"))
+sys.path.insert(0, os.path.join(DECOMP_DIR, "..", "tools", "matching_kit"))
 import port_from_ijim as pfi
 import decomp_audit
 
@@ -116,7 +116,7 @@ def compute_status():
     # but they do not cover headers or source-level naming residuals.  Run the
     # token-aware audit over both trees and expose those residuals separately.
     source_audits = {}
-    for source_root in ("src/matching", "include"):
+    for source_root in ("src", "include"):
         source_audits[source_root] = decomp_audit.audit_tree(
             os.path.join(DECOMP_DIR, source_root), details=True
         )

@@ -182,7 +182,7 @@ endif()
 
 # --- matched game sources (263 unified retail TUs directly from ../decomp) ---
 if(PC_PORT_MATCHED_SOURCES)
-  set(_ROM_MATCH_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../decomp/src/matching")
+  set(_ROM_MATCH_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../decomp/src")
   set(_COMPAT_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/src/matched_compat")
   set(_DECOMP_PATCH_DIR   "${CMAKE_CURRENT_SOURCE_DIR}/patches/decomp")
   set(_PATCHED_DECOMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/patched_decomp")

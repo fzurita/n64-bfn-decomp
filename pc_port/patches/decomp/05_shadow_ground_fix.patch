@@ -1,5 +1,5 @@
---- a/overlay/game/craft_shadow.c
-+++ b/overlay/game/craft_shadow.c
+--- a/overlay/craft/craft_shadow.c
++++ b/overlay/craft/craft_shadow.c
 @@ -615,6 +615,63 @@
      return (x < 0) ? -x : x;
  }

@@ -1,5 +1,5 @@
---- a/overlay/sector/world_sector.c
-+++ b/overlay/sector/world_sector.c
+--- a/overlay/world/world_sector.c
++++ b/overlay/world/world_sector.c
 @@ -1253,7 +1253,7 @@
          s32 num = cam->view_height * g_screen_dim[0];
          s32 h = g_screen_dim[1] + g_display_cfg.crop_top + g_display_cfg.crop_bottom;
@@ -9,8 +9,8 @@
          g_world_portal_slot_mask = 0ULL;
          pSky->minY = 2.0f;
          skyRect.r.minX = 2.0f;
---- a/overlay/rs3d/camera_core.c
-+++ b/overlay/rs3d/camera_core.c
+--- a/overlay/camera/camera_core.c
++++ b/overlay/camera/camera_core.c
 @@ -1353,7 +1353,7 @@
          + cam->planes[4].n.z * (cam->pos.z - dist * cam->planes[4].n.z));
  
@@ -96,8 +96,8 @@
                          py = pos.y * inv_z;
                          res = 0;
                          if ((px > -1.0f) & (px < 1.0f)) {
---- a/overlay/rs3d/ai_flight_path.c
-+++ b/overlay/rs3d/ai_flight_path.c
+--- a/overlay/ai/ai_flight_path.c
++++ b/overlay/ai/ai_flight_path.c
 @@ -1626,6 +1626,98 @@
      dst->z = a->x * b->y - b->x * a->y;
  }

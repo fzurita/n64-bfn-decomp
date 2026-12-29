@@ -41,7 +41,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import exact_dw as edw
 
-DECOMP = pathlib.Path(HERE).resolve().parents[1]
+DECOMP = pathlib.Path(HERE).resolve().parents[1] / "decomp"
 
 _SIMPLE_DECL_RE = re.compile(
     r"^(\s*)((?:(?:const|unsigned|signed)\s+)*(?:u8|s8|u16|s16|u32|s32|u64|s64|f32|f64|int|short|char|long|float|double|void|[A-Za-z_]\w*)\s*(?:\*\s*)?)([A-Za-z_]\w*)\s*;\s*$"

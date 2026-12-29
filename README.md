@@ -23,9 +23,9 @@ source-level PC port (**BFN64**, `pc_port/`) compatible with the USA N64 ROM
 | Directory | What it provides | Verified Output |
 |---|---|---|
 | [`decomp/`](decomp/README.md) | **100% matching N64 Pure-C decompilation:** all **2,344 / 2,344** C functions (`1,167,680 / 1,167,680 B` `.text` + `47,499 B` `.rodata`) reconstructed 1:1 into **263 unified retail `.o` translation units** (`0` raw-integer switch cases, real named structs/enums, `0` asm-hygiene violations). | `bfn.z64` (`MD5 3cb88b934572e7520f35e5458798775b`, `0` diff bytes) + `bfn_game.elf` (`5,044` symbols) |
-| [`pc_port/`](pc_port/README.md) | **Source-level native PC port (`BFN64`):** compiles the 263 retail C TUs directly to x86_64 (8 minimal compatibility overlays + 3 zero-fuzz feature patches), sparse 32-bit guest VA mirror, HLE OS/threads/audio, **60 FPS gameplay / up to 120 FPS interpolation**, **true 16:9 widescreen**, **HD HUD/font rendering**, **deterministic save states**, and **RT64** (heightfield terrain, animated water, 3D/2D microcode HLE, SDL3, Dear ImGui). | Linux stub, Linux RT64 offline & interactive, Windows x86_64 (`pc_port_boot.exe` + `bfn_launcher.exe`, Vulkan + D3D12) |
-| [`tools/`](tools/README.md) | **Reproducible matching toolchain & kit:** pure 7-file **GCC 2.95.1** x86_64 host-porting patch, automated 4-compiler installer (`setup_toolchain.sh` + `Dockerfile`), and standalone ROM-agnostic matching tools (`fingerprint_rom.py`, `compare_o.py`, `decomp_audit.py`). | Reproducible on Linux & Docker |
-| [`docs/`](docs/ARCHITECTURE.md) | Architecture overview, retail memory map, zero-copyright extraction pipeline, and GCC 2.95.1 matching notes ([`decomp/docs/MATCHING_TRICKS.md`](decomp/docs/MATCHING_TRICKS.md)). | Complete build & engineering reference |
+| [`pc_port/`](pc_port/README.md) | **Source-level native PC port (`BFN64`):** compiles the 263 retail C TUs directly to x86_64 (8 minimal compatibility overlays + 4 zero-fuzz feature patches), sparse 32-bit guest VA mirror, HLE OS/threads/audio, **60 FPS gameplay / up to 120 FPS interpolation**, **true 16:9 widescreen**, **HD HUD/font rendering**, **deterministic save states**, and **RT64** (heightfield terrain, animated water, 3D/2D microcode HLE, SDL3, Dear ImGui). | Linux stub, Linux RT64 offline & interactive, Windows x86_64 (`pc_port_boot.exe` + `bfn_launcher.exe`, Vulkan + D3D12) |
+| [`tools/`](tools/README.md) | **Reproducible matching toolchain, kit & release packager:** pure 7-file **GCC 2.95.1** x86_64 host-porting patch, automated 4-compiler installer (`setup_toolchain.sh` + `Dockerfile`), Windows release packager (`create_release.py`), and standalone matching tools (`matching_kit/`). | Reproducible on Linux & Docker |
+| [`docs/`](docs/ARCHITECTURE.md) | Architecture overview, retail memory map, zero-copyright extraction pipeline, and GCC 2.95.1 matching notes ([`docs/MATCHING_TRICKS.md`](docs/MATCHING_TRICKS.md)). | Complete build & engineering reference |
 
 ---
 
@@ -144,7 +144,7 @@ See [`pc_port/README.md`](pc_port/README.md) for all runtime CLI options, offlin
 - [`decomp/README.md`](decomp/README.md) — Matching decompilation compiler profiles, build targets, and directory map
 - [`pc_port/README.md`](pc_port/README.md) — Source-level PC port architecture, build flavors, CLI flags, and feature patches
 - [`tools/README.md`](tools/README.md) — Toolchain setup scripts, GCC 2.95.1 Win32 host-port patch, and matching toolkit
-- [`decomp/docs/MATCHING_TRICKS.md`](decomp/docs/MATCHING_TRICKS.md) — 47 documented GCC 2.95.1 Pure-C matching levers
+- [`docs/MATCHING_TRICKS.md`](docs/MATCHING_TRICKS.md) — 47 documented GCC 2.95.1 Pure-C matching levers
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — Contribution workflow and hard verification invariants
 
 ## License

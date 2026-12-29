@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """make_compat_copies.py — minimal host-runtime compat overlays for BFN's
-263 unified retail TUs in decomp/src/matching/.
+263 unified retail TUs in decomp/src/.
 
 Because all BFN structs, pointer globals, pointer derefs, and BE subwords are
-natively LP64-portable inside decomp/src/matching/ (keeping 100% VERIFY_ROM GREEN),
+natively LP64-portable inside decomp/src/ (keeping 100% VERIFY_ROM GREEN),
 only 8 minimal host-runtime / libultra / host-concurrency overlays are needed:
   H1  libultra/io/pimgr.c       : 4B OSDevMgr.dma/edma, drop host-BSS __osPiDevMgr,
                                   ctor init __osCurrentHandle, export piEventQueue,
@@ -294,7 +294,7 @@ def transform_file(rel: str, text: str):
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--src", default=os.path.normpath(os.path.join(here, "../../decomp/src/matching")))
+    ap.add_argument("--src", default=os.path.normpath(os.path.join(here, "../../decomp/src")))
     ap.add_argument("--out", default=os.path.normpath(os.path.join(here, "../src/matched_compat")))
     a = ap.parse_args()
 

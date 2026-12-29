@@ -37,7 +37,7 @@ def s16(x):
 def parse_ijim_makefile(prefixes):
     mk = open(os.path.join(IJIM_DECOMP, "Makefile")).read()
     pat = re.compile(
-        r"^\$\(BUILD\)/matching/([^\s]+)\.o:\s+src/matching/([^\s]+\.c)\n"
+        r"^\$\(BUILD\)/src/([^\s]+)\.o:\s+src/([^\s]+\.c)\n"
         r"\t@mkdir -p \$\(dir \$@\)\n"
         r"\t\$\(CC_WRAP\)\s+--profile=([^\s]+)\s+-I include -I \.\s+--section=([^\s]+)\s+\$<\s+-o\s+\$@",
         re.M,
@@ -581,7 +581,7 @@ def main():
             shutil.copy2(tu["ijim_src"], dst_c)
             entry = {
                 "id": tu["id"],
-                "src": f"src/matching/{tu['rel_c']}",
+                "src": f"src/{tu['rel_c']}",
                 "profile": tu["profile"],
                 "section": tu["section"],
                 "text_vma": f"0x{m['text_vma']:08x}",

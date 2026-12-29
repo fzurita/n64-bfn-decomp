@@ -3,7 +3,7 @@
 # Prints GCC 2.95.1 flow2 -> jump2 -> sched2 -> dbr RTL dumps (and final asm)
 # for diagnosing delay-slot filling, BARRIERs, and return labels (Levers 33, 35, 38).
 set -euo pipefail
-H=$(cd "$(dirname "$0")/../.." && pwd)
+H=$(cd "$(dirname "$0")/../.." && pwd)/decomp
 SRC=$(readlink -f "$1")
 TAIL="${2:-40}"
 D=$(mktemp -d)

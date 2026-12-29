@@ -2,7 +2,7 @@
 # sched1_trace.sh <file.c>
 # Prints GCC 2.95.1's sched1 (-dS) backward ready-list trace for every block, followed by
 # the post-sched1 insn order that local-alloc sees (from the .lreg dump).
-H=$(cd "$(dirname "$0")/../.." && pwd)
+H=$(cd "$(dirname "$0")/../.." && pwd)/decomp
 SRC=$(readlink -f "$1")
 D=$(mktemp -d)
 cpp -P -nostdinc -I "$H/include" "$SRC" > "$D/in.i"

@@ -37,6 +37,6 @@ if [ -n "$RETAIL" ] && [ -f "$RETAIL" ]; then
     fi
 fi
 
-C_CNT=$(find src/matching -name '*.c' 2>/dev/null | wc -l)
+C_CNT=$(find src -name '*.c' 2>/dev/null | wc -l)
 echo "Matched C  : $C_CNT translation units"
 echo "VERIFY_ROM: GREEN"

@@ -34,11 +34,10 @@ make disasm ROM="/path/to/nnae_usa.z64"
 
 | Path | Description |
 |---|---|
-| `src/matching/` | 263 unified retail C translation units (`main/`, `overlay/`, `musyx/`, `libultra/`, `libjpeg/`, `zlib/`) |
+| `src/` | 263 unified retail C translation units (`main/`, `overlay/{actors,ai,audio,camera,collision,craft,fx,hud,math,sys,terrain,ui,weapons,world}/`, `musyx/`, `libultra/`, `libjpeg/`, `zlib/`) |
 | `include/` | Shared C89 struct, enum, and function headers (LP64-safe via `F5_PTR` macros in `types.h`) |
 | `linker/` | `bfn_rom.ld` (Main `0x40000400` + Overlay `0x41000000`) and `symbol_addrs.ld` |
 | `config/` | Pure-metadata build recipes (`rom_extract_manifest.json`, `segments.json`, `tu_map.json`, `asset_codecs.json`) — zero ROM bytes |
-| `tools/` | `extract_assets.py`, `pack_rom.py`, `gen_build.py`, `sn64_cc_wrap.py`, `asm_hygiene_check.py`, `romforge/` |
-| `docs/` | `MATCHING_TRICKS.md` (47 GCC 2.95.1 Pure-C matching levers) |
+| `tools/` | `extract_assets.py`, `pack_rom.py`, `gen_build.py`, `sn64_cc_wrap.py`, `asm_hygiene_check.py`, `check_all_dw.py`, `rename_symbols.py`, `naming_status.py`, `cc1_diag_correlate.py`, `romforge/` |
 | `extracted/` | *(gitignored)* Populated by `make extract` from the user's retail `.z64` |
 | `build/` | *(gitignored)* Built `.o` objects, `bfn_game.elf`, and verified 32 MiB `bfn.z64` |

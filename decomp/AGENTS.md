@@ -25,12 +25,12 @@ Byte-for-byte matching Pure-C decompilation of BFN64 (NNAE, USA, N64) compiled w
 3. **Iteration Cap & Safety**:
    - Cap every solver / subagent attempt at **15 compile iterations** per function (8–10 per function on multi-function packs). Stop immediately on `dw=0` or at the cap, and record the exact white-box diagnosis in `config/hard_functions.json`.
    - **NEVER run interactive `gdb`** (it hangs subagents).
-   - Keep speculative candidate `.c`/`.o` files in a scratch directory (not `src/matching/`) until verified `dw=0`.
+   - Keep speculative candidate `.c`/`.o` files in a scratch directory (not `src/`) until verified `dw=0`.
 4. **Git Hygiene**:
    - **NEVER** `git add` or commit the untracked symlink `../tools/permuter/src`.
-   - Always include updated `config/rom_extract_manifest.json`, `config/tu_map.json`, `config/hard_functions.json`, `linker/bfn_rom.ld`, `linker/symbol_addrs.ld`, and `Makefile` when committing promoted TUs.
+   - Always include updated `config/rom_extract_manifest.json`, `config/tu_map.json`, `linker/bfn_rom.ld`, `linker/symbol_addrs.ld`, and `Makefile` when committing TU changes.
 5. **Document New Levers**:
-   - Whenever you discover a genuinely new GCC 2.95.1 Pure-C matching lever, append it to `docs/MATCHING_TRICKS.md` (currently Levers 1–47).
+   - Whenever you discover a genuinely new GCC 2.95.1 Pure-C matching lever, append it to `../docs/MATCHING_TRICKS.md` (currently Levers 1–47).
 6. **Progress Reporting**:
    - Always report **both Strict AND WIP-inclusive** C-only matched bytes (out of `1,167,680 B` / `2,344` C functions across `263` TUs), plus remaining diffing bytes/words and remaining HARD count.
 
@@ -81,7 +81,7 @@ Also verify `.rodata` bytes match retail (or let `promote_tus.py` confirm `+roda
 
 ## 4. White-Box Matching Workflow (`cc1_diag` + Levers 1–47)
 
-1. **Read `docs/MATCHING_TRICKS.md` first** — all 47 proven GCC 2.95.1 Pure-C levers are cataloged there. Key endgame levers:
+1. **Read `../docs/MATCHING_TRICKS.md` first** — all 47 proven GCC 2.95.1 Pure-C levers are cataloged there. Key endgame levers:
    - **Lever 18**: `extern T sym[1];` (`MEM_IN_STRUCT_P` / alias-set barrier) vs **Lever 39**: true scalar `extern T *D_4006b3b4;` (`fixed_scalar_and_varying_struct_p` decouples `lw D_4006b3b4` from `MoveWordArg` union stores while keeping `tbl->field` ordered).
    - **Lever 20**: GCSE hash-table modulus `M` (`n_sets / 2`) controls spill-slot order (`0x50..0x60($sp)`).
    - **Lever 24 / 29**: Promoting a pseudo to `REG_BLOCK_GLOBAL` (`greg`) or extending `cse2` `REGNO_LAST_UID` via flow-DCE'd reads.
@@ -98,39 +98,32 @@ Also verify `.rodata` bytes match retail (or let `promote_tus.py` confirm `+roda
      <baseline_wip.c>
    ```
    Inspect `<scratch>/diag/cc1_diag.log` (`ALIAS`, `LOOP_INV`, `LREG_TIE`, `LREG_ALLOC`, `GREG_ALLOC`, `SCHED2_TIE`, `SCHED2_DEP`) and RTL dumps (`.lreg`, `.greg`, `.sched2`, `.dbr`) to target the exact pass instead of guessing.
-3. **Fast helper tools (`tools/matching_kit/`)** — these found the last two matches in minutes:
-   - `python3 tools/matching_kit/exact_dw.py 0x410XXXXX <size> <abs/path/cand.c> [--dis] [--aligned] [--profile=P] [--rodata-vma=0x...] [--strict]` — fast in-process compile + exact reloc-masked `dw`, opcode-only `op_dw`, LCS `aligned_dw`, `.rodata` check, strict hygiene check, and side-by-side disasm (`--dis`).
-   - `python3 tools/matching_kit/stmt_hill_climb.py <cand.c> 0x410XXXXX <size> "<first body line substr>" "<last body line substr>" <iters> <seed> [extras.txt] [--all-levers] [--do-while] [--l30] [--l30-mode all|gpr|fp|storeless_fp] [--l30-after "<substr>"] [--temps] [--decls] [--toggle-extern SYM] [--score exact|hybrid|op] [--beam K] [--rodata-vma 0x...] [--rodata-size N]` — in-process parallel (~200 compiles/s) lever-aware beam hill climber supporting statement reordering, `do {} while (0)` wrappers (Lever 13/27), Lever 30/38 GPR & storeless FP dead-block synthesis/placement, temp split/share + Lever 36 masks, declaration-order shuffling, extern scalar/`[1]` toggling (Lever 18/39), and automatic strict hygiene verification on `dw=0`. Counts as an automated permuter run (does not count against the 15-iteration manual cap).
-   - `tools/matching_kit/sched1_trace.sh <cand.c>` — prints the `sched1` (`-dS`) backward ready-list trace and the post-`sched1` insn order that `local-alloc` sees. Use it with `cc1_diag_correlate.py`'s `LREG_ALLOC` lines to explain register choices (see Levers 41–43).
-   - `tools/matching_kit/dbr_trace.sh <cand.c> [tail_lines]` — prints `flow2 -> jump2 -> sched2 -> dbr` RTL dumps plus final `out.s` for diagnosing `reorg.c` delay-slot fills, `BARRIER`s, and return labels (Levers 33, 35, 38).
-4. **Check sibling matched functions** in `src/matching/overlay/` (e.g., `ovl_game_410b_410b51ac.c` and `ovl_game_410b_410bda94.c` for the `0x410bad14` / `0x410bcf48` family).
+3. **Fast helper tools (`../tools/matching_kit/`)** — these found the last two matches in minutes:
+   - `python3 ../tools/matching_kit/exact_dw.py 0x410XXXXX <size> <abs/path/cand.c> [--dis] [--aligned] [--profile=P] [--rodata-vma=0x...] [--strict]` — fast in-process compile + exact reloc-masked `dw`, opcode-only `op_dw`, LCS `aligned_dw`, `.rodata` check, strict hygiene check, and side-by-side disasm (`--dis`).
+   - `python3 ../tools/matching_kit/stmt_hill_climb.py <cand.c> 0x410XXXXX <size> "<first body line substr>" "<last body line substr>" <iters> <seed> [extras.txt] [--all-levers] [--do-while] [--l30] [--l30-mode all|gpr|fp|storeless_fp] [--l30-after "<substr>"] [--temps] [--decls] [--toggle-extern SYM] [--score exact|hybrid|op] [--beam K] [--rodata-vma 0x...] [--rodata-size N]` — in-process parallel (~200 compiles/s) lever-aware beam hill climber supporting statement reordering, `do {} while (0)` wrappers (Lever 13/27), Lever 30/38 GPR & storeless FP dead-block synthesis/placement, temp split/share + Lever 36 masks, declaration-order shuffling, extern scalar/`[1]` toggling (Lever 18/39), and automatic strict hygiene verification on `dw=0`. Counts as an automated permuter run (does not count against the 15-iteration manual cap).
+   - `../tools/matching_kit/sched1_trace.sh <cand.c>` — prints the `sched1` (`-dS`) backward ready-list trace and the post-`sched1` insn order that `local-alloc` sees. Use it with `cc1_diag_correlate.py`'s `LREG_ALLOC` lines to explain register choices (see Levers 41–43).
+   - `../tools/matching_kit/dbr_trace.sh <cand.c> [tail_lines]` — prints `flow2 -> jump2 -> sched2 -> dbr` RTL dumps plus final `out.s` for diagnosing `reorg.c` delay-slot fills, `BARRIER`s, and return labels (Levers 33, 35, 38).
+4. **Check sibling matched functions** in `src/overlay/`.
 
 ---
 
 ## 5. Promotion, Build, Verify & Commit Pipeline
 
-1. Copy verified `dw=0` `.c` file to its matching subdirectory in `src/matching/overlay/<subsys>/` (e.g., `mid/`, `game/`, `ui/`, `fx/`, `rs3d/`, `sector/`).
+1. Copy verified `dw=0` `.c` file to its matching subdirectory in `src/overlay/<subsys>/` (e.g., `actors/`, `ai/`, `audio/`, `camera/`, `collision/`, `craft/`, `fx/`, `hud/`, `math/`, `sys/`, `terrain/`, `ui/`, `weapons/`, `world/`).
 2. Hygiene check:
    ```bash
-   python3 tools/asm_hygiene_check.py --strict src/matching/overlay/<subsys>/<tu>.c
+   python3 tools/asm_hygiene_check.py --strict src/overlay/<subsys>/<tu>.c
    ```
-3. Promote (`tu_id` is relative to `src/matching/` without `.c`; `--apply` writes `config/tu_map.json` + `linker/symbol_addrs.ld`):
+3. Regenerate build artifacts, run full ROM verify, and check strict hygiene:
    ```bash
-   python3 tools/promote_tus.py --apply --profile=gcc2951_w32_o2_4300_asn64 --section=.ovl.text \
-     overlay/<subsys>/<tu>
-   ```
-   *(If merging multiple functions into one TU, remove absorbed TU entries from `config/tu_map.json` and delete their old `.c` files before running `promote_tus.py --apply`.)*
-4. Update `config/hard_functions.json` (remove matched VMAs, update `count`, and update `best_dw`/`wip`/`note` for any improved WIPs).
-5. Full build, ROM verify, and strict hygiene:
-   ```bash
-   python3 tools/gen_build.py && make extract-code && make -j4 verify && make hygiene
+   python3 tools/gen_build.py && make extract-code && make -j3 verify && make hygiene
    ```
    Confirm `VERIFY_ROM: GREEN` (`0 differing bytes vs ../rom_orig.z64`) and `asm_hygiene_check: ... FAIL=0`.
-6. Commit cleanly (never stage `../tools/permuter/src`):
+4. Commit cleanly (never stage `../tools/permuter/src`):
    ```bash
-   git add Makefile config/hard_functions.json config/rom_extract_manifest.json \
-     config/tu_map.json docs/MATCHING_TRICKS.md linker/bfn_rom.ld linker/symbol_addrs.ld \
-     src/matching/overlay/...
+   git add Makefile config/rom_extract_manifest.json \
+     config/tu_map.json ../docs/MATCHING_TRICKS.md linker/bfn_rom.ld linker/symbol_addrs.ld \
+     src/overlay/...
    git commit -m "..."
    ```
 
@@ -155,7 +148,7 @@ All symbols, enums, structs, fields, functions, and anonymous TU filenames acros
   - Globals: `g_<snake_case>` for mutable data/BSS, `k_<snake_case>` (or `g_<snake_case>`) for `.rodata` tables/strings.
   - Structs / Unions / Typedefs: `PascalCase` (e.g., `ActorInstance`, `CraftState`, `HudElement`), fields in `snake_case`.
   - Enums / Constants: `UPPER_SNAKE_CASE` in shared headers (`include/ovl_enums.h`, subsystem headers). Keep underlying struct/variable storage types (`u8`, `u16`, `s32`, etc.) exact when replacing magic numbers with enum constants so GCC 2.95.1 codegen never shifts.
-  - Files: rename remaining `ovl_*_410xxxxx.c` files to semantic names under `src/matching/overlay/<subsys>/` via `tools/rename_symbols.py --rename-tu`.
+  - Files: semantic names under `src/overlay/<subsys>/` (`actors`, `ai`, `audio`, `camera`, `collision`, `craft`, `fx`, `hud`, `math`, `sys`, `terrain`, `ui`, `weapons`, `world`) via `tools/rename_symbols.py --rename-tu`.
 - **Tools & Resuming**:
   - Check live status & next pending subsystem: `python3 tools/naming_status.py --write [--subsys overlay/sys]` (persisted in `config/naming_progress.json`).
   - Atomic C-lexer-aware cross-repo rename:
