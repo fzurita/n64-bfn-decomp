@@ -1,5 +1,6 @@
 #include "types.h"
 #include "f5_shared_types.h"
+#include "bfn_engine_structs.h"
 
 typedef enum LegalScreenState {
     LEGAL_STATE_DELAY_IN = 0,
@@ -9,30 +10,9 @@ typedef enum LegalScreenState {
 } LegalScreenState;
 
 typedef struct {
-    u8 pad_00[0x28];
-    u8 color[4];
-    u8 pad_2C[0x10];
-} TextRec; /* sizeof == 0x3C */
-
-typedef struct {
     u8 pad_00[0x14];
     u32 recs;
 } TextGroup;
-
-typedef struct {
-    F5_PTR_CELL(void) next;
-    u8 pad_04[0x0C];
-    u32 node_next;
-    u8 pad_14[0x08];
-    F5_PTR_CELL(f32) mtx_node;
-} ModelObj;
-
-typedef struct {
-    F5_PTR_CELL(void) head;
-    u32 aux_head;
-    F5_PTR_CELL(void) text_head;
-    F5_PTR_CELL(void) layer_head;
-} LegalRenderPacket;
 
 extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void *fade_record_create(s32);
@@ -42,7 +22,7 @@ extern void font_set_layout_params(u8, s16, s16);
 extern s32 font_slot_set_string(u16, const char *, u16, f32, f32);
 extern void font_slot_set_color(u16, u16, s32, void *);
 extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
-extern ModelObj *hob_inst_create(const char *, s32);
+extern BfnHobInst *hob_inst_create(const char *, s32);
 extern f32 frame_timer_step_dt(void);
 extern void pad_records_pump(void);
 extern void pad_button_states_update(void);
@@ -61,52 +41,49 @@ extern void dl_frame_seal(void);
 extern void frame_post_seal_gc(s32);
 extern void ui_screen_end(void);
 
-extern u8 g_game_ctx[];
+extern BfnGameCtx g_game_ctx;
 extern f32 g_frame_dt;
 extern F5_PTR_CELL(TextGroup) g_font_banks[4];
 extern u8 g_options_color_a[];
-typedef struct {
-    u8 r, g, b, a;
-} ColorRGBA;
-extern ColorRGBA g_controller_color;
+extern F5ColorRGBA g_controller_color;
 extern F5_PTR_CELL(const char) k_legal_screen_strings[12];
-extern F5_PTR_CELL(void) g_ui_canvas_ctx[4];
+extern F5_PTR_CELL(BfnHobInst) g_ui_canvas_ctx[4];
 
-#define set_text_ch(g, idx, ch, val) \
+#define set_text_ch(grp, idx, ch, val) \
     { \
-        u8 *_p = &((TextRec *)F5_PTR_GET(g_font_banks[g], TextGroup)->recs)[idx].color[ch]; \
+        u8 *_p = &(&((BfnUiLayer *)F5_PTR_GET(g_font_banks[grp], TextGroup)->recs)[idx].color.r)[ch]; \
         u32 _v = (val); \
         if (_v >= 0x100U) { \
             _v = 0xFFU; \
         } \
         *_p = _v; \
     }
-#define set_text_r(g, idx, val) \
+#define set_text_r(grp, idx, val) \
     { \
-        u8 *_c = ((TextRec *)((idx) * sizeof(TextRec) + F5_PTR_GET(g_font_banks[g], TextGroup)->recs))->color; \
+        F5ColorRGBA *_c = &((BfnUiLayer *)((idx) * sizeof(BfnUiLayer) + F5_PTR_GET(g_font_banks[grp], TextGroup)->recs))->color; \
         u32 _v = (val); \
         if (_v >= 0x100U) { \
             _v = 0xFFU; \
         } \
-        _c[0] = _v; \
+        _c->r = _v; \
     }
-#define set_text_g(g, idx, val) \
+#define set_text_g(grp, idx, val) \
     { \
-        u8 *_c = ((TextRec *)((idx) * sizeof(TextRec) + F5_PTR_GET(g_font_banks[g], TextGroup)->recs))->color; \
+        F5ColorRGBA *_c = &((BfnUiLayer *)((idx) * sizeof(BfnUiLayer) + F5_PTR_GET(g_font_banks[grp], TextGroup)->recs))->color; \
         u32 _v = (val); \
         if (_v >= 0x100U) { \
             _v = 0xFFU; \
         } \
-        _c[1] = _v; \
+        _c->g = _v; \
     }
-#define set_text_b(g, idx, val) \
+#define set_text_b(grp, idx, val) \
     { \
-        u8 *_c = ((TextRec *)((idx) * sizeof(TextRec) + F5_PTR_GET(g_font_banks[g], TextGroup)->recs))->color; \
+        F5ColorRGBA *_c = &((BfnUiLayer *)((idx) * sizeof(BfnUiLayer) + F5_PTR_GET(g_font_banks[grp], TextGroup)->recs))->color; \
         u32 _v = (val); \
         if (_v >= 0x100U) { \
             _v = 0xFFU; \
         } \
-        _c[2] = _v; \
+        _c->b = _v; \
     }
 
 void ui_legal_screen_run(void) {
@@ -115,7 +92,7 @@ void ui_legal_screen_run(void) {
     s32 has_pak;
     s32 y_off;
     s32 i;
-    ModelObj *obj;
+    BfnHobInst *obj;
     s32 done;
     s32 state;
     f32 alpha;
@@ -129,7 +106,7 @@ void ui_legal_screen_run(void) {
     font_bank_register_layers(1, 0x14);
     font_bank_register_layers(2, 0x14);
 
-    has_pak = g_game_ctx[0xF] != 0;
+    has_pak = g_game_ctx.alt_mode_flag != 0;
     y_off = has_pak ? 0x93 : 0x54;
 
     font_set_layout_params(2, 0x280, 0);
@@ -168,7 +145,7 @@ void ui_legal_screen_run(void) {
         f32 dt = frame_timer_step_dt();
         pad_records_pump();
         pad_button_states_update();
-        F5_PTR_SET(g_ui_canvas_ctx[0], void, 0);
+        F5_PTR_SET(g_ui_canvas_ctx[0], BfnHobInst, 0);
         g_frame_dt += dt;
 
         switch (state) {
@@ -223,14 +200,14 @@ void ui_legal_screen_run(void) {
             }
             scale *= 0.018f;
             if (scale > 0.005f) {
-                f32 *mtx = F5_PTR_GET(obj->mtx_node, f32) + 1;
+                f32 *mtx = (f32 *)F5_PTR_GET(obj->xform_data, u8) + 1;
                 void *prev;
                 matrix_scale_init(mtx, scale, scale, scale);
                 sincos_rotate_buffer_scaled(mtx, -5.0f);
                 rot_matrix_angle_neg_call(mtx, (sinf(g_frame_dt * 1.2f) * 45.0f) + 180.0f);
                 vec3_add_inplace(mtx, 0.0f, 0.52f, 2.41421f);
-                obj->node_next = (u32)F5_PTR_GET(g_ui_canvas_ctx[0], void);
-                F5_PTR_SET(g_ui_canvas_ctx[0], void, &obj->node_next);
+                F5_PTR_SET(obj->node_next, void, F5_PTR_GET(g_ui_canvas_ctx[0], void));
+                F5_PTR_SET(g_ui_canvas_ctx[0], BfnHobInst, (BfnHobInst *)&obj->node_next);
             }
         }
 
@@ -240,8 +217,8 @@ void ui_legal_screen_run(void) {
 
         dc0_retry_wait();
         ring_cursor_zeroer();
-        F5_PTR_SET(g_ui_canvas_ctx[2], void, ui_text_slots_build_list());
-        F5_PTR_SET(g_ui_canvas_ctx[3], void, ui_layer_list_build_active_chain(text_ctx, (s32)(alpha * 255.0f)));
+        F5_PTR_SET(g_ui_canvas_ctx[2], BfnHobInst, ui_text_slots_build_list());
+        F5_PTR_SET(g_ui_canvas_ctx[3], BfnHobInst, ui_layer_list_build_active_chain(text_ctx, (s32)(alpha * 255.0f)));
         dl_segment_begin(g_ui_canvas_ctx);
         dl_frame_seal();
         frame_post_seal_gc(0xFF);

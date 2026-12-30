@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 #define EXPL_RAND_BYTE_MASK 0xFF
 
@@ -13,10 +14,6 @@ typedef enum ExplosionStyle {
     EXPL_STYLE_COLUMN     = 3
 } ExplosionStyle;
 
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3f;
 typedef struct {
     u8 r;
     u8 g;
@@ -45,29 +42,7 @@ typedef struct {
     Vec3f dir;
 } ExplCameraView;
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} BurstVec3;
-typedef struct {
-    BurstVec3 pos;
-    s32 fwd_x;
-    s32 fwd_y;
-    f32 fwd_z;
-    s32 up_x;
-    f32 up_y;
-    s32 up_z;
-    s32 vel_x;
-    s32 vel_y;
-    s32 vel_z;
-} ExplBurstSpec;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} DelayedBurstVec3;
-typedef struct {
-    DelayedBurstVec3 pos;
+    Vec3f pos;
     s32 fwd_x;
     s32 fwd_y;
     f32 fwd_z;
@@ -80,7 +55,7 @@ typedef struct {
     s32 vel_x;
     s32 vel_y;
     s32 vel_z;
-} DelayedBurstSpec;
+} ExplBurstSpec;
 
 extern u8 g_is_indoor_sector_level;
 
@@ -175,9 +150,9 @@ static __inline__ void spawn_puff_loop_indoor(Vec3f *origin, u32 count, f32 spre
 
 void explosion_spawn_cluster_debris(Vec3f *origin, f32 radius, u8 style, u16 debris_tex_id, s32 skip_cull, s32 heavy_debris) {
 
-    PaddedVec3f puff_pos;
+    F5Vec3fPadded puff_pos;
     PaddedColor smoke_color;
-    PaddedVec3f smoke_pos;
+    F5Vec3fPadded smoke_pos;
 
     if (style == EXPL_STYLE_COLUMN) {
         u32 count = (u32)(radius + 1.0f + (f32)(fx_rand_int() & 3));
@@ -191,17 +166,17 @@ void explosion_spawn_cluster_debris(Vec3f *origin, f32 radius, u8 style, u16 deb
             scale = 3.0f;
         }
         scale *= 0.1f;
-        puff_pos.v.y = origin->y + radius;
+        puff_pos.y = origin->y + radius;
         delay_step = 0.5f / (f32)count;
         y_step = radius / (f32)count;
         delay = 0.0f;
         for (i = 0; i < count; i++, delay += delay_step) {
             f32 puff_size = scale + (scale * (f32)(fx_rand_int() & EXPL_RAND_BYTE_MASK) * FX_INV_256);
             s32 is_even;
-            puff_pos.v.x = origin->x;
+            puff_pos.x = origin->x;
             puff_size *= 0.3f;
-            puff_pos.v.y -= radius / (f32)count;
-            puff_pos.v.z = origin->z;
+            puff_pos.y -= radius / (f32)count;
+            puff_pos.z = origin->z;
             is_even = ((i ^ 1) & 1);
             if (is_even) {
                 explosion_spawn(&puff_pos, puff_size, i == 0, delay, -1);
@@ -211,8 +186,8 @@ void explosion_spawn_cluster_debris(Vec3f *origin, f32 radius, u8 style, u16 deb
                 smoke_color.b = 0;
                 smoke_color.g = 0;
                 smoke_color.r = 0;
-                smoke_pos.v = puff_pos.v;
-                smoke_pos.v.y -= y_step * 4.0f;
+                *(Vec3f *)&smoke_pos = *(Vec3f *)&puff_pos;
+                smoke_pos.y -= y_step * 4.0f;
                 smoke_puff_spawn(&smoke_pos, puff_size * 0.3f, &smoke_color, delay + 1.0f);
             }
         }
@@ -253,34 +228,34 @@ void explosion_spawn_cluster_debris(Vec3f *origin, f32 radius, u8 style, u16 deb
         }
         dist_factor = 1.0f;
         if (camera_get_active(0) != NULL && skip_cull == 0) {
-            PaddedVec3f cam_delta;
+            F5Vec3fPadded cam_delta;
             ExplCameraView *cam;
             s32 is_zero;
-            cam_delta.v = *origin;
+            *(Vec3f *)&cam_delta = *origin;
             cam = camera_get_active(0);
-            cam_delta.v.x -= cam->pos.x;
-            cam_delta.v.y -= cam->pos.y;
-            cam_delta.v.z -= cam->pos.z;
+            cam_delta.x -= cam->pos.x;
+            cam_delta.y -= cam->pos.y;
+            cam_delta.z -= cam->pos.z;
             is_zero = 0;
-            if (fabsf(cam_delta.v.x) < 0.00001f && fabsf(cam_delta.v.y) < 0.00001f && fabsf(cam_delta.v.z) < 0.00001f) {
+            if (fabsf(cam_delta.x) < 0.00001f && fabsf(cam_delta.y) < 0.00001f && fabsf(cam_delta.z) < 0.00001f) {
                 is_zero = 1;
             }
             if (!is_zero) {
-                dist_factor = 1.0f - (sqrtf(cam_delta.v.x * cam_delta.v.x + cam_delta.v.y * cam_delta.v.y + cam_delta.v.z * cam_delta.v.z) / 400.0f);
+                dist_factor = 1.0f - (sqrtf(cam_delta.x * cam_delta.x + cam_delta.y * cam_delta.y + cam_delta.z * cam_delta.z) / 400.0f);
                 if (dist_factor <= 0.0f) {
                     return;
                 }
                 {
                     Vec3f *cam_dir = &camera_get_active(0)->dir;
-                    if (cam_delta.v.x * cam_dir->x + cam_delta.v.y * cam_dir->y + cam_delta.v.z * cam_dir->z > 0.0f) {
+                    if (cam_delta.x * cam_dir->x + cam_delta.y * cam_dir->y + cam_delta.z * cam_dir->z > 0.0f) {
                         return;
                     }
                 }
             }
         }
         {
-            PaddedVec3f debris_pos;
-            PaddedVec3f debris_vel;
+            F5Vec3fPadded debris_pos;
+            F5Vec3fPadded debris_vel;
             f32 half_radius = radius * 0.5f;
             u32 base_count;
             u32 total_count;
@@ -297,26 +272,26 @@ void explosion_spawn_cluster_debris(Vec3f *origin, f32 radius, u8 style, u16 deb
             }
             for (i = 0; i < total_count; i++) {
                 f32 spin_speed, chunk_scale, lifetime;
-                random_cone_dir(&debris_pos.v, &debris_vel.v, (f32)(s32)(radius * 0.5f), 45, 0, 0);
-                debris_pos.v.x += origin->x;
-                debris_pos.v.y += origin->y;
-                debris_pos.v.z += origin->z;
-                vec3_scale_random_range(&debris_vel.v, 8.0f, 12.0f);
+                random_cone_dir((Vec3f *)&debris_pos, (Vec3f *)&debris_vel, (f32)(s32)(radius * 0.5f), 45, 0, 0);
+                debris_pos.x += origin->x;
+                debris_pos.y += origin->y;
+                debris_pos.z += origin->z;
+                vec3_scale_random_range((Vec3f *)&debris_vel, 8.0f, 12.0f);
                 spin_speed = fabsf(2.0f * (fx_rand_float() - 0.5f) * 5.0f) + 15.0f;
                 chunk_scale = fabsf(2.0f * (fx_rand_float() - 0.5f) * 0.3f) + 0.5f;
                 lifetime = fabsf(2.0f * (fx_rand_float() - 0.5f) * 0.2f) + 0.7f;
-                debris_chunk_spawn(&debris_pos.v, &debris_vel.v, spin_speed, chunk_scale, lifetime, debris_tex_id);
+                debris_chunk_spawn((Vec3f *)&debris_pos, (Vec3f *)&debris_vel, spin_speed, chunk_scale, lifetime, debris_tex_id);
             }
         }
     }
 }
 
-void explosion_spawn_burst(BurstVec3 *origin, u32 count, f32 spread, f32 rand_scale, f32 base_scale) {
+void explosion_spawn_burst(Vec3f *origin, u32 count, f32 spread, f32 rand_scale, f32 base_scale) {
 
     ExplBurstSpec spec;
     u32 i;
 
-    spec.up_x = 0;
+    spec.up_x.i = 0;
     i = 0;
     spec.up_z = 0;
     spec.fwd_x = 0;
@@ -339,9 +314,9 @@ void explosion_spawn_burst(BurstVec3 *origin, u32 count, f32 spread, f32 rand_sc
     }
 }
 
-void explosion_spawn_delayed_burst(DelayedBurstVec3 *origin, u32 count, f32 spread, f32 rand_scale, f32 base_scale, f32 delay_step, s32 sfx_id) {
+void explosion_spawn_delayed_burst(Vec3f *origin, u32 count, f32 spread, f32 rand_scale, f32 base_scale, f32 delay_step, s32 sfx_id) {
 
-    DelayedBurstSpec spec;
+    ExplBurstSpec spec;
     f32 delay;
     u32 i;
 

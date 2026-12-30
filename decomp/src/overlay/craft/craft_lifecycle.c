@@ -4,6 +4,7 @@
 #include "player_craft_state.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 
 typedef enum PlayerDeathVoiceSlot {
     PLAYER_DEATH_VOICE_0 = 0,
@@ -68,39 +69,11 @@ typedef enum CraftWarningSpeechIds {
 } CraftWarningSpeechIds;
 
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 padC[0x34];
-} HpVec3Pad;
-
-typedef struct {
-    Quat q;
-    u8 pad10[0x30];
-} QuatPad;
-
-typedef struct {
-    f32 m[3][3];
-    u8 pad24[0x1C];
-} Mtx3x3Pad;
-
-typedef struct {
-    f32 m[3][4];
-} Mtx3x4;
-
-typedef struct {
     Vec3f pos;
     Vec3f fwd;
     Vec3f up;
     Vec3f vel;
 } CraftPose;
-
-typedef struct {
-    u16 type;
-    u8 pad2[0x0E];
-    Vec3f normal;
-    u8 pad1C[0x24];
-} GroundHitInfo;
 
 typedef struct {
     Vec3f center;
@@ -109,7 +82,7 @@ typedef struct {
 
 typedef struct {
     u8 pad0[4];
-    Mtx3x4 mat;
+    F5Mtx3x4 mat;
 } HpPartMat;
 
 typedef struct {
@@ -119,7 +92,7 @@ typedef struct {
 
 typedef struct {
     u8 pad0[0x14];
-    Mtx3x4 mat;
+    F5Mtx3x4 mat;
 } HpPartNode;
 
 typedef struct {
@@ -130,32 +103,6 @@ typedef struct {
 } SetupShadowObj;
 
 typedef struct {
-    u8 pad0[0x3C];
-    f32 base_scale;
-    u8 pad40[0x10];
-    f32 bound_radius;
-} SetupModelDef;
-
-typedef struct {
-    F5_PTR_CELL(SetupModelDef) def; /* 0x00 */
-    u8 pad4[0xA];
-    u16 vis_id;                     /* 0x0E */
-    u8 pad10[0xC];
-    F5_PTR_CELL(u8) xform_data;     /* 0x1C */
-} CraftModelInst;
-
-typedef struct {
-    u8 pad0[0x34];
-    f32 off_x;
-    f32 off_y;
-    f32 off_z;
-} WorldOrigin;
-
-typedef struct {
-    F5_PTR_CELL(WorldOrigin) origin;
-} WorldSector;
-
-typedef struct {
     Vec3f pos;
     f32 timer;
     u8 pad10[0x8];
@@ -163,7 +110,7 @@ typedef struct {
 
 typedef struct {
     /* 0x000 */ CraftPose pose;
-    /* 0x030 */ F5_PTR_CELL(CraftModelInst) model;
+    /* 0x030 */ F5_PTR_CELL(BfnHobInst) model;
     /* 0x034 */ f32 shield;
     /* 0x038 */ Vec3f accel_vec;
     /* 0x044 */ Vec3f right;
@@ -352,13 +299,6 @@ typedef struct {
 } PlayerCraftMgr;
 
 typedef struct {
-    u32 header;
-    u32 flags;
-    u8 pad8[0xA];
-    u16 upgrades;
-} CraftGameCtx;
-
-typedef struct {
     u8 pad0[8];
     u16 damage_type;
     u16 damage;
@@ -368,33 +308,10 @@ typedef struct {
 } DmgMsgInfo;
 
 typedef struct {
-    u8 pad0[0x14];
-    u8 lives_remaining;
-} TickDeathOutcome;
-
-typedef struct {
     u8 pad0[0x150];
     u32 target_actor_id;
     u8 pad154[0x1BC];
 } SwapCameraSlot;
-
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(PlayerCraftState) data;
-    F5_PTR_CELL(PlayerCraftState) pos_ptr;
-    F5_PTR_CELL(CraftModelInst) model;
-} SetupActorEntry;
-
-typedef struct {
-    s32 player_list;
-    u8 pad4[0x40];
-    s32 target_list;
-} SetupEntityLists;
-
-typedef struct {
-    u8 pad0[0x260];
-    f32 frame_dt;
-} RenderDrawCtx;
 
 extern u8 g_is_indoor_sector_level;
 extern u8 g_selected_ctrl_preset;
@@ -405,7 +322,7 @@ extern u8 g_is_cutscene_active;
 extern u8 g_player_death_exploded;
 extern u32 g_game_state_flags;
 extern f32 g_time_scale;
-extern TickDeathOutcome g_mission_outcome;
+extern BfnMissionOutcome g_mission_outcome;
 extern u8 g_current_level_id;
 extern SwapCameraSlot g_camera_slots[];
 extern s32 k_player_craft_model_names[];
@@ -441,8 +358,8 @@ extern void craft_cfg_init_police_cruiser(void);
 extern void craft_cfg_init_flash_speeder(void);
 extern void craft_cfg_init_flash_speeder_indoor(void);
 extern void craft_cfg_init_swamp_speeder(void);
-extern s32 hob_inst_get_hardpoint_count(CraftModelInst *, const char *, s32 *);
-extern HpPartObj *hob_inst_find_node_by_name(CraftModelInst *, const char *, F5_PTR_CELL(HpPartNode) *);
+extern s32 hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
+extern HpPartObj *hob_inst_find_node_by_name(BfnHobInst *, const char *, F5_PTR_CELL(HpPartNode) *);
 extern void pad_record_flags_clear_by_channel(u8);
 extern u32 actor_get_entry(s32);
 extern void ctrl_cfg_init_default(CraftCtrlCfg *);
@@ -463,18 +380,18 @@ extern s32 quat_from_cardinal_axis_angle(Quat *, s32, f32);
 extern void quat_multiply(Quat *, Quat *, Quat *);
 extern void camera_cancel_blend(u32);
 extern s32 model_asset_load_by_name(s32);
-extern CraftModelInst *hob_inst_create(s32, s32);
-extern void actor_entry_set_faction(SetupActorEntry *, s32);
+extern BfnHobInst *hob_inst_create(s32, s32);
+extern void actor_entry_set_faction(BfnActorEntry *, s32);
 extern void craft_lighting_init(PlayerCraftMgr *, u32);
-extern void *craft_thruster_fx_create(CraftModelInst *, s32);
+extern void *craft_thruster_fx_create(BfnHobInst *, s32);
 extern SetupShadowObj *shadow_mesh_alloc(f32, f32, s32);
-extern s32 hob_inst_submit_visible(RenderDrawCtx *, CraftModelInst *, s32, f32, s32);
-extern void hob_inst_release_slot(CraftModelInst *);
+extern s32 hob_inst_submit_visible(BfnRenderDrawCtx *, BfnHobInst *, s32, f32, s32);
+extern void hob_inst_release_slot(BfnHobInst *);
 extern s32 camera_should_draw_player_craft(s32);
 extern f32 camera_get_roll_blend(u32);
-extern void hob_inst_set_alpha_clamped(CraftModelInst *, u8);
+extern void hob_inst_set_alpha_clamped(BfnHobInst *, u8);
 extern void craft_lighting_update(PlayerCraftMgr *, u32, f32);
-extern void shadow_mesh_submit(RenderDrawCtx *, PlayerCraftState *, SetupShadowObj *, u16, s32);
+extern void shadow_mesh_submit(BfnRenderDrawCtx *, PlayerCraftState *, SetupShadowObj *, u16, s32);
 extern void craft_thruster_fx_update(F5_RET_ABI(u32, s32), void *, f32);
 extern void actor_list_remove(s32, F5_RET_ABI(u32, s32));
 extern void pad_controllers_reset_all(void);
@@ -765,41 +682,41 @@ PlayerCraftSlot *player_craft_spawn(PlayerCraftMgr *mgr, u32 player_idx, s32 cra
 
 static inline void hp_update_ground(PlayerCraftState *sub) {
 
-    GroundHitInfo ground;
+    BfnRayHit ground;
     sub->ground_y = craft_sample_ground_surface(sub, &ground);
     sub->surf_norm = ground.normal;
 }
 
 void player_craft_bind_hardpoints(PlayerCraftMgr *mgr, s32 player_idx) {
 
-    HpVec3Pad sector_pos;
+    F5Vec3fPadded sector_pos;
     s32 hp_idx;
     PlayerCraftSlot *ship = F5_PTR_GET(mgr->ships[player_idx], PlayerCraftSlot);
     PlayerCraftState *sub = F5_PTR_GET(ship->craft, PlayerCraftState);
 
     if (g_is_indoor_sector_level != 0) {
-        sector_pos.x = sub->pose.pos.x / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSector)->origin, WorldOrigin)->off_x;
-        sector_pos.y = sub->pose.pos.z / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSector)->origin, WorldOrigin)->off_y;
-        sector_pos.z = -sub->pose.pos.y / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSector)->origin, WorldOrigin)->off_z;
-        F5_PTR_GET(sub->model, CraftModelInst)->vis_id = world_find_sector(&sector_pos, 0xFFFF);
+        sector_pos.x = sub->pose.pos.x / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.x;
+        sector_pos.y = sub->pose.pos.z / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.y;
+        sector_pos.z = -sub->pose.pos.y / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.z;
+        F5_PTR_GET(sub->model, BfnHobInst)->sector_id = world_find_sector(&sector_pos, 0xFFFF);
     }
 
-    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, CraftModelInst), "gn1", &hp_idx)) {
+    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, BfnHobInst), "gn1", &hp_idx)) {
         sub->gun_hp[0] = hp_idx;
     } else {
         sub->gun_hp[0] = 0xFF;
     }
-    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, CraftModelInst), "gn2", &hp_idx)) {
+    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, BfnHobInst), "gn2", &hp_idx)) {
         sub->gun_hp[1] = hp_idx;
     } else {
         sub->gun_hp[1] = 0xFF;
     }
-    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, CraftModelInst), "gn3", &hp_idx)) {
+    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, BfnHobInst), "gn3", &hp_idx)) {
         sub->gun_hp[2] = hp_idx;
     } else {
         sub->gun_hp[2] = 0xFF;
     }
-    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, CraftModelInst), "gn4", &hp_idx)) {
+    if (hob_inst_get_hardpoint_count(F5_PTR_GET(sub->model, BfnHobInst), "gn4", &hp_idx)) {
         sub->gun_hp[3] = hp_idx;
     } else {
         sub->gun_hp[3] = 0xFF;
@@ -809,17 +726,17 @@ void player_craft_bind_hardpoints(PlayerCraftMgr *mgr, s32 player_idx) {
         F5_PTR_CELL(HpPartNode) node;
         HpPartObj *part;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "GnPrm1", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrm1", &node);
         F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "GnPrm2", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrm2", &node);
         F5_PTR_SET(sub->turret_part[1], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[1], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "GnScdBrl", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnScdBrl", &node);
         F5_PTR_SET(sub->turret_part[2], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[2], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
@@ -829,17 +746,17 @@ void player_craft_bind_hardpoints(PlayerCraftMgr *mgr, s32 player_idx) {
         F5_PTR_CELL(HpPartNode) node;
         HpPartObj *part;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "Barrel_F", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Barrel_F", &node);
         F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "Side_Gun", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Side_Gun", &node);
         F5_PTR_SET(sub->turret_part[1], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[1], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "Turret", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Turret", &node);
         F5_PTR_SET(sub->turret_part[3], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[3], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
@@ -849,17 +766,17 @@ void player_craft_bind_hardpoints(PlayerCraftMgr *mgr, s32 player_idx) {
         F5_PTR_CELL(HpPartNode) node;
         HpPartObj *part;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "GnPrmBrl", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrmBrl", &node);
         F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "GnScdBrl", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnScdBrl", &node);
         F5_PTR_SET(sub->turret_part[2], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[2], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "GnPrmTrt", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrmTrt", &node);
         F5_PTR_SET(sub->turret_part[3], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[3], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
@@ -869,7 +786,7 @@ void player_craft_bind_hardpoints(PlayerCraftMgr *mgr, s32 player_idx) {
         F5_PTR_CELL(HpPartNode) node;
         HpPartObj *part;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "Gun", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Gun", &node);
         F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
@@ -879,7 +796,7 @@ void player_craft_bind_hardpoints(PlayerCraftMgr *mgr, s32 player_idx) {
         F5_PTR_CELL(HpPartNode) node;
         HpPartObj *part;
 
-        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, CraftModelInst), "guns", &node);
+        part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "guns", &node);
         F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
         F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
         F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
@@ -904,58 +821,58 @@ void player_craft_apply_upgrades(PlayerCraftMgr *mgr, u32 player_idx) {
     PlayerCraftSlot *ship = get_ship_u2(mgr, player_idx);
     PlayerCraftState *sub = F5_PTR_GET(get_ship_u2(mgr, player_idx)->craft, PlayerCraftState);
 
-    if (((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_BLASTERS) {
+    if (((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_BLASTERS) {
         set_arr_bonus(mgr, player_idx, 0, 1.3f);
         mgr->bonus_flags |= CRAFT_BONUS_BLASTERS;
     }
 
     switch (ship->secondary_weapon) {
         case SEC_WPN_TORPEDO:
-            if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_SEEKER_TORPEDO) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_HOMING_MISSILES)) {
+            if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_SEEKER_TORPEDO) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_HOMING_MISSILES)) {
                 ship->secondary_weapon = SEC_WPN_SEEKER_TORPEDO;
                 player_idx[mgr->bonuses].upg_weap3 = 1.0f;
                 mgr->bonus_flags |= CRAFT_BONUS_SEEKER_TORPEDO;
-            } else if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_TORPEDO) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_MISSILES)) {
+            } else if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_TORPEDO) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_MISSILES)) {
                 set_arr_bonus(mgr, player_idx, 2, 1.0f);
                 mgr->bonus_flags |= CRAFT_BONUS_TORPEDO;
             }
             break;
         case SEC_WPN_MISSILE:
-            if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ION_HOMING) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_CLUSTER_MISSILES)) {
+            if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ION_HOMING) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_CLUSTER_MISSILES)) {
                 ship->secondary_weapon = SEC_WPN_ION_HOMING;
                 player_idx[mgr->bonuses].upg_weap9 = 1.0f;
                 mgr->bonus_flags |= CRAFT_BONUS_ION_HOMING;
-            } else if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_SEEKER_MISSILE) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_HOMING_MISSILES)) {
+            } else if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_SEEKER_MISSILE) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_HOMING_MISSILES)) {
                 ship->secondary_weapon = SEC_WPN_SEEKER_MISSILE;
                 player_idx[mgr->bonuses].upg_weap8 = 1.0f;
                 mgr->bonus_flags |= CRAFT_BONUS_SEEKER_MISSILE;
-            } else if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_MISSILE) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_MISSILES)) {
+            } else if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_MISSILE) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_MISSILES)) {
                 set_arr_bonus(mgr, player_idx, 3, 1.0f);
                 mgr->bonus_flags |= CRAFT_BONUS_MISSILE;
             }
             break;
         case SEC_WPN_BOMB:
         case SEC_WPN_CLUSTER_BOMB:
-            if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_BOMBS) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_BOMBS)) {
+            if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_BOMBS) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_BOMBS)) {
                 player_idx[mgr->bonuses].homing_bonus = 1.0f;
                 mgr->bonus_flags |= CRAFT_BONUS_HOMING_BOMB;
             }
             break;
     }
 
-    if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_SHIELDS) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_SHIELDS)) {
+    if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_ADV_SHIELDS) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_ADV_SHIELDS)) {
         set_arr_bonus(mgr, player_idx, 1, 1.0f);
         mgr->bonus_flags |= CRAFT_BONUS_SHIELDS;
         ship->max_shield *= 1.1f;
         sub->shield = ship->max_shield;
     }
 
-    if ((((CraftGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_RAPID_FIRE) || (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_RAPID_FIRE)) {
+    if ((((BfnGameCtx *)g_game_ctx)->upgrades & CRAFT_UPG_RAPID_FIRE) || (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_RAPID_FIRE)) {
         player_idx[mgr->bonuses].cooldown_mult = 0.85f;
         mgr->bonus_flags |= CRAFT_BONUS_RAPID_FIRE;
     }
 
-    if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_DOUBLE_WEAPONS) {
+    if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_DOUBLE_WEAPONS) {
         ship->max_ammo <<= 1;
         sub->ammo = ship->max_ammo;
     }
@@ -1008,7 +925,7 @@ void player_craft_resume(PlayerCraftMgr *mgr, u32 player_idx) {
         actor_list_add(((s32 *)g_entity_type_lists)[0], actor_entry);
         actor_list_add(((s32 *)g_entity_type_lists)[0x11], actor_entry);
         v = &inner->pose.vel;
-        if (F5_PTR_GET(inner->model, CraftModelInst) != NULL) {
+        if (F5_PTR_GET(inner->model, BfnHobInst) != NULL) {
             i = 0;
             do {
                 craft_contrail_reset(i);
@@ -1137,7 +1054,7 @@ static inline void vec3_set_u5(Vec3f *v, f32 x, f32 y, f32 z) {
 
 static inline void apply_quat(PlayerCraftState *sub, Quat *q) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 inv;
 
     sub->quat = *q;
@@ -1161,14 +1078,14 @@ static inline void apply_quat(PlayerCraftState *sub, Quat *q) {
     vec3_cross(&sub->right, &sub->pose.up, &sub->pose.fwd);
     vec3_normalize(&sub->right);
     mtx33_to_euler_deg(&mtx, &sub->euler);
-    if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, CraftModelInst)->xform_data, u8) + 4, sub, sub->model_scale);
+    if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, sub, sub->model_scale);
     }
 }
 
 static inline void update_ground(PlayerCraftState *sub) {
 
-    GroundHitInfo ground;
+    BfnRayHit ground;
 
     sub->ground_y = craft_sample_ground_surface(sub, &ground);
     sub->surf_norm = ground.normal;
@@ -1180,7 +1097,7 @@ static inline void set_mgr_flag(CraftCtrlCfg *s) {
 
 void player_craft_respawn_at_start(PlayerCraftMgr *mgr, s32 player_idx) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     PlayerCraftSlot *ship = F5_PTR_GET(mgr->ships[player_idx], PlayerCraftSlot);
     PlayerCraftState *sub = F5_PTR_GET(ship->craft, PlayerCraftState);
     RespawnStartObj *start;
@@ -1231,7 +1148,7 @@ void player_craft_respawn_at_start(PlayerCraftMgr *mgr, s32 player_idx) {
     matrix_to_quat(&mtx, &sub->quat);
     apply_quat(sub, &sub->quat);
 
-    if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
+    if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
         u32 j;
         player_craft_bind_hardpoints(mgr, player_idx);
         hud_craft_actor_message();
@@ -1263,12 +1180,12 @@ void player_craft_respawn_at_start(PlayerCraftMgr *mgr, s32 player_idx) {
     set_mgr_flag(&mgr->ctrl[0]);
     {
         PlayerCraftSlot *p = F5_PTR_GET(mgr->ships[player_idx], PlayerCraftSlot);
-        if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
+        if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
             p->flags |= CRAFT_FLAG_AUTO_LEVEL_ROLL;
         } else {
             p->flags &= ~CRAFT_FLAG_AUTO_LEVEL_ROLL;
         }
-        if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
+        if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
             p->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
         } else {
             p->flags &= ~CRAFT_FLAG_AUTO_LEVEL_PITCH;
@@ -1276,7 +1193,7 @@ void player_craft_respawn_at_start(PlayerCraftMgr *mgr, s32 player_idx) {
         if (p->flags & CRAFT_FLAG_GROUND_HOVER) {
             p->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
         }
-        if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
+        if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
             g_mission_flags &= ~MISSION_FLAG_OBJ_ACTIVE;
         } else {
             g_mission_flags |= MISSION_FLAG_OBJ_ACTIVE;
@@ -1479,7 +1396,7 @@ static inline void vec3_add_scaled(Vec3f *dst, Vec3f *src, f32 s) {
 
 static inline void apply_quat_u8(PlayerCraftState *sub, Quat *q) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 inv;
 
     sub->quat = *q;
@@ -1503,8 +1420,8 @@ static inline void apply_quat_u8(PlayerCraftState *sub, Quat *q) {
     vec3_cross(&sub->right, &sub->pose.up, &sub->pose.fwd);
     vec3_normalize(&sub->right);
     mtx33_to_euler_deg(&mtx, &sub->euler);
-    if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, CraftModelInst)->xform_data, u8) + 4, sub, sub->model_scale);
+    if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, sub, sub->model_scale);
     }
 }
 
@@ -1515,7 +1432,7 @@ static inline void explode_ship(PlayerCraftMgr *mgr, s32 player_idx, PlayerCraft
     f32 r2;
 
     craft_contrail_reset(0);
-    bnd = hob_inst_get_bounds(F5_PTR_GET(sub->model, CraftModelInst));
+    bnd = hob_inst_get_bounds(F5_PTR_GET(sub->model, BfnHobInst));
     center = bnd->center;
     r2 = bnd->radiusSq;
     explosion_spawn_delayed_burst(&center, 0x14, sqrtf(r2) * (g_is_indoor_sector_level ? 0.7f : 0.9f), 0.1f, 0.03f, 0.15f, 0x65);
@@ -1559,12 +1476,12 @@ void player_craft_update_death(PlayerCraftMgr *mgr, s32 player_idx, f32 dt) {
                     if (!has_flag(ship->flags, CRAFT_FLAG_DYING)) {
                         craft_pad_rumble_start(mgr, player_idx, 0xB);
                         if (world_get_ground_height(sub, 0xFFFF, NULL) - sub->pose.pos.y < 2.0f) {
-                            GroundHitInfo hit;
+                            BfnRayHit hit;
                             ship->death_timer = 2.0f;
                             vec3_set_u8(&sub->pose.vel, 0.0f, 0.0f, 0.0f);
                             ship->flags |= CRAFT_FLAG_DYING;
-                            sub->pose.pos.y = world_get_ground_height(sub, F5_PTR_GET(sub->model, CraftModelInst)->vis_id, &hit.type);
-                            if (hit.type == 3) {
+                            sub->pose.pos.y = world_get_ground_height(sub, F5_PTR_GET(sub->model, BfnHobInst)->sector_id, &hit.type);
+                            if ((u16)hit.type == 3) {
                                 sound_play_3d_weapon_sfx(sub, 0x64);
                             } else {
                                 sound_play_3d_weapon_sfx(sub, 0x62);
@@ -1607,7 +1524,7 @@ static inline PlayerCraftSlot *get_ship_u9(PlayerCraftMgr *mgr, u32 idx) {
 
 static inline void apply_quat_u9(PlayerCraftState *sub, Quat *q) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 inv;
 
     sub->quat = *q;
@@ -1631,14 +1548,14 @@ static inline void apply_quat_u9(PlayerCraftState *sub, Quat *q) {
     vec3_cross(&sub->right, &sub->pose.up, &sub->pose.fwd);
     vec3_normalize(&sub->right);
     mtx33_to_euler_deg(&mtx, &sub->euler);
-    if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, CraftModelInst)->xform_data, u8) + 4, sub, sub->model_scale);
+    if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, sub, sub->model_scale);
     }
 }
 
 static inline void update_ground_u9(PlayerCraftState *sub) {
 
-    GroundHitInfo ground;
+    BfnRayHit ground;
     sub->ground_y = craft_sample_ground_surface(sub, &ground);
     sub->surf_norm = ground.normal;
 }
@@ -1660,7 +1577,7 @@ void player_craft_cycle_vehicle(u32 player_idx) {
         savedQuat = sub->quat;
         shipType = ship->craft_type;
         saved_cam_mode = sub->cam_mode_u.cam_mode_flags;
-        saved_vis_id = F5_PTR_GET(sub->model, CraftModelInst)->vis_id;
+        saved_vis_id = F5_PTR_GET(sub->model, BfnHobInst)->sector_id;
 
         camera_cancel_blend(player_idx);
 
@@ -1707,7 +1624,7 @@ void player_craft_cycle_vehicle(u32 player_idx) {
         sub = F5_PTR_GET(ship->craft, PlayerCraftState);
         sub->pose = savedBlock;
         apply_quat_u9(sub, &savedQuat);
-        F5_PTR_GET(sub->model, CraftModelInst)->vis_id = saved_vis_id;
+        F5_PTR_GET(sub->model, BfnHobInst)->sector_id = saved_vis_id;
         update_ground_u9(sub);
         sub->cam_mode_u.cam_mode_flags = saved_cam_mode;
         camera_exit_turret_mode(player_idx);
@@ -1718,12 +1635,12 @@ void player_craft_cycle_vehicle(u32 player_idx) {
         ((PlayerCraftMgr *)g_player_craft_mgr)->ctrl[0].dirty_opts = 1;
         {
             PlayerCraftSlot *p0 = F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->ships[0], PlayerCraftSlot);
-            if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
+            if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
                 p0->flags |= CRAFT_FLAG_AUTO_LEVEL_ROLL;
             } else {
                 p0->flags &= ~CRAFT_FLAG_AUTO_LEVEL_ROLL;
             }
-            if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
+            if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
                 p0->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
             } else {
                 p0->flags &= ~CRAFT_FLAG_AUTO_LEVEL_PITCH;
@@ -1732,7 +1649,7 @@ void player_craft_cycle_vehicle(u32 player_idx) {
                 p0->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
             }
         }
-        if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
+        if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
             g_mission_flags &= ~MISSION_FLAG_OBJ_ACTIVE;
         } else {
             g_mission_flags |= MISSION_FLAG_OBJ_ACTIVE;
@@ -1753,7 +1670,7 @@ static inline void set_flag(PlayerCraftSlot *ship, u32 mask) {
 
 static inline void apply_quat_u10(PlayerCraftState *sub, Quat *q) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 inv;
 
     sub->quat = *q;
@@ -1777,14 +1694,14 @@ static inline void apply_quat_u10(PlayerCraftState *sub, Quat *q) {
     vec3_cross(&sub->right, &sub->pose.up, &sub->pose.fwd);
     vec3_normalize(&sub->right);
     mtx33_to_euler_deg(&mtx, &sub->euler);
-    if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, CraftModelInst)->xform_data, u8) + 4, sub, sub->model_scale);
+    if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, sub, sub->model_scale);
     }
 }
 
 static inline void update_ground_u10(PlayerCraftState *sub) {
 
-    GroundHitInfo ground;
+    BfnRayHit ground;
 
     sub->ground_y = craft_sample_ground_surface(sub, &ground);
     sub->surf_norm = ground.normal;
@@ -1810,8 +1727,8 @@ void player_craft_swap_vehicle(PlayerCraftMgr *mgr, u32 player_idx, s32 craft_ty
     saved_quat = sub->quat;
     saved_vis_id = 0xFFFF;
     if (g_is_indoor_sector_level != 0) {
-        if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
-            saved_vis_id = F5_PTR_GET(sub->model, CraftModelInst)->vis_id;
+        if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+            saved_vis_id = F5_PTR_GET(sub->model, BfnHobInst)->sector_id;
         }
     }
     saved_cam_mode = sub->cam_mode_u.cam_mode_flags;
@@ -1831,13 +1748,13 @@ void player_craft_swap_vehicle(PlayerCraftMgr *mgr, u32 player_idx, s32 craft_ty
     apply_quat_u10(sub, &saved_quat);
     if (g_is_indoor_sector_level != 0) {
         if (saved_vis_id != INVALID_IDX_U16) {
-            F5_PTR_GET(sub->model, CraftModelInst)->vis_id = saved_vis_id;
+            F5_PTR_GET(sub->model, BfnHobInst)->sector_id = saved_vis_id;
         } else {
             Vec3f sector_pos;
-            sector_pos.x = sub->pose.pos.x / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSector)->origin, WorldOrigin)->off_x;
-            sector_pos.y = sub->pose.pos.z / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSector)->origin, WorldOrigin)->off_y;
-            sector_pos.z = -sub->pose.pos.y / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSector)->origin, WorldOrigin)->off_z;
-            F5_PTR_GET(sub->model, CraftModelInst)->vis_id = world_find_sector(&sector_pos, 0xFFFF);
+            sector_pos.x = sub->pose.pos.x / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.x;
+            sector_pos.y = sub->pose.pos.z / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.y;
+            sector_pos.z = -sub->pose.pos.y / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.z;
+            F5_PTR_GET(sub->model, BfnHobInst)->sector_id = world_find_sector(&sector_pos, 0xFFFF);
         }
     }
     update_ground_u10(sub);
@@ -1860,12 +1777,12 @@ void player_craft_swap_vehicle(PlayerCraftMgr *mgr, u32 player_idx, s32 craft_ty
     ((PlayerCraftMgr *)g_player_craft_mgr)->ctrl[0].dirty_opts = 1;
     {
         PlayerCraftSlot *slot = F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->ships[player_idx], PlayerCraftSlot);
-        if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
+        if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
             slot->flags |= CRAFT_FLAG_AUTO_LEVEL_ROLL;
         } else {
             slot->flags &= ~CRAFT_FLAG_AUTO_LEVEL_ROLL;
         }
-        if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
+        if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
             slot->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
         } else {
             slot->flags &= ~CRAFT_FLAG_AUTO_LEVEL_PITCH;
@@ -1873,7 +1790,7 @@ void player_craft_swap_vehicle(PlayerCraftMgr *mgr, u32 player_idx, s32 craft_ty
         if (slot->flags & CRAFT_FLAG_GROUND_HOVER) {
             slot->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
         }
-        if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
+        if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
             g_mission_flags &= ~MISSION_FLAG_OBJ_ACTIVE;
         } else {
             g_mission_flags |= MISSION_FLAG_OBJ_ACTIVE;
@@ -1890,46 +1807,46 @@ static inline PlayerCraftSlot *get_ship_u11(PlayerCraftMgr *mgr, u32 idx) {
 
 static inline s32 get_model_id(s32 shipType) {
 
-    if ((((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR) && shipType == CRAFT_GIAN_SPEEDER) {
+    if ((((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR) && shipType == CRAFT_GIAN_SPEEDER) {
         return (g_current_level_id == LEVEL_HUTTS_RETREAT) ? k_player_craft_rcar_cnd_model : k_player_craft_rcar_model;
     }
     return k_player_craft_model_names[shipType];
 }
 
-void player_craft_setup_model_and_sfx(PlayerCraftMgr *mgr, u32 player_idx, SetupActorEntry *task_entry) {
+void player_craft_setup_model_and_sfx(PlayerCraftMgr *mgr, u32 player_idx, BfnActorEntry *task_entry) {
 
     PlayerCraftSlot *ship = get_ship_u11(mgr, player_idx);
     PlayerCraftState *sub = F5_PTR_GET(get_ship_u11(mgr, player_idx)->craft, PlayerCraftState);
     s32 soundId = -1;
 
-    F5_PTR_SET(task_entry->data, PlayerCraftState, sub);
-    F5_PTR_SET(task_entry->pos_ptr, PlayerCraftState, sub);
+    F5_PTR_SET(task_entry->state, void, sub);
+    F5_PTR_SET(task_entry->pose, void, sub);
 
     model_asset_load_by_name(get_model_id(ship->craft_type));
     {
-        CraftModelInst *m = hob_inst_create(get_model_id(ship->craft_type), 0);
-        F5_PTR_SET(sub->model, CraftModelInst, m);
-        F5_PTR_SET(task_entry->model, CraftModelInst, m);
-        sub->model_scale = F5_PTR_GET(m->def, SetupModelDef)->base_scale * 0.008f;
+        BfnHobInst *m = hob_inst_create(get_model_id(ship->craft_type), 0);
+        F5_PTR_SET(sub->model, BfnHobInst, m);
+        F5_PTR_SET(task_entry->model, BfnHobInst, m);
+        sub->model_scale = F5_PTR_GET(m->def, BfnHobModelDef)->model_scale * 0.008f;
     }
 
     if (ship->craft_type == CRAFT_SITH_INFILTRATOR) {
         sub->model_scale *= 0.4f;
     }
-    if (ship->craft_type == CRAFT_GIAN_SPEEDER && (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR)) {
+    if (ship->craft_type == CRAFT_GIAN_SPEEDER && (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR)) {
         sub->model_scale *= 1.2f;
     }
 
-    sub->bound_radius = F5_PTR_GET(F5_PTR_GET(sub->model, CraftModelInst)->def, SetupModelDef)->bound_radius * sub->model_scale;
-    actor_list_add(((SetupEntityLists *)g_entity_type_lists)->player_list, task_entry);
-    actor_list_add(((SetupEntityLists *)g_entity_type_lists)->target_list, task_entry);
+    sub->bound_radius = F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->def, BfnHobModelDef)->bound_radius * sub->model_scale;
+    actor_list_add(((BfnEntityLists *)g_entity_type_lists)->list_player, task_entry);
+    actor_list_add(((BfnEntityLists *)g_entity_type_lists)->list_collidable, task_entry);
     actor_entry_set_faction(task_entry, 0);
 
     sub->has_engine_snd = 1;
     sub->has_water_snd = 0;
 
     craft_lighting_init(mgr, player_idx);
-    F5_PTR_SET(sub->exhaust, void, craft_thruster_fx_create(F5_PTR_GET(sub->model, CraftModelInst), 0));
+    F5_PTR_SET(sub->exhaust, void, craft_thruster_fx_create(F5_PTR_GET(sub->model, BfnHobInst), 0));
     F5_PTR_SET(sub->shadow, SetupShadowObj, NULL);
 
     switch (ship->craft_type) {
@@ -1972,7 +1889,7 @@ void player_craft_setup_model_and_sfx(PlayerCraftMgr *mgr, u32 player_idx, Setup
         case CRAFT_GIAN_SPEEDER:
             if (g_has_heightmap_terrain != 0 || g_is_indoor_sector_level != 0) {
                 soundId = 8;
-                if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR) {
+                if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR) {
                     F5_PTR_SET(sub->shadow, SetupShadowObj, shadow_mesh_alloc(1.6f, 2.8f, 2));
                     F5_PTR_GET(sub->shadow, SetupShadowObj)->y_offset = 0.5f;
                     soundId = 0x22;
@@ -2068,7 +1985,7 @@ static __inline__ s32 has_flag_u12(PlayerCraftSlot *sub, u32 mask) {
     return (sub->flags & mask) == mask;
 }
 
-void player_craft_render(PlayerCraftMgr *mgr, u32 player_idx, RenderDrawCtx *draw_ctx) {
+void player_craft_render(PlayerCraftMgr *mgr, u32 player_idx, BfnRenderDrawCtx *draw_ctx) {
 
     PlayerCraftSlot *sub;
     PlayerCraftState *inner;
@@ -2082,31 +1999,31 @@ void player_craft_render(PlayerCraftMgr *mgr, u32 player_idx, RenderDrawCtx *dra
         if (alpha > 1.0f) {
             alpha = 1.0f;
         }
-        hob_inst_set_alpha_clamped(F5_PTR_GET(inner->model, CraftModelInst), (u32)(alpha * 255.0f));
+        hob_inst_set_alpha_clamped(F5_PTR_GET(inner->model, BfnHobInst), (u32)(alpha * 255.0f));
         inner->render_alpha = alpha;
         show = 1;
         if ((get_sub(((PlayerCraftMgr *)g_player_craft_mgr), player_idx)->flags & CRAFT_FLAG_DYING) || (g_current_level_id == LEVEL_BONUS_2 && has_flag_u12(get_sub(((PlayerCraftMgr *)g_player_craft_mgr), player_idx), CRAFT_FLAG_DEAD))) {
             show = 0;
         }
         if (show) {
-            if (hob_inst_submit_visible(draw_ctx, F5_PTR_GET(inner->model, CraftModelInst), 0, 2.0f * inner->bound_radius, 3) != 0) {
-                craft_lighting_update(mgr, player_idx, draw_ctx->frame_dt);
+            if (hob_inst_submit_visible(draw_ctx, F5_PTR_GET(inner->model, BfnHobInst), 0, 2.0f * inner->bound_radius, 3) != 0) {
+                craft_lighting_update(mgr, player_idx, draw_ctx->dt);
                 if (F5_PTR_GET(inner->exhaust, void) != NULL) {
-                    craft_thruster_fx_update(F5_PTR_GET(inner->exhaust, void), &inner->pose.vel, draw_ctx->frame_dt);
+                    craft_thruster_fx_update(F5_PTR_GET(inner->exhaust, void), &inner->pose.vel, draw_ctx->dt);
                 }
                 if (F5_PTR_GET(inner->shadow, SetupShadowObj) != NULL && camera_should_draw_player_craft(inner->player_idx) != 0) {
-                    shadow_mesh_submit(draw_ctx, inner, F5_PTR_GET(inner->shadow, SetupShadowObj), F5_PTR_GET(inner->model, CraftModelInst)->vis_id, has_flag_u12(get_sub(mgr, player_idx), CRAFT_FLAG_IGNORE_HAZARD));
+                    shadow_mesh_submit(draw_ctx, inner, F5_PTR_GET(inner->shadow, SetupShadowObj), F5_PTR_GET(inner->model, BfnHobInst)->sector_id, has_flag_u12(get_sub(mgr, player_idx), CRAFT_FLAG_IGNORE_HAZARD));
                 }
             }
         }
     } else {
-        hob_inst_release_slot(F5_PTR_GET(inner->model, CraftModelInst));
+        hob_inst_release_slot(F5_PTR_GET(inner->model, BfnHobInst));
     }
 }
 
 static inline void apply_quat_u13(PlayerCraftState *sub, Quat *q) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 inv;
 
     sub->quat = *q;
@@ -2130,12 +2047,12 @@ static inline void apply_quat_u13(PlayerCraftState *sub, Quat *q) {
     vec3_cross(&sub->right, &sub->pose.up, &sub->pose.fwd);
     vec3_normalize(&sub->right);
     mtx33_to_euler_deg(&mtx, &sub->euler);
-    if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, CraftModelInst)->xform_data, u8) + 4, sub, sub->model_scale);
+    if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, sub, sub->model_scale);
     }
 }
 
-static inline void set_basis_from_mtx(PlayerCraftState *sub, Mtx3x3Pad *m) {
+static inline void set_basis_from_mtx(PlayerCraftState *sub, F5Mtx3x3Padded *m) {
 
     sub->pose.fwd.x = m->m[0][2];
     sub->pose.fwd.y = m->m[1][2];
@@ -2150,7 +2067,7 @@ static inline void set_basis_from_mtx(PlayerCraftState *sub, Mtx3x3Pad *m) {
 
 void player_craft_warp_to_spawn_cfg(PlayerCraftMgr *mgr, s32 player_idx, WarpSpawnCfg *spawn_def) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     PlayerCraftSlot *ship;
     PlayerCraftState *sub;
     f32 saved_shield;
@@ -2192,7 +2109,7 @@ void player_craft_warp_to_spawn_cfg(PlayerCraftMgr *mgr, s32 player_idx, WarpSpa
 
     hud_craft_actor_message();
     {
-        GroundHitInfo ground;
+        BfnRayHit ground;
         sub->ground_y = craft_sample_ground_surface(sub, &ground);
         sub->surf_norm = ground.normal;
     }
@@ -2254,12 +2171,12 @@ void player_craft_sync_option_flags(PlayerCraftMgr *mgr, s32 player_idx) {
 
     mgr->ctrl[0].dirty_opts = 1;
     sub = F5_PTR_GET(mgr->ships[player_idx], PlayerCraftSlot);
-    if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
+    if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_ROLL) {
         sub->flags |= CRAFT_FLAG_AUTO_LEVEL_ROLL;
     } else {
         sub->flags &= ~CRAFT_FLAG_AUTO_LEVEL_ROLL;
     }
-    if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
+    if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_AUTO_LEVEL_PITCH) {
         sub->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
     } else {
         sub->flags &= ~CRAFT_FLAG_AUTO_LEVEL_PITCH;
@@ -2267,7 +2184,7 @@ void player_craft_sync_option_flags(PlayerCraftMgr *mgr, s32 player_idx) {
     if (sub->flags & CRAFT_FLAG_GROUND_HOVER) {
         sub->flags |= CRAFT_FLAG_AUTO_LEVEL_PITCH;
     }
-    if (((CraftGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
+    if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_HIDE_OBJ_MARKER) {
         g_mission_flags &= ~MISSION_FLAG_OBJ_ACTIVE;
     } else {
         g_mission_flags |= MISSION_FLAG_OBJ_ACTIVE;

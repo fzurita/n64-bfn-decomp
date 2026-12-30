@@ -1,6 +1,7 @@
 /* Merged Pure-C TU: overlay/ui/ui_screen_mission_select (15 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "n64_pad.h"
@@ -27,10 +28,6 @@ typedef struct {
     u16 string_index;
 } MissionBgSlot;
 typedef struct {
-    /* 0x00 */ u8 pad_00[0x18];
-    /* 0x18 */ u8 table[32];
-} MissionHudTable;
-typedef struct {
     /* 0x00 */ u8 pad_00[0xC];
                F5_PTR_CELL(s16) text;
     /* 0x10 */ u8 pad_10[0x10];
@@ -51,17 +48,6 @@ typedef union {
 #endif
     } h;
 } MissionWordHalf;
-typedef struct {
-    u8 pad_00[0x04];
-    s16 active;             /* 0x04 */
-    F5_PTR_CELL(u16) text;  /* 0x08 */
-    u8 pad_0C[0x08];
-    f32 pos_x;              /* 0x14 */
-    f32 pos_y;              /* 0x18 */
-    u8 pad_1c[0x0C];
-    ColorRGBA color;        /* 0x28..0x2B */
-    u8 pad_2c[0x3C - 0x2C];
-} MissionHudLayer;
 typedef struct MissionLight {
                F5_PTR_CELL(struct MissionLight) next;
     /* 0x04 */ s8 flag_04;
@@ -285,7 +271,7 @@ s32 ui_screen_mission_select_run(u8 initial_level) {
         pad_button_states_update();
         switch (state) {
             case MISSSEL_STATE_FRAME_SLIDE:
-                if (ui_anim_track_eval(0, &F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].pos_x) != 0) {
+                if (ui_anim_track_eval(0, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].x) != 0) {
                     if (g_ui_initialized != 0) {
                         ui_anim_begin_out();
                         state = MISSSEL_STATE_INPUT;
@@ -327,8 +313,8 @@ s32 ui_screen_mission_select_run(u8 initial_level) {
     ui_screen_mission_select_empty_exit_stub();
     ui_screen_end();
     if (g_mission_exit_requested == 0) {
-        ((EngineGameState *)g_game_ctx)->pak_subfield_mid = ((*(u32 *)g_mission_level) >= 13U) ? ((*(u32 *)g_mission_level) + 1) : (*(u32 *)g_mission_level);
-        if (((EngineGameState *)g_game_ctx)->pak_subfield_mid == 1) {
+        ((BfnGameCtx *)g_game_ctx)->selected_level = ((*(u32 *)g_mission_level) >= 13U) ? ((*(u32 *)g_mission_level) + 1) : (*(u32 *)g_mission_level);
+        if (((BfnGameCtx *)g_game_ctx)->selected_level == 1) {
             ui_hangar_viewer_run();
         }
         return 1;
@@ -340,11 +326,11 @@ void ui_screen_mission_select_input(s32 *state_out) {
 
     u16 max_lvl;
 
-    max_lvl = (((EngineGameState *)g_game_ctx)->opt_flags.w & GAME_OPT_UNLOCK_ALL_LEVELS) ? 16 : ((EngineGameState *)g_game_ctx)->cfg_bytes_u.raw_24[8];
+    max_lvl = (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_UNLOCK_ALL_LEVELS) ? 16 : ((BfnGameCtx *)g_game_ctx)->max_level;
     max_lvl = (max_lvl >= 14U) ? (max_lvl - 1) : max_lvl;
-    max_lvl = (((EngineGameState *)g_game_ctx)->opt_flags.w & GAME_OPT_UNLOCK_BONUS_1) ? 16 : max_lvl;
-    max_lvl = (((EngineGameState *)g_game_ctx)->opt_flags.w & GAME_OPT_UNLOCK_BONUS_2) ? 17 : max_lvl;
-    max_lvl = (((EngineGameState *)g_game_ctx)->opt_flags.w & GAME_OPT_UNLOCK_BONUS_3) ? 18 : max_lvl;
+    max_lvl = (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_UNLOCK_BONUS_1) ? 16 : max_lvl;
+    max_lvl = (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_UNLOCK_BONUS_2) ? 17 : max_lvl;
+    max_lvl = (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_UNLOCK_BONUS_3) ? 18 : max_lvl;
 
     if (input_pressed_buttons(0) & F5_PAD_CONFIRM) {
         ui_sfx_move();
@@ -405,10 +391,10 @@ void ui_screen_mission_select_anim_update(s32 *state_out) {
     f32 rot_deg;
 
     {
-        MissionHudLayer *obj = F5_PTR(MissionHudLayer, g_ui_layer_pool);
+        BfnUiLayer *obj = F5_PTR(BfnUiLayer, g_ui_layer_pool);
         MissionBgSlot *base = g_mission_bg_cfg;
         u32 idx = (((*(u32 *)g_mission_level) - 1) % 3) + 1;
-        F5_PTR_SET(obj[1].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[idx[base].string_index]);
+        F5_PTR_SET(obj[1].tex_or_flags, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[idx[base].string_index]);
     }
     norm_t = g_mission_anim_t / 0.8f;
     rot_deg = math_ease_in_out_quad((norm_t < 1.0f) ? norm_t : 1.0f);
@@ -455,14 +441,14 @@ void ui_screen_mission_select_text_update(void) {
         medal_idx += 1;
     }
     medal_slot = medal_idx;
-    medal_tier = ((MissionHudTable *)g_game_ctx)->table[medal_slot];
+    medal_tier = ((BfnGameCtx *)g_game_ctx)->level_medals[medal_slot];
     if (medal_tier == MEDAL_NONE) {
-        F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].active = 0;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].w = 0;
         return;
     }
-    F5_PTR_SET(F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].text, u16, F5_PTR_GET(g_ui_string_table_offsets, u16) + (g_mission_text_base + (medal_tier - 1) * 2));
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].pos_x = (g_mission_text_y + (*F5_PTR_GET(F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->text, s16) * F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->scale)) - 30.0f;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].active = 1;
+    F5_PTR_SET(F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].tex_or_flags, u16, F5_PTR_GET(g_ui_string_table_offsets, u16) + (g_mission_text_base + (medal_tier - 1) * 2));
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].x = (g_mission_text_y + (*F5_PTR_GET(F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->text, s16) * F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 0, MissionHudItem)->scale)) - 30.0f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].w = 1;
 }
 
 void ui_screen_mission_select_layer_init(void) {
@@ -472,20 +458,20 @@ void ui_screen_mission_select_layer_init(void) {
     ui_layer_place(1, (((*(u32 *)g_mission_level) - 1) % 3) + 1, 1, 0xA, 6, 7, 0x02400000, NULL);
     ui_layer_place(2, 4, 2, 0xA, 1, 0x10, 0x02400000, NULL);
     ui_layer_place(3, 5, 3, 0x14, 1, 1, 0x02400003, NULL);
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.r = 0;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.g = 0;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.b = 0;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[3].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.a = 0xFF;
     ui_layer_place(4, 6, 4, 0x28, 0, 2, 0x02400003, NULL);
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.r = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.g = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.b = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[4].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.a = 0xFF;
     ui_layer_place(5, 7, 5, 0xA, 2, 1, 0x02401013, &g_mission_layer_cfg);
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.r = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.g = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.b = 0xFF;
-    F5_PTR(MissionHudLayer, g_ui_layer_pool)[5].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.a = 0xFF;
 }
 
 void ui_screen_mission_select_models_init(void) {

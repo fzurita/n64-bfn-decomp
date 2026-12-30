@@ -10,7 +10,6 @@ typedef struct DbgFontChar
     s16 x;
     s16 y;
     u8 ch;
-    u8 pad_05;
 } DbgFontChar;
 typedef struct DbgFontAsset
 {
@@ -31,17 +30,13 @@ typedef struct TexDesc
 {
     F5_PTR_CELL(void) pixels;
     F5_PTR_CELL(void) aux_pixels;
-    u32 pad_08;
-    u8 pad_0c[0xC];
-    u32 pad_18;
-    u8 pad_1c[0x4];
+    u8 pad_08[0x18];
     F5_PTR_CELL(void) palette;
     F5_PTR_CELL(const char) name_ptr;
     u16 tile_w;
     u16 tile_h;
     s8 mips;
     u8 fmt;
-    u8 pad_2e[0x2];
     s32 flags;
     F5ColorRGBA color;
     u8 pad_38[0x4];

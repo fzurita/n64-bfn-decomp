@@ -5,6 +5,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef struct {
     f32 a;
@@ -55,17 +56,13 @@ typedef struct {
 } AnimModelNodeName;
 
 typedef struct {
-    f32 m[12];
-} Mtx30;
-
-typedef struct {
-    Mtx30 m;
+    F5Mtx4x3 m;
     u8 pad_30[0x10];
 } Mtx40;
 
 typedef struct {
     /* 0x00 */ u8 pad_00[0x14];
-    /* 0x14 */ Mtx30 mtx;
+    /* 0x14 */ F5Mtx4x3 mtx;
     /* 0x44 */ u32 flags;
     /* 0x48 */ Vec3f pivot;
     /* 0x54 */ Vec3f scale;
@@ -79,21 +76,12 @@ typedef struct {
 } AnimNodeEntry;
 
 typedef struct {
-    /* 0x00 */ char name[0x14];
-    /* 0x14 */ F5_PTR_CELL(AnimNodeEntry) nodes;
-    /* 0x18 */ u8 pad_18[0x14];
-    /* 0x2C */ F5_PTR_CELL(AnimModelNodeName) node_names;
-    /* 0x30 */ u8 pad_30[0x10];
-    /* 0x40 */ F5_PTR_CELL(AnimData) anim;
-} AnimModelHeader;
-
-typedef struct {
     /* 0x00 */ u8 pad_00[0x14];
-    /* 0x14 */ Mtx30 mtx;
+    /* 0x14 */ F5Mtx4x3 mtx;
 } AnimInstNode;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(AnimModelHeader) hdr;
+    /* 0x00 */ F5_PTR_CELL(BfnHobModelDef) hdr;
     /* 0x04 */ u8 pad_04[0xC];
     /* 0x10 */ AnimInstNode inst[1];
 } AnimModelInst;
@@ -147,7 +135,7 @@ extern void quat_to_matrix_convert(void *, void *);
 extern void mtx34_apply_quat(void *, void *);
 extern void quat_slerp_step(void *, void *, f32, void *);
 extern void mtx34_mul(void *, void *, void *);
-extern AnimModelHeader *hob_model_find(s32);
+extern BfnHobModelDef *hob_model_find(s32);
 
 static inline f32 anim_floorf(f32 x) {
     s32 i = (s32)x;
@@ -220,23 +208,23 @@ static inline void relocate_anm(AnimData *data) {
     }
 }
 
-void anim_bind_model_nodes(AnimModelHeader *model) {
+void anim_bind_model_nodes(BfnHobModelDef *model) {
     AnimData *data;
     u32 i;
     u32 j;
     u32 k;
 
-    relocate_anm(F5_PTR_GET(model->anim, AnimData));
+    relocate_anm(F5_PTR_GET(model->anim_extra, AnimData));
 
-    data = F5_PTR_GET(model->anim, AnimData);
+    data = F5_PTR_GET(model->anim_extra, AnimData);
     F5_PTR_SET(data->model, void, model);
-    record_name_field_copy(data->name, model->name, 0x10);
+    record_name_field_copy(data->name, (char *)model->name, 0x10);
 
     for (i = 0; i < data->trackCount; i++) {
         AnimTrack *entry = &F5_PTR_GET(data->tracks, AnimTrack)[i];
         entry->node_idx = 0;
-        for (j = 0; j < *F5_PTR_GET(model->nodes, u16); j++) {
-            AnimModelNodeName *node = &F5_PTR_GET(model->node_names, AnimModelNodeName)[j];
+        for (j = 0; j < *F5_PTR_GET(model->geom, u16); j++) {
+            AnimModelNodeName *node = &F5_PTR_GET(model->bone_names, AnimModelNodeName)[j];
             for (k = 0; k < 8 && entry->name[k] != 0 && entry->name[k] == node->name[k]; k++) {
             }
             if (entry->name[k] == node->name[k] || k == 8) {
@@ -405,7 +393,7 @@ void anim_apply_pose_blend(AnimModelInst *model, f32 frame_a, f32 frame_b, f32 b
     F5Vec4fPadded q2;
     Mtx40 rotMtx2;
     F5Vec4fPadded qOut;
-    AnimData *anim = F5_PTR_GET(F5_PTR_GET(model->hdr, AnimModelHeader)->anim, AnimData);
+    AnimData *anim = F5_PTR_GET(F5_PTR_GET(model->hdr, BfnHobModelDef)->anim_extra, AnimData);
 
     if (anim != NULL && blend_t == 0.0f) {
         f32 eval_frame_a;
@@ -521,7 +509,7 @@ void anim_apply_pose_blend(AnimModelInst *model, f32 frame_a, f32 frame_b, f32 b
             nodeIdx = track->node_idx;
             instNode = &model->inst[nodeIdx];
             {
-                AnimNodeEntry *entry = &F5_PTR_GET(F5_PTR_GET(model->hdr, AnimModelHeader)->nodes, AnimNodeEntry)[nodeIdx];
+                AnimNodeEntry *entry = &F5_PTR_GET(F5_PTR_GET(model->hdr, BfnHobModelDef)->geom, AnimNodeEntry)[nodeIdx];
                 nodeDef = F5_PTR_GET(entry[1].def, AnimNodeDef);
             }
 
@@ -548,7 +536,7 @@ void anim_apply_pose_blend(AnimModelInst *model, f32 frame_a, f32 frame_b, f32 b
                 mtx34_apply_quat(&rotMtx1, &nodeDef->quat);
             } else {
                 tmpMtx.m = nodeDef->mtx;
-                tmpMtx.m.m[9] = tmpMtx.m.m[10] = tmpMtx.m.m[11] = 0.0f;
+                tmpMtx.m.pos.x = tmpMtx.m.pos.y = tmpMtx.m.pos.z = 0.0f;
                 mtx34_mul(&tmpMtx, &rotMtx1, &rotMtx1);
             }
 
@@ -597,9 +585,9 @@ void anim_apply_pose_blend(AnimModelInst *model, f32 frame_a, f32 frame_b, f32 b
                 vec3_add_inplace(&mtx1, nodeDef->pivot.x, nodeDef->pivot.y, nodeDef->pivot.z);
             }
             if ((flags1 & 1) != 0) {
-                mtx1.m.m[9] += trans1.x;
-                mtx1.m.m[10] += trans1.y;
-                mtx1.m.m[11] += trans1.z;
+                mtx1.m.pos.x += trans1.x;
+                mtx1.m.pos.y += trans1.y;
+                mtx1.m.pos.z += trans1.z;
             } else if (nodeDef->flags & 8) {
                 vec3_add_inplace(&mtx1, nodeDef->offset.x, nodeDef->offset.y, nodeDef->offset.z);
             }
@@ -609,7 +597,7 @@ void anim_apply_pose_blend(AnimModelInst *model, f32 frame_a, f32 frame_b, f32 b
 }
 
 void anim_extract_clips(s32 model_name, AnimClipDesc *desc, u32 max_clips) {
-    AnimModelHeader *obj;
+    BfnHobModelDef *obj;
     AnimData *sub;
     AnimEventMarker *items;
     u32 i;
@@ -618,7 +606,7 @@ void anim_extract_clips(s32 model_name, AnimClipDesc *desc, u32 max_clips) {
     desc->start = 0xFFFF;
     obj = hob_model_find(model_name);
     if (obj != NULL) {
-        sub = F5_PTR_GET(obj->anim, AnimData);
+        sub = F5_PTR_GET(obj->anim_extra, AnimData);
         if (sub != NULL) {
             n_out = 0;
             items = F5_PTR_GET(sub->events, AnimEventMarker);
@@ -752,7 +740,7 @@ void anim_quat_normalize(AnimQuat *q) {
 }
 
 f32 anim_get_start_frame(AnimModelInst *inst) {
-    AnimData *anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, AnimModelHeader)->anim, AnimData);
+    AnimData *anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, BfnHobModelDef)->anim_extra, AnimData);
     f32 start_frame = 0.0f;
     if (anm != NULL) {
         start_frame = anm->startFrame;
@@ -761,7 +749,7 @@ f32 anim_get_start_frame(AnimModelInst *inst) {
 }
 
 f32 anim_get_end_frame(AnimModelInst *inst) {
-    AnimData *anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, AnimModelHeader)->anim, AnimData);
+    AnimData *anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, BfnHobModelDef)->anim_extra, AnimData);
     f32 end_frame = 0.0f;
     if (anm != NULL) {
         end_frame = anm->endFrame;
@@ -770,7 +758,7 @@ f32 anim_get_end_frame(AnimModelInst *inst) {
 }
 
 s32 anim_find_event_at_frame(AnimModelInst *inst, u16 frame, u16 *out_type, u16 *out_param_a, u16 *out_param_b) {
-    AnimData *table = F5_PTR_GET(F5_PTR_GET(inst->hdr, AnimModelHeader)->anim, AnimData);
+    AnimData *table = F5_PTR_GET(F5_PTR_GET(inst->hdr, BfnHobModelDef)->anim_extra, AnimData);
     u32 i;
 
     if (table == NULL) {
@@ -796,7 +784,7 @@ u32 anim_get_events_in_range(AnimModelInst *inst, u16 start_frame, u16 end_frame
     u32 i;
     u32 count;
 
-    anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, AnimModelHeader)->anim, AnimData);
+    anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, BfnHobModelDef)->anim_extra, AnimData);
     if (anm == NULL) {
         return 0;
     }
@@ -822,7 +810,7 @@ s32 anim_find_clip_start_for_frame(AnimModelInst *inst, u16 frame, u16 *out_star
     u16 start;
     s32 active;
 
-    anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, AnimModelHeader)->anim, AnimData);
+    anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, BfnHobModelDef)->anim_extra, AnimData);
     if (anm == NULL) {
         return 0;
     }
@@ -852,7 +840,7 @@ s32 anim_find_clip_start_for_frame(AnimModelInst *inst, u16 frame, u16 *out_star
 }
 
 s32 anim_find_next_clip_end(AnimModelInst *inst, u16 frame, u16 *out_end) {
-    AnimData *anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, AnimModelHeader)->anim, AnimData);
+    AnimData *anm = F5_PTR_GET(F5_PTR_GET(inst->hdr, BfnHobModelDef)->anim_extra, AnimData);
     u32 i;
     if (anm == NULL) {
         return 0;
@@ -876,7 +864,7 @@ void anim_player_init(AnimPlayer *player, AnimClipDesc *clips) {
 void anim_player_apply(AnimPlayer *player, AnimModelInst *model) {
     u32 flags;
 
-    if ((F5_PTR_GET(F5_PTR_GET(model->hdr, AnimModelHeader)->anim, AnimData) != NULL) && (flags = player->flags, ((flags & 0x10) != 0))) {
+    if ((F5_PTR_GET(F5_PTR_GET(model->hdr, BfnHobModelDef)->anim_extra, AnimData) != NULL) && (flags = player->flags, ((flags & 0x10) != 0))) {
         player->flags = flags & ~0x10;
         if (flags & 8) {
             anim_apply_pose_blend(model, player->frame[0], player->frame[1], player->blend, 1);

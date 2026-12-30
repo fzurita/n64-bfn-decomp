@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 
 typedef enum ControlsCraftFlagBits {
     CRAFT_FLAG_AIRBORNE           = 0x00000004,
@@ -27,10 +28,6 @@ typedef struct {
 } Mtx3x3;
 
 typedef struct {
-    f32 m[3][4];
-} Mtx3x4;
-
-typedef struct {
     Vec3f pos;      /* 0x00 */
     Vec3f fwd;      /* 0x0C */
     Vec3f up;       /* 0x18 */
@@ -41,11 +38,6 @@ typedef struct {
     CraftPose p;
     u8 pad[0x10];
 } PaddedPose;
-
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3;
 
 typedef struct {
     u8 data[0x40];
@@ -81,7 +73,7 @@ typedef struct {
 
 typedef struct {
     u8 pad0[4];
-    Mtx3x4 mtx;
+    F5Mtx3x4 mtx;
 } PartMtxNode;
 
 typedef struct {
@@ -91,7 +83,7 @@ typedef struct {
 
 typedef struct {
     u8 pad0[0x14];
-    Mtx3x4 mat;
+    F5Mtx3x4 mat;
 } PartResetSrc;
 
 typedef struct {
@@ -101,15 +93,8 @@ typedef struct {
 } PartRotOwner;
 
 typedef struct {
-    u8 pad0[0xE];
-    u16 actor_id;
-    u8 pad10[0xC];
-    F5_PTR_CELL(u8) part_table;
-} CraftModelNode;
-
-typedef struct {
     /* 0x000 */ CraftPose pose;
-    /* 0x030 */ F5_PTR_CELL(CraftModelNode) model_node;
+    /* 0x030 */ F5_PTR_CELL(BfnHobInst) model_node;
     /* 0x034 */ u8 pad34[0x1C];
     /* 0x050 */ Vec3f euler;
     /* 0x05C */ u8 pad5C[0x1C];
@@ -231,23 +216,6 @@ typedef struct {
     /* 0x84 */ f32 sens_y;
 } CraftCtrlCfg;
 
-typedef struct {
-    f32 dmg_scale;       /* +0x00 */
-    f32 stat_04[8];      /* +0x04 */
-    f32 fire_rate_scale; /* +0x24 */
-    f32 stat_28[2];      /* +0x28 */
-} CraftStatBlock;
-
-typedef struct {
-    /* 0x000 */ u8 pad000[0x2C];
-    /* 0x02C */ CraftCtrlCfg ctrl[2];
-    /* 0x13C */ u8 pad13C[8];
-    /* 0x144 */ u16 upgrade_flags;
-    /* 0x148 */ CraftStatBlock stats[2];
-    /* 0x1A8 */ u8 pad1A8[8];
-    /* 0x1B0 */ F5_PTR_CELL(PlayerCraftSlot) players[2];
-} PlayerCraftMgr;
-
 extern CtrlPresetMap k_ctrl_preset_mappings[];
 extern u8 g_game_ctx[];
 extern PadSlotRec g_pad_slots[];
@@ -281,14 +249,14 @@ extern s32 actor_send_msg(s32, s32, void *);
 extern s32 hud_target_update(s32, f32, void *, u8, void *);
 extern s32 hud_target_fire(u8, s32, PlayerCraftState *, void *, s32, s32);
 extern void *memcpy(void *, const void *, u32);
-extern void matrix_identity_init(Mtx3x4 *);
-extern void sincos_rotate_buffer_scaled(Mtx3x4 *, f32);
-extern void rot_matrix_angle_neg_call(Mtx3x4 *, f32);
-extern void rot_matrix_angle_scaled_call(Mtx3x4 *, f32);
-extern void mtx34_mul(Mtx3x4 *, Mtx3x4 *, Mtx3x4 *);
-extern void quat_to_matrix_convert(Quat *, Mtx3x4 *);
+extern void matrix_identity_init(F5Mtx3x4 *);
+extern void sincos_rotate_buffer_scaled(F5Mtx3x4 *, f32);
+extern void rot_matrix_angle_neg_call(F5Mtx3x4 *, f32);
+extern void rot_matrix_angle_scaled_call(F5Mtx3x4 *, f32);
+extern void mtx34_mul(F5Mtx3x4 *, F5Mtx3x4 *, F5Mtx3x4 *);
+extern void quat_to_matrix_convert(Quat *, F5Mtx3x4 *);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
-extern void matrix_to_quat(Mtx3x4 *, Quat *);
+extern void matrix_to_quat(F5Mtx3x4 *, Quat *);
 void craft_update_autoaim_target(PlayerCraftSlot *ship, PlayerCraftState *craft);
 void craft_fire_primary_weapon(PlayerCraftSlot *ship);
 void craft_update_secondary_weapon(PlayerCraftSlot *craft, f32 dt);
@@ -326,7 +294,7 @@ static inline void get_bone_xform(PlayerCraftSlot *craft_obj, CraftPose *out, u8
     }
 
     if (craft_obj->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
-        Mtx3x4 mtx;
+        F5Mtx3x4 mtx;
         Vec3f pos;
         Vec3f euler;
 
@@ -698,14 +666,14 @@ void ctrl_cfg_load_preset(CraftCtrlCfg *cfg, s32 preset_idx) {
 void ctrl_cfg_apply_for_craft(CraftCtrlCfg *cfg, s32 preset_idx) {
 
     ctrl_cfg_load_preset(cfg, preset_idx);
-    if (F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot) != NULL) {
-        F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags |= CRAFT_FLAG_TURRET_AUTO_CENTER;
-        if (F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags & CRAFT_FLAG_STICK_THROTTLE) {
+    if (F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], PlayerCraftSlot) != NULL) {
+        F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], PlayerCraftSlot)->flags |= CRAFT_FLAG_TURRET_AUTO_CENTER;
+        if (F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], PlayerCraftSlot)->flags & CRAFT_FLAG_STICK_THROTTLE) {
             cfg->stick_throttle = F5_PAD_AXIS_Y;
         } else {
             cfg->stick_throttle = 0;
         }
-        if (F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags & CRAFT_FLAG_DRIFT_GRIP) {
+        if (F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], PlayerCraftSlot)->flags & CRAFT_FLAG_DRIFT_GRIP) {
             cfg->boost_scale = 1.5f;
         } else {
             cfg->boost_scale = 2.0f;
@@ -726,11 +694,11 @@ void ctrl_cfg_apply_for_craft(CraftCtrlCfg *cfg, s32 preset_idx) {
             (out_s) = (_v > 1.0f) ? 1.0f : _v;        \
         }                                             \
     }
-static __inline__ PlayerCraftSlot *get_player(PlayerCraftMgr *w, u32 idx) {
+static __inline__ PlayerCraftSlot *get_player(BfnPlayerCraftMgr *w, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(w->players[idx], PlayerCraftSlot);
+    return F5_PTR_GET(w->slots[idx], PlayerCraftSlot);
 }
 
 static __inline__ PlayerCraftSlot *get_player_arr(F5_PTR_CELL(PlayerCraftSlot) *players, u32 idx) {
@@ -831,7 +799,7 @@ static __inline__ s32 check_brake_stop(F5_PTR_CELL(PlayerCraftSlot) *players, u3
     f32 horiz = sqrtf(s->pose.vel.x * s->pose.vel.x + s->pose.vel.z * s->pose.vel.z);
 
     if ((s->speed2 < 0.1f) ||
-        (read_brake(&g_pad_slots[s->pad_idx], &((PlayerCraftMgr *)g_player_craft_mgr)->ctrl[s->pad_idx]) != 0.0f && horiz <= 1.0f)) {
+        (read_brake(&g_pad_slots[s->pad_idx], (CraftCtrlCfg *)((BfnPlayerCraftMgr *)g_player_craft_mgr)->ctrl[s->pad_idx]) != 0.0f && horiz <= 1.0f)) {
         return 1;
     }
     return 0;
@@ -839,12 +807,12 @@ static __inline__ s32 check_brake_stop(F5_PTR_CELL(PlayerCraftSlot) *players, u3
 
 static __inline__ s32 is_steering_blocked(u32 idx) {
 
-    if (has_flag(get_player(((PlayerCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
+    if (has_flag(get_player(((BfnPlayerCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
         return 0;
     }
     {
-        PlayerCraftMgr *w = ((PlayerCraftMgr *)g_player_craft_mgr);
-        F5_PTR_CELL(PlayerCraftSlot) *players = w->players;
+        BfnPlayerCraftMgr *w = ((BfnPlayerCraftMgr *)g_player_craft_mgr);
+        F5_PTR_CELL(PlayerCraftSlot) *players = (F5_PTR_CELL(PlayerCraftSlot) *)w->slots;
         switch (F5_PTR_GET(players[0], PlayerCraftSlot)->type) {
             case CRAFT_AAT_TANK:
                 if (check_brake_stop(players, idx) && hud_target_weapon_select(idx) != 0) {
@@ -1009,7 +977,7 @@ static __inline__ f32 read_hold(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     return hold_val;
 }
 
-void craft_read_flight_controls(PlayerCraftMgr *mgr, u32 idx) {
+void craft_read_flight_controls(BfnPlayerCraftMgr *mgr, u32 idx) {
     PlayerCraftSlot *player;
     PlayerCraftState *ship;
 
@@ -1017,7 +985,7 @@ void craft_read_flight_controls(PlayerCraftMgr *mgr, u32 idx) {
     if (((PadSlotRec *)(pad_off + (u8 *)g_pad_slots))->status != 1) {
         return;
     }
-    player = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+    player = F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
     ship = F5_PTR_GET(player->ship, PlayerCraftState);
     if (ship->boost_energy > 0.0f) {
         return;
@@ -1030,19 +998,19 @@ void craft_read_flight_controls(PlayerCraftMgr *mgr, u32 idx) {
     }
 
     if (!has_flag(player, CRAFT_FLAG_FALLING) && !has_flag(player, CRAFT_FLAG_OUT_OF_BOUNDS)) {
-        player->throttle = read_accel(&mgr->ctrl[idx], &g_pad_slots[idx]) * player->roll_max_rate;
-        player->throttle += read_brake(&g_pad_slots[idx], &mgr->ctrl[idx]) * player->roll_damping;
+        player->throttle = read_accel((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]) * player->roll_max_rate;
+        player->throttle += read_brake(&g_pad_slots[idx], (CraftCtrlCfg *)mgr->ctrl[idx]) * player->roll_damping;
     } else {
         player->throttle = 0.0f;
     }
 
-    if (read_lock(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
+    if (read_lock((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
         return;
     }
 
     if (is_steering_blocked(idx) == 0) {
-        f32 pitch = read_pitch(&mgr->ctrl[idx], &g_pad_slots[idx]);
-        f32 roll = read_roll(&mgr->ctrl[idx], &g_pad_slots[idx]);
+        f32 pitch = read_pitch((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]);
+        f32 roll = read_roll((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]);
 
         if (pitch != 0.0f || roll != 0.0f) {
             player->rot_rate_scale.x = pitch * player->pitch_max_rate;
@@ -1050,10 +1018,10 @@ void craft_read_flight_controls(PlayerCraftMgr *mgr, u32 idx) {
             player->rot_rate_scale.z = roll * player->pitch_up_gain;
 
             if ((has_flag(player, CRAFT_FLAG_NO_HOVER_BOB) && fabsf(fabsf(ship->euler.x) - 90.0f) <= player->yaw_stick_gain) ||
-                read_roll_mod(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
+                read_roll_mod((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
                 player->rot_rate_scale.y = 0.0f;
-                if (read_roll_mod(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
-                    player->rot_rate_scale.z *= get_roll_mod_scale(&mgr->ctrl[idx]);
+                if (read_roll_mod((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
+                    player->rot_rate_scale.z *= get_roll_mod_scale((CraftCtrlCfg *)mgr->ctrl[idx]);
                 }
             }
 
@@ -1084,13 +1052,13 @@ void craft_read_flight_controls(PlayerCraftMgr *mgr, u32 idx) {
                 }
             }
 
-            if (read_boost(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
-                player->rot_rate_scale.y *= get_boost_scale(&mgr->ctrl[idx]);
-                player->rot_rate_scale.z *= get_boost_scale(&mgr->ctrl[idx]);
+            if (read_boost((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
+                player->rot_rate_scale.y *= get_boost_scale((CraftCtrlCfg *)mgr->ctrl[idx]);
+                player->rot_rate_scale.z *= get_boost_scale((CraftCtrlCfg *)mgr->ctrl[idx]);
             }
 
             if (player->flags & CRAFT_FLAG_CAN_STRAFE) {
-                if (read_hold(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
+                if (read_hold((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
                     player->rot_rate_scale.y = 0.0f;
                     player->rot_rate_scale.z = 0.0f;
                 }
@@ -1109,7 +1077,7 @@ void craft_read_flight_controls(PlayerCraftMgr *mgr, u32 idx) {
                 }
             }
 
-            if (read_roll_mod(&mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
+            if (read_roll_mod((CraftCtrlCfg *)mgr->ctrl[idx], &g_pad_slots[idx]) != 0.0f) {
             }
             vec3_add(&player->rot_input, &player->rot_rate_scale);
         }
@@ -1120,11 +1088,11 @@ static __inline__ s32 turret_has_flag(PlayerCraftSlot *p, u32 mask) {
     return (p->flags & mask) == mask;
 }
 
-static __inline__ PlayerCraftSlot *get_turret_player(PlayerCraftMgr *w, u32 idx) {
+static __inline__ PlayerCraftSlot *get_turret_player(BfnPlayerCraftMgr *w, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
-    return F5_PTR_GET(w->players[idx], PlayerCraftSlot);
+    return F5_PTR_GET(w->slots[idx], PlayerCraftSlot);
 }
 
 static __inline__ PlayerCraftSlot *get_turret_player_arr(F5_PTR_CELL(PlayerCraftSlot) *players, u32 idx) {
@@ -1294,7 +1262,7 @@ static __inline__ s32 is_stopped_with_brake(F5_PTR_CELL(PlayerCraftSlot) *player
 
     PlayerCraftState *s = F5_PTR_GET(get_turret_player_arr(players, idx)->ship, PlayerCraftState);
     f32 spd = sqrtf(s->pose.vel.x * s->pose.vel.x + s->pose.vel.z * s->pose.vel.z);
-    if ((s->speed2 < 0.1f) || (read_turret_brake(&((PadSlotRec *)g_pad_slots)[s->pad_idx], &((PlayerCraftMgr *)((PlayerCraftMgr *)g_player_craft_mgr))->ctrl[s->pad_idx]) != 0.0f && spd <= 1.0f)) {
+    if ((s->speed2 < 0.1f) || (read_turret_brake(&((PadSlotRec *)g_pad_slots)[s->pad_idx], (CraftCtrlCfg *)((BfnPlayerCraftMgr *)g_player_craft_mgr)->ctrl[s->pad_idx]) != 0.0f && spd <= 1.0f)) {
         return 1;
     }
     return 0;
@@ -1302,12 +1270,12 @@ static __inline__ s32 is_stopped_with_brake(F5_PTR_CELL(PlayerCraftSlot) *player
 
 static __inline__ s32 is_turret_mode(u32 idx) {
 
-    if (turret_has_flag(get_turret_player((PlayerCraftMgr *)((PlayerCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
+    if (turret_has_flag(get_turret_player((BfnPlayerCraftMgr *)((BfnPlayerCraftMgr *)g_player_craft_mgr), idx), CRAFT_FLAG_AUTOPILOT)) {
         return 0;
     }
     {
-        PlayerCraftMgr *w = (PlayerCraftMgr *)((PlayerCraftMgr *)g_player_craft_mgr);
-        F5_PTR_CELL(PlayerCraftSlot) *players = w->players;
+        BfnPlayerCraftMgr *w = (BfnPlayerCraftMgr *)((BfnPlayerCraftMgr *)g_player_craft_mgr);
+        F5_PTR_CELL(PlayerCraftSlot) *players = (F5_PTR_CELL(PlayerCraftSlot) *)w->slots;
         switch (F5_PTR_GET(players[0], PlayerCraftSlot)->type) {
             case CRAFT_AAT_TANK:
                 if (is_stopped_with_brake(players, idx) && hud_target_weapon_select(idx) != 0) {
@@ -1396,16 +1364,16 @@ static __inline__ void apply_turret_pitch(PlayerCraftSlot *player, PlayerCraftSt
     }
 }
 
-void craft_update_turrets_weapons_cam(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
+void craft_update_turrets_weapons_cam(BfnPlayerCraftMgr *mgr, u32 idx, f32 dt) {
     u32 pad_off = idx * sizeof(PadSlotRec);
 
     if (((PadSlotRec *)(pad_off + (u8 *)((PadSlotRec *)g_pad_slots)))->status == 1) {
-        PlayerCraftSlot *player = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+        PlayerCraftSlot *player = F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
         if (!turret_has_flag(player, CRAFT_FLAG_DEAD) && !turret_has_flag(player, CRAFT_FLAG_DYING)) {
             PlayerCraftState *ship = F5_PTR_GET(player->ship, PlayerCraftState);
             s32 ptype;
 
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model_node, CraftModelNode)->part_table, u8) + 4, ship, ship->model_scale);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model_node, BfnHobInst)->xform_data, u8) + 4, ship, ship->model_scale);
             ptype = player->type;
             if (ptype == CRAFT_GIAN_SPEEDER || ptype == CRAFT_AAT_TANK || ptype == CRAFT_TF_GUNBOAT || ptype == CRAFT_FLASH_SPEEDER || ptype == CRAFT_SWAMP_SPEEDER) {
                 u32 i;
@@ -1417,7 +1385,7 @@ void craft_update_turrets_weapons_cam(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
                         craft_part_reset_matrix(F5_PTR_GET(ship->hp.turret.partsB[i], PartHolder), F5_PTR_GET(ship->hp.turret.partsA[i], PartResetSrc));
                     }
                 }
-                pitchIn = read_pitch_axis(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]);
+                pitchIn = read_pitch_axis((CraftCtrlCfg *)mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]);
                 if (is_turret_mode(idx) || pitchIn != 0.0f) {
                     f32 target;
                     f32 diff;
@@ -1487,7 +1455,7 @@ void craft_update_turrets_weapons_cam(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
             }
 
             if (player->type == CRAFT_AAT_TANK || player->type == CRAFT_TF_GUNBOAT) {
-                f32 rollIn = read_roll_axis(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]);
+                f32 rollIn = read_roll_axis((CraftCtrlCfg *)mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]);
                 if (is_turret_mode(idx)) {
                     camera_enter_turret_mode(ship->pad_idx, ship->gunboat_mode);
                     if (rollIn != 0.0f) {
@@ -1530,13 +1498,13 @@ void craft_update_turrets_weapons_cam(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
             craft_update_autoaim_target(player, ship);
             ship->fire_timer -= dt;
             if (ship->fire_timer <= 0.0f) {
-                if (read_fire_btn(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
-                    s32 flags = mgr->upgrade_flags;
+                if (read_fire_btn((CraftCtrlCfg *)mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+                    s32 flags = (u16)mgr->bonus_flags;
                     f32 mult;
                     if (((flags >> 9) & 1) == 0) {
                         mult = 1.0f;
                     } else {
-                        mult = idx[mgr->stats].fire_rate_scale;
+                        mult = idx[mgr->stat_mults][9];
                     }
                     ship->fire_timer = player->turret_pitch_max * mult;
                     craft_fire_primary_weapon(player);
@@ -1550,18 +1518,18 @@ void craft_update_turrets_weapons_cam(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
                 ship->secondary_ammo = 0;
             }
 
-            if (read_cam_toggle(&mgr->ctrl[idx], &idx[(PadSlotRec *)g_pad_slots]) != 0.0f) {
+            if (read_cam_toggle((CraftCtrlCfg *)mgr->ctrl[idx], &idx[(PadSlotRec *)g_pad_slots]) != 0.0f) {
                 if (g_cam_toggle_btn_held == 0) {
                     camera_cycle_player_view(idx);
                 }
                 g_cam_toggle_btn_held = 1;
             } else {
                 g_cam_toggle_btn_held = 0;
-                if (read_cam6(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+                if (read_cam6((CraftCtrlCfg *)mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
                     camera_switch_player_mode(idx, CAM_MODE_COCKPIT_ALT);
-                } else if (read_cam5(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+                } else if (read_cam5((CraftCtrlCfg *)mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
                     camera_switch_player_mode(idx, CAM_MODE_COCKPIT);
-                } else if (read_cam1(&mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
+                } else if (read_cam1((CraftCtrlCfg *)mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]) != 0.0f) {
                     camera_switch_player_mode(idx, CAM_MODE_CHASE);
                 }
             }
@@ -1584,7 +1552,7 @@ static inline void get_weapon_xf(PlayerCraftSlot *ship, u8 idx, CraftPose *out) 
         if (node == INVALID_IDX_U8) {
             *out = sub->pose;
         } else {
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model_node, CraftModelNode), 0, 0, &node, out, 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(sub->model_node, BfnHobInst), 0, 0, &node, out, 0, 0);
             out->vel = sub->pose.vel;
         }
     }
@@ -1643,7 +1611,7 @@ void craft_update_autoaim_target(PlayerCraftSlot *ship, PlayerCraftState *craft)
         CraftPose *xfp = &xf;
         u16 id;
         u8 flg = 0;
-        id = F5_PTR_GET(craft->model_node, CraftModelNode)->actor_id;
+        id = F5_PTR_GET(craft->model_node, BfnHobInst)->sector_id;
         if (ship->flags & CRAFT_FLAG_GROUND_HOVER) {
             flg = 3;
         }
@@ -1768,10 +1736,10 @@ void craft_fire_primary_weapon(PlayerCraftSlot *ship) {
 
         type = ship->type;
         idx138 = sub->pad_idx;
-        if (!(((PlayerCraftMgr *)g_player_craft_mgr)->upgrade_flags & 1)) {
+        if (!((u16)((BfnPlayerCraftMgr *)g_player_craft_mgr)->bonus_flags & 1)) {
             mult = 1.0f;
         } else {
-            mult = ((PlayerCraftMgr *)g_player_craft_mgr)->stats[idx138].dmg_scale;
+            mult = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->stat_mults[idx138][0];
         }
         dmg = k_craft_primary_damage[type] * mult;
 
@@ -1930,11 +1898,11 @@ static __inline__ void get_muzzle_pose(PlayerCraftSlot *craft, u8 idx, PaddedPos
     if (craft->flags & CRAFT_FLAG_TURRET_PITCH_AIM) {
         MtxBuf40 mtx;
         MtxBuf40 pos;
-        PaddedVec3 rot;
+        F5Vec3fPadded rot;
         pose_to_mtx34_scaled(&mtx, out, 1.0f);
         mtx43_decompose_pos_euler(&mtx, &pos, &rot);
-        rot.v.y = -ship->turret_pitch;
-        mtx33_from_euler_deg(&mtx, rot.v.x, rot.v.y, rot.v.z);
+        rot.y = -ship->turret_pitch;
+        mtx33_from_euler_deg(&mtx, rot.x, rot.y, rot.z);
         matrix_scatter_copy_orthonormalize(out, &mtx);
         basis_orthonormalize(out);
     }
@@ -2011,7 +1979,7 @@ void craft_update_secondary_weapon(PlayerCraftSlot *craft, f32 dt) {
                 ship->barrel_idx++;
                 ship->secondary_ammo--;
                 if (!has_flag_u13(craft, CRAFT_FLAG_NO_RECOIL)) {
-                    PaddedVec3 recoil_vec;
+                    F5Vec3fPadded recoil_vec;
                     u32 i;
                     f32 recoil_scale;
                     f32 recoil_dur;
@@ -2036,16 +2004,16 @@ void craft_update_secondary_weapon(PlayerCraftSlot *craft, f32 dt) {
                     } while (0);
                     ship->recoil_scale = recoil_scale;
                     ship->recoil_timer = recoil_dur;
-                    recoil_vec.v = muzzle_pose.p.fwd;
-                    vx = recoil_vec.v.x;
+                    *(Vec3f *)&recoil_vec = muzzle_pose.p.fwd;
+                    vx = recoil_vec.x;
                     vx *= scale_val;
-                    recoil_vec.v.x = vx;
-                    recoil_vec.v.y *= scale_val;
-                    recoil_vec.v.z *= scale_val;
+                    recoil_vec.x = vx;
+                    recoil_vec.y *= scale_val;
+                    recoil_vec.z *= scale_val;
                     for (i = 0; i < 5; i++) {
                         if (ship->recoil[i].timer <= 0.0f && ship->recoil[i].active == 0) {
                             ship->recoil[i].active = 1;
-                            memcpy(&ship->recoil[i].vel, &recoil_vec.v, sizeof(Vec3f));
+                            memcpy(&ship->recoil[i].vel, &recoil_vec, sizeof(Vec3f));
                             ship->recoil[i].timer = 0.5f;
                             ship->recoil[i].weapon_type = 0;
                             break;
@@ -2091,27 +2059,27 @@ void craft_update_secondary_weapon(PlayerCraftSlot *craft, f32 dt) {
                     ship->barrel_idx++;
                     ship->secondary_ammo--;
                     if (!has_flag_u13(craft, CRAFT_FLAG_NO_RECOIL)) {
-                        PaddedVec3 recoil_dir;
+                        F5Vec3fPadded recoil_dir;
                         s32 is_zero = 0;
-                        recoil_dir.v = muzzle_pose.p.fwd;
-                        recoil_dir.v.y = 0.0f;
-                        if (fabsf(recoil_dir.v.x) < 0.0001f && fabsf(recoil_dir.v.y) < 0.0001f && fabsf(recoil_dir.v.z) < 0.0001f) {
+                        *(Vec3f *)&recoil_dir = muzzle_pose.p.fwd;
+                        recoil_dir.y = 0.0f;
+                        if (fabsf(recoil_dir.x) < 0.0001f && fabsf(recoil_dir.y) < 0.0001f && fabsf(recoil_dir.z) < 0.0001f) {
                             is_zero = 1;
                         }
                         if (!is_zero) {
                             u32 i;
-                            vec3_normalize(&recoil_dir.v);
+                            vec3_normalize((Vec3f *)&recoil_dir);
                             i = 0;
                             scale_val = -10.0f;
-                            vx = recoil_dir.v.x;
+                            vx = recoil_dir.x;
                             vx *= scale_val;
-                            recoil_dir.v.x = vx;
-                            recoil_dir.v.y *= scale_val;
-                            recoil_dir.v.z *= scale_val;
+                            recoil_dir.x = vx;
+                            recoil_dir.y *= scale_val;
+                            recoil_dir.z *= scale_val;
                             for (; i < 5; i++) {
                                 if (ship->recoil[i].timer <= 0.0f && ship->recoil[i].active == 0) {
                                     ship->recoil[i].active = 1;
-                                    memcpy(&ship->recoil[i].vel, &recoil_dir.v, sizeof(Vec3f));
+                                    memcpy(&ship->recoil[i].vel, &recoil_dir, sizeof(Vec3f));
                                     ship->recoil[i].timer = 0.2f;
                                     ship->recoil[i].weapon_type = 0;
                                     break;
@@ -2161,7 +2129,7 @@ f32 ctrl_cfg_get_sens_y(CraftCtrlCfg *cfg) {
 
 void craft_get_hardpoint_xform(PlayerCraftSlot *craft, s32 hp_slot, CraftPose *out_hardpoint) {
 
-    Mtx3x4 mtx;
+    F5Mtx3x4 mtx;
     Vec3f pos_tmp;
     Vec3f euler;
     s32 hp_idx;
@@ -2195,8 +2163,8 @@ void craft_part_reset_matrix(PartHolder *target, PartResetSrc *src) {
 
 void craft_part_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis) {
 
-    Mtx3x4 m1;
-    Mtx3x4 m2;
+    F5Mtx3x4 m1;
+    F5Mtx3x4 m2;
 
     matrix_identity_init(&m1);
     if (owner->flags & 1) {
@@ -2222,8 +2190,8 @@ void craft_part_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_d
 
 void craft_part_slerp_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis) {
 
-    Mtx3x4 m1;
-    Mtx3x4 m2;
+    F5Mtx3x4 m1;
+    F5Mtx3x4 m2;
     Quat q1;
     Quat q2;
     Quat q3;

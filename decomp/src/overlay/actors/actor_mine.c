@@ -1,10 +1,8 @@
 /* Merged Pure-C TU: overlay/actors/actor_mine (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
-#include "f5_shared_types.h"
-#include "ovl_enums.h"
-#include "bfn_vec3f.h"
 
 typedef enum MineState {
     MINE_STATE_IDLE    = 1,
@@ -96,35 +94,6 @@ typedef struct {
 } MineStateData;
 
 typedef struct {
-    u32 header;
-    u8 mtx34[0x30];
-} MineMtxBuf;
-
-typedef struct {
-    /* 0x00 */ u8 pad0[0x3C];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x10];
-    /* 0x50 */ f32 bound_radius;
-} MineModelDef;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(MineModelDef) model_def;
-    /* 0x04 */ F5_PTR_CELL(void) lod_dists;
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 padA[0x12];
-    /* 0x1C */ F5_PTR_CELL(MineMtxBuf) xform;
-} MineModelInst;
-
-typedef struct {
-    /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ F5_PTR_CELL(MineStateData) state;
-    /* 0x08 */ F5_PTR_CELL(MinePose) pose;
-    /* 0x0C */ F5_PTR_CELL(MineModelInst) model_inst;
-    /* 0x10 */ F5_PTR_CELL(void) ai_ctx;
-    /* 0x14 */ u32 actor_id;
-} MineActor;
-
-typedef struct {
     Vec3f pos;
     f32 radSq;
     u8 pad10[0xC];
@@ -143,45 +112,6 @@ typedef struct {
 } MinePlayerBody;
 
 typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(MinePlayerBody) body;
-    u8 pad70[0xB0];
-    u32 flags;
-} MinePlayerCtx;
-
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(MinePlayerCtx) player0;
-    u32 player1;
-    u32 playerIds[2];
-} MineCraftMgr;
-
-typedef struct {
-    u32 hit_type;
-    f32 x, y, z;
-    u8 pad10[0x30];
-} MineRayHit;
-
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(Vec3f) pos;
-} MinePlayerShip;
-
-typedef struct {
-    s32 list_0;
-    s32 list_enemy_a;
-    u8 pad8[8];
-    s32 list_ally_a;
-    u8 pad14[8];
-    s32 list_neutral_a;
-    u8 pad20[0x24];
-    s32 list_collidable;
-    s32 list_enemy_b;
-    s32 list_ally_b;
-    s32 list_neutral_b;
-} MineEntityLists;
-
-typedef struct {
     s32 sfx_hdr;
     f32 max_dist;
     u8 pad8[0x10];
@@ -196,11 +126,11 @@ extern u8 g_has_heightmap_terrain;
 extern const char k_str_gn1_2[];
 extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(void) g_entity_list_shields;
-extern MineCraftMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern F5_PTR_CELL(MineStaticEnt) g_actor_entries;
 extern s32 k_mine_detonate_sfx_ids[];
-extern F5_PTR_CELL(MinePlayerShip) g_player_ship;
-extern MineEntityLists g_entity_type_lists;
+extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
+extern BfnEntityLists g_entity_type_lists;
 extern const s32 k_mine_loop_sfx_ids[];
 extern MineSfxEntry k_actor_sfx_table[];
 
@@ -237,7 +167,7 @@ extern void ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);
 extern void ai_apply_aim_spread();
 extern void sound_play_3d_weapon_sfx();
 extern u32 actor_list_iter_begin(void *, u32 *);
-extern MineActor *actor_get_entry(u32);
+extern BfnActorEntry *actor_get_entry(u32);
 extern MineStaticEnt *hob_inst_get_bounds(void *);
 extern void actor_send_msg(u32, s32, MineBlastMsg *);
 extern u32 actor_list_iter_next(u32 *);
@@ -248,18 +178,18 @@ extern void shockwave_spawn(s32, MinePose *, Vec3f *, s32, f32, f32, f32, f32);
 extern void actor_ai_on_death(void *);
 extern s32 ai_acquire_target(void *, s32, s32, f32);
 extern void ai_movement_update(void *, f32);
-extern void actor_mine_aim_at_target(MineStateData *, MineActor *);
+extern void actor_mine_aim_at_target(MineStateData *, BfnActorEntry *);
 extern void pose_set_euler(MinePose *, f32, f32, f32);
 extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern s32 terrain_raycast(MinePose *, F5Vec3fPadded *, MineRayHit *, s32);
+extern s32 terrain_raycast(MinePose *, F5Vec3fPadded *, BfnRayHit *, s32);
 extern s32 actor_list_add();
 extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 extern void sound_emitter_start_actor(void *, void *, void *, s32);
-s32 actor_mine_detonate(MineStateData *state_obj, MineActor *actor_obj);
-s32 actor_mine_update_state(MineStateData *state_obj, MineActor *actor_obj, f32 *event_data);
-void actor_mine_ai_init(MineActor *ai_state);
+s32 actor_mine_detonate(MineStateData *state_obj, BfnActorEntry *actor_obj);
+s32 actor_mine_update_state(MineStateData *state_obj, BfnActorEntry *actor_obj, f32 *event_data);
+void actor_mine_ai_init(BfnActorEntry *ai_state);
 void actor_mine_update_sfx(MineStateData *sfx_state, MinePose *pose, MineSfxEvent *event_data);
 
 extern void sound_emitter_update_actor(void *, void *, void *, s32);
@@ -312,7 +242,7 @@ static __inline__ f32 clamp_mag(f32 v, f32 limit) {
     return v;
 }
 
-void actor_mine_aim_at_target(MineStateData *state_obj, MineActor *actor_obj) {
+void actor_mine_aim_at_target(MineStateData *state_obj, BfnActorEntry *actor_obj) {
     F5Vec3fPadded target_vel;
     F5Vec3fPadded pred_pos;
     F5Vec3fPadded to_target;
@@ -379,7 +309,7 @@ void actor_mine_aim_at_target(MineStateData *state_obj, MineActor *actor_obj) {
 
 const char k_str_gn1_2[4] = "gn1";
 
-s32 actor_mine_handler(MineActor *actor_obj, u16 msg_id, MineSpawnDef *event_data) {
+s32 actor_mine_handler(BfnActorEntry *actor_obj, u16 msg_id, MineSpawnDef *event_data) {
 
     MineStateData *state = F5_PTR_GET(actor_obj->state, MineStateData);
 
@@ -388,21 +318,21 @@ s32 actor_mine_handler(MineActor *actor_obj, u16 msg_id, MineSpawnDef *event_dat
         model_asset_load_by_name(event_data->model_name);
         return 0;
     case ACTOR_MSG_INIT: {
-        MineModelInst *model_inst;
-        MineModelDef *model_def;
+        BfnHobInst *model_inst;
+        BfnHobModelDef *model_def;
         f32 scale;
         F5_PTR_SET(state->spawn_def, MineSpawnDef, event_data);
         if (event_data->obj_type == LEVEL_OBJ_MINE) {
             state->variant = 0;
-            F5_PTR_SET(actor_obj->model_inst, MineModelInst, hob_inst_create(event_data->model_name, 0));
+            F5_PTR_SET(actor_obj->model, BfnHobInst, hob_inst_create(event_data->model_name, 0));
         } else {
-            F5_PTR_SET(actor_obj->model_inst, MineModelInst, NULL);
+            F5_PTR_SET(actor_obj->model, BfnHobInst, NULL);
         }
-        model_inst = F5_PTR_GET(actor_obj->model_inst, MineModelInst);
+        model_inst = F5_PTR_GET(actor_obj->model, BfnHobInst);
         model_inst->flags |= 8;
         state->sfx_active = 0;
-        model_inst = F5_PTR_GET(actor_obj->model_inst, MineModelInst);
-        model_def = F5_PTR_GET(model_inst->model_def, MineModelDef);
+        model_inst = F5_PTR_GET(actor_obj->model, BfnHobInst);
+        model_def = F5_PTR_GET(model_inst->def, BfnHobModelDef);
         scale = model_def->model_scale * event_data->scale;
         state->model_scale = scale;
         F5_PTR_SET(model_inst->lod_dists, void, &event_data->ai_data);
@@ -423,12 +353,12 @@ s32 actor_mine_handler(MineActor *actor_obj, u16 msg_id, MineSpawnDef *event_dat
             F5_PTR_SET(state->shadow, MineShadow, NULL);
         }
         {
-            MineModelInst *inst = F5_PTR_GET(actor_obj->model_inst, MineModelInst);
+            BfnHobInst *inst = F5_PTR_GET(actor_obj->model, BfnHobInst);
             if (inst != NULL) {
-                pose_to_mtx34_scaled(F5_PTR_GET(inst->xform, MineMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, MinePose), state->model_scale);
+                pose_to_mtx34_scaled(F5_PTR_GET(inst->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, MinePose), state->model_scale);
             }
         }
-        model_apply_lighting(F5_PTR_GET(actor_obj->model_inst, MineModelInst), state->light_state, F5_PTR_GET(actor_obj->pose, MinePose), F5_PTR_GET(F5_PTR_GET(state->ai_ctx, MineAiCtx)->extra_data, void));
+        model_apply_lighting(F5_PTR_GET(actor_obj->model, BfnHobInst), state->light_state, F5_PTR_GET(actor_obj->pose, MinePose), F5_PTR_GET(F5_PTR_GET(state->ai_ctx, MineAiCtx)->extra_data, void));
         break;
     }
     case ACTOR_MSG_FREE:
@@ -439,16 +369,16 @@ s32 actor_mine_handler(MineActor *actor_obj, u16 msg_id, MineSpawnDef *event_dat
             sndRemoveEmitter(state->sfx_emitter);
         }
         actor_ai_destroy(&state->ai_ctx);
-        hob_inst_destroy(F5_PTR_GET(actor_obj->model_inst, MineModelInst));
+        hob_inst_destroy(F5_PTR_GET(actor_obj->model, BfnHobInst));
         break;
     case ACTOR_MSG_UPDATE:
         if (actor_mine_update_state(state, actor_obj, (f32 *)event_data) == 0 || actor_ai_check_active(F5_PTR_GET(state->ai_ctx, MineAiCtx)) == 0) {
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id);
             return 1;
         }
         break;
     case ACTOR_MSG_DRAW:
-        if (hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor_obj->model_inst, MineModelInst), F5_PTR_GET(actor_obj->pose, MinePose), state->model_scale, state->model_scale * F5_PTR_GET(state->spawn_def, MineSpawnDef)->light_scale, 3) != 0) {
+        if (hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor_obj->model, BfnHobInst), F5_PTR_GET(actor_obj->pose, MinePose), state->model_scale, state->model_scale * F5_PTR_GET(state->spawn_def, MineSpawnDef)->light_scale, 3) != 0) {
             if (F5_PTR_GET(state->shadow, MineShadow) != NULL) {
                 shadow_mesh_submit(event_data, F5_PTR_GET(actor_obj->pose, MinePose), F5_PTR_GET(state->shadow, MineShadow), INVALID_IDX_U16, 0);
             }
@@ -456,14 +386,14 @@ s32 actor_mine_handler(MineActor *actor_obj, u16 msg_id, MineSpawnDef *event_dat
                 MinePose *pose = F5_PTR_GET(actor_obj->pose, MinePose);
                 sound_emitter_update_actor(state->sfx_emitter, pose, &pose->vel, 0);
             }
-            model_update_dynamic_lighting(F5_PTR_GET(actor_obj->model_inst, MineModelInst), 0);
+            model_update_dynamic_lighting(F5_PTR_GET(actor_obj->model, BfnHobInst), 0);
         }
         break;
     case ACTOR_MSG_DAMAGE:
         if (state->mine_state != 4) {
             if (ai_apply_damage(F5_PTR_GET(state->ai_ctx, MineAiCtx), event_data) != 0) {
                 actor_mine_detonate(state, actor_obj);
-                actor_destroy(actor_obj->actor_id);
+                actor_destroy(actor_obj->id);
                 return 1;
             } else {
                 s32 proj_id = ((MineBlastMsg *)event_data)->proj_id;
@@ -477,7 +407,7 @@ s32 actor_mine_handler(MineActor *actor_obj, u16 msg_id, MineSpawnDef *event_dat
     return 1;
 }
 
-s32 actor_mine_fire_laser(MineActor *actor_obj) {
+s32 actor_mine_fire_laser(BfnActorEntry *actor_obj) {
     s32 out_hardpoint[0x10];
     f32 proj_params[0x10];
     f32 hit_dist;
@@ -499,7 +429,7 @@ s32 actor_mine_fire_laser(MineActor *actor_obj) {
         speed = 300.0f;
     }
     if (fire_state->gun_hardpoint_idx >= 0) {
-        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_obj->model_inst, MineModelInst), 0, 0, &fire_state->gun_hardpoint_idx, out_hardpoint, 0, 0);
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_obj->model, BfnHobInst), 0, 0, &fire_state->gun_hardpoint_idx, out_hardpoint, 0, 0);
     } else {
         c_memcpy(out_hardpoint, F5_PTR_GET(actor_obj->pose, MinePose), 0x30);
     }
@@ -539,22 +469,22 @@ static __inline__ void scale_vec3(Vec3f *v, f32 s) {
     v->z = z;
 }
 
-static __inline__ s32 is_player(MineCraftMgr *ctx, u32 id) {
+static __inline__ s32 is_player(BfnPlayerCraftMgr *ctx, u32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == ctx->playerIds[i]) {
+        if (id == (u32)ctx->actor_ids[i]) {
             return 1;
         }
     }
     return 0;
 }
 
-static __inline__ void add_shake(MinePlayerCtx *p, Vec3f *knock, f32 dur, u32 active, u32 flag) {
+static __inline__ void add_shake(BfnPlayerCraftSlot *p, Vec3f *knock, f32 dur, u32 active, u32 flag) {
     u32 k;
-    MinePlayerBody *body = F5_PTR_GET(p->body, MinePlayerBody);
+    MinePlayerBody *body = F5_PTR_GET(p->state, MinePlayerBody);
     for (k = 0; k < 5; k++) {
         if (body->slots[k].timer <= 0.0f && body->slots[k].active == 0) {
             body->slots[k].active = active;
@@ -566,7 +496,7 @@ static __inline__ void add_shake(MinePlayerCtx *p, Vec3f *knock, f32 dur, u32 ac
     }
 }
 
-s32 actor_mine_detonate(MineStateData *state_obj, MineActor *actor_obj) {
+s32 actor_mine_detonate(MineStateData *state_obj, BfnActorEntry *actor_obj) {
 
     F5Vec3fPadded hitPos;
     MineBlastMsg msg;
@@ -580,15 +510,15 @@ s32 actor_mine_detonate(MineStateData *state_obj, MineActor *actor_obj) {
     msg.proj_id = 0xFFFF;
     msg.hit_info = 0;
     msg.weapon_type = 6;
-    msg.attacker_id = actor_obj->actor_id;
+    msg.attacker_id = actor_obj->id;
     rad = F5_PTR_GET(state_obj->spawn_def, MineSpawnDef)->blast_radius;
     msg.hit_sfx = -1;
 
     id = actor_list_iter_begin(F5_PTR_GET(g_entity_list_shields, void), &iter);
     while (id != INVALID_IDX_U16) {
-        MineActor *obj = actor_get_entry(id);
-        if (obj != NULL && F5_PTR_GET(obj->model_inst, void) != NULL && obj != actor_obj) {
-            MineStaticEnt *hit = hob_inst_get_bounds(F5_PTR_GET(obj->model_inst, void));
+        BfnActorEntry *obj = actor_get_entry(id);
+        if (obj != NULL && F5_PTR_GET(obj->model, void) != NULL && obj != actor_obj) {
+            MineStaticEnt *hit = hob_inst_get_bounds(F5_PTR_GET(obj->model, void));
             f32 dx, dy, dz;
             copy_vec3((Vec3f *)&hitPos, &hit->pos);
             dx = phys->pos.x - hitPos.x;
@@ -611,10 +541,10 @@ s32 actor_mine_detonate(MineStateData *state_obj, MineActor *actor_obj) {
                 msg.knock.y *= d;
                 msg.knock.z *= d;
                 if (is_player(&g_player_craft_mgr, id)) {
-                    if (!(F5_PTR_GET(g_player_craft_mgr.player0, MinePlayerCtx)->flags & 4)) {
+                    if (!(F5_PTR_GET(g_player_craft_mgr.slots[0], BfnPlayerCraftSlot)->flags & 4)) {
                         msg.knock.y -= 5.0f;
                     }
-                    add_shake(F5_PTR_GET(g_player_craft_mgr.player0, MinePlayerCtx), &msg.knock, 0.5f, 1, 1);
+                    add_shake(F5_PTR_GET(g_player_craft_mgr.slots[0], BfnPlayerCraftSlot), &msg.knock, 0.5f, 1, 1);
                 }
                 actor_send_msg(id, ACTOR_MSG_DAMAGE, &msg);
             }
@@ -654,13 +584,13 @@ s32 actor_mine_detonate(MineStateData *state_obj, MineActor *actor_obj) {
     return 0;
 }
 
-s32 actor_mine_update_state(MineStateData *state_obj, MineActor *actor_obj, f32 *event_data) {
+s32 actor_mine_update_state(MineStateData *state_obj, BfnActorEntry *actor_obj, f32 *event_data) {
 
     F5Vec3fPadded dir;
     F5Vec3fPadded step;
-    MineRayHit hit;
+    BfnRayHit hit;
     MinePose *phys = F5_PTR_GET(actor_obj->pose, MinePose);
-    Vec3f *target = F5_PTR_GET(F5_PTR_GET(g_player_ship, MinePlayerShip)->pos, Vec3f);
+    Vec3f *target = F5_PTR_GET(F5_PTR_GET(g_player_ship, BfnPlayerCraftSlot)->state, Vec3f);
     f32 dx, dy, dz, distSq;
     u8 state;
 
@@ -744,7 +674,7 @@ s32 actor_mine_update_state(MineStateData *state_obj, MineActor *actor_obj, f32 
             step.y = phys->vel.y * (*event_data);
             step.z = phys->vel.z * (*event_data);
             if (terrain_raycast(phys, &step, &hit, 0xFF) != 0) {
-                phys->pos.y = hit.y - state_obj->bound_radius;
+                phys->pos.y = hit.pos.y - state_obj->bound_radius;
                 state_obj->mine_state = 1;
                 break;
             }
@@ -777,15 +707,15 @@ f32 actor_mine_calc_yaw_to_target(f32 *current_pose, f32 *target_pose) {
     return yaw;
 }
 
-void actor_mine_ai_init(MineActor *ai_state) {
+void actor_mine_ai_init(BfnActorEntry *ai_state) {
     MineStateData *mine_state = F5_PTR_GET(ai_state->state, MineStateData);
     f32 zero = 0.0f;
 
     mine_state->aim_pitch = zero;
     mine_state->aim_yaw = zero;
     mine_state->turn_limit = 10.0f;
-    ai_weapon_init_from_script(F5_PTR_GET(ai_state->ai_ctx, void), &actor_mine_fire_laser, 0, 200.0f, 450.0f, zero);
-    switch (ai_get_faction(F5_PTR_GET(ai_state->ai_ctx, void))) {
+    ai_weapon_init_from_script(F5_PTR_GET(ai_state->ai_sub, void), &actor_mine_fire_laser, 0, 200.0f, 450.0f, zero);
+    switch (ai_get_faction(F5_PTR_GET(ai_state->ai_sub, void))) {
     case AI_FACTION_ALLY:
         actor_list_add(g_entity_type_lists.list_ally_a, ai_state);
         actor_list_add(g_entity_type_lists.list_ally_b, ai_state);

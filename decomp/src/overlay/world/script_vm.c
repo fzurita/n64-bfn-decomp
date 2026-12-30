@@ -5,7 +5,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "craft_types.h"
 #include "script_vm_ops.h"
-#include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 /* Script VM local bitflags & limits */
 enum {
@@ -30,136 +30,75 @@ enum {
 #define SCRIPT_SFX_LOOP_B           0x28
 
 typedef struct {
-    u16 op_len;
-    u16 speech_id;
-    f32 delay_sec;
-    u8 priority;
-} ScriptSpeechCmd;
-typedef struct {
-    u8 pad0[3];
-    u8 param_byte;
-} ScriptCraftCond;
-typedef struct {
-    u8 pad0[0x118];
-    s32 craft_type;
-} ScriptPlayerShip;
-typedef struct {
-    u16 obj_type;
-    u8 pad2[0xE];
-    Vec3f pos;
-    u8 pad1C[0x1C];
-    s32 actor_id;
-} ScriptSearchItem;
-typedef struct {
-    s32 count;
-    F5_PTR_CELL(ScriptSearchItem *) arr;
-    u8 pad8[0x4C];
-    F5_PTR_CELL(ScriptSearchItem *) tbl;
-} ScriptSearchLevelData;
-typedef struct {
-    u16 obj_type;
-    u8 pad2[0x36];
-    s32 actor_id;
-    u32 item_flags;
-    s32 hp;
-} ScriptHpItem;
-typedef struct {
-    s16 op_len;
-    u16 target_id;
-    u16 amount;
-    u8 is_heal;
-    u8 is_target_hp;
-    u8 is_pct;
-} ScriptHpCmd;
-typedef struct {
-    s32 attacker_handle;
-    s32 source_handle;
-    s16 dmg_type;
-    u16 dmg_amt;
-    f32 hit_x;
-    f32 hit_y;
-    f32 hit_z;
-    s32 param;
-    u8 pad1C[0x24];
+    /* 0x00 */ s32 attacker_handle;
+    /* 0x04 */ s32 source_handle;
+    /* 0x08 */ s16 dmg_type;
+    /* 0x0A */ u16 dmg_amt;
+    /* 0x0C */ f32 hit_x;
+    /* 0x10 */ f32 hit_y;
+    /* 0x14 */ f32 hit_z;
+    /* 0x18 */ s32 param;
+    /* 0x1C */ u8 pad_1c[0x24];
 } ScriptDamageEvt;
+
 typedef struct {
-    u8 pad0[3];
-    u8 fx_type;
-    f32 pos_x;
-    f32 pos_y;
-    f32 pos_z;
-    f32 fx_scale;
-} ScriptSpawnFxCmd;
+    /* 0x00 */ u8 pad_00[0x34];
+    /* 0x34 */ f32 hp;
+    /* 0x38 */ u8 pad_38[0x430];
+    /* 0x468 */ s32 god_mode_flag;
+} ScriptPlayerSub;
+
 typedef struct {
-    u8 pad0[3];
-    u8 param_byte;
-} ScriptIonDrainCmd;
-typedef struct {
-    u8 pad0[0x468];
-    s32 god_mode_flag;
-} ScriptIonPlayerSub;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(ScriptIonPlayerSub) ship_sub;
-    u8 pad70[0x7C];
-    f32 max_shield;
-    f32 ion_drain_rate;
-    u8 padF4[0x2C];
-    u32 ship_flags;
-} ScriptIonPlayerShip;
-typedef struct {
-    Vec3f pos;
-    Vec3f fwd;
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f fwd;
 } ObjTransform;
+
 typedef struct {
-    u16 type;         /* 0x00 */
-    u8 pad2[0xE];
-    Vec3f pos;        /* 0x10 */
-    u8 pad1C[0x1C];
-    s32 obj_id;       /* 0x38 */
-    u32 flags;        /* 0x3C */
-    s32 hp;           /* 0x40 */
-    u8 pad44[4];
-    u8 alert_state;         /* 0x48 */
-    u8 pad49[0x5F];
-    s32 patrol_mode;        /* 0xA8 */
+    /* 0x00 */ u16 type;
+    /* 0x02 */ u8 pad_02[0xE];
+    /* 0x10 */ Vec3f pos;
+    /* 0x1C */ u8 pad_1c[0x1C];
+    /* 0x38 */ s32 obj_id;
+    /* 0x3C */ u32 flags;
+    /* 0x40 */ s32 hp;
+    /* 0x44 */ u8 pad_44[4];
+    /* 0x48 */ u8 alert_state;
+    /* 0x49 */ u8 pad_49[0x1B];
+    /* 0x64 */ union {
+        struct {
+            u8 pad_64[0x44];
+            s32 patrol_mode;
+        } unit;
+        s32 member_ids[0x14];
+    } ext;
 } ScriptItem;
+
 typedef struct {
-    u8 pad0[0x50];
-    s32 count;        /* 0x50 */
-    F5_PTR_CELL(ScriptItem *) tbl; /* 0x54 */
+    /* 0x00 */ s32 obj_count;
+    /* 0x04 */ F5_PTR_CELL(ScriptItem *) arr;
+    /* 0x08 */ u8 pad_08[0x48];
+    /* 0x50 */ s32 count;
+    /* 0x54 */ F5_PTR_CELL(ScriptItem *) tbl;
 } ScriptLevelData;
+
 typedef struct {
-    u8 pad0[0x34];
-    f32 hp;           /* 0x34 */
-} PlayerSub;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(PlayerSub) sub;   /* 0x6C */
-} PlayerObj;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(void) player_ship_ptr;     /* 0x1B0 */
-    u8 pad1B4[0xC];
-    s32 player_lives;       /* 0x1C0 */
-} ScriptPlayerMgr;
-typedef struct {
-    u8 active;        /* 0x00 */
-    u8 num_conds;     /* 0x01 */
-    u8 num_acts;      /* 0x02 */
-    u8 word_len;      /* 0x03 */
+    /* 0x00 */ u8 active;
+    /* 0x01 */ u8 num_conds;
+    /* 0x02 */ u8 num_acts;
+    /* 0x03 */ u8 word_len;
 } ScriptRule;
+
 typedef struct {
-    u8 op;            /* 0x00 */
-    u8 word_len;      /* 0x01 */
-    union {
+    /* 0x00 */ u8 op;
+    /* 0x01 */ u8 word_len;
+    /* 0x02 */ union {
         struct {
             u8 b2;
             u8 b3;
         } b;
         u16 h2;
     } u2;
-    union {
+    /* 0x04 */ union {
         s32 w4;
         f32 arg_f0;
         struct {
@@ -168,41 +107,34 @@ typedef struct {
             u8 b6;
             u8 b7;
         } b;
+        struct {
+            u16 amount;
+            u8 is_heal;
+            u8 is_target_hp;
+        } hp;
     } u4;
-    union {
+    /* 0x08 */ union {
         f32 arg_f1;
         u8 b8;
     } u8_;
-    f32 arg_f2;
-    f32 arg_f3;
+    /* 0x0C */ f32 arg_f2;
+    /* 0x10 */ f32 arg_f3;
 } ScriptCmd;
+
 typedef struct {
-    u8 op;
-    u8 word_len;
-    u8 bit_idx;
-    u8 mode;
-} ScriptObjBitCmd;
-typedef struct {
-    u8 pad0[0x18];
-    s32 faction;
+    /* 0x00 */ u8 pad_00[0x18];
+    /* 0x18 */ s32 faction;
 } ScriptActorDef;
+
 typedef struct {
-    u8 data[0xC];
+    /* 0x00 */ u8 data[0xC];
 } SoundEntry;
+
 typedef struct {
-    F5_PTR_CELL(ScriptRule) rules;
-    F5_PTR_CELL(ScriptItem) item_ctx;
-    s32 keep_active;
+    /* 0x00 */ F5_PTR_CELL(ScriptRule) rules;
+    /* 0x04 */ F5_PTR_CELL(ScriptItem) item_ctx;
+    /* 0x08 */ s32 keep_active;
 } ScriptDeferredEntry;
-typedef struct {
-    u16 obj_type;
-    u8 pad2[0x62];
-    s32 member_ids[0x14];
-} ScriptGroupItem;
-typedef struct {
-    u8 pad0[0x54];
-    F5_PTR_CELL(ScriptGroupItem *) item_table;
-} ScriptGroupLevelData;
 
 extern u16 g_script_speech_pool_count;
 extern u16 g_script_speech_pool_ids[];
@@ -232,7 +164,7 @@ extern f32 g_world_shift_start_time;
 extern f32 g_world_shift_end_time;
 extern u8 g_world_shift_enabled;
 extern u8 g_dcs_sky_obj_visible;
-extern ScriptPlayerMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern F5_PTR_CELL(ScriptItem) g_script_focus_entity;
 extern f32 g_boot_logo_fade_start_time;
 extern f32 g_boot_logo_fade_end_time;
@@ -242,7 +174,7 @@ extern s32 g_script_group_depth;
 
 extern void speech_queue_back(u16, u8, f32, s32);
 extern f32 fx_rand_float(void);
-extern s32 level_obj_group_collect_actors(s32 *, s32, ScriptSearchItem *, s32);
+extern s32 level_obj_group_collect_actors(s32 *, s32, ScriptItem *, s32);
 extern void *actor_get_entry(s32);
 extern void actor_send_msg(s32, s32, ScriptDamageEvt *);
 extern void static_obj_apply_hit(s32, ScriptDamageEvt *);
@@ -265,14 +197,14 @@ extern ScriptActorDef *level_obj_get_spawn_cond(ScriptItem *);
 extern void level_obj_deactivate(ScriptItem *);
 extern void level_obj_reactivate(ScriptItem *);
 extern ScriptItem *level_obj_get_by_index(u16);
-extern void player_craft_warp_to_spawn_cfg(ScriptPlayerMgr *, s32, ScriptItem *);
+extern void player_craft_warp_to_spawn_cfg(BfnPlayerCraftMgr *, s32, ScriptItem *);
 extern void hud_craft_script_c(ScriptItem *);
 extern void level_obj_set_visible(u16, u8);
 extern void cutscene_start(s32);
 extern void cutscene_actor_whitelist_add(ScriptItem *);
 extern void level_obj_set_spline_time(u16, f32);
 extern void cutscene_request_pending(s32, f32, s32);
-s32 script_expand_entity_group(ScriptGroupItem **out_items, s32 max_count, ScriptGroupItem *item, s32 out_count);
+s32 script_expand_entity_group(ScriptItem **out_items, s32 max_count, ScriptItem *item, s32 out_count);
 
 typedef union ScriptDeferredQueue {
     ScriptDeferredEntry entries[1];
@@ -287,7 +219,7 @@ extern u32 actor_get_pose(u32);
 extern F5Ptr32 g_level_data;
 extern s32 level_obj_get_max_health(void *);
 
-s32 script_cmd_play_speech(ScriptSpeechCmd *cmd) {
+s32 script_cmd_play_speech(ScriptCmd *cmd) {
 
     u16 count;
     s32 idx;
@@ -295,7 +227,7 @@ s32 script_cmd_play_speech(ScriptSpeechCmd *cmd) {
     if (g_mission_flags & MISSION_FLAG_END_TRIGGERED) {
         return 0;
     }
-    count = cmd->speech_id;
+    count = cmd->u2.h2;
     if (count == 0) {
         return 0;
     }
@@ -304,19 +236,19 @@ s32 script_cmd_play_speech(ScriptSpeechCmd *cmd) {
     if (idx >= g_script_speech_pool_count) {
         idx = g_script_speech_pool_count - 1;
     }
-    if (cmd->priority < SCRIPT_SPEECH_HIGH_PRI) {
-        speech_queue_back(g_script_speech_pool_ids[idx], (cmd->priority * SCRIPT_SPEECH_VOL_SCALE) / 127, cmd->delay_sec, 0);
+    if (cmd->u8_.b8 < SCRIPT_SPEECH_HIGH_PRI) {
+        speech_queue_back(g_script_speech_pool_ids[idx], (cmd->u8_.b8 * SCRIPT_SPEECH_VOL_SCALE) / 127, cmd->u4.arg_f0, 0);
     } else {
-        speech_queue_back(g_script_speech_pool_ids[idx], (cmd->priority * SCRIPT_SPEECH_VOL_SCALE) / 127, cmd->delay_sec, 3);
+        speech_queue_back(g_script_speech_pool_ids[idx], (cmd->u8_.b8 * SCRIPT_SPEECH_VOL_SCALE) / 127, cmd->u4.arg_f0, 3);
     }
     g_script_speech_pool_count = 0;
     return 0;
 }
 
-s32 script_cond_check_player_craft(ScriptCraftCond *craft) {
+s32 script_cond_check_player_craft(ScriptCmd *craft) {
 
-    s32 val = F5_PTR(ScriptPlayerShip, g_player_ship)->craft_type;
-    switch (craft->param_byte) {
+    s32 val = F5_PTR(BfnPlayerCraftSlot, g_player_ship)->craft_type;
+    switch (craft->u2.b.b3) {
         case AI_CRAFT_STAP: return val == CRAFT_STAP;
         case AI_CRAFT_GIAN_SPEEDER: return val == CRAFT_GIAN_SPEEDER;
         case AI_CRAFT_FLASH_SPEEDER: return val == CRAFT_FLASH_SPEEDER;
@@ -332,14 +264,14 @@ s32 script_cond_check_player_craft(ScriptCraftCond *craft) {
     return 0;
 }
 
-s32 script_resolve_actor_ids(s32 *out_ids, s32 max_count, s32 item_id, ScriptSearchItem *default_item) {
+s32 script_resolve_actor_ids(s32 *out_ids, s32 max_count, s32 item_id, ScriptItem *default_item) {
 
-    ScriptSearchItem *target;
+    ScriptItem *target;
     Vec3f *v;
     f32 x, z;
     f32 radSq;
     s32 n;
-    F5_PTR_CELL(ScriptSearchItem) *p;
+    F5_PTR_CELL(ScriptItem) *p;
     s32 count;
     s32 ok = 0;
 
@@ -347,7 +279,7 @@ s32 script_resolve_actor_ids(s32 *out_ids, s32 max_count, s32 item_id, ScriptSea
         ok = (item_id & INVALID_IDX_U16) != INVALID_IDX_U16;
     }
     if (ok != 0) {
-        target = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR(ScriptSearchLevelData, g_level_data)->tbl, ScriptSearchItem *), item_id - 1, ScriptSearchItem);
+        target = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR(ScriptLevelData, g_level_data)->tbl, ScriptItem *), item_id - 1, ScriptItem);
     } else if (default_item != NULL) {
         target = default_item;
     } else {
@@ -356,7 +288,7 @@ s32 script_resolve_actor_ids(s32 *out_ids, s32 max_count, s32 item_id, ScriptSea
     if (g_script_search_radius == 0.0f) {
         return level_obj_group_collect_actors(out_ids, max_count, target, 0);
     }
-    if (target->actor_id == INVALID_IDX_U16 || (v = actor_get_pose(target->actor_id)) == NULL) {
+    if (target->obj_id == INVALID_IDX_U16 || (v = actor_get_pose(target->obj_id)) == NULL) {
         x = target->pos.x;
         z = target->pos.z;
     } else {
@@ -365,18 +297,18 @@ s32 script_resolve_actor_ids(s32 *out_ids, s32 max_count, s32 item_id, ScriptSea
     }
     count = 0;
     radSq = g_script_search_radius * g_script_search_radius;
-    n = F5_PTR(ScriptSearchLevelData, g_level_data)->count;
-    p = (F5_PTR_CELL(ScriptSearchItem) *)F5_PTR_GET(F5_PTR(ScriptSearchLevelData, g_level_data)->arr, ScriptSearchItem *);
+    n = F5_PTR(ScriptLevelData, g_level_data)->obj_count;
+    p = (F5_PTR_CELL(ScriptItem) *)F5_PTR_GET(F5_PTR(ScriptLevelData, g_level_data)->arr, ScriptItem *);
     if (n > 0) {
         do {
-            ScriptSearchItem *item = F5_PTR_GET(*p, ScriptSearchItem);
-            if (item->obj_type == target->obj_type && item->actor_id != INVALID_IDX_U16) {
-                Vec3f *pos = actor_get_pose(item->actor_id);
+            ScriptItem *item = F5_PTR_GET(*p, ScriptItem);
+            if (item->type == target->type && item->obj_id != INVALID_IDX_U16) {
+                Vec3f *pos = actor_get_pose(item->obj_id);
                 if (pos != NULL) {
                     f32 dx = pos->x - x;
                     f32 dz = pos->z - z;
                     if (!(dx * dx + dz * dz > radSq)) {
-                        out_ids[count] = item->actor_id;
+                        out_ids[count] = item->obj_id;
                         count++;
                         if (count >= max_count) {
                             break;
@@ -391,14 +323,14 @@ s32 script_resolve_actor_ids(s32 *out_ids, s32 max_count, s32 item_id, ScriptSea
     return count;
 }
 
-s32 script_resolve_level_items(ScriptSearchItem **out_items, s32 max_count, s32 item_id, ScriptSearchItem *default_item) {
+s32 script_resolve_level_items(ScriptItem **out_items, s32 max_count, s32 item_id, ScriptItem *default_item) {
 
-    ScriptSearchItem *target;
+    ScriptItem *target;
     Vec3f *v;
     f32 x, z;
     f32 radSq;
     s32 n;
-    F5_PTR_CELL(ScriptSearchItem) *p;
+    F5_PTR_CELL(ScriptItem) *p;
     s32 count;
     s32 ok = 0;
 
@@ -406,16 +338,16 @@ s32 script_resolve_level_items(ScriptSearchItem **out_items, s32 max_count, s32 
         ok = (item_id & INVALID_IDX_U16) != INVALID_IDX_U16;
     }
     if (ok != 0) {
-        target = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR(ScriptSearchLevelData, g_level_data)->tbl, ScriptSearchItem *), item_id - 1, ScriptSearchItem);
+        target = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR(ScriptLevelData, g_level_data)->tbl, ScriptItem *), item_id - 1, ScriptItem);
     } else if (default_item != NULL) {
         target = default_item;
     } else {
         return 0;
     }
     if (g_script_search_radius == 0.0f) {
-        return script_expand_entity_group((ScriptGroupItem **)out_items, max_count, (ScriptGroupItem *)target, 0);
+        return script_expand_entity_group(out_items, max_count, target, 0);
     }
-    if (target->actor_id == INVALID_IDX_U16 || (v = actor_get_pose(target->actor_id)) == NULL) {
+    if (target->obj_id == INVALID_IDX_U16 || (v = actor_get_pose(target->obj_id)) == NULL) {
         x = target->pos.x;
         z = target->pos.z;
     } else {
@@ -424,15 +356,15 @@ s32 script_resolve_level_items(ScriptSearchItem **out_items, s32 max_count, s32 
     }
     count = 0;
     radSq = g_script_search_radius * g_script_search_radius;
-    n = F5_PTR(ScriptSearchLevelData, g_level_data)->count;
-    p = (F5_PTR_CELL(ScriptSearchItem) *)F5_PTR_GET(F5_PTR(ScriptSearchLevelData, g_level_data)->arr, ScriptSearchItem *);
+    n = F5_PTR(ScriptLevelData, g_level_data)->obj_count;
+    p = (F5_PTR_CELL(ScriptItem) *)F5_PTR_GET(F5_PTR(ScriptLevelData, g_level_data)->arr, ScriptItem *);
     if (n > 0) {
         do {
-            ScriptSearchItem *item = F5_PTR_GET(*p, ScriptSearchItem);
-            if (item->obj_type == target->obj_type) {
+            ScriptItem *item = F5_PTR_GET(*p, ScriptItem);
+            if (item->type == target->type) {
                 f32 dx, dz;
                 Vec3f *pos;
-                if (item->actor_id != INVALID_IDX_U16 && (pos = actor_get_pose(item->actor_id)) != NULL) {
+                if (item->obj_id != INVALID_IDX_U16 && (pos = actor_get_pose(item->obj_id)) != NULL) {
                     dx = pos->x - x;
                     dz = pos->z - z;
                 } else {
@@ -454,19 +386,19 @@ s32 script_resolve_level_items(ScriptSearchItem **out_items, s32 max_count, s32 
     return count;
 }
 
-s32 script_cmd_modify_hp(ScriptHpCmd *cmd, s32 unused_ctx, void *default_item) {
+s32 script_cmd_modify_hp(ScriptCmd *cmd, s32 unused_ctx, void *default_item) {
 
-    ScriptHpItem *items[0x20];
+    ScriptItem *items[0x20];
     ScriptDamageEvt evt;
     s32 i;
     s32 val;
 
-    i = script_resolve_level_items(items, SCRIPT_GROUP_MAX_MEMBERS, cmd->target_id, default_item);
+    i = script_resolve_level_items(items, SCRIPT_GROUP_MAX_MEMBERS, cmd->u2.h2, default_item);
     if (i <= 0) {
         return 0;
     }
     i--;
-    val = cmd->amount;
+    val = cmd->u4.hp.amount;
     evt.attacker_handle = INVALID_IDX_U16;
     evt.source_handle = INVALID_IDX_U16;
     evt.dmg_type = PROJ_LASER_SCRIPT;
@@ -474,32 +406,32 @@ s32 script_cmd_modify_hp(ScriptHpCmd *cmd, s32 unused_ctx, void *default_item) {
     evt.hit_x = evt.hit_y = evt.hit_z = 0.0f;
     if (i >= 0) {
         do {
-            ScriptHpItem *item = items[i];
-            if (cmd->is_pct != 0) {
+            ScriptItem *item = items[i];
+            if (cmd->u8_.b8 != 0) {
                 val = level_obj_get_max_health(item);
                 if (val <= 0) {
                     i--;
                     continue;
                 }
-                val = (val * cmd->amount) / 100;
+                val = (val * cmd->u4.hp.amount) / 100;
             }
-            if (cmd->is_heal == 0) {
-                if (cmd->is_target_hp != 0) {
+            if (cmd->u4.hp.is_heal == 0) {
+                if (cmd->u4.hp.is_target_hp != 0) {
                     val = item->hp - val;
                 }
                 if (val > 0) {
-                    if (item->actor_id != INVALID_IDX_U16 && actor_get_entry(item->actor_id) != NULL) {
+                    if (item->obj_id != INVALID_IDX_U16 && actor_get_entry(item->obj_id) != NULL) {
                         evt.dmg_amt = val;
-                        actor_send_msg(item->actor_id, ACTOR_MSG_DAMAGE, &evt);
-                    } else if ((item->item_flags & SCRIPT_ITEM_FLAG_STATIC_HIT) && item->actor_id != INVALID_IDX_U16) {
+                        actor_send_msg(item->obj_id, ACTOR_MSG_DAMAGE, &evt);
+                    } else if ((item->flags & SCRIPT_ITEM_FLAG_STATIC_HIT) && item->obj_id != INVALID_IDX_U16) {
                         evt.dmg_amt = val;
-                        static_obj_apply_hit(item->actor_id, &evt);
+                        static_obj_apply_hit(item->obj_id, &evt);
                     } else {
                         item->hp -= val;
                     }
                 }
             } else {
-                if (cmd->is_target_hp != 0) {
+                if (cmd->u4.hp.is_target_hp != 0) {
                     val -= item->hp;
                 }
                 if (val > 0) {
@@ -512,27 +444,27 @@ s32 script_cmd_modify_hp(ScriptHpCmd *cmd, s32 unused_ctx, void *default_item) {
     return 0;
 }
 
-s32 script_cmd_spawn_fx(ScriptSpawnFxCmd *spawn_def) {
+s32 script_cmd_spawn_fx(ScriptCmd *spawn_def) {
     f32 fx_pos[3];
     f32 fx_scale;
 
-    fx_pos[0] = spawn_def->pos_x;
-    fx_scale = spawn_def->fx_scale;
-    fx_pos[1] = spawn_def->pos_y;
-    fx_pos[2] = spawn_def->pos_z;
+    fx_pos[0] = spawn_def->u4.arg_f0;
+    fx_scale = spawn_def->arg_f3;
+    fx_pos[1] = spawn_def->u8_.arg_f1;
+    fx_pos[2] = spawn_def->arg_f2;
     if (g_is_indoor_sector_level == 0) {
         fx_pos[0] *= 10.0f;
         fx_pos[1] *= 10.0f;
         fx_pos[2] *= 10.0f;
         fx_scale *= 10.0f;
     }
-    if (spawn_def->fx_type == 3 && g_current_level_id == LEVEL_SPECIAL_DARK) {
+    if (spawn_def->u2.b.b3 == 3 && g_current_level_id == LEVEL_SPECIAL_DARK) {
         script_fx_trigger(3, fx_pos);
         return 0;
     }
-    switch (spawn_def->fx_type) {
+    switch (spawn_def->u2.b.b3) {
         default:
-            explosion_spawn_cluster_debris(fx_pos, fx_scale, spawn_def->fx_type, 0, 0, 0);
+            explosion_spawn_cluster_debris(fx_pos, fx_scale, spawn_def->u2.b.b3, 0, 0, 0);
             break;
         case SCRIPT_FX_SPAWN_DEBRIS_SHOWER:
             script_fx_trigger(0, fx_pos);
@@ -547,23 +479,23 @@ s32 script_cmd_spawn_fx(ScriptSpawnFxCmd *spawn_def) {
     return 0;
 }
 
-s32 script_cmd_set_ion_drain(ScriptIonDrainCmd *cmd) {
+s32 script_cmd_set_ion_drain(ScriptCmd *cmd) {
 
-    s32 enable = (cmd->param_byte == 1);
+    s32 enable = (cmd->u2.b.b3 == 1);
     s32 mask;
     {
-        ScriptIonPlayerShip *g = F5_PTR(ScriptIonPlayerShip, g_player_ship);
+        BfnPlayerCraftSlot *g = F5_PTR(BfnPlayerCraftSlot, g_player_ship);
         mask = ~SHIP_FLAG_ION_DRAIN;
-        if (F5_PTR_GET(g->ship_sub, ScriptIonPlayerSub)->god_mode_flag == 0) {
+        if (F5_PTR_GET(g->state, ScriptPlayerSub)->god_mode_flag == 0) {
             if (enable) {
-                g->ship_flags |= SHIP_FLAG_ION_DRAIN;
-                g->ion_drain_rate = g->max_shield * 0.06f;
+                g->flags |= SHIP_FLAG_ION_DRAIN;
+                g->shield_rate = g->max_shield * 0.06f;
             } else {
-                g->ship_flags &= mask;
+                g->flags &= mask;
             }
         }
     }
-    if (cmd->param_byte == 1) {
+    if (cmd->u2.b.b3 == 1) {
         sound_loop_sfx_start(SCRIPT_SFX_ION_DRAIN);
     } else {
         sound_loop_sfx_stop();
@@ -571,20 +503,20 @@ s32 script_cmd_set_ion_drain(ScriptIonDrainCmd *cmd) {
     return 0;
 }
 
-s32 script_cmd_set_objective_bit(ScriptObjBitCmd *cmd) {
+s32 script_cmd_set_objective_bit(ScriptCmd *cmd) {
 
     u8 mode;
 
     if (g_mission_flags & MISSION_FLAG_SUCCEEDED) {
         return 0;
     }
-    mode = cmd->mode;
+    mode = cmd->u2.b.b3;
     if (mode == 2) {
-        g_mission_objectives[9] |= (1 << cmd->bit_idx);
+        g_mission_objectives[9] |= (1 << cmd->u2.b.b2);
     } else if (mode == 0) {
-        g_mission_objectives[0xA] |= (1 << cmd->bit_idx);
+        g_mission_objectives[0xA] |= (1 << cmd->u2.b.b2);
     } else if (mode == 1) {
-        g_mission_objectives[0xA] &= ~(1 << cmd->bit_idx);
+        g_mission_objectives[0xA] &= ~(1 << cmd->u2.b.b2);
     }
     return 0;
 }
@@ -712,7 +644,7 @@ s32 script_eval_rules(ScriptRule *rules, s32 keep_active, s32 ctx_arg, ScriptIte
                         if (max_hp > 0) {
                             s32 res;
                             if (item->type == LEVEL_OBJ_PLAYER_SPAWN) {
-                                max_hp = (s32)(F5_PTR_GET(F5_PTR(PlayerObj, g_player_ship)->sub, PlayerSub)->hp * 100.0f) / max_hp;
+                                max_hp = (s32)(F5_PTR_GET(F5_PTR(BfnPlayerCraftSlot, g_player_ship)->state, ScriptPlayerSub)->hp * 100.0f) / max_hp;
                             } else {
                                 max_hp = (item->hp * 100) / max_hp;
                             }
@@ -753,8 +685,8 @@ s32 script_eval_rules(ScriptRule *rules, s32 keep_active, s32 ctx_arg, ScriptIte
                         break;
                     }
                     case SCRIPT_COND_PLAYER_LIVES:
-                        if (F5_PTR_GET(g_player_craft_mgr.player_ship_ptr, void) != NULL) {
-                            s32 v = g_player_craft_mgr.player_lives;
+                        if (F5_PTR_GET(g_player_craft_mgr.slots[0], BfnPlayerCraftSlot) != NULL) {
+                            s32 v = g_player_craft_mgr.lives[0];
                             s32 res;
                             if (cmd->u2.b.b2 != 0) {
                                 res = (v < cmd->u2.b.b3);
@@ -850,7 +782,7 @@ s32 script_eval_rules(ScriptRule *rules, s32 keep_active, s32 ctx_arg, ScriptIte
                                 break;
                             }
                             if (it->type == LEVEL_OBJ_BDROID || it->type == LEVEL_OBJ_DROIDEKA) {
-                                it->patrol_mode = cmd->u4.b.b4;
+                                it->ext.unit.patrol_mode = cmd->u4.b.b4;
                             }
                             if (it->obj_id != INVALID_IDX_U16) {
                                 actor_script_cmd_dispatch(it->obj_id, cmd);
@@ -1429,22 +1361,22 @@ void script_clear_deferred(void) {
     g_script_deferred_count = 0;
 }
 
-s32 script_expand_entity_group(ScriptGroupItem **out_items, s32 max_count, ScriptGroupItem *item, s32 out_count) {
+s32 script_expand_entity_group(ScriptItem **out_items, s32 max_count, ScriptItem *item, s32 out_count) {
 
     s32 i;
     s32 *member_ptr;
 
-    if (item->obj_type != LEVEL_OBJ_ENTITY_GROUP) {
+    if (item->type != LEVEL_OBJ_ENTITY_GROUP) {
         out_items[out_count] = item;
         return out_count + 1;
     }
     i = SCRIPT_GROUP_MAX_MEMBERS;
-    member_ptr = item->member_ids;
+    member_ptr = item->ext.member_ids;
     do {
         s32 idx = *member_ptr;
         if (idx != 0) {
-            ScriptGroupItem *sub = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR(ScriptGroupLevelData, g_level_data)->item_table, ScriptGroupItem *), idx - 1, ScriptGroupItem);
-            if (sub->obj_type == LEVEL_OBJ_ENTITY_GROUP) {
+            ScriptItem *sub = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR(ScriptLevelData, g_level_data)->tbl, ScriptItem *), idx - 1, ScriptItem);
+            if (sub->type == LEVEL_OBJ_ENTITY_GROUP) {
                 if (++g_script_group_depth < 5) {
                     out_count = script_expand_entity_group(out_items, max_count, sub, out_count);
                 }

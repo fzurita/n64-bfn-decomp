@@ -2,7 +2,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "level_obj_types.h"
-#include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef enum TriggerFlagOp {
     TRIGGER_FLAG_CLEAR  = 0,
@@ -32,15 +32,12 @@ typedef enum TriggerCraftFlagBits {
 
 
 typedef union {
-    struct {
-        Vec3f v;
-        u8 pad[0x34];
-    } s;
+    F5Vec3fPadded pad;
+    Vec3f v;
     struct {
         f32 x;
         u32 yi;
         f32 z;
-        u8 pad[0x34];
     } u;
 } PaddedVec3fU;
 
@@ -123,18 +120,6 @@ typedef struct {
     F5_PTR_CELL(void) wall_extra;/* 0x364 */
 } TriggerPlayerSub;
 
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(TriggerPlayerSub) sub; /* 0x6C */
-    u8 pad70[0xB0];
-    u32 flags;           /* 0x120 */
-} TriggerPlayer;
-
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(TriggerPlayer) player; /* 0x1B0 */
-} TriggerGameState;
-
 extern f32 vec3_normalize(Vec3f *);
 extern s32 script_eval_rules(void *, s32, void *, void *);
 extern s32 ai_difficulty_to_index(u32);
@@ -144,12 +129,12 @@ extern f32 g_frame_dt;
 extern s32 g_script_vars[];
 extern u32 g_script_flags[];
 extern F5_PTR_CELL(TriggerObjTable) g_level_data;
-extern TriggerGameState g_player_craft_mgr[1];
+extern BfnPlayerCraftMgr g_player_craft_mgr[1];
 
-static inline TriggerPlayer *get_player(TriggerGameState *g) {
+static inline BfnPlayerCraftSlot *get_player(BfnPlayerCraftMgr *g) {
     u32 ret_w;
 
-    ret_w = F5_PTR_GET(g->player, TriggerPlayer);
+    ret_w = F5_PTR_GET(g->slots[0], BfnPlayerCraftSlot);
     return ret_w;
 }
 
@@ -436,7 +421,7 @@ void trigger_volume_update(TriggerActor *actor, Vec3f *pos) {
                 u32 *base;
                 s32 off;
 
-                player_pos.s.v = F5_PTR_GET(get_player(&g_player_craft_mgr[0])->sub, TriggerPlayerSub)->pos;
+                player_pos.v = F5_PTR_GET(get_player(&g_player_craft_mgr[0])->state, TriggerPlayerSub)->pos;
                 player_pos.u.yi = 0;
                 off = obj->body.poly.poly_off;
                 base = (u32 *)F5_PTR_GET(obj->data24, void);
@@ -447,44 +432,44 @@ void trigger_volume_update(TriggerActor *actor, Vec3f *pos) {
                     f32 dot;
                     f32 dist;
 
-                    seg_start.s.v = verts[i];
+                    seg_start.v = verts[i];
                     if (i == count - 1) {
-                        seg_end.s.v = verts[0];
+                        seg_end.v = verts[0];
                     } else {
-                        seg_end.s.v = verts[i + 1];
+                        seg_end.v = verts[i + 1];
                     }
                     seg_start.u.yi = 0;
-                    seg_end.s.v.y = 0.0f;
+                    seg_end.v.y = 0.0f;
 
-                    edge.s.v = seg_end.s.v;
-                    vec3_sub_inplace(&edge.s.v, &seg_start.s.v);
+                    edge.v = seg_end.v;
+                    vec3_sub_inplace(&edge.v, &seg_start.v);
 
-                    diff.s.v = player_pos.s.v;
-                    vec3_sub_inplace(&diff.s.v, &seg_start.s.v);
+                    diff.v = player_pos.v;
+                    vec3_sub_inplace(&diff.v, &seg_start.v);
 
-                    dot = vec3_dot(&diff.s.v, &edge.s.v);
-                    if (!(dot <= seg_start.s.v.y)) {
-                        f32 len2 = vec3_dot(&edge.s.v, &edge.s.v);
+                    dot = vec3_dot(&diff.v, &edge.v);
+                    if (!(dot <= seg_start.v.y)) {
+                        f32 len2 = vec3_dot(&edge.v, &edge.v);
                         if (dot >= len2) {
-                            vec3_sub_inplace(&diff.s.v, &edge.s.v);
+                            vec3_sub_inplace(&diff.v, &edge.v);
                         } else {
                             dot /= len2;
-                            diff.s.v.x -= dot * edge.s.v.x;
-                            diff.s.v.y -= dot * edge.s.v.y;
-                            diff.s.v.z -= dot * edge.s.v.z;
+                            diff.v.x -= dot * edge.v.x;
+                            diff.v.y -= dot * edge.v.y;
+                            diff.v.z -= dot * edge.v.z;
                         }
                     }
 
-                    dist = sqrtf(vec3_dot(&diff.s.v, &diff.s.v));
+                    dist = sqrtf(vec3_dot(&diff.v, &diff.v));
                     if (dist < best_dist) {
-                        closest.s.v = diff.s.v;
-                        vec3_add_inplace(&closest.s.v, &player_pos.s.v);
+                        closest.v = diff.v;
+                        vec3_add_inplace(&closest.v, &player_pos.v);
                         best_dist = dist;
-                        closest.s.v.y = F5_PTR_GET(get_player(&g_player_craft_mgr[0])->sub, TriggerPlayerSub)->pos.y;
-                        norm.s.v.x = -edge.s.v.z;
-                        norm.s.v.y = 0.0f;
-                        norm.s.v.z = edge.s.v.x;
-                        vec3_normalize(&norm.s.v);
+                        closest.v.y = F5_PTR_GET(get_player(&g_player_craft_mgr[0])->state, TriggerPlayerSub)->pos.y;
+                        norm.v.x = -edge.v.z;
+                        norm.v.y = 0.0f;
+                        norm.v.z = edge.v.x;
+                        vec3_normalize(&norm.v);
                     }
                 }
 
@@ -495,7 +480,7 @@ void trigger_volume_update(TriggerActor *actor, Vec3f *pos) {
                     goto clear_wall;
                 } else {
                     if (inside != 0) {
-                        vec3_neg_inplace(&norm.s.v);
+                        vec3_neg_inplace(&norm.v);
                     set_wall:
                         {
                             void *extra = NULL;
@@ -508,10 +493,10 @@ void trigger_volume_update(TriggerActor *actor, Vec3f *pos) {
                             flag = (obj->body.poly.wall_flag != 0);
                             {
                                 f32 wall_t = g_frame_dt;
-                                if (!(wall_t <= F5_PTR_GET(get_player(&g_player_craft_mgr[0])->sub, TriggerPlayerSub)->wall_timer)) {
-                                    F5_PTR_GET(get_player(&g_player_craft_mgr[0])->sub, TriggerPlayerSub)->wall_norm = norm.s.v;
-                                    F5_PTR_GET(get_player(&g_player_craft_mgr[0])->sub, TriggerPlayerSub)->wall_pos = closest.s.v;
-                                    F5_PTR_SET(F5_PTR_GET(get_player(&g_player_craft_mgr[0])->sub, TriggerPlayerSub)->wall_extra, void, extra);
+                                if (!(wall_t <= F5_PTR_GET(get_player(&g_player_craft_mgr[0])->state, TriggerPlayerSub)->wall_timer)) {
+                                    F5_PTR_GET(get_player(&g_player_craft_mgr[0])->state, TriggerPlayerSub)->wall_norm = norm.v;
+                                    F5_PTR_GET(get_player(&g_player_craft_mgr[0])->state, TriggerPlayerSub)->wall_pos = closest.v;
+                                    F5_PTR_SET(F5_PTR_GET(get_player(&g_player_craft_mgr[0])->state, TriggerPlayerSub)->wall_extra, void, extra);
                                     get_player(&g_player_craft_mgr[0])->flags |= CRAFT_FLAG_OUT_OF_BOUNDS;
                                     if (flag != 0) {
                                         get_player(&g_player_craft_mgr[0])->flags |= CRAFT_FLAG_OVERRIDE_STEER;
@@ -525,7 +510,7 @@ void trigger_volume_update(TriggerActor *actor, Vec3f *pos) {
                     clear_wall:
                         {
                             f32 wall_t = g_frame_dt;
-                            TriggerPlayerSub *sub = F5_PTR_GET(get_player(&g_player_craft_mgr[0])->sub, TriggerPlayerSub);
+                            TriggerPlayerSub *sub = F5_PTR_GET(get_player(&g_player_craft_mgr[0])->state, TriggerPlayerSub);
                             vec3_zero(&sub->wall_norm);
                             get_player(&g_player_craft_mgr[0])->flags &= ~CRAFT_FLAG_OUT_OF_BOUNDS;
                             get_player(&g_player_craft_mgr[0])->flags &= ~CRAFT_FLAG_OVERRIDE_STEER;

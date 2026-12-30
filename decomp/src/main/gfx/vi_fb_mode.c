@@ -50,9 +50,6 @@ typedef struct SlotRec {
     u32 dl_word0;
     u32 dl_word1;
 } SlotRec;
-typedef struct FbModeBlock {
-    u32 words[0x14];
-} FbModeBlock;
 typedef struct ViLatchCfg {
     u32 type;
     u32 flags;
@@ -87,26 +84,13 @@ typedef struct {
     OSViCommonRegs comRegs;
     OSViFieldRegs fldRegs[2];
 } OSViMode;
-typedef struct {
-    u32 origin;
-    u32 yScale;
-    u16 vStartHi;
-    u16 vStartLo;
-    u32 vBurst;
-    u32 vIntr;
-} ViFieldRegs;
-typedef struct {
-    u32 type;
-    u32 comRegs[9];
-    ViFieldRegs fldRegs[2];
-} ViMode;
 
 extern volatile u32 mix_tweak_word_b_w;
 extern volatile u32 mix_tweak_word_a_w;
 extern ColdTblState coldtbl_ptr;
-extern FbModeBlock g_vi_configured_modes[2];
-extern FbModeBlock fb_mode_block;
-extern FbModeBlock fb_mode_block_first;
+extern OSViMode g_vi_configured_modes[2];
+extern OSViMode fb_mode_block;
+extern OSViMode fb_mode_block_first;
 extern u8 vi_mode_record_table[4];
 extern u8 vi_mode_record_table_first[4];
 extern u8 vi_mode_record_table_second[4];
@@ -122,7 +106,7 @@ extern FrameRecTbl vi_frame_record_table;
 extern EngineMsg8 g_vi_gfx_task_msg;
 extern ViLatchCfg vi_latch_cfg_entries;
 extern OSViMode vi_display_mode_tables[];
-extern ViMode vi_mode_block;
+extern OSViMode vi_mode_block;
 extern s32 ai_done_response_ring;
 extern volatile u8 g_vi_retrace_wait_pending;
 extern s32 l7_service_gate;
@@ -219,7 +203,7 @@ void fb_mode_apply_tweak_words(void) {
         coldtbl_ptr.mode_code_u8 = 1;
     }
     if ((mix_tweak_word_b_w | mix_tweak_word_a_w) & VI_TWEAK_MODE_RELOAD_MASK) {
-        FbModeBlock *blk;
+        OSViMode *blk;
         if (coldtbl_ptr.mode_code_u8 == 0 || coldtbl_ptr.dup_fb_flag != 0) {
             blk = (coldtbl_ptr.fb_slot_sel != 0) ? &g_vi_configured_modes[0] : &g_vi_configured_modes[1];
         } else {
@@ -712,18 +696,18 @@ void attract_state_word_set_b(s32 stored_word)
 void fb_display_mode_reinit_cycle(void) {
     extern void osViSetMode();
 
-    ViMode *dst = &vi_mode_block;
-    u8 *modes_base = (u8 *)((ViMode *)g_vi_configured_modes);
+    OSViMode *dst = &vi_mode_block;
+    u8 *modes_base = (u8 *)g_vi_configured_modes;
     s32 mode_byte_off;
     u16 *vstart;
 
     if (coldtbl_ptr.mode_code_u8 == 0 || coldtbl_ptr.dup_fb_flag != 0) {
-        mode_byte_off = (coldtbl_ptr.fb_slot_sel == 0) ? (s32)sizeof(ViMode) : 0;
+        mode_byte_off = (coldtbl_ptr.fb_slot_sel == 0) ? (s32)sizeof(OSViMode) : 0;
     } else {
-        mode_byte_off = (coldtbl_ptr.fb_slot_sel == 0) ? (s32)(3 * sizeof(ViMode)) : (s32)(2 * sizeof(ViMode));
+        mode_byte_off = (coldtbl_ptr.fb_slot_sel == 0) ? (s32)(3 * sizeof(OSViMode)) : (s32)(2 * sizeof(OSViMode));
     }
-    *dst = *(ViMode *)(modes_base + mode_byte_off);
-    vstart = &vi_mode_block.fldRegs[0].vStartHi;
+    *dst = *(OSViMode *)(modes_base + mode_byte_off);
+    vstart = (u16 *)&vi_mode_block.fldRegs[0].vStart;
     F5_U32_LO16(vstart) = F5_U32_HI16(vstart);
     vstart += 10;
     F5_U32_LO16(vstart) = F5_U32_HI16(vstart);

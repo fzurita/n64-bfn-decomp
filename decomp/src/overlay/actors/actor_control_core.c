@@ -1,9 +1,8 @@
 /* Merged Pure-C TU: overlay/actors/actor_control_core (7 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
-#include "f5_shared_types.h"
-#include "ovl_types.h"
 
 typedef enum CoreBoxFaceAxis {
     CORE_FACE_AXIS_Z = 0,
@@ -12,36 +11,9 @@ typedef enum CoreBoxFaceAxis {
 } CoreBoxFaceAxis;
 
 typedef struct {
-    f32 rot[3][3];
-    Vec3f pos;
-} Mtx3x4;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x3C];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x28];
-    /* 0x68 */ Vec3f bbox_min;
-    /* 0x74 */ Vec3f bbox_max;
-} CoreModelDef;
-
-typedef struct {
     /* 0x00 */ u8 pad00[0xC];
     /* 0x0C */ u32 flags;
 } CoreModelPart;
-
-typedef struct {
-    /* 0x00 */ u32 header;
-    /* 0x04 */ u8 mtx34[0x30];
-} CoreMtxBuf;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(CoreModelDef) model_def;
-    /* 0x04 */ F5_PTR_CELL(void) lod_info;
-    /* 0x08 */ u8 pad08[0x14];
-    /* 0x1C */ F5_PTR_CELL(CoreMtxBuf) mtx_buf;
-    /* 0x20 */ F5_PTR_CELL(CoreModelPart) part;
-    /* 0x24 */ Mtx3x4 world_mtx;
-} CoreModelInst;
 
 typedef struct {
     /* 0x00 */ Vec3f pos;
@@ -114,15 +86,6 @@ typedef struct {
 } CoreSparkState;
 
 typedef struct {
-    /* 0x00 */ s32 actor_flags;
-    /* 0x04 */ F5_PTR_CELL(void) state;
-    /* 0x08 */ F5_PTR_CELL(Vec3f) pose;
-    /* 0x0C */ F5_PTR_CELL(CoreModelInst) model_inst;
-    /* 0x10 */ s32 actor_type;
-    /* 0x14 */ s32 actor_id;
-} ControlCoreActor;
-
-typedef struct {
     /* 0x00 */ s32 spark_actor_id;
     /* 0x04 */ u16 static_obj_id;
     /* 0x06 */ s16 hit_count;
@@ -151,14 +114,9 @@ typedef struct {
 
 typedef struct {
     /* 0x00 */ u8 pad00[4];
-    /* 0x04 */ F5_PTR_CELL(CoreModelInst) hob_inst;
+    /* 0x04 */ F5_PTR_CELL(BfnHobInst) hob_inst;
     /* 0x08 */ f32 destroy_timer;
 } CoreLruEntry;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x10];
-    /* 0x10 */ u16 core_kills;
-} CoreMissionOutcome;
 
 extern u32 g_entity_list_units;
 extern u8 g_is_cutscene_active;
@@ -168,21 +126,21 @@ extern s32 g_ion_spark_green_pal;
 extern F5_PTR_CELL(CoreStaticEnt) g_actor_entries;
 extern F5_PTR_CELL(void) g_map_obj_defs;
 extern s32 g_player_actor_id;
-extern CoreMissionOutcome g_mission_outcome;
+extern BfnMissionOutcome g_mission_outcome;
 
 extern s32 sprintf(char *, const char *, ...);
 extern void *hob_model_find_simple(const char *);
-extern CoreModelInst *hob_inst_create_simple(void *, void *);
+extern BfnHobInst *hob_inst_create_simple(void *, void *);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
-extern CoreBounds *hob_inst_get_bounds(CoreModelInst *);
-extern CoreModelInst *hob_inst_create(const char *, s32);
-extern void coll_mesh_register(s32, CoreModelInst *);
-extern void hob_inst_destroy(CoreModelInst *);
+extern CoreBounds *hob_inst_get_bounds(BfnHobInst *);
+extern BfnHobInst *hob_inst_create(const char *, s32);
+extern void coll_mesh_register(s32, BfnHobInst *);
+extern void hob_inst_destroy(BfnHobInst *);
 extern s32 string_compare_strlen_bound(const char *, const char *);
 extern s32 actor_create(void (*)(void), void *, s32, s32);
 extern void coll_mesh_remove_by_id(s32);
 extern void spawn_grid_insert_obj(CoreSpawnDef *);
-extern void hob_inst_submit_visible(void *, CoreModelInst *, Vec3f *, f32, s32);
+extern void hob_inst_submit_visible(void *, BfnHobInst *, Vec3f *, f32, s32);
 extern void mtx34_transform_point(void *, void *, void *);
 extern void mtx_inverse_3x3(void *, void *);
 extern f32 vec3_length(Vec3f *);
@@ -204,8 +162,8 @@ extern s32 explosion_cluster_spawn(Vec3f *, f32, s32, s32, f32, f32);
 extern s32 shockwave_spawn(s32, Vec3f *, s32, s32, f32, f32, f32, f32);
 extern s32 explosion_spawn(Vec3f *, f32, s32, f32, s32);
 extern s32 sound_play_3d_weapon_sfx(CoreStaticEnt *, s32);
-s32 actor_control_core_spark_handler(ControlCoreActor *actor_obj, u16 msg_id, void *event_data);
-void hob_inst_get_world_bbox_pose(CoreModelInst *bounds, CorePose *pose);
+s32 actor_control_core_spark_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data);
+void hob_inst_get_world_bbox_pose(BfnHobInst *bounds, CorePose *pose);
 
 extern CoreTargetEntry g_control_core_targets[];
 extern s32 model_asset_load_by_name(void *);
@@ -220,7 +178,7 @@ static __inline__ void copy_vec3(Vec3f *dst, Vec3f *src) {
     *dst = *src;
 }
 
-s32 actor_control_core_handler(ControlCoreActor *actor_obj, u16 msg_id, CoreSpawnDef *event_data) {
+s32 actor_control_core_handler(BfnActorEntry *actor_obj, u16 msg_id, CoreSpawnDef *event_data) {
 
     ControlCoreState *state = F5_PTR_GET(actor_obj->state, ControlCoreState);
 
@@ -232,35 +190,35 @@ s32 actor_control_core_handler(ControlCoreActor *actor_obj, u16 msg_id, CoreSpaw
         return 0;
     }
     case ACTOR_MSG_INIT: {
-        CoreModelInst *model_inst;
+        BfnHobInst *model_inst;
         CoreBounds *bounds;
         F5_PTR_SET(state->spawn_def, CoreSpawnDef, event_data);
         model_inst = hob_inst_create_simple(hob_model_find_simple(F5_PTR_GET(event_data->model_name, const char)), state->inst_mem);
-        F5_PTR_SET(actor_obj->model_inst, CoreModelInst, model_inst);
-        state->model_scale = F5_PTR_GET(model_inst->model_def, CoreModelDef)->model_scale * event_data->scale_x;
+        F5_PTR_SET(actor_obj->model, BfnHobInst, model_inst);
+        state->model_scale = F5_PTR_GET(model_inst->def, BfnHobModelDef)->model_scale * event_data->scale_x;
         F5_PTR_SET(actor_obj->pose, Vec3f, &state->pos);
         pose_set_euler(&state->pos, event_data->rot_x, event_data->rot_y, event_data->rot_z);
         state->pos = event_data->pos;
         state->vel_x = state->vel_y = state->vel_z = 0.0f;
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model_inst, CoreModelInst)->mtx_buf, CoreMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, Vec3f), state->model_scale);
-        F5_PTR_SET(F5_PTR_GET(actor_obj->model_inst, CoreModelInst)->lod_info, void, event_data->lod_data);
-        bounds = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, CoreModelInst));
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, Vec3f), state->model_scale);
+        F5_PTR_SET(F5_PTR_GET(actor_obj->model, BfnHobInst)->lod_dists, void, event_data->lod_data);
+        bounds = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model, BfnHobInst));
         copy_vec3(&state->bound_center, &bounds->pos);
         state->bound_radius = bounds->rad_sq;
         {
-            u32 *part_flags = &F5_PTR_GET(F5_PTR_GET(actor_obj->model_inst, CoreModelInst)->part, CoreModelPart)->flags;
+            u32 *part_flags = &F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->active_sub, CoreModelPart)->flags;
             *part_flags |= 8;
         }
         state->bound_radius = sqrtf(state->bound_radius);
         actor_list_add(g_entity_list_units, actor_obj);
         if (g_is_cutscene_active == 0) {
             char buf[0x40];
-            CoreModelInst *cg;
+            BfnHobInst *cg;
             sprintf(buf, "cg%s", F5_PTR_GET(event_data->model_name, const char));
             cg = hob_inst_create(buf, 0);
             if (cg != NULL) {
-                cg->world_mtx = F5_PTR_GET(actor_obj->model_inst, CoreModelInst)->world_mtx;
-                coll_mesh_register(actor_obj->actor_id, cg);
+                *(F5Mtx4x3 *)&cg->world_mtx = *(F5Mtx4x3 *)&F5_PTR_GET(actor_obj->model, BfnHobInst)->world_mtx;
+                coll_mesh_register(actor_obj->id, cg);
                 hob_inst_destroy(cg);
             }
             if (string_compare_strlen_bound(F5_PTR_GET(event_data->model_name, const char), "core") == 0) {
@@ -280,15 +238,15 @@ s32 actor_control_core_handler(ControlCoreActor *actor_obj, u16 msg_id, CoreSpaw
     }
     case ACTOR_MSG_FREE:
         if (g_is_cutscene_active == 0) {
-            coll_mesh_remove_by_id(actor_obj->actor_id);
+            coll_mesh_remove_by_id(actor_obj->id);
         }
-        hob_inst_destroy(F5_PTR_GET(actor_obj->model_inst, CoreModelInst));
+        hob_inst_destroy(F5_PTR_GET(actor_obj->model, BfnHobInst));
         if ((F5_PTR_GET(state->spawn_def, CoreSpawnDef)->obj_flags & 0xC00) == 0) {
             spawn_grid_insert_obj(F5_PTR_GET(state->spawn_def, CoreSpawnDef));
         }
         return 1;
     case ACTOR_MSG_DRAW:
-        hob_inst_submit_visible(event_data, F5_PTR_GET(actor_obj->model_inst, CoreModelInst), &state->bound_center, state->bound_radius, 3);
+        hob_inst_submit_visible(event_data, F5_PTR_GET(actor_obj->model, BfnHobInst), &state->bound_center, state->bound_radius, 3);
         return 1;
     case ACTOR_MSG_DAMAGE:
         if (((CoreDamageMsg *)event_data)->weapon_type != INVALID_IDX_U16) {
@@ -299,14 +257,14 @@ s32 actor_control_core_handler(ControlCoreActor *actor_obj, u16 msg_id, CoreSpaw
     return 1;
 }
 
-void hob_inst_get_local_bbox_extents(CoreModelInst *model_inst, void *pose, Vec3f *out_extents, Vec3f *out_center) {
+void hob_inst_get_local_bbox_extents(BfnHobInst *model_inst, void *pose, Vec3f *out_extents, Vec3f *out_center) {
 
     F5Vec3fPadded inv_mtx;
     F5Vec3fPadded pose_mtx;
     F5Vec3fPadded world_min;
     F5Vec3fPadded world_max;
-    f32 (*m)[3] = model_inst->world_mtx.rot;
-    CoreModelDef *model_def = F5_PTR_GET(model_inst->model_def, CoreModelDef);
+    f32 (*m)[3] = model_inst->world_mtx;
+    BfnHobModelDef *model_def = F5_PTR_GET(model_inst->def, BfnHobModelDef);
     Vec3f *bbox_min = &model_def->bbox_min;
     Vec3f *bbox_max;
 
@@ -393,7 +351,7 @@ void control_core_pick_spark_point(void *model_inst, CorePose *bbox_pose, Vec3f 
     mtx34_transform_point(mtx, &local_pt, out_world_pt);
 }
 
-s32 actor_control_core_spark_handler(ControlCoreActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_control_core_spark_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     s32 bbox_pose[0x10];
     s32 spark_pos[0x10];
@@ -412,7 +370,7 @@ s32 actor_control_core_spark_handler(ControlCoreActor *actor_obj, u16 msg_id, vo
         CoreTargetEntry *tbl = g_control_core_targets;
         CoreTargetEntry *target = &tbl[spark_state->target_idx];
         if (target->destroyed != 0) {
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id);
         } else if (target->hit_count != 0) {
             spark_state->spark_timer -= *(f32 *)event_data;
             if (spark_state->spark_timer <= 0.0f) {
@@ -435,7 +393,7 @@ s32 actor_control_core_spark_handler(ControlCoreActor *actor_obj, u16 msg_id, vo
                 {
                     CoreLruEntry *cache_entry = static_obj_get_cache_entry(spark_state->static_obj_id);
                     if (cache_entry != NULL) {
-                        hob_inst_get_world_bbox_pose(F5_PTR_GET(cache_entry->hob_inst, CoreModelInst), (CorePose *)bbox_pose);
+                        hob_inst_get_world_bbox_pose(F5_PTR_GET(cache_entry->hob_inst, BfnHobInst), (CorePose *)bbox_pose);
                         control_core_pick_spark_point(F5_PTR_GET(cache_entry->hob_inst, void), (CorePose *)bbox_pose, (Vec3f *)spark_pos, 0, 0.98f);
                         ion_flash_spawn(spark_pos, 0.03f, 0.055f, 0);
                     }
@@ -451,11 +409,11 @@ s32 actor_control_core_spark_handler(ControlCoreActor *actor_obj, u16 msg_id, vo
     }
 }
 
-void hob_inst_get_world_bbox_pose(CoreModelInst *model_inst, CorePose *pose) {
+void hob_inst_get_world_bbox_pose(BfnHobInst *model_inst, CorePose *pose) {
     F5Vec3fPadded world_min;
     F5Vec3fPadded world_max;
-    f32 (*m)[3] = model_inst->world_mtx.rot;
-    CoreModelDef *model_def = F5_PTR_GET(model_inst->model_def, CoreModelDef);
+    f32 (*m)[3] = model_inst->world_mtx;
+    BfnHobModelDef *model_def = F5_PTR_GET(model_inst->def, BfnHobModelDef);
     Vec3f *bbox_min = &model_def->bbox_min;
     Vec3f *bbox_max;
 
@@ -626,7 +584,7 @@ s32 static_obj_control_core_handler(s32 actor_obj, u16 msg_id, CoreSpawnDef *eve
                 if (static_def->keep_coll == 0) {
                     static_ent->flags &= 0xFE;
                 }
-                hob_inst_get_world_bbox_pose(F5_PTR_GET(static_obj_get_cache_entry(actor_obj)->hob_inst, CoreModelInst), (CorePose *)&pos);
+                hob_inst_get_world_bbox_pose(F5_PTR_GET(static_obj_get_cache_entry(actor_obj)->hob_inst, BfnHobInst), (CorePose *)&pos);
                 if (is_core) {
                     if (g_control_core_targets[idx].spark_actor_id != INVALID_IDX_U16) {
                         g_control_core_targets[idx].destroyed = 1;
@@ -670,7 +628,7 @@ s32 static_obj_control_core_handler(s32 actor_obj, u16 msg_id, CoreSpawnDef *eve
                 {
                     s32 player_id = g_player_actor_id;
                     if (dmg->attacker_id == player_id) {
-                        g_mission_outcome.core_kills++;
+                        g_mission_outcome.kills++;
                     }
                 }
             }

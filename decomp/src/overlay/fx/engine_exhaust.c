@@ -4,6 +4,7 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 typedef struct {
     s16 x;
     s16 y;
@@ -38,55 +39,10 @@ typedef struct ExhaustLayer {
     ExhaustVert verts[32];
 } ExhaustLayer;
 typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(void) xform_ptr;
-    F5_PTR_CELL(void) render_node;
-    u8 pad14[0x30];
-    s32 node_hdr;
-    s32 node_pad48;
-    s32 render_flags;
-    u8 pad50[0x14];
-    F5_PTR_CELL(void) emitter_desc;
-    u8 pad68[0x20];
-    s32 emit_flags;
-    u16 tex_id;
-    s16 emit_alpha;
-    f32 size_x;
-    f32 size_y;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    F5_PTR_CELL(void) color_ramp;
-    F5_PTR_CELL(ExhaustScalePair) scale_pairs;
-    s16 ramp_len;
-    s16 pair_count;
-    f32 life_min;
-    f32 life_max;
-    F5_PTR_CELL(ExhaustLayer) layer_head;
-    s32 layer_flags;
-    s16 spawn_x;
-    s16 spawn_y;
-    s16 spawn_z;
-    u8 padBE[0x12];
-    Vec3s spread_max;
-    Vec3s spread_min;
-    u8 padE0[8];
-    ExhaustLayer layers[4];
-    ExhaustVel vels[4][32];
-    ExhaustScalePair pairs[4];
-    ExhaustPt pts[32];
-} ExhaustSlot;
-typedef struct {
-    u8 pad0[0x38];
-    ExhaustSlot slots[4];
-} ExhaustRoot;
-typedef struct {
-    u8 pad0[0x1C];
-    u16 exhaust_tex_id;
-} ExhaustTexTable;
-typedef struct {
-    s32 data[12];
+    Vec3f pos;
+    Vec3f right;
+    Vec3f up;
+    Vec3f scale;
 } ExhaustXform;
 typedef struct {
     s16 x;
@@ -109,50 +65,61 @@ typedef struct {
     u8 pad0[0x10];
     ExhaustModelNode nodes[1];
 } ExhaustModelInst;
+typedef struct ExhaustSlot {
+    F5_PTR_CELL(struct ExhaustSlot) next;
+    u8 pad04[8];
+    F5_PTR_CELL(void) xform_ptr;
+    F5_PTR_CELL(void) render_node;
+    ExhaustXform mtx;
+    s32 node_hdr;
+    s32 node_pending_prev;
+    s32 render_flags;
+    u8 pad50[0x14];
+    F5_PTR_CELL(void) emitter_desc;
+    u8 pad68[0x20];
+    s32 emit_flags;
+    u16 tex_id;
+    s16 emit_alpha;
+    f32 size_x;
+    f32 size_y;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 a;
+    F5_PTR_CELL(void) color_ramp;
+    F5_PTR_CELL(ExhaustScalePair) scale_pairs;
+    s16 ramp_len;
+    s16 pair_count;
+    f32 life_min;
+    f32 life_max;
+    F5_PTR_CELL(ExhaustLayer) layer_head;
+    f32 time;
+    s16 spawn_x;
+    s16 spawn_y;
+    s16 spawn_z;
+    u8 padBE[0x12];
+    Vec3s spread_max;
+    Vec3s spread_min;
+    u8 padE0[8];
+    ExhaustLayer layers[4];
+    ExhaustVel vels[4][32];
+    ExhaustScalePair pairs[4];
+    ExhaustPt pts[32];
+} ExhaustSlot;
+typedef struct {
+    u8 pad0[0x1C];
+    u16 exhaust_tex_id;
+} ExhaustTexTable;
 typedef struct {
     F5_PTR_CELL(ExhaustModelInst) model_inst;
     ExhaustXform xform;
     s32 craft_id;
-    u8 pad38[0x2998 - 0x38];
-    F5_PTR_CELL(ExhaustModelNode) eng_nodes[4];
-    Vec3s16 eng_centers[4];
-    u8 eng_count;
-    u8 pad29C1[0x29C8 - 0x29C1];
-} ExhaustCreateState;
-typedef struct {
-    Vec3f pos;
-    Vec3f right;
-    Vec3f up;
-    Vec3f scale;
-    u8 pad30[0x10];
-} ExhaustBasis;
-typedef struct ExhaustRenderItem {
-    F5_PTR_CELL(struct ExhaustRenderItem) next;
-    u8 pad4[0x10];
-    ExhaustBasis mtx;
-    u8 pad54[0xB4 - 0x54];
-    f32 time;
-    u8 padB8[0xA58 - 0xB8];
-} ExhaustRenderItem;
-typedef struct {
-    F5_PTR_CELL(ExhaustModelInst) model_inst;
-    Vec3f pos;
-    Vec3f right;
-    Vec3f up;
-    Vec3f scale;
-    u8 pad34[4];
-    ExhaustRenderItem items[4];
+    ExhaustSlot slots[4];
     F5_PTR_CELL(ExhaustModelNode) eng_nodes[4];
     Vec3s16 eng_centers[4];
     s8 count;
     s32 state;
 } ExhaustMgr;
-typedef struct {
-    u8 pad0[0x14];
-    F5_PTR_CELL(ExhaustRenderItem) head;
-    u8 pad18[0x260 - 0x18];
-    f32 time;
-} ExhaustRenderCtx;
 
 extern F5_PTR_CELL(ExhaustTexTable) g_particle_tex_table;
 extern s32 k_exhaust_color_ramp;
@@ -168,13 +135,13 @@ extern void mem_zero_dcache(void *, s32);
 extern s32 sprintf(char *, const char *, ...);
 extern ExhaustEngTag *hob_inst_find_tag_by_name(void *, char *, void **);
 extern void heap_free(void *);
-extern void mtx34_transform_point(ExhaustBasis *, Vec3f *, Vec3f *);
-extern void pose_to_mtx34_vec_scale(ExhaustBasis *, Vec3f *, Vec3f *);
-extern void matrix_scatter_copy_orthonormalize(Vec3f *, ExhaustBasis *);
+extern void mtx34_transform_point(F5Mtx3x3Padded *, Vec3f *, Vec3f *);
+extern void pose_to_mtx34_vec_scale(ExhaustXform *, Vec3f *, Vec3f *);
+extern void matrix_scatter_copy_orthonormalize(Vec3f *, F5Mtx3x3Padded *);
 extern s32 pose_rotate_axis_angle(Vec3f *, Vec3f *, f32, s32);
-extern void hob_node_eval_world_mtx(ExhaustBasis *, void *);
+extern void hob_node_eval_world_mtx(F5Mtx3x3Padded *, void *);
 
-#define ROOT (F5_PTR_GET(((F5_PTR_CELL(ExhaustRoot) *)&g_engine_exhaust_state)[0], ExhaustRoot))
+#define ROOT (F5_PTR_GET(((F5_PTR_CELL(ExhaustMgr) *)&g_engine_exhaust_state)[0], ExhaustMgr))
 extern F5_PTR_CELL(void) g_engine_exhaust_state;
 
 static inline void vec3s_set(Vec3s *v, s16 x, s16 y, s16 z) {
@@ -274,44 +241,44 @@ void engine_exhaust_create(ExhaustModelInst *model_inst, ExhaustXform *pose, s32
         F5_PTR_SET(g_engine_exhaust_state, void, NULL);
         return;
     }
-    F5_PTR_SET(g_engine_exhaust_state, void, (ExhaustCreateState *)heap_alloc(sizeof(ExhaustCreateState), 0));
-    if (F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState) != NULL) {
-        mem_zero_dcache(F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState), sizeof(ExhaustCreateState));
-        F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->xform = *pose;
-        F5_PTR_SET(F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->model_inst, ExhaustModelInst, model_inst);
-        F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->craft_id = craft_id;
+    F5_PTR_SET(g_engine_exhaust_state, void, (ExhaustMgr *)heap_alloc(sizeof(ExhaustMgr), 0));
+    if (F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr) != NULL) {
+        mem_zero_dcache(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr), sizeof(ExhaustMgr));
+        F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->xform = *pose;
+        F5_PTR_SET(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->model_inst, ExhaustModelInst, model_inst);
+        F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->craft_id = craft_id;
         engine_exhaust_particle_init();
         i = 0;
         do {
             Vec3s16 *v;
 
             sprintf(tag_name, "eng_%c", (u8)('a' + i));
-            found = hob_inst_find_tag_by_name(F5_PTR_GET(F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->model_inst, ExhaustModelInst), tag_name, &out_item);
+            found = hob_inst_find_tag_by_name(F5_PTR_GET(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->model_inst, ExhaustModelInst), tag_name, &out_item);
             if (found == NULL) {
                 break;
             }
             sx = sy = sz = 0;
-            F5_PTR_SET(F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->eng_nodes[i], ExhaustModelNode, &F5_PTR_GET(F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->model_inst, ExhaustModelInst)->nodes[found->node_idx]);
-            F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->eng_count++;
+            F5_PTR_SET(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_nodes[i], ExhaustModelNode, &F5_PTR_GET(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->model_inst, ExhaustModelInst)->nodes[found->node_idx]);
+            F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->count++;
             v = F5_PTR_GET(F5_PTR_GET(found->mesh, ExhaustEngMesh)->verts, Vec3s16);
             for (j = 0; j < 4; j++, v++) {
                 sx += v->x;
                 sy += v->y;
                 sz += v->z;
             }
-            F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->eng_centers[i].x = (s16)(sx * 0.25f);
-            F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->eng_centers[i].y = (s16)(sy * 0.25f);
-            F5_PTR_GET(g_engine_exhaust_state, ExhaustCreateState)->eng_centers[i].z = (s16)(sz * 0.25f);
+            F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].x = (s16)(sx * 0.25f);
+            F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].y = (s16)(sy * 0.25f);
+            F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].z = (s16)(sz * 0.25f);
             i++;
         } while (i < 4);
     }
 }
 
-void engine_exhaust_submit(ExhaustRenderCtx *render_ctx) {
+void engine_exhaust_submit(BfnRenderDrawCtx *render_ctx) {
 
-    ExhaustBasis exhaust_scale;
-    ExhaustBasis node_mtx;
-    ExhaustBasis center_offset;
+    F5Vec3fPadded exhaust_scale;
+    F5Mtx3x3Padded node_mtx;
+    F5Vec3fPadded center_offset;
     s32 i;
 
     if (F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr) == NULL) {
@@ -326,21 +293,21 @@ void engine_exhaust_submit(ExhaustRenderCtx *render_ctx) {
         }
         return;
     }
-    exhaust_scale.pos.y = 0.3f;
-    exhaust_scale.pos.x = 0.3f;
-    exhaust_scale.pos.z = 1.2f;
+    exhaust_scale.y = 0.3f;
+    exhaust_scale.x = 0.3f;
+    exhaust_scale.z = 1.2f;
     for (i = 0; i < F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->count; i++) {
         hob_node_eval_world_mtx(&node_mtx, F5_PTR_GET(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_nodes[i], ExhaustModelNode));
-        matrix_scatter_copy_orthonormalize(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos, &node_mtx);
-        center_offset.pos.x = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].x * FX_INV_256;
-        center_offset.pos.y = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].y * FX_INV_256;
-        center_offset.pos.z = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].z * FX_INV_256;
-        mtx34_transform_point(&node_mtx, &center_offset.pos, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos);
-        pose_rotate_axis_angle(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->up, 180.0f, 0);
-        F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->items[i].time = render_ctx->time;
-        pose_to_mtx34_vec_scale(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->items[i].mtx, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->pos, &exhaust_scale.pos);
-        F5_PTR_SET(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->items[i].next, struct ExhaustRenderItem, F5_PTR_GET(render_ctx->head, ExhaustRenderItem));
-        F5_PTR_SET(render_ctx->head, ExhaustRenderItem, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->items[i]);
+        matrix_scatter_copy_orthonormalize(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->xform.pos, &node_mtx);
+        center_offset.x = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].x * FX_INV_256;
+        center_offset.y = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].y * FX_INV_256;
+        center_offset.z = F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->eng_centers[i].z * FX_INV_256;
+        mtx34_transform_point(&node_mtx, (Vec3f *)&center_offset, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->xform.pos);
+        pose_rotate_axis_angle(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->xform.pos, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->xform.up, 180.0f, 0);
+        F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->slots[i].time = render_ctx->dt;
+        pose_to_mtx34_vec_scale(&F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->slots[i].mtx, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->xform.pos, (Vec3f *)&exhaust_scale);
+        F5_PTR_SET(F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->slots[i].next, struct ExhaustSlot, F5_PTR_GET(render_ctx->render_list, ExhaustSlot));
+        F5_PTR_SET(render_ctx->render_list, void, &F5_PTR_GET(g_engine_exhaust_state, ExhaustMgr)->slots[i]);
     }
 }
 

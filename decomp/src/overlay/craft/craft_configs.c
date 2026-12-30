@@ -3,11 +3,7 @@
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
-
-typedef struct {
-    Vec3f v;
-    u8 pad[0x40 - 0xC];
-} GroundVec3Pad;
+#include "bfn_engine_structs.h"
 
 typedef struct {
     f32 m[4][4];
@@ -31,15 +27,10 @@ typedef struct {
 } GroundHitInfoPad;
 
 typedef struct {
-    u8 pad0[0xE];
-    u16 sector_id;
-} CraftModelVis;
-
-typedef struct {
     Vec3f pos;          /* 0x000 */
     Vec3f fwd;          /* 0x00C */
     u8 pad18[0x18];
-    F5_PTR_CELL(CraftModelVis) model_vis; /* 0x030 */
+    F5_PTR_CELL(BfnHobInst) model_vis; /* 0x030 */
     u8 pad34[0x10];
     Vec3f right;        /* 0x044 */
     u8 pad50[0xC8];
@@ -105,48 +96,13 @@ typedef struct {
     u32 flags;          /* 0x120 */
 } PlayerCraftSlot;
 
-typedef struct {
-    u8 pad0[0x13C];
-    f32 min_y;          /* 0x13C */
-    f32 max_y;          /* 0x140 */
-    u8 pad144[0x6C];
-    F5_PTR_CELL(PlayerCraftSlot) players[2]; /* 0x1B0 */
-} PlayerCraftMgr;
-
-typedef struct {
-    u8 pad0[0x34];
-    f32 off_x;
-    f32 off_y;
-    f32 off_z;
-} SectorOriginHdr;
-
-typedef struct {
-    F5_PTR_CELL(SectorOriginHdr) hdr;
-} WorldSectorRef;
-
-typedef struct {
-    u16 w;
-    u16 h;
-} HeightTerrainDims;
-
-typedef struct {
-    F5_PTR_CELL(HeightTerrainDims) dims;
-    u32 pad4;
-    f32 scaleX;
-    u32 padC;
-    f32 scaleZ;
-    f32 offX;
-    u32 pad18;
-    f32 offZ;
-} HeightTerrainState;
-
 extern u8 k_craft_secondary_ammo[];
 extern u8 k_craft_secondary_weapons[];
 extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(void) g_world_sector;
 extern u8 g_current_level_id;
-extern HeightTerrainState g_terrain_state;
+extern BfnTerrainState g_terrain_state;
 extern f32 g_fallback_ground_y;
 
 extern void *memcpy(void *, const void *, u32);
@@ -1100,11 +1056,11 @@ void craft_cfg_init_swamp_speeder(PlayerCraftSlot *craft) {
     craft->shield_regen = 32.0f;
 }
 
-static __inline__ PlayerCraftSlot *get_player(PlayerCraftMgr *g, u32 idx) {
+static __inline__ PlayerCraftSlot *get_player(BfnPlayerCraftMgr *g, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(g->players[idx], PlayerCraftSlot);
+    return F5_PTR_GET(g->slots[idx], PlayerCraftSlot);
 }
 
 static __inline__ void vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
@@ -1139,21 +1095,21 @@ static __inline__ void call_xform(Mtx4f *m, PlayerCraftSlot *p, u32 idx, Vec3f *
 
 f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
 
-    GroundVec3Pad sample_pt;
+    F5Vec3fPadded sample_pt;
     Mtx4f craft_mtx;
     GroundHitInfoPad sample_hit;
-    GroundVec3Pad sector_pos;
-    GroundVec3Pad avg_normal;
-    GroundVec3Pad probe_pos;
-    GroundVec3Pad probe_dir;
+    F5Vec3fPadded sector_pos;
+    F5Vec3fPadded avg_normal;
+    F5Vec3fPadded probe_pos;
+    F5Vec3fPadded probe_dir;
     GroundHitInfoPad probe_hit;
     f32 ret = 0.0f;
     f32 hit_y;
     F5_PTR_CELL(PlayerCraftSlot) *players;
 
     if (g_is_indoor_sector_level == 0) {
-        PlayerCraftSlot *p0 = F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot);
-        players = ((PlayerCraftMgr *)g_player_craft_mgr)->players;
+        PlayerCraftSlot *p0 = F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], PlayerCraftSlot);
+        players = (F5_PTR_CELL(PlayerCraftSlot) *)((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots;
         if (p0->flags & 4) {
             if (p0->num_hover_pts >= 2U) {
                 u32 i;
@@ -1162,14 +1118,14 @@ f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
                 ret = -9999999.0f;
                 pose_to_mtx34_scaled(&craft_mtx, craft, 1.0f);
                 best_diff = 9999999.0f;
-                pt_out = &sample_pt.v;
+                pt_out = (Vec3f *)&sample_pt;
                 for (i = 0; i < p0->num_hover_pts; i++) {
                     f32 h;
                     if (has_pt(p0, i)) {
                         call_xform(&craft_mtx, p0, i, pt_out);
                     }
-                    h = world_get_ground_height(pt_out, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, &sample_hit.h);
-                    if (fabsf(h - sample_pt.v.y) < best_diff) {
+                    h = world_get_ground_height(pt_out, F5_PTR_GET(craft->model_vis, BfnHobInst)->sector_id, &sample_hit.h);
+                    if (fabsf(h - sample_pt.y) < best_diff) {
                         ret = h;
                         craft->prev_norm = sample_hit.h.normal;
                         if (hit != NULL) {
@@ -1181,7 +1137,7 @@ f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
                 craft->ground_norm = craft->prev_norm;
                 return ret;
             } else {
-                ret = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
+                ret = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, BfnHobInst)->sector_id, hit);
                 craft->ground_y = ret;
                 craft->ground_norm = hit->normal;
                 return ret;
@@ -1190,17 +1146,17 @@ f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
     }
 
     if (g_is_indoor_sector_level != 0 || !(get_player_arr(players, craft->player_idx)->flags & 8)) {
-        ret = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
+        ret = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, BfnHobInst)->sector_id, hit);
         if (ret == -690000.0f) {
-            if (g_is_indoor_sector_level != 0 && (get_player(((PlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->flags & 8)) {
-                SectorOriginHdr *sector_hdr = F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSectorRef)->hdr, SectorOriginHdr);
-                sector_pos.v.x = craft->pos.x / 10.0f + sector_hdr->off_x;
-                sector_pos.v.y = craft->pos.z / 10.0f + sector_hdr->off_y;
-                sector_pos.v.z = -craft->pos.y / 10.0f + sector_hdr->off_z;
-                F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id = world_find_sector(&sector_pos.v, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id);
+            if (g_is_indoor_sector_level != 0 && (get_player(((BfnPlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->flags & 8)) {
+                BfnWorldHeader *sector_hdr = F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader);
+                sector_pos.x = craft->pos.x / 10.0f + sector_hdr->offset.x;
+                sector_pos.y = craft->pos.z / 10.0f + sector_hdr->offset.y;
+                sector_pos.z = -craft->pos.y / 10.0f + sector_hdr->offset.z;
+                F5_PTR_GET(craft->model_vis, BfnHobInst)->sector_id = world_find_sector((Vec3f *)&sector_pos, F5_PTR_GET(craft->model_vis, BfnHobInst)->sector_id);
                 ret = craft->ground_dist;
             } else {
-                ret = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
+                ret = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
                 craft->ground_y = ret;
                 craft->ground_norm = hit->normal;
             }
@@ -1215,23 +1171,23 @@ f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
             if (hit != NULL) {
                 vec3_set(&hit->normal, 0.0f, 1.0f, 0.0f);
             }
-            craft->ground_y = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
+            craft->ground_y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
             vec3_set(&craft->ground_norm, 0.0f, 1.0f, 0.0f);
-            return ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
+            return ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
         }
-        avg_normal.v.x = 0.0f;
-        avg_normal.v.y = 0.0f;
-        avg_normal.v.z = 0.0f;
+        avg_normal.x = 0.0f;
+        avg_normal.y = 0.0f;
+        avg_normal.z = 0.0f;
         count = 0.0f;
-        if (F5_U32_B2(&get_player(((PlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->flags) & 1) {
+        if (F5_U32_B2(&get_player(((BfnPlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->flags) & 1) {
             f32 h;
             f32 offset;
             f32 inv;
-            probe_pos.v = craft->pos;
-            h = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h);
+            *(Vec3f *)&probe_pos = craft->pos;
+            h = terrain_get_height_with_water(probe_pos.x, probe_pos.z, &probe_hit.h);
             craft->ground_y = h;
             craft->ground_norm = probe_hit.h.normal;
-            if (get_player(((PlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->craft_type == CRAFT_TF_GUNBOAT) {
+            if (get_player(((BfnPlayerCraftMgr *)g_player_craft_mgr), craft->player_idx)->craft_type == CRAFT_TF_GUNBOAT) {
                 offset = 0.5f;
             } else {
                 offset = 0.0f;
@@ -1239,84 +1195,84 @@ f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
             ret = h + offset;
             if (probe_hit.h.surface != 3 || probe_hit.h.normal.y < 0.9f) {
                 hit->normal = craft->prev_norm;
-                avg_normal.v.x = 0.0f;
-                avg_normal.v.z = 0.0f;
-                avg_normal.v.y = 1.0f;
+                avg_normal.x = 0.0f;
+                avg_normal.z = 0.0f;
+                avg_normal.y = 1.0f;
                 hit->pos = craft->pos;
                 hit->pos.y = ret;
                 return ret;
             }
-            avg_normal.v = probe_hit.h.normal;
-            probe_pos.v = craft->pos;
-            vec3_add_scaled(&probe_pos.v, &craft->fwd, 2.0f);
+            *(Vec3f *)&avg_normal = probe_hit.h.normal;
+            *(Vec3f *)&probe_pos = craft->pos;
+            vec3_add_scaled((Vec3f *)&probe_pos, &craft->fwd, 2.0f);
             count += 1.0f;
-            h = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h) + offset;
+            h = terrain_get_height_with_water(probe_pos.x, probe_pos.z, &probe_hit.h) + offset;
             if (probe_hit.h.surface == 3 && probe_hit.h.normal.y > 0.9f) {
                 ret += h;
                 count += 1.0f;
-                avg_normal.v.x += probe_hit.h.normal.x;
-                avg_normal.v.y += probe_hit.h.normal.y;
-                avg_normal.v.z += probe_hit.h.normal.z;
+                avg_normal.x += probe_hit.h.normal.x;
+                avg_normal.y += probe_hit.h.normal.y;
+                avg_normal.z += probe_hit.h.normal.z;
             }
-            probe_pos.v = craft->pos;
-            vec3_add_scaled(&probe_pos.v, &craft->fwd, -2.0f);
-            h = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h) + offset;
+            *(Vec3f *)&probe_pos = craft->pos;
+            vec3_add_scaled((Vec3f *)&probe_pos, &craft->fwd, -2.0f);
+            h = terrain_get_height_with_water(probe_pos.x, probe_pos.z, &probe_hit.h) + offset;
             if (probe_hit.h.surface == 3 && probe_hit.h.normal.y > 0.9f) {
                 ret += h;
                 count += 1.0f;
-                avg_normal.v.x += probe_hit.h.normal.x;
-                avg_normal.v.y += probe_hit.h.normal.y;
-                avg_normal.v.z += probe_hit.h.normal.z;
+                avg_normal.x += probe_hit.h.normal.x;
+                avg_normal.y += probe_hit.h.normal.y;
+                avg_normal.z += probe_hit.h.normal.z;
             }
-            probe_pos.v = craft->pos;
-            vec3_add_scaled(&probe_pos.v, &craft->right, 2.0f);
-            h = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h) + offset;
+            *(Vec3f *)&probe_pos = craft->pos;
+            vec3_add_scaled((Vec3f *)&probe_pos, &craft->right, 2.0f);
+            h = terrain_get_height_with_water(probe_pos.x, probe_pos.z, &probe_hit.h) + offset;
             if (probe_hit.h.surface == 3 && probe_hit.h.normal.y > 0.9f) {
                 ret += h;
                 count += 1.0f;
-                avg_normal.v.x += probe_hit.h.normal.x;
-                avg_normal.v.y += probe_hit.h.normal.y;
-                avg_normal.v.z += probe_hit.h.normal.z;
+                avg_normal.x += probe_hit.h.normal.x;
+                avg_normal.y += probe_hit.h.normal.y;
+                avg_normal.z += probe_hit.h.normal.z;
             }
-            probe_pos.v = craft->pos;
-            vec3_add_scaled(&probe_pos.v, &craft->right, -2.0f);
-            h = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h) + offset;
+            *(Vec3f *)&probe_pos = craft->pos;
+            vec3_add_scaled((Vec3f *)&probe_pos, &craft->right, -2.0f);
+            h = terrain_get_height_with_water(probe_pos.x, probe_pos.z, &probe_hit.h) + offset;
             if (probe_hit.h.surface == 3 && probe_hit.h.normal.y > 0.9f) {
                 ret += h;
                 count += 1.0f;
-                avg_normal.v.x += probe_hit.h.normal.x;
-                avg_normal.v.y += probe_hit.h.normal.y;
-                avg_normal.v.z += probe_hit.h.normal.z;
+                avg_normal.x += probe_hit.h.normal.x;
+                avg_normal.y += probe_hit.h.normal.y;
+                avg_normal.z += probe_hit.h.normal.z;
             }
             inv = 1.0f / count;
             ret *= inv;
-            avg_normal.v.x *= inv;
-            avg_normal.v.y *= inv;
-            avg_normal.v.z *= inv;
-            vec3_normalize(&avg_normal.v);
+            avg_normal.x *= inv;
+            avg_normal.y *= inv;
+            avg_normal.z *= inv;
+            vec3_normalize((Vec3f *)&avg_normal);
         } else {
             f32 h;
             f32 inv_len;
             s32 found;
             s32 i;
             f32 inv;
-            F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags &= ~0x40000000;
-            h = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, &probe_hit.h);
-            probe_pos.v = craft->fwd;
+            F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], PlayerCraftSlot)->flags &= ~0x40000000;
+            h = world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, BfnHobInst)->sector_id, &probe_hit.h);
+            *(Vec3f *)&probe_pos = craft->fwd;
             found = 0;
-            inv_len = 1.0f / sqrtf(probe_pos.v.x * probe_pos.v.x + probe_pos.v.y * probe_pos.v.y + probe_pos.v.z * probe_pos.v.z);
-            probe_pos.v.x *= inv_len;
-            probe_pos.v.z *= inv_len;
-            probe_pos.v.y = 20.0f;
+            inv_len = 1.0f / sqrtf(probe_pos.x * probe_pos.x + probe_pos.y * probe_pos.y + probe_pos.z * probe_pos.z);
+            probe_pos.x *= inv_len;
+            probe_pos.z *= inv_len;
+            probe_pos.y = 20.0f;
             craft->ground_y = h;
             craft->ground_norm = probe_hit.h.normal;
-            probe_dir.v = probe_pos.v;
+            *(Vec3f *)&probe_dir = *(Vec3f *)&probe_pos;
             for (i = 0; i < 4; i++) {
                 f32 s = (f32)i * 3.0f * 20.0f;
-                probe_pos.v = probe_dir.v;
-                probe_pos.v.x *= s;
-                probe_pos.v.z *= s;
-                if (terrain_raycast(craft, &probe_pos.v, &probe_hit.h, 0xFF) != 0 &&
+                *(Vec3f *)&probe_pos = *(Vec3f *)&probe_dir;
+                probe_pos.x *= s;
+                probe_pos.z *= s;
+                if (terrain_raycast(craft, (Vec3f *)&probe_pos, &probe_hit.h, 0xFF) != 0 &&
                     (u32)(probe_hit.h.surface - 1) < 2U &&
                     probe_hit.h.normal.y < -0.8f &&
                     probe_hit.h.dist <= 30.0f) {
@@ -1329,80 +1285,80 @@ f32 craft_sample_ground_surface(PlayerCraftState *craft, SurfHitInfo *hit) {
                     }
                     count += 1.0f;
                     ret += probe_hit.h.pos.y;
-                    avg_normal.v.x += probe_hit.h.normal.x;
-                    avg_normal.v.y += probe_hit.h.normal.y;
-                    avg_normal.v.z += probe_hit.h.normal.z;
+                    avg_normal.x += probe_hit.h.normal.x;
+                    avg_normal.y += probe_hit.h.normal.y;
+                    avg_normal.z += probe_hit.h.normal.z;
                 }
             }
             if (found != 0) {
-                F5_PTR_GET(((PlayerCraftMgr *)g_player_craft_mgr)->players[0], PlayerCraftSlot)->flags |= 0x40000000;
+                F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], PlayerCraftSlot)->flags |= 0x40000000;
             } else {
-                probe_dir.v = craft->right;
-                probe_dir.v.y = 20.0f;
+                *(Vec3f *)&probe_dir = craft->right;
+                probe_dir.y = 20.0f;
                 for (i = 1; i < 3; i++) {
                     f32 s = (f32)i * 2.0f;
                     f32 hy;
-                    probe_pos.v = probe_dir.v;
-                    probe_pos.v.x = probe_pos.v.x * s + craft->pos.x;
-                    probe_pos.v.y += craft->pos.y;
-                    probe_pos.v.z = probe_pos.v.z * s + craft->pos.z;
-                    hy = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h);
+                    *(Vec3f *)&probe_pos = *(Vec3f *)&probe_dir;
+                    probe_pos.x = probe_pos.x * s + craft->pos.x;
+                    probe_pos.y += craft->pos.y;
+                    probe_pos.z = probe_pos.z * s + craft->pos.z;
+                    hy = terrain_get_height_with_water(probe_pos.x, probe_pos.z, &probe_hit.h);
                     probe_hit.h.pos.y = hy;
-                    probe_hit.h.pos.x = probe_pos.v.x;
-                    probe_hit.h.pos.z = probe_pos.v.z;
+                    probe_hit.h.pos.x = probe_pos.x;
+                    probe_hit.h.pos.z = probe_pos.z;
                     if (probe_hit.h.normal.y > 0.8f) {
-                        f32 dx = probe_pos.v.x - craft->pos.x;
+                        f32 dx = probe_pos.x - craft->pos.x;
                         f32 dy = hy - craft->pos.y;
-                        f32 dz = probe_pos.v.z - craft->pos.z;
+                        f32 dz = probe_pos.z - craft->pos.z;
                         if (dx * dx + dy * dy + dz * dz <= 900.0f) {
                             ret += hy;
                             count += 1.0f;
-                            avg_normal.v.x += probe_hit.h.normal.x;
-                            avg_normal.v.y += probe_hit.h.normal.y;
-                            avg_normal.v.z += probe_hit.h.normal.z;
+                            avg_normal.x += probe_hit.h.normal.x;
+                            avg_normal.y += probe_hit.h.normal.y;
+                            avg_normal.z += probe_hit.h.normal.z;
                         }
                     }
                 }
-                probe_dir.v.x = -probe_dir.v.x;
-                probe_dir.v.z = -probe_dir.v.z;
+                probe_dir.x = -probe_dir.x;
+                probe_dir.z = -probe_dir.z;
                 for (i = 1; i < 3; i++) {
                     f32 s = (f32)i * 2.0f;
                     f32 hy;
-                    probe_pos.v = probe_dir.v;
-                    probe_pos.v.x = probe_pos.v.x * s + craft->pos.x;
-                    probe_pos.v.y += craft->pos.y;
-                    probe_pos.v.z = probe_pos.v.z * s + craft->pos.z;
-                    hy = terrain_get_height_with_water(probe_pos.v.x, probe_pos.v.z, &probe_hit.h);
+                    *(Vec3f *)&probe_pos = *(Vec3f *)&probe_dir;
+                    probe_pos.x = probe_pos.x * s + craft->pos.x;
+                    probe_pos.y += craft->pos.y;
+                    probe_pos.z = probe_pos.z * s + craft->pos.z;
+                    hy = terrain_get_height_with_water(probe_pos.x, probe_pos.z, &probe_hit.h);
                     probe_hit.h.pos.y = hy;
-                    probe_hit.h.pos.x = probe_pos.v.x;
-                    probe_hit.h.pos.z = probe_pos.v.z;
+                    probe_hit.h.pos.x = probe_pos.x;
+                    probe_hit.h.pos.z = probe_pos.z;
                     if (probe_hit.h.normal.y > 0.8f) {
-                        f32 dx = probe_pos.v.x - craft->pos.x;
+                        f32 dx = probe_pos.x - craft->pos.x;
                         f32 dy = hy - craft->pos.y;
-                        f32 dz = probe_pos.v.z - craft->pos.z;
+                        f32 dz = probe_pos.z - craft->pos.z;
                         if (dx * dx + dy * dy + dz * dz <= 900.0f) {
                             ret += hy;
                             count += 1.0f;
-                            avg_normal.v.x += probe_hit.h.normal.x;
-                            avg_normal.v.y += probe_hit.h.normal.y;
-                            avg_normal.v.z += probe_hit.h.normal.z;
+                            avg_normal.x += probe_hit.h.normal.x;
+                            avg_normal.y += probe_hit.h.normal.y;
+                            avg_normal.z += probe_hit.h.normal.z;
                         }
                     }
                 }
             }
             if (count == 0.0f) {
-                return world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, CraftModelVis)->sector_id, hit);
+                return world_get_ground_height(&craft->pos, F5_PTR_GET(craft->model_vis, BfnHobInst)->sector_id, hit);
             }
             inv = 1.0f / count;
             ret *= inv;
-            avg_normal.v.x *= inv;
-            avg_normal.v.y *= inv;
-            avg_normal.v.z *= inv;
+            avg_normal.x *= inv;
+            avg_normal.y *= inv;
+            avg_normal.z *= inv;
             if (found != 0) {
                 ret = hit_y;
             }
         }
-        hit->normal = avg_normal.v;
+        hit->normal = *(Vec3f *)&avg_normal;
         hit->pos = craft->pos;
         hit->pos.y = ret;
         return ret;
@@ -1423,13 +1379,13 @@ static inline void vec3_add(Vec3f *dst, Vec3f *a) {
 
 static inline void get_world_bounds(Vec3f *minB, Vec3f *maxB, Vec3f *halfSize) {
 
-    f32 maxX = (((f32)F5_PTR_GET(g_terrain_state.dims, HeightTerrainDims)->w - g_terrain_state.offX) * 4.0f) / g_terrain_state.scaleX - 10.0f;
-    minB->x = (-g_terrain_state.offX * 4.0f) / g_terrain_state.scaleX + 10.0f;
-    maxB->x = (((f32)F5_PTR_GET(g_terrain_state.dims, HeightTerrainDims)->h - g_terrain_state.offZ) * 4.0f) / g_terrain_state.scaleZ - 10.0f;
-    minB->z = (-g_terrain_state.offZ * 4.0f) / g_terrain_state.scaleZ + 10.0f;
+    f32 maxX = (((f32)F5_PTR_GET(g_terrain_state.hdr, BfnTerrainHeader)->width - g_terrain_state.neg_origin.x) * 4.0f) / g_terrain_state.inv_scale.x - 10.0f;
+    minB->x = (-g_terrain_state.neg_origin.x * 4.0f) / g_terrain_state.inv_scale.x + 10.0f;
+    maxB->x = (((f32)F5_PTR_GET(g_terrain_state.hdr, BfnTerrainHeader)->height - g_terrain_state.neg_origin.z) * 4.0f) / g_terrain_state.inv_scale.z - 10.0f;
+    minB->z = (-g_terrain_state.neg_origin.z * 4.0f) / g_terrain_state.inv_scale.z + 10.0f;
     maxB->z = maxB->x;
-    minB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->min_y;
-    maxB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
+    minB->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->min_y;
+    maxB->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
     halfSize->x = (maxX - minB->x) * 0.5f;
     halfSize->y = minB->y * 0.5f;
     halfSize->z = (maxB->z - minB->z) * 0.5f;
@@ -1512,7 +1468,7 @@ f32 world_get_ground_height(Vec3f *pos, u16 sector_id, SurfHitInfo *out_hit) {
 
 f32 player_craft_get_ambient_brightness(u32 idx) {
 
-    PlayerCraftSlot *obj = get_player(((PlayerCraftMgr *)g_player_craft_mgr), idx);
+    PlayerCraftSlot *obj = get_player(((BfnPlayerCraftMgr *)g_player_craft_mgr), idx);
     PlayerCraftState *sub = F5_PTR_GET(obj->craft, PlayerCraftState);
     f32 x = sub->ambient_rgb.x;
     f32 y = sub->ambient_rgb.y;

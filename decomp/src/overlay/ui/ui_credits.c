@@ -7,12 +7,15 @@ typedef enum CreditsScreenState {
     CREDITS_SCREEN_ACTIVE   = 0,
     CREDITS_SCREEN_FADE_OUT = 1
 } CreditsScreenState;
+typedef struct BfCaptionPair {
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+} BfCaptionPair;
 typedef struct BfLayerRec {
     /* 0x00 */ u8 pad_00[0x4];
-    /* 0x04 */ s16 w;
-    /* 0x06 */ s16 h;
-               F5_PTR_CELL(void) tile_table;
-    /* 0x0C */ u8 pad_0c[0x4];
+    /* 0x04 */ u16 count;
+    /* 0x06 */ u8 pad_06[0x6];
+               F5_PTR_CELL(BfCaptionPair) coords;
     /* 0x10 */ s32 flags;
     /* 0x14 */ f32 pos_x;
     /* 0x18 */ f32 pos_y;
@@ -27,24 +30,6 @@ typedef struct BfTextPageObj {
                F5_PTR_CELL(BfLayerRec) layer;
     /* 0x10 */ u8 pad_10[0x24];
 } BfTextPageObj;
-typedef struct BfCaptionPair {
-    /* 0x00 */ s16 x;
-    /* 0x02 */ s16 y;
-} BfCaptionPair;
-typedef struct BfCaptionRec {
-    /* 0x00 */ u8 pad_00[0x4];
-    /* 0x04 */ u16 count;
-    /* 0x06 */ u8 pad_06[0x6];
-               F5_PTR_CELL(BfCaptionPair) coords;
-    /* 0x10 */ s32 flags;
-    /* 0x14 */ f32 x;
-    /* 0x18 */ f32 y;
-    /* 0x1C */ u8 pad_1c[0x4];
-    /* 0x20 */ f32 sx;
-    /* 0x24 */ f32 sy;
-    /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ u8 pad_2c[0x10];
-} BfCaptionRec;
 typedef struct BfLineMetricsSub {
     /* 0x00 */ u8 pad_00[0x2F];
     /* 0x2F */ s8 line_height_pad;
@@ -53,7 +38,7 @@ typedef struct BfCaptionCtx {
     /* 0x00 */ u8 pad_00[0x4];
     /* 0x04 */ u8 line_h;
     /* 0x05 */ u8 pad_05[0xF];
-               F5_PTR_CELL(BfCaptionRec) recs;
+               F5_PTR_CELL(BfLayerRec) recs;
     /* 0x18 */ u8 pad_18[0x14];
                F5_PTR_CELL(BfLineMetricsSub) sub_ctx;
 } BfCaptionCtx;
@@ -87,23 +72,6 @@ typedef enum CreditsStepState {
 typedef struct ScaleTbl {
     f32 v[16];
 } ScaleTbl;
-typedef struct BfCreditsScrollCtx
-{
-    F5_PTR_CELL(u8) text_cursor_ptr;
-    F5_PTR_CELL(u8) text_base_ptr;
-    f32 step_timer;
-    f32 fade_alpha;
-    u32 chan_ready_mask;
-    u8 step_state;
-    u8 alloc_pending_flag;
-    u8 done_flag;
-    u8 pad_17;
-    F5_PTR_CELL(u8) line_buf_0;
-    F5_PTR_CELL(u8) line_buf_1;
-    F5_PTR_CELL(u8) line_bufs[14];
-    f32 scroll_pos;
-    f32 scroll_speed;
-} BfCreditsScrollCtx;
 
 extern F5_PTR_CELL(void) g_credits_layer_list;
 extern F5_PTR_CELL(BfTextPageObj) g_credits_backdrop;
@@ -150,7 +118,7 @@ extern unsigned int pc_hle_running_thread(void);
 BfCreditsCtx *credits_fonts_init(void);
 void credits_update(BfCreditsCtx *credits, f32 master_alpha, f32 dt);
 s32 credits_layout_page(BfCreditsCtx *credits);
-s32 credits_scroll_step(BfCreditsScrollCtx *credits, f32 dt);
+s32 credits_scroll_step(BfCreditsCtx *credits, f32 dt);
 void credits_scroll_buffers_alloc(BfCreditsCtx *credits);
 
 
@@ -158,7 +126,7 @@ extern void ui_layer_list_set_visible(void *, s32, u8);
 extern void *heap_alloc(u32, u16);
 extern void *font_slot_set_string(u16, s32, u16, f32, f32);
 
-static inline void credits_set_rec_r(BfCaptionRec *rec, u32 r) {
+static inline void credits_set_rec_r(BfLayerRec *rec, u32 r) {
     if (r >= 0x100U) {
         r = 0xFF;
     }
@@ -289,9 +257,9 @@ BfCreditsCtx *credits_fonts_init(void) {
     font_bank_init(F5_PTR_GET(g_ui_fade_handle, void), 3U, 0x12U, 0x1000);
     font_bank_register_layers(3U, 0x14);
     for (slot_idx = 0; slot_idx < 0x12U; slot_idx = (slot_idx + 1) & 0xFF) {
-        credits_set_rec_r(&F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[slot_idx], k_credits_font_rgb[0]);
-        credits_set_rec_g(&F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[slot_idx].color.r, k_credits_font_rgb[1]);
-        credits_set_rec_b(&F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[slot_idx].color.r, k_credits_font_rgb[2]);
+        credits_set_rec_r(&F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[slot_idx], k_credits_font_rgb[0]);
+        credits_set_rec_g(&F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[slot_idx].color.r, k_credits_font_rgb[1]);
+        credits_set_rec_b(&F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[slot_idx].color.r, k_credits_font_rgb[2]);
     }
     credits->text_base_ptr = k_credits_font_bank_id;
     credits->text_cursor_ptr = k_credits_font_bank_id;
@@ -312,7 +280,7 @@ void credits_update(BfCreditsCtx *credits, f32 master_alpha, f32 dt) {
             if (credits->chan_ready_mask != 0) {
                 for (i = 0; i < 16; i++) {
                     if (!(credits->chan_ready_mask & (1 << i))) {
-                        ui_layer_list_set_visible(F5_PTR_GET(g_ui_fade_handle, void), (BfLayerRec *)&F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[i], 0);
+                        ui_layer_list_set_visible(F5_PTR_GET(g_ui_fade_handle, void), &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[i], 0);
                     }
                 }
                 credits->fade_alpha = 0.0f;
@@ -354,7 +322,7 @@ void credits_update(BfCreditsCtx *credits, f32 master_alpha, f32 dt) {
             if (credits->fade_alpha > 1.0f) {
                 credits->fade_alpha = 1.0f;
             }
-            if (credits_scroll_step((BfCreditsScrollCtx *)credits, dt) != 0) {
+            if (credits_scroll_step(credits, dt) != 0) {
                 if (*F5_PTR_POSTINC(credits->text_cursor_ptr, u8) != '~') {
                     while (*F5_PTR_POSTINC(credits->text_cursor_ptr, u8) != '~') {
                     }
@@ -389,7 +357,7 @@ s32 credits_layout_page(BfCreditsCtx *credits) {
     f32 min_y;
     f32 max_y;
     u32 i;
-    BfCaptionRec *rec;
+    BfLayerRec *rec;
 
     font_set_layout_params(2, 0x280, 0);
 
@@ -442,10 +410,10 @@ s32 credits_layout_page(BfCreditsCtx *credits) {
                         {
                             f32 h = font_slot_set_centered_scale(3, (u16)line_idx, scales.v[prev_scale]);
                             BfCaptionCtx *caption_ctx = F5_PTR_GET(g_font_banks[3], BfCaptionCtx);
-                            rec = &F5_PTR_GET(caption_ctx->recs, BfCaptionRec)[line_idx];
-                            new_y = rec->y - (h * scales.v[prev_scale]);
-                            rec->y = new_y;
-                            cur_y = new_y + ((f32)(F5_PTR_GET(rec->coords, BfCaptionPair)[rec->count - 1].y + caption_ctx->line_h) * rec->sy);
+                            rec = &F5_PTR_GET(caption_ctx->recs, BfLayerRec)[line_idx];
+                            new_y = rec->pos_y - (h * scales.v[prev_scale]);
+                            rec->pos_y = new_y;
+                            cur_y = new_y + ((f32)(F5_PTR_GET(rec->coords, BfCaptionPair)[rec->count - 1].y + caption_ctx->line_h) * rec->scale_y);
                             cur_y += scales.v[scale_idx] * 30.0f;
                         }
                     }
@@ -552,18 +520,18 @@ has_mask:
     for (i = 0; i < 16; i++) {
         if (mask & (1 << i)) {
             f32 top;
-            rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[i];
-            top = rec->y;
+            rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[i];
+            top = rec->pos_y;
             min_y = (min_y < top) ? min_y : top;
-            top = ((f32)(F5_PTR_GET(rec->coords, BfCaptionPair)[rec->count - 1].y + F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->line_h) * rec->sy) + rec->y;
+            top = ((f32)(F5_PTR_GET(rec->coords, BfCaptionPair)[rec->count - 1].y + F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->line_h) * rec->scale_y) + rec->pos_y;
             max_y = (top < max_y) ? max_y : top;
         }
     }
 
     for (i = 0; i < 16; i++) {
         if (mask & (1 << i)) {
-            rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[i];
-            rec->y -= (max_y - min_y) * 0.5f;
+            rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[i];
+            rec->pos_y -= (max_y - min_y) * 0.5f;
         }
     }
 
@@ -571,13 +539,13 @@ has_mask:
 }
 
 
-s32 credits_scroll_step(BfCreditsScrollCtx *credits, f32 dt)
+s32 credits_scroll_step(BfCreditsCtx *credits, f32 dt)
 {
 
     u8 *bufs[16];
     u16 lens[16];
     f32 ys[16];
-    BfCaptionRec *rec;
+    BfLayerRec *rec;
     u8 i;
     u8 col;
     u8 total;
@@ -600,7 +568,7 @@ s32 credits_scroll_step(BfCreditsScrollCtx *credits, f32 dt)
 
     for (i = 0; i < 16; i++)
     {
-        ui_layer_list_set_visible(F5_PTR_GET(g_ui_fade_handle, void), &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[i], 0);
+        ui_layer_list_set_visible(F5_PTR_GET(g_ui_fade_handle, void), &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[i], 0);
         *bufs[i] = 0;
         lens[i] = 0;
     }
@@ -703,14 +671,14 @@ s32 credits_scroll_step(BfCreditsScrollCtx *credits, f32 dt)
 
     font_set_layout_params(0x10, 0, 0);
     font_slot_set_string(3, F5_PTR_GET(credits->line_buf_0, u8), 0, -7.0f, first_y);
-    rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[0];
-    rec->sy = 0.5f;
-    rec->sx = 0.5f;
+    rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[0];
+    rec->scale_y = 0.5f;
+    rec->scale_x = 0.5f;
     font_set_layout_params(1, 0, 0);
     font_slot_set_string(3, F5_PTR_GET(credits->line_buf_1, u8), 1, 7.0f, first_y);
-    rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfCaptionRec)[1];
-    rec->sy = 0.5f;
-    rec->sx = 0.5f;
+    rec = &F5_PTR_GET(F5_PTR_GET(g_font_banks[3], BfCaptionCtx)->recs, BfLayerRec)[1];
+    rec->scale_y = 0.5f;
+    rec->scale_x = 0.5f;
     font_set_layout_params(2, 0x280, 0);
     for (i = 2; i < extra_cnt; i++)
     {

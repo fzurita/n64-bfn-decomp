@@ -7,6 +7,7 @@
 #include "actor_messages.h"
 #include "level_ids.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef enum AmbientSfxVariant {
     AMBIENT_SFX_VAR_0 = 0,
@@ -159,13 +160,6 @@ typedef struct {
 } SkyModelInner;
 
 typedef struct {
-    /* 0x00 */ u8 pad_00[0x10];
-    /* 0x10 */ F5_PTR_CELL(SkyModelInner) inner;
-    /* 0x14 */ u8 pad_14[0x28];
-    /* 0x3C */ f32 radius;
-} SkyModel;
-
-typedef struct {
     Vec3f pos;
     Vec3f dir;
     Vec3f up;
@@ -183,12 +177,6 @@ typedef struct SkyRenderNode {
 } SkyRenderNode;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(SkyModel) model;
-    /* 0x04 */ u8 pad_04[0xC];
-    /* 0x10 */ SkyRenderNode render;
-} SkyMeshObj;
-
-typedef struct {
     u8 pad_00[0x23B4];
     F5_PTR_CELL(void) buf;
 } SkyExtraBuf;
@@ -201,12 +189,12 @@ typedef struct {
     /* 0x010 */ f32 max_y;
     /* 0x014 */ f32 max_x;
     /* 0x018 */ s32 is_space;
-    /* 0x01C */ F5_PTR_CELL(SkyMeshObj) sky;
+    /* 0x01C */ F5_PTR_CELL(BfnHobInst) sky;
     /* 0x020 */ SkyMesh meshes[16];
     /* 0x460 */ SkySubMesh subs[16];
     /* 0x560 */ SkySkirtPoly skirt_polys[30];
     /* 0x998 */ Vec3s skirt_verts[30][4];
-    /* 0xC68 */ F5_PTR_CELL(SkyMeshObj) planets[2];
+    /* 0xC68 */ F5_PTR_CELL(BfnHobInst) planets[2];
     /* 0xC70 */ u8 pad_c70[4];
     /* 0xC74 */ s32 num_planets;
     /* 0xC78 */ Vec3f planet_pos[3];
@@ -220,25 +208,9 @@ typedef struct {
 } SkyState;
 
 typedef struct {
-    u8 pad_00[4];
-    F5_PTR_CELL(SkyState) state;
-} SkyActorHandle;
-
-typedef struct {
     Vec3f pos;
     Vec3f dir;
 } SkyCam;
-
-typedef struct {
-    /* 0x00 */ u8 pad_00[4];
-    /* 0x04 */ F5_PTR_CELL(SkyCam) cam;
-    /* 0x08 */ F5_PTR_CELL(SkyRenderNode) sky_list;
-    /* 0x0C */ F5_PTR_CELL(SkyRenderNode) space_list;
-    /* 0x10 */ u8 pad_10[4];
-    /* 0x14 */ F5_PTR_CELL(SkyListNode) weather_list;
-    /* 0x18 */ u8 pad_18[0x248];
-    /* 0x260 */ f32 dt;
-} SkyRenderCtx;
 
 typedef struct {
     u16 id;
@@ -278,7 +250,7 @@ extern s16 tex_load_single(const char *, s32, s32);
 extern void fireworks_init(void);
 extern void level_config_get_sky_zenith_rgba(ColorRGBA *);
 extern void level_config_get_sky_horizon_rgb(ColorRGBA *);
-extern SkyModel *hob_model_find_simple(const char *);
+extern BfnHobModelDef *hob_model_find_simple(const char *);
 extern void *heap_alloc(u32, s32);
 extern void heap_free(void *);
 extern f32 math_atan2_pos(f32, f32);
@@ -287,7 +259,7 @@ extern F5_RET_ABI(s16, s32) level_config_get_sky_skirt_height(void);
 extern void node_pending_pair_clear(SkyMesh *);
 extern void sprintf(char *, const char *, ...);
 extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
-extern SkyMeshObj *hob_inst_create(const char *, s32);
+extern BfnHobInst *hob_inst_create(const char *, s32);
 extern f32 level_config_get_sky_y_off(void);
 extern f32 level_config_get_sky_y_div(void);
 extern void space_skybox_init(void);
@@ -296,9 +268,9 @@ extern void sincos_rotate_buffer_scaled(Mtx4x4 *, f32);
 extern void rot_matrix_angle_scaled_call(Mtx4x4 *, f32);
 extern void rot_matrix_angle_neg_call(Mtx4x4 *, f32);
 extern void mtx34_rotate_vec3(Mtx4x4 *, Vec3f *, Vec3f *);
-extern void hob_inst_destroy(SkyMeshObj *);
+extern void hob_inst_destroy(BfnHobInst *);
 extern void fireworks_shutdown(void);
-extern void space_skybox_render(SkyRenderCtx *);
+extern void space_skybox_render(BfnRenderDrawCtx *);
 extern void basis_orthonormalize(SkyBasis *);
 extern void pose_to_mtx34_scaled(Mtx4x4 *, SkyBasis *, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
@@ -421,7 +393,7 @@ void sky_dome_build_octants(SkyState *dome) {
     u16 counts[16];
     Vec3s mid;
     ColorRGBA top_col;
-    SkyModel *model;
+    BfnHobModelDef *model;
     SkySubMesh *src_sub;
     Vec3s *src_verts;
     u8 *poly_ptr;
@@ -445,8 +417,8 @@ void sky_dome_build_octants(SkyState *dome) {
     level_config_get_sky_zenith_rgba(&top_col);
     level_config_get_sky_horizon_rgb(&g_sky_horizon_color);
     model = hob_model_find_simple("sky");
-    src_sub = F5_PTR_GET(F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(model->inner, SkyModelInner)->meshes, SkyMesh *), 0, SkyMesh)->sub, SkySubMesh);
-    src_verts = (Vec3s *)F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(model->inner, SkyModelInner)->meshes, SkyMesh *), 0, SkyMesh)->verts;
+    src_sub = F5_PTR_GET(F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(model->root, SkyModelInner)->meshes, SkyMesh *), 0, SkyMesh)->sub, SkySubMesh);
+    src_verts = (Vec3s *)F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(model->root, SkyModelInner)->meshes, SkyMesh *), 0, SkyMesh)->verts;
 
     for (i = 0; i < 16; i++) {
         buckets[i] = heap_alloc(src_sub->poly_count * 2, 0);
@@ -505,7 +477,7 @@ void sky_dome_build_octants(SkyState *dome) {
     poly_ptr = F5_PTR_GET(src_sub->polys, void);
 
     for (i = 0, skirt_count = 0; i < 16; i++) {
-        c_memcpy(&dome->meshes[i], F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(model->inner, SkyModelInner)->meshes, SkyMesh *), 0, SkyMesh), sizeof(SkyMesh));
+        c_memcpy(&dome->meshes[i], F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(model->root, SkyModelInner)->meshes, SkyMesh *), 0, SkyMesh), sizeof(SkyMesh));
         F5_PTR_SET(dome->meshes[i].next, struct SkyMesh, NULL);
         if (i < 8) {
             dome->meshes[i].flags = flags0;
@@ -593,7 +565,7 @@ static inline void vec3_sub(Vec3f *out, Vec3f *a, Vec3f *b) {
     out->z = a->z - b->z;
 }
 
-s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCtx *event_data) {
+s32 sky_weather_actor_handler(BfnActorEntry *actor_obj, u16 msg_id, BfnRenderDrawCtx *event_data) {
 
     SkyState *state = F5_PTR_GET(actor_obj->state, SkyState);
     s32 i;
@@ -641,15 +613,15 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
         if (sky_idx >= 0) {
             sprintf(path, "level/sky_l%02d", sky_idx);
             hob_model_load(path, 0, 2, 0, 0, 0, 0);
-            F5_PTR_SET(state->sky, SkyMeshObj, hob_inst_create(k_str_sky, 0));
+            F5_PTR_SET(state->sky, BfnHobInst, hob_inst_create(k_str_sky, 0));
             state->y_off = level_config_get_sky_y_off();
             state->y_div = level_config_get_sky_y_div();
-            state->scale = (f32)(F5_PTR_GET(F5_PTR_GET(state->sky, SkyMeshObj)->model, SkyModel)->radius * 10.0);
+            state->scale = (f32)(F5_PTR_GET(F5_PTR_GET(state->sky, BfnHobInst)->def, BfnHobModelDef)->model_scale * 10.0);
             sky_dome_build_octants(state);
         }
 
         if (state->is_space != 0) {
-            F5_PTR_SET(state->sky, SkyMeshObj, NULL);
+            F5_PTR_SET(state->sky, BfnHobInst, NULL);
             state->scale = 1.0f;
             state->y_off = 100.0f;
             state->y_div = 1.1f;
@@ -662,8 +634,8 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
 
         if (g_current_level_id == LEVEL_DISRUPTION_OF_COMM_4 || g_current_level_id == LEVEL_DROID_CONTROL_SHIP) {
             hob_model_load("theeds/SpaceBG", 0, 0, 0x70000, 0, 0, 0);
-            F5_PTR_SET(state->planets[0], SkyMeshObj, hob_inst_create("donutship", 0));
-            F5_PTR_SET(state->planets[1], SkyMeshObj, hob_inst_create("moonspr", 0));
+            F5_PTR_SET(state->planets[0], BfnHobInst, hob_inst_create("donutship", 0));
+            F5_PTR_SET(state->planets[1], BfnHobInst, hob_inst_create("moonspr", 0));
 
             if (g_current_level_id == LEVEL_DISRUPTION_OF_COMM_4) {
                 place_planet(&state->planet_pos[0], 10.0f, 0.0f, 0.0f);
@@ -673,8 +645,8 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
                 place_planet(&state->planet_pos[1], 20.0f, 0.0f, 260.0f);
             }
 
-            state->planet_scale[0] = F5_PTR_GET(F5_PTR_GET(state->planets[0], SkyMeshObj)->model, SkyModel)->radius * 12.0f;
-            state->planet_scale[1] = F5_PTR_GET(F5_PTR_GET(state->planets[1], SkyMeshObj)->model, SkyModel)->radius * 30.0f;
+            state->planet_scale[0] = F5_PTR_GET(F5_PTR_GET(state->planets[0], BfnHobInst)->def, BfnHobModelDef)->model_scale * 12.0f;
+            state->planet_scale[1] = F5_PTR_GET(F5_PTR_GET(state->planets[1], BfnHobInst)->def, BfnHobModelDef)->model_scale * 30.0f;
             state->num_planets = 2;
             g_dcs_sky_obj_visible = 1;
         }
@@ -686,10 +658,10 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
     case ACTOR_MSG_FREE: {
         weather_env_shutdown(state);
         for (i = 0; i < state->num_planets; i++) {
-            hob_inst_destroy(F5_PTR_GET(state->planets[i], SkyMeshObj));
+            hob_inst_destroy(F5_PTR_GET(state->planets[i], BfnHobInst));
         }
-        if (F5_PTR_GET(state->sky, SkyMeshObj) != NULL) {
-            hob_inst_destroy(F5_PTR_GET(state->sky, SkyMeshObj));
+        if (F5_PTR_GET(state->sky, BfnHobInst) != NULL) {
+            hob_inst_destroy(F5_PTR_GET(state->sky, BfnHobInst));
         }
         if (F5_PTR_GET(state->extra, SkyExtraBuf) != NULL) {
             heap_free(F5_PTR_GET(F5_PTR_GET(state->extra, SkyExtraBuf)->buf, void));
@@ -722,7 +694,7 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
         for (i = 0; i < state->num_planets; i++) {
             if (i != 0 || g_current_level_id != LEVEL_DROID_CONTROL_SHIP || g_dcs_sky_obj_visible != 0) {
                 SkyBasis basis;
-                SkyMeshObj *pl;
+                BfnHobInst *pl;
 
                 basis.pos.x = sky_pos.x + state->planet_pos[i].x;
                 basis.pos.y = sky_pos.y + state->planet_pos[i].y;
@@ -731,8 +703,8 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
                 basis.dir.y = -(basis.pos.y - F5_PTR_GET(event_data->cam, SkyCam)->pos.y);
                 basis.dir.z = -(basis.pos.z - F5_PTR_GET(event_data->cam, SkyCam)->pos.z);
 
-                pl = F5_PTR_GET(state->planets[i], SkyMeshObj);
-                rn = &pl->render;
+                pl = F5_PTR_GET(state->planets[i], BfnHobInst);
+                rn = (SkyRenderNode *)&pl->node_next;
                 xf = F5_PTR_GET(rn->xform, SkyXform);
                 basis.up.x = 0.0f;
                 basis.up.y = 1.0f;
@@ -765,11 +737,11 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
             matrix_scale_init(&w->mtx, 4.0f, 4.0f, 4.0f);
             vec3_add_inplace(&w->mtx, F5_PTR_GET(event_data->cam, SkyCam)->pos.x, F5_PTR_GET(event_data->cam, SkyCam)->pos.y, F5_PTR_GET(event_data->cam, SkyCam)->pos.z);
             w->dt = event_data->dt;
-            if (F5_PTR_GET(event_data->weather_list, SkyListNode) == NULL) {
+            if (F5_PTR_GET(event_data->render_list, SkyListNode) == NULL) {
                 F5_PTR_SET(w->node.next, struct SkyListNode, NULL);
-                F5_PTR_SET(event_data->weather_list, SkyListNode, &w->node);
+                F5_PTR_SET(event_data->render_list, SkyListNode, &w->node);
             } else {
-                SkyListNode *cur = F5_PTR_GET(event_data->weather_list, SkyListNode);
+                SkyListNode *cur = F5_PTR_GET(event_data->render_list, SkyListNode);
                 while (F5_PTR_GET(cur->next, struct SkyListNode) != NULL) {
                     cur = F5_PTR_GET(cur->next, struct SkyListNode);
                 }
@@ -778,12 +750,12 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
             }
         }
 
-        if (F5_PTR_GET(state->sky, SkyMeshObj) != NULL) {
+        if (F5_PTR_GET(state->sky, BfnHobInst) != NULL) {
             SkyMesh *octs;
             s32 start, end;
             s32 k;
 
-            rn = &F5_PTR_GET(state->sky, SkyMeshObj)->render;
+            rn = (SkyRenderNode *)&F5_PTR_GET(state->sky, BfnHobInst)->node_next;
             xf = F5_PTR_GET(rn->xform, SkyXform);
             if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
                 f32 sc = state->scale * 50.0f;
@@ -822,7 +794,7 @@ s32 sky_weather_actor_handler(SkyActorHandle *actor_obj, u16 msg_id, SkyRenderCt
 
             F5_PTR_SET(rn->next, struct SkyRenderNode, F5_PTR_GET(event_data->sky_list, SkyRenderNode));
             F5_PTR_SET(event_data->sky_list, SkyRenderNode, rn);
-            F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(state->sky, SkyMeshObj)->render.xform, SkyXform)->octant_head, SkyMesh, &state->meshes[start & SKY_OCTANT_MASK]);
+            F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(state->sky, BfnHobInst)->xform_data, SkyXform)->octant_head, SkyMesh, &state->meshes[start & SKY_OCTANT_MASK]);
         }
 
         weather_env_update(state, event_data->dt);

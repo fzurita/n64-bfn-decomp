@@ -1,5 +1,6 @@
 /* Merged Pure-C TU: overlay/ui/ui_boot_logos (3 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_engine_structs.h"
 
 #include "bfn_constants.h"
 #include "level_ids.h"
@@ -28,24 +29,14 @@ typedef struct {
     u8 pad_10[0x2];
     s16 height;
 } BootLogoTarget;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} BootLogoVec3;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} BootUpVec3;
 
 extern f32 g_frame_dt;
 extern u16 g_screen_dim;
 extern u8 g_is_low_ram_4mb;
 extern f32 g_boot_logo_fade_start_time;
 extern f32 g_boot_logo_fade_end_time;
-extern BootLogoVec3 g_boot_logo_slide_from;
-extern BootLogoVec3 g_boot_logo_slide_to;
+extern Vec3f g_boot_logo_slide_from;
+extern Vec3f g_boot_logo_slide_to;
 extern u8 g_boot_logo_first_frame;
 extern f32 g_boot_logo_shine_t;
 extern f32 g_boot_logo_shine_amp;
@@ -57,7 +48,7 @@ extern s32 g_script_flags[4];
 extern s32 g_level_timer_a;
 extern s32 g_level_timer_b;
 extern const char k_str_data[];
-extern BootUpVec3 k_ui_boot_vec3_up;
+extern Vec3f k_ui_boot_vec3_up;
 extern const char k_str_dbg_dbg[];
 extern s32 g_player_craft_mgr;
 extern const char k_str_factor[], k_str_f5[], k_str_nin_lo[], k_str_nin[];
@@ -68,7 +59,7 @@ extern void dl_clear_pass_enable_set(s32);
 extern f32 __cosf(f32);
 extern s32 drive_mount_load(void *);
 extern void drive_mount_release(s32);
-extern void logo_float_table_fill(BootUpVec3 *, f32);
+extern void logo_float_table_fill(Vec3f *, f32);
 extern void level_load_init(void);
 extern void level_run_main_loop(void);
 extern void level_unload_cleanup(void);
@@ -196,7 +187,7 @@ const u32 k_ro_ui_boot_vec3_up[3] = { 0x00000000U, 0x3F800000U, 0x00000000U };
 const char k_str_dbg_dbg[8] = "dbg/dbg";
 
 void ui_boot_logos_init(void) {
-    BootUpVec3 up_vec;
+    Vec3f up_vec;
     s32 i;
 
     g_boot_logo_first_frame = 1;

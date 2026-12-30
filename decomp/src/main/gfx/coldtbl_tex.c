@@ -99,33 +99,8 @@ typedef struct
     u8 green;
     u8 blue;
 } Color3;
-typedef union TexSubdlGfx
-{
-    struct 
-    {
-        u32 w0;
-        u32 w1;
-    } words;
-    long long force_align;
-} TexSubdlGfx;
-typedef struct TexSubdlInstRec
-{
-    u32 flags;
-    u8 w;
-    u8 h;
-    u16 pal_id;
-    u32 tex_off;
-    F5Ptr32 dl_ptr;
-    u8 levels;
-    u8 p0;
-    u8 p1;
-    u8 p2;
-    u8 pad_15[0x03];
-    u8 name[16];
-} TexSubdlInstRec;
 typedef struct TexRegisterRenderNode {
-    u32 pad_00;
-    u32 pad_04;
+    u8 pad_00[0x08];
     u32 dl_cmd;
     s32 flags;
     u32 pad_10;
@@ -147,17 +122,10 @@ typedef struct LatchObj {
     F5_FPTR_CELL(LatchObjCb) cb;
     s32 msgq;
 } LatchObj;
-typedef struct TexMatEntry {
-    u16 flags;
-    u16 mat_id;
-} TexMatEntry;
 typedef struct TexDesc {
     /* 0x00 */ u32 pixels;
     /* 0x04 */ u32 aux_pixels;
-    /* 0x08 */ u32 pad_08;
-    /* 0x0c */ u8 pad_0c[0xc];
-    /* 0x18 */ u32 pad_18;
-    /* 0x1c */ u8 pad_1c[0x4];
+    /* 0x08 */ u8 pad_08[0x18];
     /* 0x20 */ u32 palette;
     /* 0x24 */ u32 name_ptr;
     /* 0x28 */ u16 tile_w;
@@ -291,12 +259,12 @@ u16 *texture_rec_fill_from_format(u16 *dst, s32 fmt, u8 *src, s16 pixelCountWord
   return dst;
 }
 
-inline static s32 get_shift_s(TexSubdlInstRec *rec, s8 sh)
+inline static s32 get_shift_s(InstRec *rec, s8 sh)
 {
   return (rec->flags & F5_TEX_FLAG_HALF_S) ? ((sh - 1) & F5_G_TILE_PARAM_MASK) : (sh);
 }
 
-inline static s32 get_shift_t(TexSubdlInstRec *rec, s8 sh)
+inline static s32 get_shift_t(InstRec *rec, s8 sh)
 {
   return (rec->flags & F5_TEX_FLAG_HALF_T) ? ((sh - 1) & F5_G_TILE_PARAM_MASK) : (sh);
 }
@@ -323,7 +291,7 @@ inline static u32 make_tile_w1_t1(u32 cmt, u32 maskt, s32 shiftt, u32 cms, u32 m
     return ((((_c | _m) | ((shiftt & F5_G_TILE_PARAM_MASK) << 10)) | ((cms & 3) << 8)) | ((masks & F5_G_TILE_PARAM_MASK) << 4)) | (shifts & F5_G_TILE_PARAM_MASK);
 }
 
-TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift, u32 startLvl, u8 loadPal, u16 *pTmem, u32 *pTexOff, F5Ptr32 *wm)
+Gfx *tex_subdl_emitter(Gfx *cur, InstRec *rec, s32 shift, u32 startLvl, u8 loadPal, u16 *pTmem, u32 *pTexOff, F5Ptr32 *wm)
 {
     u32 tex_off;
     u32 clamp_s;
@@ -391,82 +359,82 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         case F5_TEX_FMT_CI4:
             if (loadPal != 0)
         {
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_RDPLOADSYNC;
-                _g->words.w1 = 0;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                _g->words.dl_arg_word = 0;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = F5_G_SETTIMG_RGBA16;
-                _g->words.w1 = ((u32 *)palette_table)[rec->pal_id];
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = F5_G_SETTIMG_RGBA16;
+                _g->words.dl_arg_word = ((u32 *)palette_table)[rec->pal_id];
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_RDPTILESYNC;
-                _g->words.w1 = 0;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_RDPTILESYNC;
+                _g->words.dl_arg_word = 0;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = F5_G_SETTILE_TLUT_CI4;
-                _g->words.w1 = F5_G_TILE_LOAD_IDX;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = F5_G_SETTILE_TLUT_CI4;
+                _g->words.dl_arg_word = F5_G_TILE_LOAD_IDX;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_LOADTLUT;
-                _g->words.w1 = F5_G_LOADTLUT_CI4_W1;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_LOADTLUT;
+                _g->words.dl_arg_word = F5_G_LOADTLUT_CI4_W1;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = F5_G_OTHERMODE_TEXFILT;
-                _g->words.w1 = F5_G_TLUT_RGBA16;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = F5_G_OTHERMODE_TEXFILT;
+                _g->words.dl_arg_word = F5_G_TLUT_RGBA16;
             }
             ;
         }
@@ -475,111 +443,111 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             w_orig = ((s32) rec->w) >> shift;
             if (rec->flags & F5_TEX_FLAG_TRILINEAR)
         {
-            TexSubdlGfx *_g;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            Gfx *_g;
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             _g = cur++;
-            _g->words.w0 = (F5_G_SETTILE_CI4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
-            _g->words.w1 = ((((((startLvl & 7) << 24) | F5_G_TILE_PAL15) | ((mask_t & F5_G_TILE_PARAM_MASK) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (F5_G_TILE_PARAM_MASK) : (0)) << 10)) | ((mask_s & F5_G_TILE_PARAM_MASK) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (F5_G_TILE_PARAM_MASK) : (0));
-            if (cur >= (TexSubdlGfx *)(*wm))
+            _g->words.dl_cmd_word = (F5_G_SETTILE_CI4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+            _g->words.dl_arg_word = ((((((startLvl & 7) << 24) | F5_G_TILE_PAL15) | ((mask_t & F5_G_TILE_PARAM_MASK) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (F5_G_TILE_PARAM_MASK) : (0)) << 10)) | ((mask_s & F5_G_TILE_PARAM_MASK) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (F5_G_TILE_PARAM_MASK) : (0));
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_SETTILESIZE;
-                _g->words.w1 = (((startLvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_SETTILESIZE;
+                _g->words.dl_arg_word = (((startLvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
             }
             ;
             startLvl += 1;
         }
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
         {
             do
             {
-                TexSubdlGfx *_g;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                Gfx *_g;
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_RDPLOADSYNC;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                    _g->words.dl_arg_word = 0;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTIMG_CI16;
-                    _g->words.w1 = tex_off;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTIMG_CI16;
+                    _g->words.dl_arg_word = tex_off;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTILE_CI16 | (tmem & F5_G_TMEM_MASK);
-                    _g->words.w1 = F5_G_TILE_LOAD_W1;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTILE_CI16 | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
+                    Gfx *_g = cur++;
                     s32 _c;
-                    _g->words.w0 = G_LOADBLOCK;
+                    _g->words.dl_cmd_word = G_LOADBLOCK;
                     _c = (((s32) (w * h)) >> 2) - 1;
                     if (_c >= F5_G_LOADBLOCK_LIMIT)
                     {
                         _c = F5_G_LOADBLOCK_MAX_CNT;
                     }
-                    _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                    _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 _g = cur++;
-                _g->words.w0 = (F5_G_SETTILE_CI4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                _g->words.dl_cmd_word = (F5_G_SETTILE_CI4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                 {
                     s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
                     u32 _fl = rec->flags;
                     s8 _sh = shift;
-                    TexSubdlGfx *_g2;
+                    Gfx *_g2;
                     do {
                         if (_fl & F5_TEX_FLAG_HALF_T) {
                             _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
@@ -589,20 +557,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         }
                         _g2 = _g;
                     } while (0);
-                    _g2->words.w1 = make_tile_w1(lvl, (clamp_t << 18) | F5_G_TILE_PAL15, mask_t, _s2, clamp_s << 8, mask_s, _t);
+                    _g2->words.dl_arg_word = make_tile_w1(lvl, (clamp_t << 18) | F5_G_TILE_PAL15, mask_t, _s2, clamp_s << 8, mask_s, _t);
                 }
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
-                rec->dl_ptr = (F5Ptr32)(u32)cur;
+                rec->aux_off = (F5Ptr32)(u32)cur;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_SETTILESIZE;
-                    _g->words.w1 = (((lvl & 7) << 24) | ((((w_orig - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_SETTILESIZE;
+                    _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w_orig - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                 }
                 ;
                 tex_off += ((s32) (w * h)) >> 1;
@@ -615,7 +583,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                 mask_s--;
                 mask_t--;
             }
-            while (lvl < ((u32) (rec->levels + startLvl)));
+            while (lvl < ((u32) (rec->fmt + startLvl)));
         }
             break;
 
@@ -627,85 +595,85 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         {
             w = ((((s32) rec->w) >> shift) + 7) & F5_TEX_ALIGN8_MASK;
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
             {
                 do
                 {
-                    TexSubdlGfx *_g;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    Gfx *_g;
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_RDPLOADSYNC;
-                        _g->words.w1 = 0;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                        _g->words.dl_arg_word = 0;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTILE_IA16 | (tmem & F5_G_TMEM_MASK);
-                        _g->words.w1 = F5_G_TILE_LOAD_W1;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTILE_IA16 | (tmem & F5_G_TMEM_MASK);
+                        _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTIMG_IA16;
-                        _g->words.w1 = tex_off;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTIMG_IA16;
+                        _g->words.dl_arg_word = tex_off;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
+                        Gfx *_g = cur++;
                         s32 _c;
-                        _g->words.w0 = G_LOADBLOCK;
+                        _g->words.dl_cmd_word = G_LOADBLOCK;
                         _c = (((s32) (w * h)) >> 1) - 1;
                         if (_c >= F5_G_LOADBLOCK_LIMIT)
                         {
                             _c = F5_G_LOADBLOCK_MAX_CNT;
                         }
-                        _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                        _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     _g = cur++;
-                    _g->words.w0 = (F5_G_SETTILE_IA8 | (((w >> 3) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_cmd_word = (F5_G_SETTILE_IA8 | (((w >> 3) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                     {
                         s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
                     u32 _fl = rec->flags;
                     s8 _sh = shift;
-                    TexSubdlGfx *_g2;
+                    Gfx *_g2;
                     do {
                         if (_fl & F5_TEX_FLAG_HALF_T) {
                             _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
@@ -715,20 +683,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         }
                         _g2 = _g;
                     } while (0);
-                    _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
+                    _g2->words.dl_arg_word = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                     }
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
-                    rec->dl_ptr = (F5Ptr32)(u32)cur;
+                    rec->aux_off = (F5Ptr32)(u32)cur;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_SETTILESIZE;
-                        _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_SETTILESIZE;
+                        _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                     }
                     ;
                     tex_off += w * h;
@@ -740,7 +708,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                     mask_s--;
                     mask_t--;
                 }
-                while (lvl < ((u32) (rec->levels + startLvl)));
+                while (lvl < ((u32) (rec->fmt + startLvl)));
             }
         }
         else
@@ -748,112 +716,112 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             w = ((((s32) rec->w) >> shift) + F5_TEX_ALIGN16_ROUND) & F5_TEX_ALIGN16_MASK;
             if (rec->flags & F5_TEX_FLAG_TRILINEAR)
             {
-                TexSubdlGfx *_g;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                Gfx *_g;
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 _g = cur++;
-                _g->words.w0 = (F5_G_SETTILE_I4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
-                _g->words.w1 = (((((startLvl & 7) << 24) | ((mask_t & F5_G_TILE_PARAM_MASK) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (F5_G_TILE_PARAM_MASK) : (0)) << 10)) | ((mask_s & F5_G_TILE_PARAM_MASK) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (F5_G_TILE_PARAM_MASK) : (0));
-                if (cur >= (TexSubdlGfx *)(*wm))
+                _g->words.dl_cmd_word = (F5_G_SETTILE_I4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                _g->words.dl_arg_word = (((((startLvl & 7) << 24) | ((mask_t & F5_G_TILE_PARAM_MASK) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (F5_G_TILE_PARAM_MASK) : (0)) << 10)) | ((mask_s & F5_G_TILE_PARAM_MASK) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (F5_G_TILE_PARAM_MASK) : (0));
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_SETTILESIZE;
-                    _g->words.w1 = (((startLvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_SETTILESIZE;
+                    _g->words.dl_arg_word = (((startLvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                 }
                 ;
                 startLvl += 1;
             }
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
             {
                 do
                 {
-                    TexSubdlGfx *_g;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    Gfx *_g;
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_RDPLOADSYNC;
-                        _g->words.w1 = 0;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                        _g->words.dl_arg_word = 0;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTIMG_I16;
-                        _g->words.w1 = tex_off;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTIMG_I16;
+                        _g->words.dl_arg_word = tex_off;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTILE_I16 | (tmem & F5_G_TMEM_MASK);
-                        _g->words.w1 = F5_G_TILE_LOAD_W1;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTILE_I16 | (tmem & F5_G_TMEM_MASK);
+                        _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
+                        Gfx *_g = cur++;
                         s32 _c;
-                        _g->words.w0 = G_LOADBLOCK;
+                        _g->words.dl_cmd_word = G_LOADBLOCK;
                         _c = (((s32) (w * h)) >> 2) - 1;
                         if (_c >= F5_G_LOADBLOCK_LIMIT)
                         {
                             _c = F5_G_LOADBLOCK_MAX_CNT;
                         }
-                        _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                        _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     _g = cur++;
-                    _g->words.w0 = (F5_G_SETTILE_I4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_cmd_word = (F5_G_SETTILE_I4 | (((w >> 4) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                     {
                         s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
                     u32 _fl = rec->flags;
                     s8 _sh = shift;
-                    TexSubdlGfx *_g2;
+                    Gfx *_g2;
                     do {
                         if (_fl & F5_TEX_FLAG_HALF_T) {
                             _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
@@ -863,20 +831,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         }
                         _g2 = _g;
                     } while (0);
-                    _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
+                    _g2->words.dl_arg_word = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                     }
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
-                    rec->dl_ptr = (F5Ptr32)(u32)cur;
+                    rec->aux_off = (F5Ptr32)(u32)cur;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_SETTILESIZE;
-                        _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_SETTILESIZE;
+                        _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                     }
                     ;
                     tex_off += ((s32) (w * h)) >> 1;
@@ -888,21 +856,21 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                     mask_s--;
                     mask_t--;
                 }
-                while (lvl < ((u32) (rec->levels + startLvl)));
+                while (lvl < ((u32) (rec->fmt + startLvl)));
             }
         }
             if (loadPal != 0)
             {
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_OTHERMODE_TEXFILT;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_OTHERMODE_TEXFILT;
+                    _g->words.dl_arg_word = 0;
                 }
             }
             break;
@@ -910,167 +878,167 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         case F5_TEX_FMT_CI8:
             if (loadPal != 0)
         {
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_RDPLOADSYNC;
-                _g->words.w1 = 0;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                _g->words.dl_arg_word = 0;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = F5_G_SETTIMG_RGBA16;
-                _g->words.w1 = ((u32 *)palette_table)[rec->pal_id];
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = F5_G_SETTIMG_RGBA16;
+                _g->words.dl_arg_word = ((u32 *)palette_table)[rec->pal_id];
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_RDPTILESYNC;
-                _g->words.w1 = 0;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_RDPTILESYNC;
+                _g->words.dl_arg_word = 0;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = F5_G_SETTILE_TLUT_CI8;
-                _g->words.w1 = F5_G_TILE_LOAD_IDX;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = F5_G_SETTILE_TLUT_CI8;
+                _g->words.dl_arg_word = F5_G_TILE_LOAD_IDX;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_LOADTLUT;
-                _g->words.w1 = F5_G_LOADTLUT_CI8_W1;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_LOADTLUT;
+                _g->words.dl_arg_word = F5_G_LOADTLUT_CI8_W1;
             }
             ;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = F5_G_OTHERMODE_TEXFILT;
-                _g->words.w1 = F5_G_TLUT_RGBA16;
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = F5_G_OTHERMODE_TEXFILT;
+                _g->words.dl_arg_word = F5_G_TLUT_RGBA16;
             }
             ;
         }
             w = ((((s32) rec->w) >> shift) + 7) & F5_TEX_ALIGN8_MASK;
             h = ((s32) rec->h) >> shift;
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
         {
             do
             {
-                TexSubdlGfx *_g;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                Gfx *_g;
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_RDPLOADSYNC;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                    _g->words.dl_arg_word = 0;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTILE_CI16 | (tmem & F5_G_TMEM_MASK);
-                    _g->words.w1 = F5_G_TILE_LOAD_W1;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTILE_CI16 | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTIMG_CI16;
-                    _g->words.w1 = tex_off;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTIMG_CI16;
+                    _g->words.dl_arg_word = tex_off;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
+                    Gfx *_g = cur++;
                     s32 _c;
-                    _g->words.w0 = G_LOADBLOCK;
+                    _g->words.dl_cmd_word = G_LOADBLOCK;
                     _c = (((s32) (w * h)) >> 1) - 1;
                     if (_c >= F5_G_LOADBLOCK_LIMIT)
                     {
                         _c = F5_G_LOADBLOCK_MAX_CNT;
                     }
-                    _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                    _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 _g = cur++;
-                _g->words.w0 = (F5_G_SETTILE_CI8 | (((w >> 3) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                _g->words.dl_cmd_word = (F5_G_SETTILE_CI8 | (((w >> 3) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                 {
                     s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
                     u32 _fl = rec->flags;
                     s8 _sh = shift;
-                    TexSubdlGfx *_g2;
+                    Gfx *_g2;
                     do {
                         if (_fl & F5_TEX_FLAG_HALF_T) {
                             _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
@@ -1080,20 +1048,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         }
                         _g2 = _g;
                     } while (0);
-                    _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
+                    _g2->words.dl_arg_word = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                 }
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
-                rec->dl_ptr = (F5Ptr32)(u32)cur;
+                rec->aux_off = (F5Ptr32)(u32)cur;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_SETTILESIZE;
-                    _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_SETTILESIZE;
+                    _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                 }
                 ;
                 tex_off += w * h;
@@ -1105,7 +1073,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                 mask_s--;
                 mask_t--;
             }
-            while (lvl < ((u32) (rec->levels + startLvl)));
+            while (lvl < ((u32) (rec->fmt + startLvl)));
         }
             break;
 
@@ -1117,96 +1085,96 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         {
             w = ((((s32) rec->w) >> shift) + 3) & F5_TEX_ALIGN4_MASK;
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
             {
                 do
                 {
-                    TexSubdlGfx *_g;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    Gfx *_g;
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_RDPLOADSYNC;
-                        _g->words.w1 = 0;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                        _g->words.dl_arg_word = 0;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTILE_IA16 | (tmem & F5_G_TMEM_MASK);
-                        _g->words.w1 = F5_G_TILE_LOAD_W1;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTILE_IA16 | (tmem & F5_G_TMEM_MASK);
+                        _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTIMG_IA16;
-                        _g->words.w1 = tex_off;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTIMG_IA16;
+                        _g->words.dl_arg_word = tex_off;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
+                        Gfx *_g = cur++;
                         s32 _c;
-                        _g->words.w0 = G_LOADBLOCK;
+                        _g->words.dl_cmd_word = G_LOADBLOCK;
                         _c = (w * h) - 1;
                         if (_c >= F5_G_LOADBLOCK_LIMIT)
                         {
                             _c = F5_G_LOADBLOCK_MAX_CNT;
                         }
-                        _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                        _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     _g = cur++;
-                    _g->words.w0 = (F5_G_SETTILE_IA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_cmd_word = (F5_G_SETTILE_IA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                     {
                         s32 _t = get_shift_s(rec, shift);
                         s32 _s = _t;
                         _t = get_shift_t(rec, shift);
-                        _g->words.w1 = make_tile_w1_mf(lvl, clamp_t << 18, mask_t, _s, clamp_s << 8, mask_s, _t);
+                        _g->words.dl_arg_word = make_tile_w1_mf(lvl, clamp_t << 18, mask_t, _s, clamp_s << 8, mask_s, _t);
                     }
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
-                    rec->dl_ptr = (F5Ptr32)(u32)cur;
+                    rec->aux_off = (F5Ptr32)(u32)cur;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_SETTILESIZE;
-                        _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_SETTILESIZE;
+                        _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                     }
                     ;
                     tex_off += (w * h) * 2;
@@ -1218,92 +1186,92 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                     mask_s--;
                     mask_t--;
                 }
-                while (lvl < ((u32) (rec->levels + startLvl)));
+                while (lvl < ((u32) (rec->fmt + startLvl)));
             }
         }
         else
         {
             w = ((((s32) rec->w) >> shift) + 7) & F5_TEX_ALIGN8_MASK;
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
             {
                 do
                 {
-                    TexSubdlGfx *_g;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    Gfx *_g;
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_RDPLOADSYNC;
-                        _g->words.w1 = 0;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                        _g->words.dl_arg_word = 0;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTILE_I16 | (tmem & F5_G_TMEM_MASK);
-                        _g->words.w1 = F5_G_TILE_LOAD_W1;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTILE_I16 | (tmem & F5_G_TMEM_MASK);
+                        _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = F5_G_SETTIMG_I16;
-                        _g->words.w1 = tex_off;
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = F5_G_SETTIMG_I16;
+                        _g->words.dl_arg_word = tex_off;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
+                        Gfx *_g = cur++;
                         s32 _c;
-                        _g->words.w0 = G_LOADBLOCK;
+                        _g->words.dl_cmd_word = G_LOADBLOCK;
                         _c = (((s32) (w * h)) >> 1) - 1;
                         if (_c >= F5_G_LOADBLOCK_LIMIT)
                         {
                             _c = F5_G_LOADBLOCK_MAX_CNT;
                         }
-                        _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                        _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                     }
                     ;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     _g = cur++;
-                    _g->words.w0 = (F5_G_SETTILE_I8 | (((w >> 3) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_cmd_word = (F5_G_SETTILE_I8 | (((w >> 3) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                     {
                         s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     s32 _s2 = _s;
                     u32 _fl = rec->flags;
                     s8 _sh = shift;
-                    TexSubdlGfx *_g2;
+                    Gfx *_g2;
                     do {
                         if (_fl & F5_TEX_FLAG_HALF_T) {
                             _t = (_sh - 1) & F5_G_TILE_PARAM_MASK;
@@ -1313,20 +1281,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                         }
                         _g2 = _g;
                     } while (0);
-                    _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
+                    _g2->words.dl_arg_word = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
                     }
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
-                    rec->dl_ptr = (F5Ptr32)(u32)cur;
+                    rec->aux_off = (F5Ptr32)(u32)cur;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_SETTILESIZE;
-                        _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_SETTILESIZE;
+                        _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                     }
                     ;
                     tex_off += w * h;
@@ -1338,21 +1306,21 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                     mask_s--;
                     mask_t--;
                 }
-                while (lvl < ((u32) (rec->levels + startLvl)));
+                while (lvl < ((u32) (rec->fmt + startLvl)));
             }
         }
             if (loadPal != 0)
             {
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_OTHERMODE_TEXFILT;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_OTHERMODE_TEXFILT;
+                    _g->words.dl_arg_word = 0;
                 }
             }
             break;
@@ -1362,154 +1330,154 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             h = ((s32) rec->h) >> shift;
             if (rec->flags & F5_TEX_FLAG_TRILINEAR)
         {
-            TexSubdlGfx *_g;
-            if (cur >= (TexSubdlGfx *)(*wm))
+            Gfx *_g;
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             _g = cur++;
-            _g->words.w0 = (F5_G_SETTILE_RGBA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
-            _g->words.w1 = (((((startLvl & 7) << 24) | ((mask_t & F5_G_TILE_PARAM_MASK) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (F5_G_TILE_PARAM_MASK) : (0)) << 10)) | ((mask_s & F5_G_TILE_PARAM_MASK) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (F5_G_TILE_PARAM_MASK) : (0));
-            if (cur >= (TexSubdlGfx *)(*wm))
+            _g->words.dl_cmd_word = (F5_G_SETTILE_RGBA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+            _g->words.dl_arg_word = (((((startLvl & 7) << 24) | ((mask_t & F5_G_TILE_PARAM_MASK) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (F5_G_TILE_PARAM_MASK) : (0)) << 10)) | ((mask_s & F5_G_TILE_PARAM_MASK) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (F5_G_TILE_PARAM_MASK) : (0));
+            if (cur >= (Gfx *)(*wm))
             {
-                cur->words.w0 = F5_G_CHUNK_LINK;
-                cur->words.w1 = 0;
+                cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                cur->words.dl_arg_word = 0;
                 cur = dl_chunk_new(wm);
             }
             ;
             {
-                TexSubdlGfx *_g = cur++;
-                _g->words.w0 = G_SETTILESIZE;
-                _g->words.w1 = (((startLvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                Gfx *_g = cur++;
+                _g->words.dl_cmd_word = G_SETTILESIZE;
+                _g->words.dl_arg_word = (((startLvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
             }
             ;
             startLvl += 1;
         }
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
         {
             do
             {
-                TexSubdlGfx *_g;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                Gfx *_g;
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_RDPLOADSYNC;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                    _g->words.dl_arg_word = 0;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTILE_RGBA16 | (tmem & F5_G_TMEM_MASK);
-                    _g->words.w1 = F5_G_TILE_LOAD_W1;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTILE_RGBA16 | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTIMG_RGBA16;
-                    _g->words.w1 = tex_off;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTIMG_RGBA16;
+                    _g->words.dl_arg_word = tex_off;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
+                    Gfx *_g = cur++;
                     s32 _c;
-                    _g->words.w0 = G_LOADBLOCK;
+                    _g->words.dl_cmd_word = G_LOADBLOCK;
                     _c = (w * h) - 1;
                     if (_c >= F5_G_LOADBLOCK_LIMIT)
                     {
                         _c = F5_G_LOADBLOCK_MAX_CNT;
                     }
-                    _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                    _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 _g = cur++;
-                _g->words.w0 = (F5_G_SETTILE_RGBA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                _g->words.dl_cmd_word = (F5_G_SETTILE_RGBA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                 {
                     s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     _t = get_shift_t(rec, shift);
-                    _g->words.w1 = make_tile_w1_full(lvl, clamp_t, mask_t, _s, clamp_s, mask_s, _t);
+                    _g->words.dl_arg_word = make_tile_w1_full(lvl, clamp_t, mask_t, _s, clamp_s, mask_s, _t);
                 }
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
-                rec->dl_ptr = (F5Ptr32)(u32)cur;
+                rec->aux_off = (F5Ptr32)(u32)cur;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_SETTILESIZE;
-                    _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_SETTILESIZE;
+                    _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                 }
                 ;
                 if (rec->flags & F5_TEX_FLAG_NO_MIP1)
                 {
-                    TexSubdlGfx *_g;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    Gfx *_g;
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     _g = cur++;
-                    _g->words.w0 = (F5_G_SETTILE_RGBA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_cmd_word = (F5_G_SETTILE_RGBA16 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                     {
                         s32 _t = get_shift_s(rec, shift);
                         s32 _s = _t;
                         _t = get_shift_t(rec, shift);
-                        _g->words.w1 = make_tile_w1_t1(clamp_t, mask_t, _s, clamp_s, mask_s, _t);
+                        _g->words.dl_arg_word = make_tile_w1_t1(clamp_t, mask_t, _s, clamp_s, mask_s, _t);
                     }
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_SETTILESIZE;
-                        _g->words.w1 = (F5_G_TILE1_IDX | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_SETTILESIZE;
+                        _g->words.dl_arg_word = (F5_G_TILE1_IDX | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                     }
                     ;
                 }
@@ -1522,20 +1490,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                 mask_t--;
                 shift++;
             }
-            while (lvl < ((u32) (rec->levels + startLvl)));
+            while (lvl < ((u32) (rec->fmt + startLvl)));
         }
             if (loadPal != 0)
             {
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_OTHERMODE_TEXFILT;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_OTHERMODE_TEXFILT;
+                    _g->words.dl_arg_word = 0;
                 }
             }
             break;
@@ -1544,127 +1512,127 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             w = ((((s32) rec->w) >> shift) + 3) & F5_TEX_ALIGN4_MASK;
             h = ((s32) rec->h) >> shift;
             lvl = startLvl;
-            if (lvl < ((u32) (rec->levels + startLvl)))
+            if (lvl < ((u32) (rec->fmt + startLvl)))
         {
             do
             {
-                TexSubdlGfx *_g;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                Gfx *_g;
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_RDPLOADSYNC;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_RDPLOADSYNC;
+                    _g->words.dl_arg_word = 0;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTILE_RGBA32 | (tmem & F5_G_TMEM_MASK);
-                    _g->words.w1 = F5_G_TILE_LOAD_W1;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTILE_RGBA32 | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_arg_word = F5_G_TILE_LOAD_W1;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_SETTIMG_RGBA32;
-                    _g->words.w1 = tex_off;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_SETTIMG_RGBA32;
+                    _g->words.dl_arg_word = tex_off;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 {
-                    TexSubdlGfx *_g = cur++;
+                    Gfx *_g = cur++;
                     s32 _c;
-                    _g->words.w0 = G_LOADBLOCK;
+                    _g->words.dl_cmd_word = G_LOADBLOCK;
                     _c = (w * h) - 1;
                     if (_c >= F5_G_LOADBLOCK_LIMIT)
                     {
                         _c = F5_G_LOADBLOCK_MAX_CNT;
                     }
-                    _g->words.w1 = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
+                    _g->words.dl_arg_word = ((_c & F5_G_COORD_12BIT_MASK) << 12) | F5_G_TILE_LOAD_IDX;
                 }
                 ;
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
                 _g = cur++;
-                _g->words.w0 = (F5_G_SETTILE_RGBA32 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                _g->words.dl_cmd_word = (F5_G_SETTILE_RGBA32 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                 {
                     s32 _t = get_shift_s(rec, shift);
                     s32 _s = _t;
                     _t = get_shift_t(rec, shift);
-                    _g->words.w1 = make_tile_w1_full(lvl, clamp_t, mask_t, _s, clamp_s, mask_s, _t);
+                    _g->words.dl_arg_word = make_tile_w1_full(lvl, clamp_t, mask_t, _s, clamp_s, mask_s, _t);
                 }
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 ;
-                rec->dl_ptr = (F5Ptr32)(u32)cur;
+                rec->aux_off = (F5Ptr32)(u32)cur;
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = G_SETTILESIZE;
-                    _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = G_SETTILESIZE;
+                    _g->words.dl_arg_word = (((lvl & 7) << 24) | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                 }
                 ;
                 if (rec->flags & F5_TEX_FLAG_NO_MIP1)
                 {
-                    TexSubdlGfx *_g;
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    Gfx *_g;
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     _g = cur++;
-                    _g->words.w0 = (F5_G_SETTILE_RGBA32 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
+                    _g->words.dl_cmd_word = (F5_G_SETTILE_RGBA32 | (((w >> 2) & F5_G_TMEM_MASK) << 9)) | (tmem & F5_G_TMEM_MASK);
                     {
                         s32 _t = get_shift_s(rec, shift);
                         s32 _s = _t;
                         _t = get_shift_t(rec, shift);
-                        _g->words.w1 = make_tile_w1_t1(clamp_t, mask_t, _s, clamp_s, mask_s, _t);
+                        _g->words.dl_arg_word = make_tile_w1_t1(clamp_t, mask_t, _s, clamp_s, mask_s, _t);
                     }
-                    if (cur >= (TexSubdlGfx *)(*wm))
+                    if (cur >= (Gfx *)(*wm))
                     {
-                        cur->words.w0 = F5_G_CHUNK_LINK;
-                        cur->words.w1 = 0;
+                        cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                        cur->words.dl_arg_word = 0;
                         cur = dl_chunk_new(wm);
                     }
                     ;
                     {
-                        TexSubdlGfx *_g = cur++;
-                        _g->words.w0 = G_SETTILESIZE;
-                        _g->words.w1 = (F5_G_TILE1_IDX | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
+                        Gfx *_g = cur++;
+                        _g->words.dl_cmd_word = G_SETTILESIZE;
+                        _g->words.dl_arg_word = (F5_G_TILE1_IDX | ((((w - 1) * 4) & F5_G_COORD_12BIT_MASK) << 12)) | (((h - 1) * 4) & F5_G_COORD_12BIT_MASK);
                     }
                     ;
                 }
@@ -1677,20 +1645,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
                 mask_t--;
                 shift++;
             }
-            while (lvl < ((u32) (rec->levels + startLvl)));
+            while (lvl < ((u32) (rec->fmt + startLvl)));
         }
             if (loadPal != 0)
             {
-                if (cur >= (TexSubdlGfx *)(*wm))
+                if (cur >= (Gfx *)(*wm))
                 {
-                    cur->words.w0 = F5_G_CHUNK_LINK;
-                    cur->words.w1 = 0;
+                    cur->words.dl_cmd_word = F5_G_CHUNK_LINK;
+                    cur->words.dl_arg_word = 0;
                     cur = dl_chunk_new(wm);
                 }
                 {
-                    TexSubdlGfx *_g = cur++;
-                    _g->words.w0 = F5_G_OTHERMODE_TEXFILT;
-                    _g->words.w1 = 0;
+                    Gfx *_g = cur++;
+                    _g->words.dl_cmd_word = F5_G_OTHERMODE_TEXFILT;
+                    _g->words.dl_arg_word = 0;
                 }
             }
             break;
@@ -2780,7 +2748,7 @@ u16 alloc_texture_records(u32 *pTexWordArr, u32 paletteWord, u16 texWidthWord, u
         texel_rewind_cur = off;
         rec->pal_id = alloc_pal(paletteWord, texFormatWord, pPaletteBuf);
     } else {
-        u16 mid = ((TexMatEntry *)texmat_table)[*pTexWordArr].mat_id;
+        u16 mid = ((TexMatSlot *)texmat_table)[*pTexWordArr].inst_idx;
         rec->tex_off = ((InstRec *)inst_rec_tbl)[mid].tex_off;
         rec->pal_id = ((InstRec *)inst_rec_tbl)[mid].pal_id;
     }

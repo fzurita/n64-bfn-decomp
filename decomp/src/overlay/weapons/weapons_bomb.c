@@ -4,6 +4,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef enum ProjRayQueryFlags {
     RAY_QUERY_WORLD_GEOM   = 0x20,
@@ -17,91 +18,40 @@ typedef enum ProjRayQueryFlags {
 #define BOMB_OWNER_FLAG_LOD_CULL  0x08
 
 typedef struct {
-    s32 hit_type;
-    Vec3f pos;
-    Vec3f norm;
-    f32 t;
-    f32 dist;
-} SphereRayHit;
-typedef struct {
-    Vec3f center;
-    f32 rad_sq;
-} SphereBounds;
-typedef struct {
-    Vec3f pos;
-    u8 padC[0x18];
-    Vec3f vel;
-} RayMotionState;
-typedef struct {
     s16 type;           /* 0x00 */
-    s16 surface_flags;          /* 0x02 */
+    s16 surface_flags;  /* 0x02 */
     u8 pad04[0x18];
     f32 t;              /* 0x1C */
     u8 pad20[0xC];
     u16 vis_id;         /* 0x2C */
     s32 obj_id;         /* 0x30 */
-} ProjRayHit;
-typedef struct {
-    u8 pad0[0xE];
-    u16 vis_id;
-} RayModelInst;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(RayModelInst) node;
-    u8 pad10[4];
-    s32 obj_id;
-} RayActorEntry;
-typedef struct {
-    u16 w;
-    u16 h;
-} RayTerrainHdr;
-typedef struct {
-    F5_PTR_CELL(RayTerrainHdr) hdr;
-    u8 pad4[4];
-    f32 scale_x;        /* 0x08 */
-    u8 padC[4];
-    f32 scale_z;        /* 0x10 */
-    f32 off_x;          /* 0x14 */
-    u8 pad18[4];
-    f32 off_z;          /* 0x1C */
-} RayTerrainState;
-typedef struct {
-    u8 pad0[0x13C];
-    f32 min_y;          /* 0x13C */
-    f32 max_y;          /* 0x140 */
-} RayPlayerBounds;
+} ProjRayHit; /* sizeof == 0x34 (value-copied in projectile_raycast_world_and_actors) */
 typedef struct {
     Vec3f center;
     f32 rad_sq;
-} SplashSphere;
+} SphereBounds;
+typedef struct {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f dir;
+    /* 0x18 */ Vec3f up;
+    /* 0x24 */ Vec3f vel;
+    /* 0x30 */ u8 pad30[0x10];
+} ProjMotionState;
 typedef struct {
     Vec3f center;
     f32 rad_sq;
     u8 pad10[0xC];
 } SplashActorTarget;
 typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(void) model;
-    s32 flags;
-    s32 id;
-} SplashActorEntry;
-typedef struct {
-    u32 attacker_id;
-    s32 sender_id;
-    u16 weapon_type;
-    u16 damage;
-    Vec3f vel;
-    F5_PTR_CELL(void) hit;
-    s32 impact_part;
-} SplashDamageMsg;
-typedef struct {
-    u8 pad0[0x1B8];
-    s32 ids[2];
-} SplashPlayerMgr;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3f;
+    /* 0x00 */ s32 selfId;
+    /* 0x04 */ s32 ownerId;
+    /* 0x08 */ s16 weapon_type;
+    /* 0x0A */ u16 damage;
+    /* 0x0C */ Vec3f vel;
+    /* 0x18 */ F5_PTR_CELL(BfnRayHit) hitInfo;
+    /* 0x1C */ s32 impact_part;
+    /* 0x20 */ u8 pad20[0x20];
+} BombDamageMsg;
 typedef struct BombSpriteNode {
     /* 0x00 */ f32 w;
     /* 0x04 */ f32 h;
@@ -134,17 +84,6 @@ typedef struct {
     /* 0xCF */ u8 exploded;
 } BombActorData;
 typedef struct {
-    /* 0x00 */ u8 pad0[4];
-               F5_PTR_CELL(BombActorData) bomb;
-    /* 0x08 */ u8 pad8[0xC];
-    /* 0x14 */ s32 id;
-} BombActor;
-typedef struct {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ u8 padC[0x18];
-    /* 0x24 */ Vec3f vel;
-} BombSpawnMotion;
-typedef struct {
     /* 0x00 */ s16 cmd;
     /* 0x02 */ u8 pad02[0x1A];
     /* 0x1C */ f32 fval;
@@ -153,7 +92,7 @@ typedef struct {
     /* 0x00 */ f32 size;
                F5_PTR_CELL(Vec3f) camPos;
     /* 0x08 */ u8 pad8[4];
-               F5_PTR_CELL(BombSpawnMotion) src;
+               F5_PTR_CELL(ProjMotionState) src;
 #ifdef PC_PORT
     /* PC_PORT: weapon_fire_projectile() writes WeaponSpawnArg.type as a 32-bit u32 at +0x14
      * (weapons.c). N64 R4300 is big-endian, so GCC 2.95.1 folded (u8)type into lbu at +0x17.
@@ -161,7 +100,6 @@ typedef struct {
      * weapon_type == 0 instead of PROJ_PROTON_BOMB/PROJ_CLUSTER_BOMB; read the LSB at +0x14. */
     /* 0x10 */ u8 pad10[4];
     /* 0x14 */ u8 weapon_type;
-    /* 0x15 */ u8 pad15[3];
 #else
     /* 0x10 */ u8 pad10[7];
     /* 0x17 */ u8 weapon_type;
@@ -176,59 +114,17 @@ typedef struct {
     } renderList;
 } BombMsgArg;
 typedef struct {
-    /* 0x00 */ u16 hitType;
-    /* 0x02 */ u8 pad[0x3E];
-} BombHitInfo;
-typedef struct {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ Vec3f dir;
-    /* 0x18 */ Vec3f up;
-    /* 0x24 */ Vec3f vel;
-    /* 0x30 */ u8 pad[0x10];
-} BombRayQuery;
-typedef struct {
-    /* 0x00 */ s32 selfId;
-    /* 0x04 */ s32 ownerId;
-    /* 0x08 */ s16 weapon_type;
-    /* 0x0A */ u16 damage;
-    /* 0x0C */ u8 pad0C[0xC];
-               F5_PTR_CELL(BombHitInfo) hitInfo;
-    /* 0x1C */ s32 impact_part;
-    /* 0x20 */ u8 pad20[0x20];
-} BombDamageMsg;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(f32) lod_dists;
-    u16 flags;
-} BombOwnerModel;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(BombOwnerModel) sub;
-} BombOwnerActor;
-typedef struct {
-    u8 pad0[0x30];
-    s32 enemy_proj_list;
-} BombEntityLists;
-typedef struct {
-    u8 pad0[0xC];
-    s32 shots_hit;
-} BombMissionStats;
-typedef struct {
-    u8 pad0[0x1B8];
-    s32 playerIds[2];
-} BombPlayerMgr;
-typedef struct {
     u16 tex_id;
 } BombTexMat;
 
 extern u8 g_current_level_id;
 extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
-extern RayTerrainState g_terrain_state;
+extern BfnTerrainState g_terrain_state;
 extern s32 g_entity_list_shields;
 extern F5_PTR_CELL(SplashActorTarget) g_actor_entries;
-extern BombEntityLists g_entity_type_lists;
-extern BombMissionStats g_mission_outcome;
+extern BfnEntityLists g_entity_type_lists;
+extern BfnMissionOutcome g_mission_outcome;
 extern BombTexMat g_weapon_bomb_texmat;
 
 extern u8 *world_pvs_prefetch_sector(u16);
@@ -237,15 +133,15 @@ extern s32 static_obj_raycast(Vec3f *, Vec3f *, ProjRayHit *, f32);
 extern s32 coll_sphere_sweep_meshes(Vec3f *, Vec3f *, f32, ProjRayHit *, f32);
 extern s32 terrain_raycast(Vec3f *, Vec3f *, ProjRayHit *, u16);
 extern s32 actor_list_iter_begin(s32, s32 *);
-extern s32 coll_ray_vs_model(RayModelInst *, Vec3f *, Vec3f *, ProjRayHit *, f32);
+extern s32 coll_ray_vs_model(BfnHobInst *, Vec3f *, Vec3f *, ProjRayHit *, f32);
 extern s32 actor_list_iter_next(s32 *);
 extern void vec3_normalize_copy(Vec3f *, Vec3f *);
 extern s32 static_obj_iter_collidable_first(s32 *);
 extern s32 static_obj_iter_collidable_next(s32 *);
-extern void static_obj_apply_hit(s32, SplashDamageMsg *);
+extern void static_obj_apply_hit(s32, BombDamageMsg *);
 extern void *heap_alloc(u32, s32);
 extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
-extern void actor_list_add(s32, BombActor *);
+extern void actor_list_add(s32, BfnActorEntry *);
 extern void actor_destroy(s32);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern void static_obj_apply_hit_from_coll(BombDamageMsg *);
@@ -284,7 +180,7 @@ static inline f32 vec3_len(Vec3f *v) {
     return sqrtf(vec3_len_sq(v));
 }
 
-s32 ray_intersect_sphere(Vec3f *start, Vec3f *center, f32 radius, Vec3f *end, SphereRayHit *hit) {
+s32 ray_intersect_sphere(Vec3f *start, Vec3f *center, f32 radius, Vec3f *end, BfnRayHit *hit) {
 
     Vec3f diff;
     Vec3f dir;
@@ -309,8 +205,8 @@ s32 ray_intersect_sphere(Vec3f *start, Vec3f *center, f32 radius, Vec3f *end, Sp
             hit->pos = *start;
             hit->dist = 0.0f;
             hit->t = 0.0f;
-            hit->norm = diff;
-            vec3_normalize(&hit->norm);
+            hit->normal = diff;
+            vec3_normalize(&hit->normal);
         }
         return 1;
     }
@@ -350,9 +246,9 @@ s32 ray_intersect_sphere(Vec3f *start, Vec3f *center, f32 radius, Vec3f *end, Sp
             hit->dist = sqrtf(hit_len);
             hit->t = t_far;
             hit->pos = hitpos;
-            hit->norm = hitpos;
-            vec3_sub(&hit->norm, center);
-            vec3_normalize(&hit->norm);
+            hit->normal = hitpos;
+            vec3_sub(&hit->normal, center);
+            vec3_normalize(&hit->normal);
         }
         return 1;
     }
@@ -365,19 +261,19 @@ static inline s32 point_in_terrain(f32 px, f32 pz) {
     Vec3f bmax;
     Vec3f bhalf;
 
-    bmax.x = ((f32)F5_PTR_GET(g_terrain_state.hdr, RayTerrainHdr)->w - g_terrain_state.off_x) * 4.0f;
-    bmin.x = (-g_terrain_state.off_x) * 4.0f;
-    bmax.z = ((f32)F5_PTR_GET(g_terrain_state.hdr, RayTerrainHdr)->h - g_terrain_state.off_z) * 4.0f;
-    bmin.z = (-g_terrain_state.off_z) * 4.0f;
-    bmin.y = ((RayPlayerBounds *)g_player_craft_mgr)->min_y;
-    bmax.y = ((RayPlayerBounds *)g_player_craft_mgr)->max_y;
+    bmax.x = ((f32)F5_PTR_GET(g_terrain_state.hdr, BfnTerrainHeader)->width - g_terrain_state.neg_origin.x) * 4.0f;
+    bmin.x = (-g_terrain_state.neg_origin.x) * 4.0f;
+    bmax.z = ((f32)F5_PTR_GET(g_terrain_state.hdr, BfnTerrainHeader)->height - g_terrain_state.neg_origin.z) * 4.0f;
+    bmin.z = (-g_terrain_state.neg_origin.z) * 4.0f;
+    bmin.y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->min_y;
+    bmax.y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
     {
         f32 mx;
-        bmin.x = bmin.x / g_terrain_state.scale_x + 10.0f;
-        mx = bmax.x / g_terrain_state.scale_x - 10.0f;
-        bmax.x = bmax.z / g_terrain_state.scale_z - 10.0f;
+        bmin.x = bmin.x / g_terrain_state.inv_scale.x + 10.0f;
+        mx = bmax.x / g_terrain_state.inv_scale.x - 10.0f;
+        bmax.x = bmax.z / g_terrain_state.inv_scale.z - 10.0f;
         bmax.z = bmax.x;
-        bmin.z = bmin.z / g_terrain_state.scale_z + 10.0f;
+        bmin.z = bmin.z / g_terrain_state.inv_scale.z + 10.0f;
         bhalf.x = (mx - bmin.x) * 0.5f;
         bhalf.y = bmin.y * 0.5f;
         bhalf.z = (bmax.z - bmin.z) * 0.5f;
@@ -389,7 +285,7 @@ static inline s32 point_in_terrain(f32 px, f32 pz) {
     return 1;
 }
 
-s32 projectile_raycast_world_and_actors(u16 sector_id, RayMotionState *motion, f32 dt, s32 ignore_actor_a, s32 ignore_actor_b, s32 list_handle, s32 *out_actor_id, u16 query_flags, ProjRayHit *out_hit) {
+s32 projectile_raycast_world_and_actors(u16 sector_id, ProjMotionState *motion, f32 dt, s32 ignore_actor_a, s32 ignore_actor_b, s32 list_handle, s32 *out_actor_id, u16 query_flags, ProjRayHit *out_hit) {
 
     ProjRayHit best_hit;
     Vec3f start;
@@ -582,14 +478,14 @@ s32 projectile_raycast_world_and_actors(u16 sector_id, RayMotionState *motion, f
             best_t = 2.0f;
             cur_ent = actor_list_iter_begin(list_handle, &iter);
             while (cur_ent != INVALID_IDX_U16) {
-                RayActorEntry *ent = actor_get_entry(cur_ent);
-                if ((ignore_actor_b == INVALID_IDX_U16 || ignore_actor_b != ent->obj_id) && (ignore_actor_a == INVALID_IDX_U16 || ignore_actor_a != ent->obj_id)) {
-                    RayModelInst *node = F5_PTR_GET(ent->node, RayModelInst);
+                BfnActorEntry *ent = actor_get_entry(cur_ent);
+                if ((ignore_actor_b == INVALID_IDX_U16 || ignore_actor_b != ent->id) && (ignore_actor_a == INVALID_IDX_U16 || ignore_actor_a != ent->id)) {
+                    BfnHobInst *node = F5_PTR_GET(ent->model, BfnHobInst);
                     if (node != NULL) {
                         if (g_is_indoor_sector_level != 0 && sector_id != INVALID_IDX_U16) {
-                            if (node->vis_id != INVALID_IDX_U16) {
+                            if (node->sector_id != INVALID_IDX_U16) {
                                 s32 vis_ok = 0;
-                                if (sector_id == node->vis_id || ((vis[node->vis_id >> 3] >> (node->vis_id & 7)) & 1)) {
+                                if (sector_id == node->sector_id || ((vis[node->sector_id >> 3] >> (node->sector_id & 7)) & 1)) {
                                     vis_ok = 1;
                                 }
                                 if (vis_ok == 0) {
@@ -626,7 +522,7 @@ s32 projectile_raycast_world_and_actors(u16 sector_id, RayMotionState *motion, f
                                             best_ent = cur_ent;
                                             best_t = out_hit->t;
                                             out_hit->type = 4;
-                                            out_hit->obj_id = ent->obj_id;
+                                            out_hit->obj_id = ent->id;
                                             best_hit = *out_hit;
                                             ent_hit = 1;
                                             if (out_hit->t == 0.0f) {
@@ -670,10 +566,10 @@ s32 projectile_raycast_world_and_actors(u16 sector_id, RayMotionState *motion, f
 
 static inline s32 is_player_id(s32 id) {
 
-    SplashPlayerMgr *g = ((SplashPlayerMgr *)g_player_craft_mgr);
+    BfnPlayerCraftMgr *g = ((BfnPlayerCraftMgr *)g_player_craft_mgr);
     s32 i;
     for (i = 0; i < 2; i++) {
-        if (id == g->ids[i]) {
+        if (id == g->actor_ids[i]) {
             return 1;
         }
     }
@@ -689,26 +585,26 @@ static inline f32 vec3_dist(Vec3f *a, Vec3f *b) {
 
 void weapon_apply_splash_damage(Vec3f *center, f32 radius, u16 base_damage, s32 source_actor_id, s32 owner_actor_id, s32 direct_hit_actor_id) {
 
-    SplashDamageMsg msg;
+    BombDamageMsg msg;
     Vec3f diff;
     s32 iter;
     f32 rad_sq;
     f32 dist_metric;
     s32 handle;
 
-    msg.attacker_id = INVALID_IDX_U16;
-    msg.sender_id = owner_actor_id;
+    msg.selfId = INVALID_IDX_U16;
+    msg.ownerId = owner_actor_id;
     msg.weapon_type = 8;
-    F5_PTR_SET(msg.hit, void, NULL);
+    F5_PTR_SET(msg.hitInfo, BfnRayHit, NULL);
     msg.impact_part = -3;
     rad_sq = radius * radius;
 
     handle = actor_list_iter_begin(g_entity_list_shields, &iter);
     while (handle != INVALID_IDX_U16) {
-        SplashActorEntry *obj = actor_get_entry(handle);
+        BfnActorEntry *obj = actor_get_entry(handle);
         if (source_actor_id != obj->id && (owner_actor_id == INVALID_IDX_U16 || owner_actor_id != obj->id || is_player_id(owner_actor_id))) {
-            if (obj->id != direct_hit_actor_id && F5_PTR_GET(obj->model, void) != NULL) {
-                SplashSphere *sp = hob_inst_get_bounds(F5_PTR_GET(obj->model, void));
+            if (obj->id != direct_hit_actor_id && F5_PTR_GET(obj->model, BfnHobInst) != NULL) {
+                SphereBounds *sp = hob_inst_get_bounds(F5_PTR_GET(obj->model, BfnHobInst));
                 f32 sp_r2;
 
                 diff = sp->center;
@@ -763,13 +659,13 @@ void weapon_apply_splash_damage(Vec3f *center, f32 radius, u16 base_damage, s32 
     }
 }
 
-static inline s32 is_player_id_u3(BombPlayerMgr *g, s32 id) {
+static inline s32 is_player_id_u3(BfnPlayerCraftMgr *g, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->playerIds[i]) {
+        if (id == g->actor_ids[i]) {
             return 1;
         }
     }
@@ -783,20 +679,20 @@ static inline f32 vec3_dist_sq(Vec3f *a, Vec3f *b) {
     return dx * dx + dy * dy + dz * dz;
 }
 
-s32 bomb_actor_handler(BombActor *actor_obj, u16 msg_id, BombMsgArg *event_data) {
+s32 bomb_actor_handler(BfnActorEntry *actor_obj, u16 msg_id, BombMsgArg *event_data) {
 
-    BombHitInfo hitInfo;
-    PaddedVec3f delta;
-    BombRayQuery ray;
+    BfnRayHit hitInfo;
+    F5Vec3fPadded delta;
+    ProjMotionState ray;
     BombDamageMsg dmg;
     s32 hitObj;
-    BombActorData *bomb = F5_PTR_GET(actor_obj->bomb, BombActorData);
+    BombActorData *bomb = F5_PTR_GET(actor_obj->state, BombActorData);
 
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
             f32 sz;
-            F5_PTR_SET(actor_obj->bomb, BombActorData, (BombActorData *)heap_alloc(sizeof(BombActorData), 0));
-            bomb = F5_PTR_GET(actor_obj->bomb, BombActorData);
+            F5_PTR_SET(actor_obj->state, void, (BombActorData *)heap_alloc(sizeof(BombActorData), 0));
+            bomb = F5_PTR_GET(actor_obj->state, BombActorData);
             bomb->sprite0.sz = 0;
             bomb->sprite0.sy = 0;
             bomb->sprite0.sx = 0;
@@ -811,11 +707,11 @@ s32 bomb_actor_handler(BombActor *actor_obj, u16 msg_id, BombMsgArg *event_data)
             sz = event_data->size;
             bomb->sprite0.h = sz;
             bomb->sprite0.w = sz;
-            bomb->vel = F5_PTR_GET(event_data->src, BombSpawnMotion)->vel;
+            bomb->vel = F5_PTR_GET(event_data->src, ProjMotionState)->vel;
             bomb->scale[0] = event_data->size;
-            bomb->pos0.x = F5_PTR_GET(event_data->src, BombSpawnMotion)->pos.x + (bomb->vel.x / 30.0f);
-            bomb->pos0.y = F5_PTR_GET(event_data->src, BombSpawnMotion)->pos.y + (bomb->vel.y / 30.0f);
-            bomb->pos0.z = F5_PTR_GET(event_data->src, BombSpawnMotion)->pos.z + (bomb->vel.z / 30.0f);
+            bomb->pos0.x = F5_PTR_GET(event_data->src, ProjMotionState)->pos.x + (bomb->vel.x / 30.0f);
+            bomb->pos0.y = F5_PTR_GET(event_data->src, ProjMotionState)->pos.y + (bomb->vel.y / 30.0f);
+            bomb->pos0.z = F5_PTR_GET(event_data->src, ProjMotionState)->pos.z + (bomb->vel.z / 30.0f);
             bomb->trailSprites[0] = bomb->sprite0;
             bomb->trailSprites[1] = bomb->sprite0;
             bomb->trailSprites[0].a = 0xC0;
@@ -832,13 +728,13 @@ s32 bomb_actor_handler(BombActor *actor_obj, u16 msg_id, BombMsgArg *event_data)
             bomb->trailSprites[1].w = bomb->sprite0.w * 1.2f;
             bomb->trailSprites[1].h = bomb->sprite0.h * 1.2f;
             bomb->weapon_type = event_data->weapon_type;
-            if (is_player_id_u3(((BombPlayerMgr *)g_player_craft_mgr), event_data->ownerId)) {
+            if (is_player_id_u3(((BfnPlayerCraftMgr *)g_player_craft_mgr), event_data->ownerId)) {
                 bomb->radius = 48.75f;
             } else {
                 bomb->radius = 39.0f;
             }
             bomb->exploded = 0;
-            actor_list_add(g_entity_type_lists.enemy_proj_list, actor_obj);
+            actor_list_add(g_entity_type_lists.list_enemy_proj, actor_obj);
             return 1;
         }
         case ACTOR_MSG_FREE:
@@ -850,18 +746,18 @@ s32 bomb_actor_handler(BombActor *actor_obj, u16 msg_id, BombMsgArg *event_data)
             bomb->pos0.x += bomb->vel.x * dt;
             bomb->pos0.y += bomb->vel.y * dt;
             bomb->pos0.z += bomb->vel.z * dt;
-            delta.v.x = bomb->trailPos[0].x - bomb->pos0.x;
-            delta.v.y = bomb->trailPos[0].y - bomb->pos0.y;
-            delta.v.z = bomb->trailPos[0].z - bomb->pos0.z;
-            bomb->trailPos[0].x = bomb->pos0.x + delta.v.x * 0.1f;
-            bomb->trailPos[0].y = bomb->pos0.y + delta.v.y * 0.1f;
-            bomb->trailPos[0].z = bomb->pos0.z + delta.v.z * 0.1f;
-            delta.v.x = bomb->trailPos[1].x - bomb->trailPos[0].x;
-            delta.v.y = bomb->trailPos[1].y - bomb->trailPos[0].y;
-            delta.v.z = bomb->trailPos[1].z - bomb->trailPos[0].z;
-            bomb->trailPos[1].x = bomb->trailPos[0].x + delta.v.x * 0.1f;
-            bomb->trailPos[1].y = bomb->trailPos[0].y + delta.v.y * 0.1f;
-            bomb->trailPos[1].z = bomb->trailPos[0].z + delta.v.z * 0.1f;
+            delta.x = bomb->trailPos[0].x - bomb->pos0.x;
+            delta.y = bomb->trailPos[0].y - bomb->pos0.y;
+            delta.z = bomb->trailPos[0].z - bomb->pos0.z;
+            bomb->trailPos[0].x = bomb->pos0.x + delta.x * 0.1f;
+            bomb->trailPos[0].y = bomb->pos0.y + delta.y * 0.1f;
+            bomb->trailPos[0].z = bomb->pos0.z + delta.z * 0.1f;
+            delta.x = bomb->trailPos[1].x - bomb->trailPos[0].x;
+            delta.y = bomb->trailPos[1].y - bomb->trailPos[0].y;
+            delta.z = bomb->trailPos[1].z - bomb->trailPos[0].z;
+            bomb->trailPos[1].x = bomb->trailPos[0].x + delta.x * 0.1f;
+            bomb->trailPos[1].y = bomb->trailPos[0].y + delta.y * 0.1f;
+            bomb->trailPos[1].z = bomb->trailPos[0].z + delta.z * 0.1f;
             bomb->vel.y += dt * 96.0f;
 
             ray.pos = bomb->pos0;
@@ -872,17 +768,17 @@ s32 bomb_actor_handler(BombActor *actor_obj, u16 msg_id, BombMsgArg *event_data)
             ray.dir.x = 0.0f;
             ray.dir.y = 0.0f;
             ray.dir.z = 1.0f;
-            if (projectile_raycast_world_and_actors(INVALID_IDX_U16, &ray, event_data->size, actor_obj->id, bomb->ownerId, g_entity_list_shields, &hitObj, RAY_QUERY_BOMB_NONGEOM, &hitInfo) != 0 && hitInfo.hitType != 1) {
-                if (is_player_id_u3(((BombPlayerMgr *)g_player_craft_mgr), bomb->ownerId)) {
+            if (projectile_raycast_world_and_actors(INVALID_IDX_U16, &ray, event_data->size, actor_obj->id, bomb->ownerId, g_entity_list_shields, &hitObj, RAY_QUERY_BOMB_NONGEOM, &hitInfo) != 0 && (u16)hitInfo.type != 1) {
+                if (is_player_id_u3(((BfnPlayerCraftMgr *)g_player_craft_mgr), bomb->ownerId)) {
                     g_mission_outcome.shots_hit++;
                 }
                 dmg.selfId = actor_obj->id;
                 dmg.ownerId = bomb->ownerId;
                 dmg.weapon_type = bomb->weapon_type;
-                F5_PTR_SET(dmg.hitInfo, BombHitInfo, &hitInfo);
+                F5_PTR_SET(dmg.hitInfo, BfnRayHit, &hitInfo);
                 dmg.impact_part = -1;
                 dmg.damage = bomb->damage;
-                if (hitInfo.hitType == 2) {
+                if ((u16)hitInfo.type == 2) {
                     static_obj_apply_hit_from_coll(&dmg);
                 } else {
                     actor_send_msg(hitObj, ACTOR_MSG_DAMAGE, &dmg);
@@ -907,9 +803,9 @@ s32 bomb_actor_handler(BombActor *actor_obj, u16 msg_id, BombMsgArg *event_data)
             return 1;
         }
         case ACTOR_MSG_DRAW: {
-            BombOwnerActor *owner = actor_get_entry(bomb->ownerId);
-            if (owner != NULL && F5_PTR_GET(owner->sub, BombOwnerModel) != NULL && (F5_PTR_GET(owner->sub, BombOwnerModel)->flags & BOMB_OWNER_FLAG_LOD_CULL)) {
-                if (vec3_dist_sq(&bomb->pos0, F5_PTR_GET(event_data->camPos, Vec3f)) >= F5_PTR_GET(F5_PTR_GET(owner->sub, BombOwnerModel)->lod_dists, f32)[4]) {
+            BfnActorEntry *owner = actor_get_entry(bomb->ownerId);
+            if (owner != NULL && F5_PTR_GET(owner->model, BfnHobInst) != NULL && (F5_PTR_GET(owner->model, BfnHobInst)->flags & BOMB_OWNER_FLAG_LOD_CULL)) {
+                if (vec3_dist_sq(&bomb->pos0, F5_PTR_GET(event_data->camPos, Vec3f)) >= F5_PTR_GET(F5_PTR_GET(owner->model, BfnHobInst)->lod_dists, f32)[4]) {
                     return 1;
                 }
             }

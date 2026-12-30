@@ -4,6 +4,7 @@
 #include "ovl_enums.h"
 #include "n64_pad.h"
 #include "f5_shared_types.h"
+#include "bfn_engine_structs.h"
 
 #define MAIN_QUAD_RENDER_FLAGS 0x00160000
 #define MAIN_QUAD_PRIM_FLAGS   0x8E
@@ -38,22 +39,16 @@ typedef enum MainMenuLayerFlags {
 } MainMenuLayerFlags;
 
 typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} ColorRGBA;
-typedef struct {
-    u8 pad00[0x14];
+    u8 pad_00[0x14];
     f32 pos_x;
     f32 pos_y;
-    u8 pad1C[0x0C];
-    ColorRGBA color;
-    ColorRGBA colors_2c[3];
-    u8 pad38[4];
+    u8 pad_1c[0x0C];
+    F5ColorRGBA color;
+    F5ColorRGBA colors_2c[3];
+    u8 pad_38[4];
 } BfLayerRec;
 typedef struct {
-    u8 pad00[0xBC];
+    u8 pad_00[0xBC];
     u16 string_index;
 } UiMainStringCfg;
 typedef struct {
@@ -66,43 +61,17 @@ typedef struct {
     s32 canvas_text_head;
     s32 canvas_layer_head;
 } UiCanvasCtx;
-typedef struct {
-    u8 pad00[0xBF];
-    u8 quad_alpha;
-} UiMainQuadState;
-typedef struct UiMainLayerRecA {
-    /* 0x00 */ u8 pad_00[0x18];
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1c[0xC];
-    /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ F5ColorRGBA colors_2c[3];
-    /* 0x38 */ u8 pad_38[0x4];
-} UiMainLayerRecA;
-typedef struct UiMainFontData {
-    /* 0x000 */ u8 pad_00[0x808];
-    /* 0x808 */ u8 font_line_height;
-} UiMainFontData;
-typedef struct UiMainFont {
-    /* 0x00 */ u8 pad_00[0x24];
-               F5_PTR_CELL(UiMainFontData) font_data;
-} UiMainFont;
 typedef struct UiMainAnimEntry {
     /* 0x00 */ u8 pad_00[0x10];
     /* 0x10 */ f32 anim_scale;
     /* 0x14 */ u8 pad_14[0x14];
 } UiMainAnimEntry;
-typedef struct UiMainLayerRecB {
-    /* 0x00 */ u8 pad_00[0x28];
-    /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ F5ColorRGBA colors_2c[3];
-    /* 0x38 */ u8 pad_38[0x4];
-} UiMainLayerRecB;
 typedef struct 
 {
     s16 x;
     s16 y;
     s16 z;
-    s16 pad;
+    s16 pad_06;
 } UiMainQuadVtx;
 typedef struct 
 {
@@ -119,42 +88,24 @@ typedef struct
     u8 b;
     u8 a;
 } UiMainQuadPrim;
-typedef struct 
-{
-    u8 pad_00[0x0C];
+typedef struct UiMainQuadObj {
+    F5_PTR_CELL(struct UiMainQuadObj) next;
+    u8 pad_04[0x08];
     F5_PTR_CELL(void) quad_next;
     F5_PTR_CELL(void) quad_list;
-    u8 pad_14[0x30];
+    f32 mtx[12];
     u8 quad_pending[0x08];
     s32 quad_render_flags;
     u8 pad_50[0x14];
     F5_PTR_CELL(void) quad_vtx_list;
     F5_PTR_CELL(void) quad_vtx_head;
-    u8 pad_6C[0x1C];
+    u8 pad_6c[0x1C];
     u8 quad_vtx_tail[0x08];
     F5_PTR_CELL(void) quad_prim;
     s32 quad_prim_count;
     UiMainQuadPrim quad;
     UiMainQuadVtx vtx[4];
 } UiMainQuadObj;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} UiMainVec3;
-typedef struct {
-    UiMainVec3 v;
-    u8 pad[0x34];
-} UiMainVec3Pad;
-typedef struct UiMainRenderNode {
-    F5_PTR_CELL(struct UiMainRenderNode) next;
-    u8 pad_04[0x10];
-    f32 mtx[16];
-    u8 pad_54[0x4C];
-    s32 node_render_flags;
-    u8 pad_A4[0x1B];
-    u8 node_alpha;
-} UiMainRenderNode;
 
 extern u8 g_ui_main_mission_select_arg;
 extern u8 g_ui_main_current_screen_id;
@@ -174,7 +125,7 @@ extern f32 g_ui_main_anim_aux;
 extern s32 g_ui_main_choice;
 extern s32 g_ui_main_exit_requested;
 extern u16 g_ui_main_string_base;
-extern F5_PTR_CELL(UiMainFont) g_ui_fonts;
+extern F5_PTR_CELL(BfnFont) g_ui_fonts;
 extern s32 g_ui_main_layer_cfg_a;
 extern s32 g_ui_main_layer_cfg_b;
 extern u16 g_ui_main_string_offset_index;
@@ -220,7 +171,7 @@ extern f32 math_ease_in_out_quad(f32);
 void ui_screen_main_input(s32 *state_out);
 void ui_screen_main_layout(void);
 void ui_screen_main_quad_init(void);
-void ui_screen_main_render_node(F5_PTR_CELL(UiMainRenderNode) *head_out, s32 *state_out);
+void ui_screen_main_render_node(F5_PTR_CELL(UiMainQuadObj) *head_out, s32 *state_out);
 void ui_screen_main_text_init(void);
 
 const char k_ui_main_ov_wp[12] = "ov/ov_wp";
@@ -383,7 +334,7 @@ loop_top:
                         if (ui_anim_track_eval(0xA, &anim_val) != 0) {
                             state = MAIN_MENU_REVEAL_TABS;
                         }
-                        ((UiMainQuadState *)F5_PTR_GET(g_ui_main_quad, void))->quad_alpha = (u8)anim_val;
+                        ((UiMainQuadObj *)F5_PTR_GET(g_ui_main_quad, void))->quad.a = (u8)anim_val;
                         F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[0].a = (u8)anim_val;
                         F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[1].a = (u8)anim_val;
                         F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[2].a = (u8)anim_val;
@@ -409,7 +360,7 @@ loop_top:
 
         present_barrier_and_frame_record_drain();
         c_memcpy(&F5_PTR_GET(g_ui_string_table_offsets, u16)[g_ui_main_string_cfg.string_index] + 8, saved_tile_entries, 0x10);
-        heap_free(((UiMainQuadState *)F5_PTR_GET(g_ui_main_quad, void)));
+        heap_free(F5_PTR_GET(g_ui_main_quad, void));
         if (g_ui_main_exit_requested != 0) {
             g_mission_flags = (g_mission_flags | MISSION_FLAG_END_TRIGGERED) & ~MISSION_FLAG_SKIP_BRIEFING;
             ui_screen_end();
@@ -459,8 +410,8 @@ void ui_screen_main_input(s32 *state_out) {
         tile_entries[8] = tile_entries[13];
         tile_entries[9] = tile_entries[14];
         tile_entries[10] = tile_entries[15];
-        F5_PTR(UiMainLayerRecA, g_ui_layer_pool)[8].colors_2c[1].a = 0xFF;
-        F5_PTR(UiMainLayerRecA, g_ui_layer_pool)[8].colors_2c[2].a = 0xFF;
+        F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[1].a = 0xFF;
+        F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[2].a = 0xFF;
         g_ui_main_anim_t = 0.0f;
         *state_out = MAIN_MENU_EXIT_FADE;
         return;
@@ -476,21 +427,21 @@ void ui_screen_main_input(s32 *state_out) {
         g_ui_main_anim_t = g_ui_main_anim_aux = 0.0f;
         *state_out = (g_ui_main_choice == MAIN_MENU_CHOICE_PLAY) ? MAIN_MENU_BADGE_FLIP_PLAY : MAIN_MENU_BADGE_FLIP_OPTIONS;
     }
-    F5_PTR(UiMainLayerRecA, g_ui_layer_pool)[8].colors_2c[g_ui_main_choice + 1].a = 0xFF;
-    F5_PTR(UiMainLayerRecA, g_ui_layer_pool)[8].colors_2c[2 - g_ui_main_choice].a = 0x7F;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[g_ui_main_choice + 1].a = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[2 - g_ui_main_choice].a = 0x7F;
     ui_anim_track_eval(0xB, &pulse_alpha);
     if (g_ui_main_choice == MAIN_MENU_CHOICE_PLAY) {
         ui_text_layout(0, string_table_get(0xDD), 1.1f, -1);
         ui_text_layout(1, string_table_get(0xDE), 1.0f, -1);
-        F5_PTR_AT(UiMainLayerRecA, g_ui_text_slots, 0)->colors_2c[2].r = (u32)pulse_alpha;
-        F5_PTR_AT(UiMainLayerRecA, g_ui_text_slots, 1)->colors_2c[2].r = 0;
+        F5_PTR_AT(BfLayerRec, g_ui_text_slots, 0)->colors_2c[2].r = (u32)pulse_alpha;
+        F5_PTR_AT(BfLayerRec, g_ui_text_slots, 1)->colors_2c[2].r = 0;
     } else {
         ui_text_layout(0, string_table_get(0xDD), 1.0f, -1);
         ui_text_layout(1, string_table_get(0xDE), 1.1f, -1);
-        F5_PTR_AT(UiMainLayerRecA, g_ui_text_slots, 0)->colors_2c[2].r = 0;
-        F5_PTR_AT(UiMainLayerRecA, g_ui_text_slots, 1)->colors_2c[2].r = (u32)pulse_alpha;
+        F5_PTR_AT(BfLayerRec, g_ui_text_slots, 0)->colors_2c[2].r = 0;
+        F5_PTR_AT(BfLayerRec, g_ui_text_slots, 1)->colors_2c[2].r = (u32)pulse_alpha;
     }
-    F5_PTR_AT(UiMainLayerRecA, g_ui_text_slots, g_ui_main_choice)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_fonts, UiMainFont)->font_data, UiMainFontData)->font_line_height - 3) * 0.5f * g_ui_main_anim_entries.entries[g_ui_main_choice].anim_scale * 0.100000024f;
+    F5_PTR_AT(BfLayerRec, g_ui_text_slots, g_ui_main_choice)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_fonts, BfnFont)->font_data, BfnFontData)->line_height - 3) * 0.5f * g_ui_main_anim_entries.entries[g_ui_main_choice].anim_scale * 0.100000024f;
     if (g_ui_main_anim_t > 30.0f) {
         g_ui_main_anim_t = 0.0f;
         *state_out = MAIN_MENU_EXIT_FADE;
@@ -507,41 +458,41 @@ void ui_screen_main_layout(void) {
 
     ui_layer_place(0, 9, 0, 0, 0x17, 3, 0x02400000, NULL);
     ui_layer_place(1, 0, 1, 0xFF, 1, 1, 0x02400003, NULL);
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[1].color.r = 0;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[1].color.g = 0;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[1].color.b = 0;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[1].color.a = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[1].color.r = 0;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[1].color.g = 0;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[1].color.b = 0;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[1].color.a = 0xFF;
     ui_layer_place(2, 1, 2, 0x28, 1, 6, 0x02400003, NULL);
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[2].color.r = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[2].color.g = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[2].color.b = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[2].color.a = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[2].color.r = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[2].color.g = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[2].color.b = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[2].color.a = 0xFF;
     ui_layer_place(3, 2, 3, 0x28, 1, 6, 0x02400003, NULL);
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[3].color.r = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[3].color.g = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[3].color.b = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[3].color.a = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[3].color.r = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[3].color.g = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[3].color.b = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[3].color.a = 0xFF;
     ui_layer_place(4, 3, 4, 0x28, 5, 1, 0x02400000, NULL);
     ui_layer_place(5, 4, 5, 0x28, 5, 1, 0x02400000, NULL);
     ui_layer_place(6, 5, 6, 0x28, 1, 0xA, 0x02400010, &g_ui_main_layer_cfg_a);
     ui_layer_place(7, 6, 7, 0x28, 1, 6, 0x02400010, &g_ui_main_layer_cfg_b);
     ui_layer_place(8, 7, 8, 0x46, 1, 0xD, 0x02401851, &g_ui_main_layer_state.raw_cfg);
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].color.r = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].color.g = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].color.b = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].color.a = 0;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[0].r = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[0].g = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[0].b = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[0].a = 0;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[1].r = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[1].g = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[1].b = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[1].a = 0;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[2].r = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[2].g = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[2].b = 0xFF;
-    F5_PTR(UiMainLayerRecB, g_ui_layer_pool)[8].colors_2c[2].a = 0;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].color.r = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].color.g = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].color.b = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].color.a = 0;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[0].r = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[0].g = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[0].b = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[0].a = 0;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[1].r = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[1].g = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[1].b = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[1].a = 0;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[2].r = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[2].g = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[2].b = 0xFF;
+    F5_PTR(BfLayerRec, g_ui_layer_pool)[8].colors_2c[2].a = 0;
     tile_entries = &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_ui_main_string_base];
     tile_entries[15] = tile_entries[14] | MAIN_TILE_FLAG_ALT_A;
     base_tile = tile_entries[11];
@@ -607,13 +558,13 @@ void ui_screen_main_quad_init(void)
     quad->a = 0;
 }
 
-static __inline__ void ui_main_vec3_set(UiMainVec3 *v, f32 x, f32 y, f32 z) {
+static __inline__ void ui_main_vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
 }
 
-static __inline__ void ui_main_vec3_scale(UiMainVec3 *v, f32 s) {
+static __inline__ void ui_main_vec3_scale(Vec3f *v, f32 s) {
     v->x *= s;
     v->y *= s;
     v->z *= s;
@@ -623,20 +574,20 @@ static __inline__ f32 clamp_max1(f32 x) {
     return !(x < 1.0f) ? 1.0f : x;
 }
 
-void ui_screen_main_render_node(F5_PTR_CELL(UiMainRenderNode) *head_out, s32 *state_out) {
+void ui_screen_main_render_node(F5_PTR_CELL(UiMainQuadObj) *head_out, s32 *state_out) {
 
-    UiMainVec3Pad rot;
+    F5Vec3fPadded rot;
     f32 scale = 0.05f;
     f32 *mtx;
     f32 eased;
 
     switch (*state_out) {
     case MAIN_MENU_BADGE_INTRO: {
-        ((UiMainRenderNode *)F5_PTR_GET(g_ui_main_quad, void))->node_alpha = 0xFF;
+        ((UiMainQuadObj *)F5_PTR_GET(g_ui_main_quad, void))->quad.a = 0xFF;
         eased = math_ease_in_out_quad(clamp_max1(g_ui_main_anim_t));
         eased = (eased - 0.5f) * 2.0f - 1.0f;
-        ui_main_vec3_set(&rot.v, 3.0f, -11.0f, 5.0f);
-        ui_main_vec3_scale(&rot.v, eased * 42.9f);
+        ui_main_vec3_set((Vec3f *)&rot, 3.0f, -11.0f, 5.0f);
+        ui_main_vec3_scale((Vec3f *)&rot, eased * 42.9f);
         g_ui_main_anim_t += g_ui_delta_time / 1.5f;
         if (g_ui_main_anim_t > 1.0f) {
             *state_out = MAIN_MENU_IDLE_INPUT;
@@ -654,10 +605,10 @@ void ui_screen_main_render_node(F5_PTR_CELL(UiMainRenderNode) *head_out, s32 *st
         }
         scale = scale * (1.0f - eased * 0.7f);
         eased = g_ui_main_anim_t;
-        ui_main_vec3_set(&rot.v, 0.0f, 0.0f, math_ease_in_out_quad(!(eased < 1.0f) ? 1.0f : eased) * 720.0f);
+        ui_main_vec3_set((Vec3f *)&rot, 0.0f, 0.0f, math_ease_in_out_quad(!(eased < 1.0f) ? 1.0f : eased) * 720.0f);
         if (g_ui_main_anim_t > 0.5f) {
             u16 *tex_entries = &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_ui_main_string_offset_index];
-            ((UiMainRenderNode *)F5_PTR_GET(g_ui_main_quad, void))->node_render_flags = F5_PACK_MAT_ONLY(*((*state_out == MAIN_MENU_BADGE_FLIP_PLAY) ? tex_entries : tex_entries + 1));
+            ((UiMainQuadObj *)F5_PTR_GET(g_ui_main_quad, void))->quad.quad_tex_addr = F5_PACK_MAT_ONLY(*((*state_out == MAIN_MENU_BADGE_FLIP_PLAY) ? tex_entries : tex_entries + 1));
         }
         g_ui_main_anim_t += g_ui_delta_time * 2.0f;
         if (g_ui_main_anim_t > 1.0f) {
@@ -667,22 +618,22 @@ void ui_screen_main_render_node(F5_PTR_CELL(UiMainRenderNode) *head_out, s32 *st
     }
     case MAIN_MENU_IDLE_INPUT:
     case MAIN_MENU_EXIT_FADE:
-        ui_main_vec3_set(&rot.v, 0.0f, 0.0f, 0.0f);
+        ui_main_vec3_set((Vec3f *)&rot, 0.0f, 0.0f, 0.0f);
         break;
     default:
-        ui_main_vec3_set(&rot.v, 3.0f, -11.0f, 5.0f);
-        ui_main_vec3_scale(&rot.v, -42.9f);
+        ui_main_vec3_set((Vec3f *)&rot, 3.0f, -11.0f, 5.0f);
+        ui_main_vec3_scale((Vec3f *)&rot, -42.9f);
         break;
     }
 
-    mtx = ((UiMainRenderNode *)F5_PTR_GET(g_ui_main_quad, void))->mtx;
+    mtx = ((UiMainQuadObj *)F5_PTR_GET(g_ui_main_quad, void))->mtx;
     matrix_scale_init(mtx, scale, scale, 1.0f);
-    sincos_rotate_buffer_scaled(mtx, rot.v.x);
-    rot_matrix_angle_neg_call(mtx, rot.v.y);
-    rot_matrix_angle_scaled_call(mtx, rot.v.z);
+    sincos_rotate_buffer_scaled(mtx, rot.x);
+    rot_matrix_angle_neg_call(mtx, rot.y);
+    rot_matrix_angle_scaled_call(mtx, rot.z);
     vec3_add_inplace(mtx, -0.158f, 0.475f, 2.0f);
-    F5_PTR_SET(((UiMainRenderNode *)F5_PTR_GET(g_ui_main_quad, void))->next, struct UiMainRenderNode, F5_PTR_GET(*head_out, UiMainRenderNode));
-    F5_PTR_SET(*head_out, UiMainRenderNode, ((UiMainRenderNode *)F5_PTR_GET(g_ui_main_quad, void)));
+    F5_PTR_SET(((UiMainQuadObj *)F5_PTR_GET(g_ui_main_quad, void))->next, struct UiMainQuadObj, F5_PTR_GET(*head_out, UiMainQuadObj));
+    F5_PTR_SET(*head_out, UiMainQuadObj, ((UiMainQuadObj *)F5_PTR_GET(g_ui_main_quad, void)));
 }
 
 void ui_screen_main_text_init(void) {

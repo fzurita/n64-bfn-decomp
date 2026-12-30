@@ -5,6 +5,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 #define RADAR_HANGAR_MAP_OBJ_ID   0x23
 #define RADAR_FLAME_COUNT_4MB     26U
@@ -31,13 +32,6 @@ typedef enum CraftUpgradeBits {
 } CraftUpgradeBits;
 
 typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} Color4u8;
-
-typedef struct {
     Vec3f pos;
     Vec3f fwd;
     Vec3f up;
@@ -50,42 +44,14 @@ typedef struct {
 } Pose64;
 
 typedef struct {
-    f32 m[9];
-    Vec3f trans;
-} Mat48;
-
-typedef struct {
-    Mat48 m;
+    F5Mtx4x3 m;
     u8 pad30[0x40 - 0x30];
 } Mat64;
 
 typedef struct {
-    Vec3f v;
-    u8 padC[0x40 - 0xC];
-} Vec3f64;
-
-typedef struct {
     u8 pad0[4];
-    Mat48 mat;
+    F5Mtx4x3 mat;
 } RadarMtxBuf;
-
-typedef struct {
-    u8 pad0[0x3C];
-    f32 scale;
-    u8 pad40[0x10];
-    f32 scale_y;
-    f32 scale_z;
-    Vec3f center;
-} RadarHobDef;
-
-typedef struct {
-    F5_PTR_CELL(RadarHobDef) def;
-    u8 pad4[0xC];
-    s32 light_node[3];
-    F5_PTR_CELL(RadarMtxBuf) model;
-    u8 pad20[4];
-    u8 xform_data[0x40];
-} RadarHobInst;
 
 typedef struct {
     union {
@@ -115,37 +81,6 @@ typedef struct {
 } RadarCraftSub;
 
 typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(RadarCraftSub) sub;
-    u8 pad70[0x118 - 0x70];
-    s32 state;
-    u8 pad11C[0x120 - 0x11C];
-    s32 flags;
-} RadarCraftObj;
-
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(RadarCraftObj) player;
-    u8 pad1B4[4];
-    u32 playerId;
-} RadarCraftMgr;
-
-typedef struct {
-    u8 pad0[4];
-    u32 flags;
-    u8 pad8[0x12 - 0x08];
-    u16 upgrades;
-    u8 pad14[4];
-    u8 medal_data[0x14];
-    u8 max_level;
-} RadarGameCtx;
-
-typedef struct {
-    u8 pad0[0x13];
-    u8 hud;
-} RadarMissionOutcome;
-
-typedef struct {
     u16 id;
     u8 pad2[0x10 - 0x02];
     Vec3f pos;
@@ -171,7 +106,7 @@ typedef struct RadarLight {
 
 typedef struct {
     /* 0x00 */ s32 typeIdx;
-    /* 0x04 */ F5_PTR_CELL(RadarHobInst) model;
+    /* 0x04 */ F5_PTR_CELL(BfnHobInst) model;
     /* 0x08 */ Vec3f offset;
     /* 0x14 */ f32 angle;
     /* 0x18 */ f32 scale;
@@ -187,7 +122,7 @@ typedef struct {
 
 typedef struct {
     /* 0x000 */ Pose48 pose;
-    /* 0x030 */ F5_PTR_CELL(RadarHobInst) model;
+    /* 0x030 */ F5_PTR_CELL(BfnHobInst) model;
     /* 0x034 */ F5_PTR_CELL(RadarMapDef) def;
     /* 0x038 */ u32 flags;
     /* 0x03C */ u32 numVehicles;
@@ -212,7 +147,7 @@ typedef struct {
     f32 scale_x;
     f32 scale_y;
     f32 scale_z;
-    Color4u8 color;
+    F5ColorRGBA color;
     s32 flags;
     s16 w;
     s16 h;
@@ -232,13 +167,8 @@ typedef struct {
     /* 0x1C */ f32 z;
     /* 0x20 */ f32 sx;
     /* 0x24 */ f32 sy;
-    /* 0x28 */ Color4u8 color;
+    /* 0x28 */ F5ColorRGBA color;
 } RadarSprite;
-
-typedef struct {
-    u8 pad0[0xC];
-    s32 flags;
-} RadarObjSlot;
 
 typedef struct {
     u8 pad0[0x4];
@@ -256,13 +186,6 @@ typedef struct {
     u8 pad0[4];
     F5_PTR_CELL(TextSlot) slot1;
 } TextSystem;
-
-typedef struct {
-    u16 btns;
-    s8 stickX;
-    s8 stickY;
-    u8 connected;
-} PadState;
 
 typedef struct {
     u8 pad0[0x8];
@@ -283,13 +206,6 @@ typedef struct {
     F5_PTR_CELL(void) next;
 } RadarListHead;
 
-typedef struct {
-    F5_PTR_CELL(RadarListHead) head;
-    F5_PTR_CELL(Pose48) pose;
-    u8 pad8[0x258];
-    f32 dt;
-} RadarFrameRenderArgs;
-
 extern u8 g_current_level_id;
 extern u32 g_script_flags[];
 extern s32 g_hud_radar_enabled;
@@ -308,7 +224,7 @@ extern u8 g_is_low_ram_4mb;
 extern u16 g_screen_height;
 extern f32 g_hud_radar_text_scale;
 extern RadarTextSlot g_hud_radar_text_slots[];
-extern Color4u8 g_hangar_color;
+extern F5ColorRGBA g_hangar_color;
 extern u32 g_map_obj_count;
 extern F5_PTR_CELL(void) g_map_obj_defs;
 extern u8 g_has_heightmap_terrain;
@@ -317,7 +233,7 @@ extern char k_str_s_2[];
 extern char k_str_s_3[];
 extern char k_hud_radar_text_format_empty[];
 extern char k_str_s_s_2[];
-extern RadarMissionOutcome g_mission_outcome;
+extern BfnMissionOutcome g_mission_outcome;
 extern u8 k_craft_secondary_weapons[];
 extern s32 g_hud_radar_screen_mode;
 extern s32 g_hud_radar_flag_a;
@@ -341,7 +257,7 @@ extern AxisCfg g_player_ctrl_cfg;
 extern f32 k_hud_radar_spin_speed;
 extern f32 g_hud_radar_text_y;
 extern f32 g_hud_radar_anim_elapsed;
-extern Color4u8 k_credits_font_rgb;
+extern F5ColorRGBA k_credits_font_rgb;
 extern f32 g_hud_radar_camera_z_offset;
 extern f32 g_hud_radar_camera_z_speed;
 extern f32 g_hud_radar_fx_timer;
@@ -360,8 +276,8 @@ extern void speech_update(f32);
 extern void pose_set_euler(Pose48 *, f32, f32, f32);
 extern s16 tex_load_single(const char *, const char *, s32);
 extern F5_RET_ABI(s16, s32) boot_display_dim_get_s16(s32);
-extern s32 hob_inst_get_hardpoint_count(RadarHobInst *, const char *, s32 *);
-extern void hob_inst_get_hardpoint_indexed(RadarHobInst *, s32, s32, s32 *, void *, void *, s32);
+extern s32 hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
+extern void hob_inst_get_hardpoint_indexed(BfnHobInst *, s32, s32, s32 *, void *, void *, s32);
 extern void pad_controllers_reset_all(void);
 extern void sndVolume(s32, s32, s32);
 extern void sndPauseVolume(s32, s32, s32);
@@ -386,7 +302,7 @@ extern void player_craft_swap_vehicle(void *, s32, s32);
 extern void ui_text_slots_free(void);
 extern s32 camera_is_orbit_settled(s32);
 extern void craft_thruster_fx_destroy(void *);
-extern RadarObjSlot *actor_get_entry(u32);
+extern BfnActorEntry *actor_get_entry(u32);
 extern s32 sndRemoveEmitter(void *);
 extern s32 sndFXStartEx(u16, u8, u8, s32);
 extern void level_request_exit(s32);
@@ -395,25 +311,25 @@ extern void camera_update_all(f32);
 extern Pose48 *camera_get_active(s32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern void vec3_normalize(Vec3f *);
-extern void matrix_identity_init(Mat48 *);
-extern void rot_matrix_angle_neg_call(Mat48 *, f32);
-extern void vec3_add_inplace(Mat48 *, f32, f32, f32);
-extern void drive_trig_pair_step(Mat48 *, Vec3f *, f32);
+extern void matrix_identity_init(F5Mtx4x3 *);
+extern void rot_matrix_angle_neg_call(F5Mtx4x3 *, f32);
+extern void vec3_add_inplace(F5Mtx4x3 *, f32, f32, f32);
+extern void drive_trig_pair_step(F5Mtx4x3 *, Vec3f *, f32);
 extern f32 __cosf(f32);
 extern void *ui_text_slots_build_list(void);
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
-extern void *craft_thruster_fx_create(RadarHobInst *, s32);
-extern void engine_exhaust_create(RadarHobInst *, Pose48 *, s32);
+extern void *craft_thruster_fx_create(BfnHobInst *, s32);
+extern void engine_exhaust_create(BfnHobInst *, Pose48 *, s32);
 extern void engine_exhaust_camera_update(Vec3f *, f32);
 extern void engine_exhaust_shutdown(void);
 extern void craft_thruster_fx_update(void *, Vec3f *, f32);
-extern void engine_exhaust_submit(RadarFrameRenderArgs *, HangarEntry *);
+extern void engine_exhaust_submit(BfnRenderDrawCtx *, HangarEntry *);
 extern void mem_zero_dcache(void *, s32);
 void hud_radar_flames_destroy(void);
 void hud_radar_craft_init(void);
 void hud_radar_craft_update(f32 dt);
-void hud_radar_craft_render(RadarFrameRenderArgs *viewport);
+void hud_radar_craft_render(BfnRenderDrawCtx *viewport);
 f32 hud_radar_empty_a(const AxisCfg *cfg);
 f32 hud_radar_empty_b(const AxisCfg *cfg);
 f32 hud_radar_empty_c(const AxisCfg *cfg);
@@ -459,8 +375,8 @@ extern u8 g_hud_radar_camera_saved_xform[];
 
 void hud_radar_state_read(void) {
 
-    s32 craft_state = F5_PTR(RadarCraftObj, g_player_ship)->state;
-    RadarCraftSub *sub = F5_PTR_GET(F5_PTR(RadarCraftObj, g_player_ship)->sub, RadarCraftSub);
+    s32 craft_state = F5_PTR(BfnPlayerCraftSlot, g_player_ship)->craft_type;
+    RadarCraftSub *sub = F5_PTR_GET(F5_PTR(BfnPlayerCraftSlot, g_player_ship)->state, RadarCraftSub);
     g_hud_radar_state_entries[craft_state].value.i = 1;
     g_hud_radar_state_entries[craft_state].scale = sub->scale;
     F5_PTR_SET(g_hud_radar_state_entries[craft_state].ptr, void, F5_PTR_GET(sub->ptr, void));
@@ -469,9 +385,9 @@ void hud_radar_state_read(void) {
 
 void hud_radar_state_write(void) {
 
-    s32 craft_state = F5_PTR(RadarCraftObj, g_player_ship)->state;
+    s32 craft_state = F5_PTR(BfnPlayerCraftSlot, g_player_ship)->craft_type;
     if (g_hud_radar_state_entries[craft_state].value.i != 0) {
-        RadarCraftSub *sub = F5_PTR_GET(F5_PTR(RadarCraftObj, g_player_ship)->sub, RadarCraftSub);
+        RadarCraftSub *sub = F5_PTR_GET(F5_PTR(BfnPlayerCraftSlot, g_player_ship)->state, RadarCraftSub);
         f32 saved_scale = g_hud_radar_state_entries[craft_state].scale;
         void *saved_ptr = F5_PTR_GET(g_hud_radar_state_entries[craft_state].ptr, void);
         s32 saved_flags = g_hud_radar_state_entries[craft_state].flags;
@@ -481,7 +397,7 @@ void hud_radar_state_write(void) {
     }
 }
 
-s32 hud_radar_level_check(RadarCraftObj *args, s32 is_interior) {
+s32 hud_radar_level_check(BfnPlayerCraftSlot *args, s32 is_interior) {
     if (g_current_level_id == LEVEL_PANAKAS_DIVERSION) {
         return is_interior == 1;
     }
@@ -612,11 +528,11 @@ s32 hud_radar_medal_tier(s32 craft_type) {
     if (g_hud_radar_enabled != 0) {
         return 1;
     }
-    if ((((RadarGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_ALL_CRAFT) && (craft_type != CRAFT_AAT_TANK) && (craft_type != CRAFT_SITH_INFILTRATOR) && (craft_type != CRAFT_SWAMP_SPEEDER)) {
+    if ((((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_ALL_CRAFT) && (craft_type != CRAFT_AAT_TANK) && (craft_type != CRAFT_SITH_INFILTRATOR) && (craft_type != CRAFT_SWAMP_SPEEDER)) {
         return 1;
     }
     cur_level = g_current_level_id;
-    max_level = ((RadarGameCtx *)g_game_ctx)->max_level;
+    max_level = ((BfnGameCtx *)g_game_ctx)->max_level;
     if (cur_level < max_level) {
         switch (craft_type) {
         case CRAFT_FLASH_SPEEDER:
@@ -627,10 +543,10 @@ s32 hud_radar_medal_tier(s32 craft_type) {
             }
             break;
         case CRAFT_AAT_TANK:
-            if (((RadarGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_AAT_TANK) {
+            if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_AAT_TANK) {
                 return 1;
             }
-            return medal_has_min_tier_up_to(MEDAL_PLATINUM, 0x13, ((RadarGameCtx *)g_game_ctx)->medal_data, craft_type) != 0;
+            return medal_has_min_tier_up_to(MEDAL_PLATINUM, 0x13, ((BfnGameCtx *)g_game_ctx)->level_medals, craft_type) != 0;
         case CRAFT_POLICE_CRUISER:
             if (max_level >= 3) {
                 return 1;
@@ -652,20 +568,20 @@ s32 hud_radar_medal_tier(s32 craft_type) {
             }
             break;
         case CRAFT_SWAMP_SPEEDER:
-            if (((RadarGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_SWAMP_SPEEDER) {
+            if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_SWAMP_SPEEDER) {
                 return 1;
             }
-            return medal_has_min_tier_up_to(MEDAL_PLATINUM, 0x13, ((RadarGameCtx *)g_game_ctx)->medal_data, craft_type) != 0;
+            return medal_has_min_tier_up_to(MEDAL_PLATINUM, 0x13, ((BfnGameCtx *)g_game_ctx)->level_medals, craft_type) != 0;
         case CRAFT_TF_GUNBOAT:
             if (max_level >= 9) {
                 return 1;
             }
             break;
         case CRAFT_SITH_INFILTRATOR:
-            if (((RadarGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_SITH_INFILTRATOR) {
+            if (((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_UNLOCK_SITH_INFILTRATOR) {
                 return 1;
             }
-            return medal_has_min_tier_up_to(MEDAL_GOLD, 0x12, ((RadarGameCtx *)g_game_ctx)->medal_data, craft_type) != 0;
+            return medal_has_min_tier_up_to(MEDAL_GOLD, 0x12, ((BfnGameCtx *)g_game_ctx)->level_medals, craft_type) != 0;
         }
     }
     return 0;
@@ -674,7 +590,7 @@ s32 hud_radar_medal_tier(s32 craft_type) {
 s32 hud_radar_slot_select(s32 craft_type) {
 
     if ((g_current_level_id != LEVEL_GLACIAL_GRAVE) || (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR)) {
-        if (craft_type == F5_PTR(RadarCraftObj, g_player_ship)->state) {
+        if ((u32)craft_type == F5_PTR(BfnPlayerCraftSlot, g_player_ship)->craft_type) {
             return 1;
         }
         if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
@@ -699,7 +615,7 @@ check_default:
 
 static __inline__ u32 get_slot(s32 craft_type) {
 
-    if ((((RadarGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR) && (craft_type == CRAFT_GIAN_SPEEDER)) {
+    if ((((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_CHEAT_SECRET_CAR) && (craft_type == CRAFT_GIAN_SPEEDER)) {
         if (g_current_level_id == LEVEL_HUTTS_RETREAT) {
             return k_player_craft_rcar_cnd_model;
         }
@@ -710,39 +626,39 @@ static __inline__ u32 get_slot(s32 craft_type) {
 
 void hud_radar_model_init(HangarEntry *hangar, HangarVehicleSlot *model) {
 
-    Vec3f64 rot_quat;
-    Vec3f64 model_offset;
+    F5Vec3fPadded rot_quat;
+    F5Vec3fPadded model_offset;
     f32 scale;
     f32 norm_scale;
-    RadarHobInst *sub;
-    RadarHobDef *inner;
+    BfnHobInst *sub;
+    BfnHobModelDef *inner;
     Vec3f *pos_out;
     s32 craft_type;
 
     craft_type = model->typeIdx;
     model_asset_load_by_name(get_slot(craft_type), craft_type);
     sub = hob_inst_create(get_slot(model->typeIdx), 0);
-    inner = F5_PTR_GET(sub->def, RadarHobDef);
-    model->scale2 = inner->scale * 0.008f;
+    inner = F5_PTR_GET(sub->def, BfnHobModelDef);
+    model->scale2 = inner->model_scale * 0.008f;
     norm_scale = model->scale2 * (3.0f / (sqrtf(inner->scale_z) * model->scale2));
-    F5_PTR_SET(model->model, RadarHobInst, sub);
+    F5_PTR_SET(model->model, BfnHobInst, sub);
     model->scale2 = norm_scale;
     if (model->typeIdx == CRAFT_STAP) {
         model->scale2 = norm_scale * 0.8f;
     }
-    model->scale = F5_PTR_GET(F5_PTR_GET(model->model, RadarHobInst)->def, RadarHobDef)->scale_y * model->scale2;
-    model_set_light_list_recursive(F5_PTR_GET(model->model, RadarHobInst)->light_node, &hangar->light_a);
+    model->scale = F5_PTR_GET(F5_PTR_GET(model->model, BfnHobInst)->def, BfnHobModelDef)->bound_radius * model->scale2;
+    model_set_light_list_recursive(&F5_PTR_GET(model->model, BfnHobInst)->node_next, &hangar->light_a);
     quat_from_cardinal_axis_angle(&rot_quat, AXIS_Y, model->angle);
     pos_out = &model->offset;
     quat_rotate_vector(&rot_quat, ((Vec3f *)k_hud_radar_camera_offset), pos_out);
-    model_offset.v = F5_PTR_GET(F5_PTR_GET(model->model, RadarHobInst)->def, RadarHobDef)->center;
+    *(Vec3f *)&model_offset = F5_PTR_GET(F5_PTR_GET(model->model, BfnHobInst)->def, BfnHobModelDef)->bounds_center;
     scale = model->scale2;
-    model_offset.v.x *= scale;
-    model_offset.v.y *= scale;
-    model_offset.v.z *= scale;
-    model->offset.x -= model_offset.v.x;
-    pos_out->y -= model_offset.v.y;
-    pos_out->z -= model_offset.v.z;
+    model_offset.x *= scale;
+    model_offset.y *= scale;
+    model_offset.z *= scale;
+    model->offset.x -= model_offset.x;
+    pos_out->y -= model_offset.y;
+    pos_out->z -= model_offset.z;
 }
 
 static __inline__ void vec_set(Vec3f *v, f32 x, f32 y, f32 z) {
@@ -761,7 +677,7 @@ static __inline__ void vec_normalize(Vec3f *v) {
 u32 hud_radar_light_setup(HangarEntry *hangar) {
 
     Mat64 hangar_mtx;
-    Vec3f64 rot_light_dir;
+    F5Vec3fPadded rot_light_dir;
     RadarLight *ambient_light = &hangar->light_a;
     RadarLight *dir_light = &hangar->light_b;
     s32 slot = 1;
@@ -787,12 +703,12 @@ u32 hud_radar_light_setup(HangarEntry *hangar) {
     if (!(g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR)) {
         pose_to_mtx34_scaled(&hangar_mtx, hangar, 1.0f);
         mtx34_transform_point(&hangar_mtx, &hangar->light_b.dir, &rot_light_dir);
-        rot_light_dir.v.y = -rot_light_dir.v.y;
-        dir_light->dir = rot_light_dir.v;
+        rot_light_dir.y = -rot_light_dir.y;
+        dir_light->dir = *(Vec3f *)&rot_light_dir;
     }
 
     if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
-        active_craft = F5_U32_B3(&F5_PTR(RadarCraftObj, g_player_ship)->state);
+        active_craft = F5_U32_B3(&F5_PTR(BfnPlayerCraftSlot, g_player_ship)->craft_type);
     } else {
         active_craft = k_hud_radar_level_flags[g_current_level_id];
     }
@@ -809,7 +725,7 @@ u32 hud_radar_light_setup(HangarEntry *hangar) {
                 hud_radar_model_init(hangar, &hangar->vehicles[0]);
             } else {
                 hangar->vehicles[slot].active = 0;
-                F5_PTR_SET(hangar->vehicles[slot].model, RadarHobInst, NULL);
+                F5_PTR_SET(hangar->vehicles[slot].model, BfnHobInst, NULL);
             }
             hangar->numVehicles++;
             if (craft_idx == active_craft) {
@@ -864,15 +780,15 @@ void hud_radar_pose_init(RadarMapDef *pose) {
         slot->pose.pos = pose->pos;
         slot->pose.vel.x = slot->pose.vel.y = slot->pose.vel.z = 0.0f;
         F5_PTR_SET(slot->def, RadarMapDef, pose);
-        F5_PTR_SET(slot->model, RadarHobInst, NULL);
+        F5_PTR_SET(slot->model, BfnHobInst, NULL);
     } else {
         F5_PTR_SET(slot->def, RadarMapDef, NULL);
         slot->pose = (*(Pose48 *)g_cam_orbit_target_pose);
-        F5_PTR_SET(slot->model, RadarHobInst, NULL);
+        F5_PTR_SET(slot->model, BfnHobInst, NULL);
         hud_radar_flames_bind();
     }
     for (item_idx = 0; item_idx < 12; item_idx++) {
-        F5_PTR_SET(slot->vehicles[item_idx].model, RadarHobInst, NULL);
+        F5_PTR_SET(slot->vehicles[item_idx].model, BfnHobInst, NULL);
         slot->vehicles[item_idx].typeIdx = 0;
         zero_vec3(&slot->vehicles[item_idx].offset);
     }
@@ -981,7 +897,7 @@ void hud_radar_models_load(void) {
 
     u32 entry_idx;
     s32 hp_idx;
-    RadarHobInst *radar_model = NULL;
+    BfnHobInst *radar_model = NULL;
 
     for (entry_idx = 0; entry_idx < g_map_obj_count; entry_idx++) {
         if (F5_PTR_IDX_LOAD(F5_PTR_GET(g_map_obj_defs, void), entry_idx, RadarMapDef)->id == RADAR_HANGAR_MAP_OBJ_ID) {
@@ -991,51 +907,51 @@ void hud_radar_models_load(void) {
     for (entry_idx = 0; entry_idx < g_hud_radar_entry_count; entry_idx++) {
         HangarEntry *entry = &((HangarEntry *)g_hud_radar_entries)[entry_idx];
 
-        if (F5_PTR_GET(entry->model, RadarHobInst) == NULL) {
+        if (F5_PTR_GET(entry->model, BfnHobInst) == NULL) {
             radar_model = hob_inst_create(F5_PTR_GET(entry->def, RadarMapDef)->model, 0);
-            F5_PTR_SET(entry->model, RadarHobInst, radar_model);
-            pose_to_mtx34_scaled(radar_model->xform_data, entry, F5_PTR_GET(radar_model->def, RadarHobDef)->scale * F5_PTR_GET(entry->def, RadarMapDef)->scale);
+            F5_PTR_SET(entry->model, BfnHobInst, radar_model);
+            pose_to_mtx34_scaled(radar_model->world_mtx, entry, F5_PTR_GET(radar_model->def, BfnHobModelDef)->model_scale * F5_PTR_GET(entry->def, RadarMapDef)->scale);
         }
-        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, RadarHobInst), "enta1", &hp_idx) != 0) {
+        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, BfnHobInst), "enta1", &hp_idx) != 0) {
             entry->groups[0].ids[0] = (u8)hp_idx;
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, RadarHobInst), 0, 0, &hp_idx, entry->groups[0].data[0], 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, BfnHobInst), 0, 0, &hp_idx, entry->groups[0].data[0], 0, 0);
         } else {
             entry->groups[0].ids[0] = INVALID_IDX_U8;
         }
-        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, RadarHobInst), "enta2", &hp_idx) != 0) {
+        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, BfnHobInst), "enta2", &hp_idx) != 0) {
             entry->groups[0].ids[1] = (u8)hp_idx;
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, RadarHobInst), 0, 0, &hp_idx, entry->groups[0].data[1], 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, BfnHobInst), 0, 0, &hp_idx, entry->groups[0].data[1], 0, 0);
         } else {
             entry->groups[0].ids[1] = INVALID_IDX_U8;
         }
-        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, RadarHobInst), "entg1", &hp_idx) != 0) {
+        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, BfnHobInst), "entg1", &hp_idx) != 0) {
             entry->groups[1].ids[0] = (u8)hp_idx;
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, RadarHobInst), 0, 0, &hp_idx, entry->groups[1].data[0], 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, BfnHobInst), 0, 0, &hp_idx, entry->groups[1].data[0], 0, 0);
         } else {
             entry->groups[1].ids[0] = INVALID_IDX_U8;
         }
-        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, RadarHobInst), "entg2", &hp_idx) != 0) {
+        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, BfnHobInst), "entg2", &hp_idx) != 0) {
             entry->groups[1].ids[1] = (u8)hp_idx;
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, RadarHobInst), 0, 0, &hp_idx, entry->groups[1].data[1], 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, BfnHobInst), 0, 0, &hp_idx, entry->groups[1].data[1], 0, 0);
         } else {
             entry->groups[1].ids[1] = INVALID_IDX_U8;
         }
-        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, RadarHobInst), "entw1", &hp_idx) != 0) {
+        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, BfnHobInst), "entw1", &hp_idx) != 0) {
             entry->groups[2].ids[0] = (u8)hp_idx;
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, RadarHobInst), 0, 0, &hp_idx, entry->groups[2].data[0], 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, BfnHobInst), 0, 0, &hp_idx, entry->groups[2].data[0], 0, 0);
         } else {
             entry->groups[2].ids[0] = INVALID_IDX_U8;
         }
-        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, RadarHobInst), "entw2", &hp_idx) != 0) {
+        if (hob_inst_get_hardpoint_count(F5_PTR_GET(entry->model, BfnHobInst), "entw2", &hp_idx) != 0) {
             entry->groups[2].ids[1] = (u8)hp_idx;
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, RadarHobInst), 0, 0, &hp_idx, entry->groups[2].data[1], 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(entry->model, BfnHobInst), 0, 0, &hp_idx, entry->groups[2].data[1], 0, 0);
         } else {
             entry->groups[2].ids[1] = INVALID_IDX_U8;
         }
         if (radar_model != NULL) {
             hob_inst_destroy(radar_model);
             radar_model = NULL;
-            F5_PTR_SET(entry->model, RadarHobInst, NULL);
+            F5_PTR_SET(entry->model, BfnHobInst, NULL);
         }
     }
 }
@@ -1052,12 +968,12 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
     }
     g_mission_flags |= (MISSION_FLAG_HANGAR_ACTIVE | MISSION_FLAG_PAUSED);
     if (is_interior != 0) {
-        Vec3f *player_pos = &F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->pos;
+        Vec3f *player_pos = &F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->pos;
         (*(Vec3f *)g_cam_orbit_target_pose) = *player_pos;
         g_mission_flags |= MISSION_FLAG_HANGAR_INTERIOR;
         hud_radar_pose_init(NULL);
         hangar_idx = g_hud_radar_entry_count - 1;
-        camera_enter_orbit_mode(0, F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->orbit_angle, ((Vec3f *)g_cam_orbit_target_pose));
+        camera_enter_orbit_mode(0, F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->orbit_angle, ((Vec3f *)g_cam_orbit_target_pose));
         sound_push_song_group(0x31);
         sound_load_song_data(0x31);
     } else {
@@ -1068,7 +984,7 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
     g_hud_radar_current_type = hangar_type;
     entry = &((HangarEntry *)g_hud_radar_entries)[hangar_idx];
     for (slot_idx = 0; slot_idx < 12; slot_idx++) {
-        F5_PTR_SET(entry->vehicles[slot_idx].model, RadarHobInst, NULL);
+        F5_PTR_SET(entry->vehicles[slot_idx].model, BfnHobInst, NULL);
         entry->vehicles[slot_idx].active = 0;
     }
     *(s32 *)&entry->curAngle = 0;
@@ -1102,10 +1018,10 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
     ui_text_slots_alloc(5, g_hud_radar_text_slots);
     ui_text_layout(0, string_table_get(0x45), 1.0f, -1);
 
-    sprintf(g_hud_radar_text_buffer, k_str_s_2, string_table_get(k_hud_radar_vehicle_name_ids[F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->state]));
+    sprintf(g_hud_radar_text_buffer, k_str_s_2, string_table_get(k_hud_radar_vehicle_name_ids[F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->craft_type]));
     ui_text_layout(1, g_hud_radar_text_buffer, 1.0f, -1);
 
-    if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BLASTER) {
+    if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BLASTER) {
         primary_wpn_str = string_table_get(0x32);
     } else {
         primary_wpn_str = string_table_get(0x25);
@@ -1115,11 +1031,11 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
 
     {
         char *secondary_wpn_str;
-        switch (k_craft_secondary_weapons[F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->state]) {
+        switch (k_craft_secondary_weapons[F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->craft_type]) {
         case SEC_WPN_TORPEDO:
-            if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_TORPEDO) {
+            if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_TORPEDO) {
                 secondary_wpn_str = string_table_get(0x29);
-            } else if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_HOMING_TORPEDO) {
+            } else if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_HOMING_TORPEDO) {
                 secondary_wpn_str = string_table_get(0x33);
             } else {
                 secondary_wpn_str = string_table_get(0x28);
@@ -1129,25 +1045,25 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
             secondary_wpn_str = string_table_get(0x26);
             break;
         case SEC_WPN_MISSILE:
-            if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_HOMING_MISSILE) {
+            if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_HOMING_MISSILE) {
                 secondary_wpn_str = string_table_get(0x2E);
-            } else if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_MISSILE) {
+            } else if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_MISSILE) {
                 secondary_wpn_str = string_table_get(0x2D);
-            } else if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_CLUSTER_MISSILE) {
+            } else if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_CLUSTER_MISSILE) {
                 secondary_wpn_str = string_table_get(0x34);
             } else {
                 secondary_wpn_str = string_table_get(0x2B);
             }
             break;
         case SEC_WPN_CLUSTER_BOMB:
-            if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
+            if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
                 secondary_wpn_str = string_table_get(0x36);
             } else {
                 secondary_wpn_str = string_table_get(0x2F);
             }
             break;
         case SEC_WPN_BOMB:
-            if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
+            if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
                 secondary_wpn_str = string_table_get(0x35);
             } else {
                 secondary_wpn_str = string_table_get(0x2A);
@@ -1162,8 +1078,8 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
     ui_text_layout(3, g_hud_radar_text_buffer, 1.0f, -1);
 
     {
-        s32 award_idx = g_mission_outcome.hud - 1;
-        if ((((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_SHIELDS) && award_idx != 7) {
+        s32 award_idx = g_mission_outcome.bonus - 1;
+        if ((((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_SHIELDS) && award_idx != 7) {
             sprintf(g_hud_radar_text_buffer, k_str_s_3, string_table_get(0x31));
         } else {
             sprintf(g_hud_radar_text_buffer, k_hud_radar_text_format_empty);
@@ -1179,7 +1095,7 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
     sndFXAssignVolGroup2FXId(0x5A, 0xA);
     sndVolume(0x7F, 0, 0xA);
     music_play_stinger(0x31, 1, 0x5F);
-    craft_pad_rumble_stop(((RadarCraftMgr *)g_player_craft_mgr), 0);
+    craft_pad_rumble_stop(((BfnPlayerCraftMgr *)g_player_craft_mgr), 0);
     pad_controllers_reset_all();
     g_hud_radar_flag_a = 1;
     g_hud_radar_fade_timer = 1.0f;
@@ -1196,7 +1112,7 @@ void hud_radar_level_exit(s32 hangar_idx, u8 hangar_type, s32 is_interior) {
 
 void hud_radar_vehicle_update(void) {
 
-    RadarHobInst *hangar_model;
+    BfnHobInst *hangar_model;
     u32 slot_idx;
     HangarEntry *entry;
 
@@ -1205,16 +1121,16 @@ void hud_radar_vehicle_update(void) {
         if (entry->vehicles[slot_idx].active != 0) {
             entry->vehicles[slot_idx].active = 0;
         }
-        if (F5_PTR_GET(entry->vehicles[slot_idx].model, RadarHobInst) != NULL) {
-            hob_inst_destroy(F5_PTR_GET(entry->vehicles[slot_idx].model, RadarHobInst));
-            F5_PTR_SET(entry->vehicles[slot_idx].model, RadarHobInst, NULL);
+        if (F5_PTR_GET(entry->vehicles[slot_idx].model, BfnHobInst) != NULL) {
+            hob_inst_destroy(F5_PTR_GET(entry->vehicles[slot_idx].model, BfnHobInst));
+            F5_PTR_SET(entry->vehicles[slot_idx].model, BfnHobInst, NULL);
         }
     }
     if (!(g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) || (level_is_exiting() == 0)) {
         player_craft_swap_vehicle(((u8 *)g_player_craft_mgr), 0, entry->vehicles[entry->targetIdx].typeIdx);
     }
     if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
-        hangar_model = F5_PTR_GET(entry->model, RadarHobInst);
+        hangar_model = F5_PTR_GET(entry->model, BfnHobInst);
         if (hangar_model != NULL) {
             hob_inst_destroy(hangar_model);
         }
@@ -1262,7 +1178,7 @@ static __inline__ char *get_secondary_weapon_str(u8 kind) {
 
     switch (kind) {
     case SEC_WPN_TORPEDO: {
-        u16 up = ((RadarGameCtx *)g_game_ctx)->upgrades;
+        u16 up = ((BfnGameCtx *)g_game_ctx)->upgrades;
         if (up & UPGRADE_ADV_TORPEDO) {
             return string_table_get(0x29);
         }
@@ -1274,7 +1190,7 @@ static __inline__ char *get_secondary_weapon_str(u8 kind) {
     case SEC_WPN_STAP_CHARGE:
         return string_table_get(0x26);
     case SEC_WPN_MISSILE: {
-        u16 up = ((RadarGameCtx *)g_game_ctx)->upgrades;
+        u16 up = ((BfnGameCtx *)g_game_ctx)->upgrades;
         if (up & UPGRADE_HOMING_MISSILE) {
             return string_table_get(0x2E);
         }
@@ -1287,12 +1203,12 @@ static __inline__ char *get_secondary_weapon_str(u8 kind) {
         return string_table_get(0x2B);
     }
     case SEC_WPN_CLUSTER_BOMB:
-        if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
+        if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
             return string_table_get(0x36);
         }
         return string_table_get(0x2F);
     case SEC_WPN_BOMB:
-        if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
+        if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BOMBS) {
             return string_table_get(0x35);
         }
         return string_table_get(0x2A);
@@ -1301,9 +1217,9 @@ static __inline__ char *get_secondary_weapon_str(u8 kind) {
     }
 }
 
-static __inline__ f32 read_axis(PadState *pad, AxisCfg *cfg) {
+static __inline__ f32 read_axis(PadSlotRec *pad, AxisCfg *cfg) {
     f32 axis_val;
-    if (g_game_paused != 0 || pad->connected != RADAR_PAD_CONNECTED) {
+    if (g_game_paused != 0 || pad->status != RADAR_PAD_CONNECTED) {
         return 0.0f;
     }
     axis_val = 0.0f;
@@ -1315,7 +1231,7 @@ static __inline__ f32 read_axis(PadState *pad, AxisCfg *cfg) {
     }
     if (cfg->axis != 0) {
         if (cfg->axis == F5_PAD_AXIS_X) {
-            s8 sx = pad->stickX;
+            s8 sx = pad->stick_x;
             f32 deadzone = hud_radar_empty_a(cfg) * 128.0f;
             f32 raw = (f32)sx;
             f32 norm;
@@ -1336,7 +1252,7 @@ static __inline__ f32 read_axis(PadState *pad, AxisCfg *cfg) {
                 axis_val += norm * hud_radar_empty_c(cfg);
             }
         } else if (cfg->axis == F5_PAD_AXIS_Y) {
-            s8 sy = pad->stickY;
+            s8 sy = pad->stick_y;
             f32 deadzone = hud_radar_empty_b(cfg) * 128.0f;
             f32 raw = (f32)sy;
             f32 norm;
@@ -1389,18 +1305,18 @@ void hud_radar_update(f32 *dt) {
                 char *secondary_wpn_str;
                 s32 level_idx;
 
-                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->thruster, void) != NULL) {
-                    craft_thruster_fx_destroy(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->thruster, void));
-                    F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->thruster, void, NULL);
+                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->thruster, void) != NULL) {
+                    craft_thruster_fx_destroy(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->thruster, void));
+                    F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->thruster, void, NULL);
                 }
-                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->model, void) != NULL) {
-                    hob_inst_destroy(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->model, void));
-                    F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->model, void, NULL);
-                    actor_get_entry(((RadarCraftMgr *)g_player_craft_mgr)->playerId)->flags = 0;
+                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->model, void) != NULL) {
+                    hob_inst_destroy(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->model, void));
+                    F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->model, void, NULL);
+                    F5_PTR_SET(actor_get_entry(((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[0])->model, BfnHobInst, NULL);
                 }
-                if (F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->emitter_active != 0) {
-                    sndRemoveEmitter(F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->emitter);
-                    F5_PTR_GET(F5_PTR_GET(((RadarCraftMgr *)g_player_craft_mgr)->player, RadarCraftObj)->sub, RadarCraftSub)->emitter_active = 0;
+                if (F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->emitter_active != 0) {
+                    sndRemoveEmitter(F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->emitter);
+                    F5_PTR_GET(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->state, RadarCraftSub)->emitter_active = 0;
                 }
                 hud_radar_light_setup(entry);
                 g_hud_radar_fade_timer = 1.0f;
@@ -1408,7 +1324,7 @@ void hud_radar_update(f32 *dt) {
                 sprintf(g_hud_radar_text_buffer, k_str_s_2, string_table_get(k_hud_radar_vehicle_name_ids[entry->vehicles[0].typeIdx]));
                 ui_text_layout(1, g_hud_radar_text_buffer, 1.0f, -1);
 
-                if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BLASTER) {
+                if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BLASTER) {
                     primary_wpn_str = string_table_get(0x32);
                 } else {
                     primary_wpn_str = string_table_get(0x25);
@@ -1421,7 +1337,7 @@ void hud_radar_update(f32 *dt) {
                 ui_text_layout(3, g_hud_radar_text_buffer, 1.0f, -1);
 
                 level_idx = g_hud_radar_level_index - 1;
-                if ((((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_SHIELDS) && level_idx != 7) {
+                if ((((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_SHIELDS) && level_idx != 7) {
                     sprintf(g_hud_radar_text_buffer, k_str_s_3, string_table_get(0x31));
                 } else {
                     sprintf(g_hud_radar_text_buffer, k_hud_radar_text_format_empty);
@@ -1453,7 +1369,7 @@ hud_radar_update_camera:
                     camera_update_all(*dt);
                     return;
                 }
-                if (((PadState *)g_pad_slots)->btns & A_BUTTON) {
+                if (((PadSlotRec *)g_pad_slots)->btns & A_BUTTON) {
                     if (g_hud_radar_hangar_flag_a == 0) {
                         sndFXStartEx(0x59, 0x72, 0x40, 0);
                         if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
@@ -1473,7 +1389,7 @@ hud_radar_update_camera:
                 }
 
                 if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
-                    if (((PadState *)g_pad_slots)->btns & B_BUTTON) {
+                    if (((PadSlotRec *)g_pad_slots)->btns & B_BUTTON) {
                         if (g_hud_radar_hangar_flag_b == 0) {
                             sndFXStartEx(0x59, 0x72, 0x40, 0);
                             g_hud_radar_delay_count = 2;
@@ -1506,7 +1422,7 @@ hud_radar_update_camera:
                         sprintf(g_hud_radar_text_buffer, k_str_s_2, string_table_get(get_veh_name_id(entry->vehicles[entry->targetIdx].typeIdx)));
                         ui_text_layout(1, g_hud_radar_text_buffer, 1.0f, -1);
 
-                        if (((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BLASTER) {
+                        if (((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_BLASTER) {
                             primary_wpn_str = string_table_get(0x32);
                         } else {
                             primary_wpn_str = string_table_get(0x25);
@@ -1519,7 +1435,7 @@ hud_radar_update_camera:
                         ui_text_layout(3, g_hud_radar_text_buffer, 1.0f, -1);
 
                         level_idx = g_hud_radar_level_index - 1;
-                        if ((((RadarGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_SHIELDS) && level_idx != 7) {
+                        if ((((BfnGameCtx *)g_game_ctx)->upgrades & UPGRADE_ADV_SHIELDS) && level_idx != 7) {
                             sprintf(g_hud_radar_text_buffer, k_str_s_3, string_table_get(0x31));
                         } else {
                             sprintf(g_hud_radar_text_buffer, k_hud_radar_text_format_empty);
@@ -1534,12 +1450,12 @@ hud_radar_update_camera:
                         }
                     }
                     if (entry->remAngle < step) {
-                        if (F5_PTR_GET(entry->vehicles[entry->curIdx].model, RadarHobInst) != NULL) {
+                        if (F5_PTR_GET(entry->vehicles[entry->curIdx].model, BfnHobInst) != NULL) {
                             if (entry->vehicles[entry->curIdx].active != 0) {
                                 entry->vehicles[entry->curIdx].active = 0;
                             }
-                            hob_inst_destroy(F5_PTR_GET(entry->vehicles[entry->curIdx].model, RadarHobInst));
-                            F5_PTR_SET(entry->vehicles[entry->curIdx].model, RadarHobInst, NULL);
+                            hob_inst_destroy(F5_PTR_GET(entry->vehicles[entry->curIdx].model, BfnHobInst));
+                            F5_PTR_SET(entry->vehicles[entry->curIdx].model, BfnHobInst, NULL);
                         }
                         step = entry->remAngle;
                         entry->curIdx = entry->targetIdx;
@@ -1561,14 +1477,14 @@ hud_radar_update_camera:
                     }
                     entry->curAngle = ang;
                 } else {
-                    f32 axis_input = read_axis(((PadState *)g_pad_slots), &g_player_ctrl_cfg);
+                    f32 axis_input = read_axis(((PadSlotRec *)g_pad_slots), &g_player_ctrl_cfg);
                     if (entry->numVehicles < 2U) {
                         axis_input = 0.0f;
                     }
                     if (axis_input == 0.0f && entry->numVehicles >= 2U) {
-                        if (((PadState *)g_pad_slots)->btns & L_JPAD) {
+                        if (((PadSlotRec *)g_pad_slots)->btns & L_JPAD) {
                             axis_input = -1.0f;
-                        } else if (((PadState *)g_pad_slots)->btns & R_JPAD) {
+                        } else if (((PadSlotRec *)g_pad_slots)->btns & R_JPAD) {
                             axis_input = 1.0f;
                         }
                     }
@@ -1603,7 +1519,7 @@ hud_radar_update_camera:
                             speech_unlock();
                             g_hud_radar_fade_timer = 10.0f;
                         }
-                        if (F5_PTR_GET(entry->vehicles[entry->targetIdx].model, RadarHobInst) == NULL) {
+                        if (F5_PTR_GET(entry->vehicles[entry->targetIdx].model, BfnHobInst) == NULL) {
                             hud_radar_model_init(entry, &entry->vehicles[entry->targetIdx]);
                         }
                     }
@@ -1643,19 +1559,19 @@ static inline void vec3_add(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->z = a->z + bz;
 }
 
-void hud_radar_render(RadarFrameRenderArgs *render_args) {
+void hud_radar_render(BfnRenderDrawCtx *render_args) {
 
     Pose64 camPose;
-    Vec3f64 right;
-    Vec3f64 worldPos;
+    F5Vec3fPadded right;
+    F5Vec3fPadded worldPos;
     Mat64 matA;
     Mat64 matB;
     Mat64 matRot;
-    Vec3f64 ones;
+    F5Vec3fPadded ones;
     Mat64 matId;
-    Vec3f64 center;
+    F5Vec3fPadded center;
     Mat64 matTmp;
-    Vec3f64 axis;
+    F5Vec3fPadded axis;
     HangarEntry *entry;
     u32 item_idx;
     u32 slot_idx;
@@ -1686,55 +1602,55 @@ void hud_radar_render(RadarFrameRenderArgs *render_args) {
     }
 
     camPose.pose = *camera_get_active(0);
-    vec3_cross(&right.v, &camPose.pose.up, &camPose.pose.fwd);
-    right.v.y = 0.0f;
-    right.v.x = -right.v.x;
-    right.v.z = -right.v.z;
+    vec3_cross((Vec3f *)&right, &camPose.pose.up, &camPose.pose.fwd);
+    right.y = 0.0f;
+    right.x = -right.x;
+    right.z = -right.z;
     camPose.pose.fwd.y = 0.0f;
-    entry->light_b.dir = right.v;
+    entry->light_b.dir = *(Vec3f *)&right;
     vec3_add(&entry->light_b.dir, &entry->light_b.dir, &camPose.pose.fwd);
     vec3_normalize(&entry->light_b.dir);
     entry->light_b.dir.y = 1.0f;
     vec3_normalize(&entry->light_b.dir);
-    vec3_set(&ones.v, 1.0f, 1.0f, 1.0f);
+    vec3_set((Vec3f *)&ones, 1.0f, 1.0f, 1.0f);
 
     for (item_idx = 0; item_idx < entry->numVehicles; item_idx++) {
-        if ((F5_PTR_GET(entry->vehicles[item_idx].model, RadarHobInst) != NULL) && (F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, RadarHobInst)->def, RadarHobDef) != NULL)) {
+        if ((F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst) != NULL) && (F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->def, BfnHobModelDef) != NULL)) {
             if (((s32)item_idx == entry->curIdx) || ((s32)item_idx == entry->targetIdx)) {
                 f32 item_scale;
                 RadarMtxBuf *render_mat;
                 RadarMtxBuf *render_pos;
 
-                pose_to_mtx34_scaled(&matA.m, F5_PTR_GET(render_args->pose, Pose48), 1.0f);
+                pose_to_mtx34_scaled(&matA.m, F5_PTR_GET(render_args->cam, Pose48), 1.0f);
                 matrix_identity_init(&matId.m);
-                center.v = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, RadarHobInst)->def, RadarHobDef)->center;
+                *(Vec3f *)&center = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->def, BfnHobModelDef)->bounds_center;
                 item_scale = entry->vehicles[item_idx].scale2;
-                center.v.x *= item_scale;
-                center.v.y *= item_scale;
-                center.v.z *= item_scale;
-                cast_walk_rec_init_triple(&matId.m, center.v.x, center.v.y, center.v.z);
+                center.x *= item_scale;
+                center.y *= item_scale;
+                center.z *= item_scale;
+                cast_walk_rec_init_triple(&matId.m, center.x, center.y, center.z);
                 rot_matrix_angle_neg_call(&matId.m, entry->curAngle);
-                vec3_add_inplace(&matId.m, -center.v.x, -center.v.y, -center.v.z);
+                vec3_add_inplace(&matId.m, -center.x, -center.y, -center.z);
                 mtx34_mul(&matA.m, &matId.m, &matTmp.m);
                 matA.m = matTmp.m;
 
-                pose_to_mtx34_scaled(&matB.m, F5_PTR_GET(render_args->pose, Pose48), entry->vehicles[item_idx].scale2);
-                matB.m.trans.x = matB.m.trans.y = matB.m.trans.z = 0.0f;
-                vec3_cross(&axis.v, &F5_PTR_GET(render_args->pose, Pose48)->up, &F5_PTR_GET(render_args->pose, Pose48)->fwd);
-                drive_trig_pair_step(&matRot.m, &axis.v, -15.0f);
+                pose_to_mtx34_scaled(&matB.m, F5_PTR_GET(render_args->cam, Pose48), entry->vehicles[item_idx].scale2);
+                matB.m.pos.x = matB.m.pos.y = matB.m.pos.z = 0.0f;
+                vec3_cross((Vec3f *)&axis, &F5_PTR_GET(render_args->cam, Pose48)->up, &F5_PTR_GET(render_args->cam, Pose48)->fwd);
+                drive_trig_pair_step(&matRot.m, (Vec3f *)&axis, -15.0f);
                 mtx34_apply_quat(&matB.m, &matRot.m);
-                drive_trig_pair_step(&matRot.m, &F5_PTR_GET(render_args->pose, Pose48)->up, entry->spinAngle);
+                drive_trig_pair_step(&matRot.m, &F5_PTR_GET(render_args->cam, Pose48)->up, entry->spinAngle);
                 mtx34_apply_quat(&matB.m, &matRot.m);
 
-                render_mat = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, RadarHobInst)->model, RadarMtxBuf);
+                render_mat = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->xform_data, RadarMtxBuf);
                 render_mat->mat = matB.m;
 
-                mtx34_transform_point(&matA.m, &entry->vehicles[item_idx].offset, &worldPos.v);
-                render_pos = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, RadarHobInst)->model, RadarMtxBuf);
-                render_pos->mat.trans.x = worldPos.v.x;
-                render_pos->mat.trans.y = worldPos.v.y;
-                render_pos->mat.trans.z = worldPos.v.z;
-                hob_inst_enqueue_draw(render_args, F5_PTR_GET(entry->vehicles[item_idx].model, RadarHobInst), 1, 3);
+                mtx34_transform_point(&matA.m, &entry->vehicles[item_idx].offset, (Vec3f *)&worldPos);
+                render_pos = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->xform_data, RadarMtxBuf);
+                render_pos->mat.pos.x = worldPos.x;
+                render_pos->mat.pos.y = worldPos.y;
+                render_pos->mat.pos.z = worldPos.z;
+                hob_inst_enqueue_draw(render_args, F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst), 1, 3);
             }
         }
     }
@@ -1808,8 +1724,8 @@ void hud_radar_render(RadarFrameRenderArgs *render_args) {
             F5_PTR_SET(((RadarSprite *)g_hud_radar_arrow_sprite_b)->tex, void, &g_hud_radar_arrow_tex);
         }
         {
-            void *prev = F5_PTR_GET(F5_PTR_GET(render_args->head, RadarListHead)->next, void);
-            F5_PTR_SET(F5_PTR_GET(render_args->head, RadarListHead)->next, void, ((RadarSprite *)g_hud_radar_arrow_sprite_a));
+            void *prev = F5_PTR_GET(F5_PTR_GET(render_args->view, RadarListHead)->next, void);
+            F5_PTR_SET(F5_PTR_GET(render_args->view, RadarListHead)->next, void, ((RadarSprite *)g_hud_radar_arrow_sprite_a));
             F5_PTR_SET(((RadarSprite *)g_hud_radar_arrow_sprite_b)->next, void, prev);
         }
     }
@@ -1817,8 +1733,8 @@ void hud_radar_render(RadarFrameRenderArgs *render_args) {
     {
         void *head = ui_text_slots_build_list();
         RadarSprite *first_sprite = F5_PTR_AT(RadarSprite, g_ui_text_slots, 0);
-        void *prev = F5_PTR_GET(F5_PTR_GET(render_args->head, RadarListHead)->next, void);
-        F5_PTR_SET(F5_PTR_GET(render_args->head, RadarListHead)->next, void, head);
+        void *prev = F5_PTR_GET(F5_PTR_GET(render_args->view, RadarListHead)->next, void);
+        F5_PTR_SET(F5_PTR_GET(render_args->view, RadarListHead)->next, void, head);
         F5_PTR_SET(first_sprite->next, void, prev);
     }
 }
@@ -1837,8 +1753,8 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "fl0%.2d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->model, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->def, RadarHobDef)->scale * 0.01);
-            model_set_light_list_recursive(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->light_node, ((s32 *)g_hud_radar_light));
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
     part_num = 1;
@@ -1848,8 +1764,8 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "r%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->model, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->def, RadarHobDef)->scale * 0.01);
-            model_set_light_list_recursive(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->light_node, ((s32 *)g_hud_radar_light));
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
     part_num = 1;
@@ -1859,8 +1775,8 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "wk%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->model, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->def, RadarHobDef)->scale * 0.01);
-            model_set_light_list_recursive(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->light_node, ((s32 *)g_hud_radar_light));
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
     part_num = 1;
@@ -1870,8 +1786,8 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "wl0%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->model, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->def, RadarHobDef)->scale * 0.01);
-            model_set_light_list_recursive(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->light_node, ((s32 *)g_hud_radar_light));
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
     part_num = 1;
@@ -1881,8 +1797,8 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "k%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->model, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->def, RadarHobDef)->scale * 0.01);
-            model_set_light_list_recursive(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->light_node, ((s32 *)g_hud_radar_light));
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
 }
@@ -1891,26 +1807,26 @@ void hud_radar_flames_init(void) {
     do { \
         s32 part_idx; \
         for (part_num = 1, part_idx = 0; part_idx < (count); part_idx++, part_num++, inst_idx++) { \
-            RadarHobInst *obj; \
+            BfnHobInst *obj; \
             sprintf(model_name, (fmt), part_num); \
             model_asset_load_by_name(model_name); \
             obj = hob_inst_create(model_name, 0); \
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, obj); \
-            pose_to_mtx34_scaled(F5_PTR_GET(obj->model, RadarMtxBuf)->mat.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, RadarHobDef)->scale * 0.01); \
-            model_set_light_list_recursive(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->light_node, &g_hud_radar_light); \
+            pose_to_mtx34_scaled(F5_PTR_GET(obj->xform_data, RadarMtxBuf)->mat.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, BfnHobModelDef)->model_scale * 0.01); \
+            model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, &g_hud_radar_light); \
         } \
     } while (0)
 #define LOAD_GROUP_SINGLE(fmt, count) \
     do { \
         s32 part_idx; \
         for (part_idx = 0; part_idx < (count); part_idx++, inst_idx++) { \
-            RadarHobInst *obj; \
+            BfnHobInst *obj; \
             sprintf(model_name, (fmt)); \
             model_asset_load_by_name(model_name); \
             obj = hob_inst_create(model_name, 0); \
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, obj); \
-            pose_to_mtx34_scaled(F5_PTR_GET(obj->model, RadarMtxBuf)->mat.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, RadarHobDef)->scale * 0.01); \
-            model_set_light_list_recursive(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->light_node, &g_hud_radar_light); \
+            pose_to_mtx34_scaled(F5_PTR_GET(obj->xform_data, RadarMtxBuf)->mat.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, BfnHobModelDef)->model_scale * 0.01); \
+            model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, &g_hud_radar_light); \
         } \
     } while (0)
 void hud_radar_flames_alt_init(void) {
@@ -1986,10 +1902,10 @@ void hud_radar_craft_init(void) {
     Mat64 node_mtx;
     Mat64 rot_quat;
     Mat64 trans_mtx;
-    Vec3f64 cam_offset;
+    F5Vec3fPadded cam_offset;
     Mat64 mul_tmp;
     Mat64 base_mtx;
-    Vec3f64 scaled_offset;
+    F5Vec3fPadded scaled_offset;
     HangarEntry *entry;
     f32 scale;
     f32 rel_scale;
@@ -2000,8 +1916,8 @@ void hud_radar_craft_init(void) {
     g_hud_radar_camera_z_speed = 5.0f;
     intro_dur = 1.2f;
     g_hud_radar_camera_z_offset = -8.300003f;
-    F5_PTR_SET(g_hud_radar_model_inst, void, (void *)(F5_PTR_GET(entry->vehicles[0].model, RadarHobInst)));
-    scale = F5_PTR_GET(((RadarHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->def, RadarHobDef)->scale * 0.008f;
+    F5_PTR_SET(g_hud_radar_model_inst, void, (void *)(F5_PTR_GET(entry->vehicles[0].model, BfnHobInst)));
+    scale = F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->def, BfnHobModelDef)->model_scale * 0.008f;
     if (entry->vehicles[0].typeIdx == CRAFT_SITH_INFILTRATOR) {
         scale *= 0.4f;
     }
@@ -2016,24 +1932,24 @@ void hud_radar_craft_init(void) {
     mtx34_apply_quat(&node_mtx, &rot_quat);
     quat_from_cardinal_axis_angle(&rot_quat, AXIS_NEG_Y, entry->spinAngle);
     mtx34_apply_quat(&node_mtx, &rot_quat);
-    cam_offset.v = (*(Vec3f *)k_hud_radar_camera_offset);
-    cast_walk_rec_init_triple(&trans_mtx, -cam_offset.v.x, -cam_offset.v.y, -cam_offset.v.z);
+    *(Vec3f *)&cam_offset = (*(Vec3f *)k_hud_radar_camera_offset);
+    cast_walk_rec_init_triple(&trans_mtx, -cam_offset.x, -cam_offset.y, -cam_offset.z);
     mtx34_mul(&node_mtx, &trans_mtx, &mul_tmp);
     node_mtx.m = mul_tmp.m;
     pose_to_mtx34_scaled(&base_mtx, &craft_xform, 1.0f);
     mtx34_mul(&base_mtx, &node_mtx, &mul_tmp);
     node_mtx.m = mul_tmp.m;
     matrix_scatter_copy_orthonormalize(((Pose48 *)g_hud_radar_camera_xform), &node_mtx);
-    scaled_offset.v = F5_PTR_GET(((RadarHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->def, RadarHobDef)->center;
-    scaled_offset.v.x *= scale;
-    scaled_offset.v.y *= scale;
-    scaled_offset.v.z *= scale;
+    *(Vec3f *)&scaled_offset = F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->def, BfnHobModelDef)->bounds_center;
+    scaled_offset.x *= scale;
+    scaled_offset.y *= scale;
+    scaled_offset.z *= scale;
     pose_to_mtx34_scaled(&node_mtx, ((Pose48 *)g_hud_radar_camera_xform), 1.0f);
-    node_mtx.m.trans.x = node_mtx.m.trans.y = node_mtx.m.trans.z = 0.0f;
-    mtx34_transform_point(&node_mtx, &scaled_offset.v, &cam_offset);
-    ((Pose48 *)g_hud_radar_camera_xform)->pos.x += cam_offset.v.x;
-    ((Pose48 *)g_hud_radar_camera_xform)->pos.y += cam_offset.v.y;
-    ((Pose48 *)g_hud_radar_camera_xform)->pos.z += cam_offset.v.z;
+    node_mtx.m.pos.x = node_mtx.m.pos.y = node_mtx.m.pos.z = 0.0f;
+    mtx34_transform_point(&node_mtx, (Vec3f *)&scaled_offset, &cam_offset);
+    ((Pose48 *)g_hud_radar_camera_xform)->pos.x += cam_offset.x;
+    ((Pose48 *)g_hud_radar_camera_xform)->pos.y += cam_offset.y;
+    ((Pose48 *)g_hud_radar_camera_xform)->pos.z += cam_offset.z;
     (*(Pose48 *)g_camera_slots) = (*(Pose48 *)g_hud_radar_camera_xform);
     (*(Pose48 *)g_hud_radar_camera_saved_xform) = (*(Pose48 *)g_hud_radar_camera_xform);
     g_hud_radar_camera_delta = ((Pose48 *)g_hud_radar_camera_xform)->pos;
@@ -2042,8 +1958,8 @@ void hud_radar_craft_init(void) {
     ((Pose48 *)g_hud_radar_camera_xform)->pos.z -= (intro_dur * 5.0f) + (intro_dur * 7.5f * intro_dur);
     craft_xform.pose.pos.z = entry->pose.pos.z + g_hud_radar_camera_z_offset;
     (*(Vec3f *)g_hud_radar_camera_pos) = craft_xform.pose.pos;
-    F5_PTR_SET(g_hud_radar_thruster_fx, void, (void *)(craft_thruster_fx_create(((RadarHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void)), 0)));
-    engine_exhaust_create(((RadarHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void)), &craft_xform.pose, entry->vehicles[0].typeIdx);
+    F5_PTR_SET(g_hud_radar_thruster_fx, void, (void *)(craft_thruster_fx_create(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void)), 0)));
+    engine_exhaust_create(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void)), &craft_xform.pose, entry->vehicles[0].typeIdx);
 }
 
 void hud_radar_craft_update(f32 dt) {
@@ -2122,11 +2038,11 @@ void hud_radar_craft_update(f32 dt) {
         }
         craft_pose = entry->pose;
         craft_pose.pos = (*(Vec3f *)g_hud_radar_camera_pos);
-        pose_to_mtx34_scaled(F5_PTR_GET(((RadarHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->model, RadarMtxBuf)->mat.m, &craft_pose, g_hud_radar_model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->xform_data, RadarMtxBuf)->mat.m, &craft_pose, g_hud_radar_model_scale);
     }
 }
 
-void hud_radar_craft_render(RadarFrameRenderArgs *viewport) {
+void hud_radar_craft_render(BfnRenderDrawCtx *viewport) {
 
     Pose64 craft_xform;
     Vec3f thruster_vel;
@@ -2134,11 +2050,11 @@ void hud_radar_craft_render(RadarFrameRenderArgs *viewport) {
     s32 inst_idx;
 
     entry = &((HangarEntry *)g_hud_radar_entries)[g_hud_radar_current_entry];
-    if ((g_hud_radar_screen_mode == HANGAR_MODE_INTRO) && (F5_PTR_GET(entry->vehicles[0].model, RadarHobInst) != NULL)) {
+    if ((g_hud_radar_screen_mode == HANGAR_MODE_INTRO) && (F5_PTR_GET(entry->vehicles[0].model, BfnHobInst) != NULL)) {
         craft_xform.pose = entry->pose;
         craft_xform.pose.pos = (*(Vec3f *)g_hud_radar_camera_pos);
-        pose_to_mtx34_scaled(F5_PTR_GET(((RadarHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->model, RadarMtxBuf)->mat.m, &craft_xform, g_hud_radar_model_scale);
-        hob_inst_enqueue_draw(viewport, ((RadarHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void)), 1, 3);
+        pose_to_mtx34_scaled(F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->xform_data, RadarMtxBuf)->mat.m, &craft_xform, g_hud_radar_model_scale);
+        hob_inst_enqueue_draw(viewport, ((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void)), 1, 3);
         thruster_vel.x = 0.0f;
         thruster_vel.y = 0.0f;
         thruster_vel.z = g_hud_radar_camera_z_speed * 10.0f;
@@ -2150,9 +2066,9 @@ void hud_radar_craft_render(RadarFrameRenderArgs *viewport) {
     if ((g_is_indoor_sector_level != 0) || (g_has_heightmap_terrain != 0)) {
         if (g_is_low_ram_4mb != 0) {
             for (inst_idx = 0; inst_idx < (s32)RADAR_FLAME_COUNT_4MB; inst_idx++) {
-                if (F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst) != NULL) {
-                    pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->model, RadarMtxBuf)->mat.m, entry, F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst)->def, RadarHobDef)->scale * 0.01);
-                    hob_inst_enqueue_draw(viewport, F5_PTR_GET(g_hud_radar_model_instances[inst_idx], RadarHobInst), 1, 3);
+                if (F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst) != NULL) {
+                    pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, entry, F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+                    hob_inst_enqueue_draw(viewport, F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst), 1, 3);
                 }
             }
         } else {
@@ -2163,8 +2079,8 @@ void hud_radar_craft_render(RadarFrameRenderArgs *viewport) {
             scale = 0.01;
             loop:
             inst_idx--;
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], RadarHobInst)->model, RadarMtxBuf)->mat.m, entry, F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], RadarHobInst)->def, RadarHobDef)->scale * scale);
-            hob_inst_enqueue_draw(viewport, F5_PTR_GET(inst_array[inst_idx], RadarHobInst), 1, 3);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, entry, F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * scale);
+            hob_inst_enqueue_draw(viewport, F5_PTR_GET(inst_array[inst_idx], BfnHobInst), 1, 3);
             if (inst_idx >= 2) {
                 goto loop;
             }

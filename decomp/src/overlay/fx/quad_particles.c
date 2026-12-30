@@ -1,24 +1,19 @@
 /* Merged Pure-C TU: overlay/game/quad_particles (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_engine_structs.h"
 
-typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} Color4;
 typedef struct {
     s16 lo;
     s16 hi;
 } Pair16;
 
-extern Color4 g_quad_particle_palettes[];
+extern F5ColorRGBA g_quad_particle_palettes[];
 extern Pair16 g_quad_particle_size_ramp[];
 
-extern Color4 *res_load_by_name(const char *, s32);
+extern F5ColorRGBA *res_load_by_name(const char *, s32);
 extern void heap_free(void *);
 
-void quad_particle_lerp_color(Color4 *dst, Color4 *src, f32 t) {
+void quad_particle_lerp_color(F5ColorRGBA *dst, F5ColorRGBA *src, f32 t) {
     s32 idx = (s32)t;
     s32 frac = (s32)((t - (f32)idx) * 256.0f);
 
@@ -36,7 +31,7 @@ void quad_particle_lerp_color(Color4 *dst, Color4 *src, f32 t) {
 }
 
 void quad_particle_palettes_init(void) {
-    Color4 *buf;
+    F5ColorRGBA *buf;
     s32 i;
     s32 j;
 

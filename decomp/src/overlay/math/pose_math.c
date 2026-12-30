@@ -2,7 +2,7 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
-#include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 
 typedef struct {
@@ -14,31 +14,15 @@ typedef struct {
 
 typedef struct {
     f32 m[3][3];
-    Vec3f pos;
-} Mtx34f;
-
-typedef struct {
-    Vec3f r0;
-    Vec3f r1;
-    Vec3f r2;
 } Mtx3f;
-
-typedef struct {
-    f32 m[3][3];
-} RotMat3f;
-
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} Vec3fPadded;
 
 extern void drive_trig_pair_step(void *, s32, f32);
 extern void sincos_rotate_buffer_apply(void *, f32);
 extern void rot_matrix_angle_neg_call(f32 (*)[3], f32);
 extern void rot_matrix_angle_scaled_call(f32 (*)[3], f32);
 extern f32 math_atan2_pos(f32, f32);
-extern void rot_matrix_y_deg(RotMat3f *, f32);
-extern void mtx34_transform_point(RotMat3f *, Vec3f *, Vec3f *);
+extern void rot_matrix_y_deg(Mtx3f *, f32);
+extern void mtx34_transform_point(Mtx3f *, Vec3f *, Vec3f *);
 void basis_orthonormalize(ActorPose *pose);
 
 extern f32 vec3_normalize(void *);
@@ -77,7 +61,7 @@ void pose_orthonormalize_clamp(ActorPose *pose) {
     }
 }
 
-void pose_to_mtx34_scaled(Mtx34f *out_mtx, ActorPose *pose, f32 uniform_scale) {
+void pose_to_mtx34_scaled(F5Mtx4x3 *out_mtx, ActorPose *pose, f32 uniform_scale) {
     out_mtx->m[0][0] = ((pose->up.y * pose->fwd.z) - (pose->up.z * pose->fwd.y)) * uniform_scale;
     out_mtx->m[1][0] = ((pose->up.z * pose->fwd.x) - (pose->up.x * pose->fwd.z)) * uniform_scale;
     out_mtx->m[2][0] = ((pose->up.x * pose->fwd.y) - (pose->up.y * pose->fwd.x)) * uniform_scale;
@@ -92,7 +76,7 @@ void pose_to_mtx34_scaled(Mtx34f *out_mtx, ActorPose *pose, f32 uniform_scale) {
     out_mtx->pos.z = pose->pos.z;
 }
 
-void pose_to_mtx34_vec_scale(Mtx34f *out_mtx, ActorPose *pose, Vec3f *scale_vec) {
+void pose_to_mtx34_vec_scale(F5Mtx4x3 *out_mtx, ActorPose *pose, Vec3f *scale_vec) {
     out_mtx->m[0][0] = ((pose->up.y * pose->fwd.z) - (pose->up.z * pose->fwd.y)) * scale_vec->x;
     out_mtx->m[1][0] = ((pose->up.z * pose->fwd.x) - (pose->up.x * pose->fwd.z)) * scale_vec->x;
     out_mtx->m[2][0] = ((pose->up.x * pose->fwd.y) - (pose->up.y * pose->fwd.x)) * scale_vec->x;
@@ -107,7 +91,7 @@ void pose_to_mtx34_vec_scale(Mtx34f *out_mtx, ActorPose *pose, Vec3f *scale_vec)
     out_mtx->pos.z = pose->pos.z;
 }
 
-void matrix_scatter_copy_orthonormalize(ActorPose *out_pose, Mtx34f *src_mtx) {
+void matrix_scatter_copy_orthonormalize(ActorPose *out_pose, F5Mtx4x3 *src_mtx) {
     out_pose->pos.x = src_mtx->pos.x;
     out_pose->pos.y = src_mtx->pos.y;
     out_pose->pos.z = src_mtx->pos.z;
@@ -123,13 +107,13 @@ void matrix_scatter_copy_orthonormalize(ActorPose *out_pose, Mtx34f *src_mtx) {
 void basis_orthonormalize(ActorPose *pose) {
 
     Vec3f *fwd;
-    Vec3fPadded right;
+    F5Vec3fPadded right;
 
     fwd = &pose->fwd;
     vec3_normalize(fwd);
-    vec3_cross(&right.v, &pose->up, fwd);
-    vec3_normalize(&right.v);
-    vec3_cross(&pose->up, fwd, &right.v);
+    vec3_cross(&right, &pose->up, fwd);
+    vec3_normalize(&right);
+    vec3_cross(&pose->up, fwd, &right);
 }
 
 void mtx3_orthonormalize_up(Mtx3f *mtx) {
@@ -137,21 +121,21 @@ void mtx3_orthonormalize_up(Mtx3f *mtx) {
     Vec3f side;
     f32 len_sq;
 
-    vec3_normalize(&mtx->r2.x);
-    vec3_cross(&side.x, &mtx->r2.x, &mtx->r1.x);
+    vec3_normalize(mtx->m[2]);
+    vec3_cross(&side.x, mtx->m[2], mtx->m[1]);
     len_sq = side.x * side.x + side.y * side.y + side.z * side.z;
     if (len_sq > 0.0f) {
         len_sq = 1.0f / sqrtf(len_sq);
         side.x *= len_sq;
         side.y *= len_sq;
         side.z *= len_sq;
-        vec3_cross(&mtx->r1.x, &side.x, &mtx->r2.x);
+        vec3_cross(mtx->m[1], &side.x, mtx->m[2]);
     }
 }
 
 ActorPose *pose_rotate_by_quat(ActorPose *pose, void *quat, s32 rotate_vel) {
 
-    Vec3fPadded right;
+    F5Vec3fPadded right;
     Vec3f *fwd;
     Vec3f *up;
     Vec3f *vel;
@@ -165,15 +149,15 @@ ActorPose *pose_rotate_by_quat(ActorPose *pose, void *quat, s32 rotate_vel) {
         quat_rotate_vector(quat, vel, vel);
     }
     vec3_normalize(fwd);
-    vec3_cross(&right.v, up, fwd);
-    vec3_normalize(&right.v);
-    vec3_cross(up, fwd, &right.v);
+    vec3_cross(&right, up, fwd);
+    vec3_normalize(&right);
+    vec3_cross(up, fwd, &right);
     return pose;
 }
 
 static __inline__ ActorPose *pose_rotate_by_quat_inline(ActorPose *pose, void *quat, s32 rotate_vel) {
 
-    Vec3fPadded right;
+    F5Vec3fPadded right;
     Vec3f *fwd;
     Vec3f *up;
     Vec3f *vel;
@@ -187,9 +171,9 @@ static __inline__ ActorPose *pose_rotate_by_quat_inline(ActorPose *pose, void *q
         quat_rotate_vector(quat, vel, vel);
     }
     vec3_normalize(fwd);
-    vec3_cross(&right.v, up, fwd);
-    vec3_normalize(&right.v);
-    vec3_cross(up, fwd, &right.v);
+    vec3_cross(&right, up, fwd);
+    vec3_normalize(&right);
+    vec3_cross(up, fwd, &right);
     return pose;
 }
 
@@ -217,7 +201,7 @@ void pose_set_euler(ActorPose *pose, f32 pitch_deg, f32 yaw_deg, f32 roll_deg) {
 void pose_to_euler(ActorPose *pose, Vec3f *euler_out) {
     Vec3f rot_fwd;
     Vec3f rot_up;
-    RotMat3f inv_rot;
+    Mtx3f inv_rot;
     f32 yaw;
     f32 pitch;
 

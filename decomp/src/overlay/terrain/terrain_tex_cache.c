@@ -6,13 +6,6 @@
 typedef struct {
     s32 x0;
     s32 x1;
-    s32 y0;
-    s32 y1;
-} RectI;
-
-typedef struct {
-    s32 x0;
-    s32 x1;
     s32 z0;
     s32 z1;
 } TerrainTileRect;
@@ -28,9 +21,9 @@ typedef struct {
     u16 grid_w;
     u16 grid_h;
     u16 tex_count;
-    u8 pad0A[0x4A];
+    u8 pad_0a[0x4A];
     F5_PTR_CELL(TerrainTileCells) tiles;
-    u8 pad58[4];
+    u8 pad_58[4];
     F5_PTR_CELL(u16) texmat_ids;
 } TerrainHeader;
 
@@ -43,9 +36,9 @@ typedef struct {
     f32 offset_x;
     f32 offset_y;
     f32 offset_z;
-    u8 pad20[0x44];
+    u8 pad_20[0x44];
     u8 coldtbl_ctx[0x10];
-    u8 pad74[0x34];
+    u8 pad_74[0x34];
     f32 stream_radius;
 } TerrainState;
 
@@ -140,16 +133,16 @@ static inline void add_row(s32 x0, s32 x1, s32 y) {
     }
 }
 
-void terrain_tex_ref_rect(RectI *rect) {
+void terrain_tex_ref_rect(TerrainTileRect *rect) {
     s32 i;
 
-    if ((rect->x1 - rect->x0) > (rect->y1 - rect->y0)) {
-        for (i = rect->y0; i <= rect->y1; i++) {
+    if ((rect->x1 - rect->x0) > (rect->z1 - rect->z0)) {
+        for (i = rect->z0; i <= rect->z1; i++) {
             add_row(rect->x0, rect->x1, i);
         }
     } else {
         for (i = rect->x0; i <= rect->x1; i++) {
-            terrain_tex_ref_col(rect->y0, rect->y1, i);
+            terrain_tex_ref_col(rect->z0, rect->z1, i);
         }
     }
 }
@@ -215,16 +208,16 @@ static inline void sub_row(s32 x0, s32 x1, s32 y) {
     }
 }
 
-void terrain_tex_unref_rect(RectI *rect) {
+void terrain_tex_unref_rect(TerrainTileRect *rect) {
     s32 i;
 
-    if ((rect->x1 - rect->x0) > (rect->y1 - rect->y0)) {
-        for (i = rect->y0; i <= rect->y1; i++) {
+    if ((rect->x1 - rect->x0) > (rect->z1 - rect->z0)) {
+        for (i = rect->z0; i <= rect->z1; i++) {
             sub_row(rect->x0, rect->x1, i);
         }
     } else {
         for (i = rect->x0; i <= rect->x1; i++) {
-            terrain_tex_unref_col(rect->y0, rect->y1, i);
+            terrain_tex_unref_col(rect->z0, rect->z1, i);
         }
     }
 }
@@ -337,8 +330,8 @@ s32 terrain_rect_subtract(TerrainTileRect *src, TerrainTileRect *clip, TerrainTi
 void terrain_tex_stream_update(void) {
 
     s32 unused_buf[32];
-    RectI new_rect;
-    RectI diff_rects[4];
+    TerrainTileRect new_rect;
+    TerrainTileRect diff_rects[4];
     Vec3f *cam;
     f32 cam_tile_x;
     f32 cam_tile_z;
@@ -349,8 +342,8 @@ void terrain_tex_stream_update(void) {
     cam_tile_x = (cam->x + ((TerrainState *)g_terrain_state)->offset_x) * ((TerrainState *)g_terrain_state)->inv_scale_x * 0.25f;
     cam_tile_z = (cam->z + ((TerrainState *)g_terrain_state)->offset_z) * ((TerrainState *)g_terrain_state)->inv_scale_z * 0.25f;
     new_rect.x1 = (s32)(cam_tile_x + ((TerrainState *)g_terrain_state)->stream_radius);
-    new_rect.y0 = (s32)(cam_tile_z - ((TerrainState *)g_terrain_state)->stream_radius);
-    new_rect.y1 = (s32)(cam_tile_z + ((TerrainState *)g_terrain_state)->stream_radius);
+    new_rect.z0 = (s32)(cam_tile_z - ((TerrainState *)g_terrain_state)->stream_radius);
+    new_rect.z1 = (s32)(cam_tile_z + ((TerrainState *)g_terrain_state)->stream_radius);
     new_rect.x0 = (s32)(cam_tile_x - ((TerrainState *)g_terrain_state)->stream_radius);
     if (new_rect.x0 < 0) {
         new_rect.x0 = 0;
@@ -359,31 +352,31 @@ void terrain_tex_stream_update(void) {
         if (new_rect.x1 >= F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_w) {
             new_rect.x1 = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_w - 1;
         }
-        if (new_rect.y0 < 0) {
-            new_rect.y0 = 0;
+        if (new_rect.z0 < 0) {
+            new_rect.z0 = 0;
         }
-        if (new_rect.y0 < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_h && new_rect.y1 >= 0) {
-            if (new_rect.y1 >= F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_h) {
-                new_rect.y1 = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_h - 1;
+        if (new_rect.z0 < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_h && new_rect.z1 >= 0) {
+            if (new_rect.z1 >= F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_h) {
+                new_rect.z1 = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tile_h - 1;
             }
-            if (((RectI *)g_terrain_tex_cur_rect)->x0 < 0) {
+            if (((TerrainTileRect *)g_terrain_tex_cur_rect)->x0 < 0) {
                 terrain_tex_ref_rect(&new_rect);
                 terrain_tex_sync_coldtbl(100);
-                (*(RectI *)g_terrain_tex_cur_rect) = new_rect;
+                (*(TerrainTileRect *)g_terrain_tex_cur_rect) = new_rect;
             } else {
-                diff_count = terrain_rect_subtract(((TerrainTileRect *)g_terrain_tex_cur_rect), (TerrainTileRect *)&new_rect, (TerrainTileRect *)diff_rects);
+                diff_count = terrain_rect_subtract(((TerrainTileRect *)g_terrain_tex_cur_rect), &new_rect, diff_rects);
                 if (diff_count > 0) {
                     for (diff_count--; diff_count >= 0; diff_count--) {
                         terrain_tex_unref_rect(&diff_rects[diff_count]);
                     }
                 }
-                diff_count = terrain_rect_subtract((TerrainTileRect *)&new_rect, ((TerrainTileRect *)g_terrain_tex_cur_rect), (TerrainTileRect *)diff_rects);
+                diff_count = terrain_rect_subtract(&new_rect, ((TerrainTileRect *)g_terrain_tex_cur_rect), diff_rects);
                 if (diff_count > 0) {
                     for (diff_count--; diff_count >= 0; diff_count--) {
                         terrain_tex_ref_rect(&diff_rects[diff_count]);
                     }
                 }
-                (*(RectI *)g_terrain_tex_cur_rect) = new_rect;
+                (*(TerrainTileRect *)g_terrain_tex_cur_rect) = new_rect;
             }
             terrain_tex_sync_coldtbl(1);
             for (j = 0; j < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainHeader)->tex_count; j++) {

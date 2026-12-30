@@ -6,6 +6,7 @@ typedef u8 DynLightFrameRGBA[4];
 #include "f5_shared_types.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef struct {
     u8 r;
@@ -53,11 +54,6 @@ typedef struct {
     /* 0x60 */ FrustumPlane side_plane_3;
     /* 0x70 */ FrustumPlane plane_far;
 } CameraFrustum;
-
-typedef struct {
-    /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ F5_PTR_CELL(CameraFrustum) frustum;
-} FrustumRenderCtx;
 
 typedef struct {
     /* 0x00 */ f32 dist_sq;
@@ -161,13 +157,6 @@ typedef struct {
 } SectorLightProbe;
 
 typedef struct {
-    /* 0x00 */ u8 pad0[0x12];
-    /* 0x12 */ u16 room_count;
-    /* 0x14 */ u8 pad14[0x20];
-    /* 0x34 */ Vec3f origin;
-} SectorHeader;
-
-typedef struct {
     /* 0x00 */ u16 flags;
     /* 0x02 */ u8 pad02[3];
     /* 0x05 */ u8 base_r;
@@ -188,21 +177,10 @@ typedef struct {
 } SectorRoom;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(SectorHeader) hdr;
+    /* 0x00 */ F5_PTR_CELL(BfnWorldHeader) hdr;
     /* 0x04 */ u8 pad04[0xC];
     /* 0x10 */ F5_PTR_CELL(SectorRoom) rooms;
 } SectorWorld;
-
-typedef struct {
-    /* 0x00 */ u8 pad0[8];
-    /* 0x08 */ F5_PTR_CELL(Vec3f) pos_ptr;
-} DynLightOwner;
-
-typedef struct {
-    /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ Vec3f normal;
-    /* 0x1C */ u8 pad1C[0x40 - 0x1C];
-} AmbientHitInfo;
 
 typedef struct {
     /* 0x00 */ u8 pad0[0x34];
@@ -233,14 +211,7 @@ typedef struct {
 } ModelPartSlot;
 
 typedef struct {
-    /* 0x00 */ u8 pad0[0x14];
-    /* 0x14 */ F5_PTR_CELL(u16) part_count;
-    /* 0x18 */ u8 pad18[0x44 - 0x18];
-    /* 0x44 */ u16 flags;
-} ModelDef;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(ModelDef) model;
+    /* 0x00 */ F5_PTR_CELL(BfnHobModelDef) model;
     /* 0x04 */ u8 pad04[0xA];
     /* 0x0E */ u16 room_idx;
     /* 0x10 */ ModelPartSlot parts[1];
@@ -267,11 +238,6 @@ typedef struct {
     /* 0x210 */ SceneLightNode lights[3];
 } CraftLitTarget;
 
-typedef struct {
-    /* 0x00 */ u8 pad0[0x6C];
-    /* 0x6C */ F5_PTR_CELL(CraftLitTarget) target;
-} CraftShipRef;
-
 
 
 
@@ -287,7 +253,7 @@ extern s32 g_weapon_lights_pal;
 extern u8 k_weapon_light_anim_start[];
 extern F5_PTR_CELL(TerrainSunState) g_terrain_state;
 extern EnvLightingState g_env_lighting_state;
-extern F5_PTR_CELL(CraftShipRef) g_player_ship;
+extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern u8 k_anim_light_frame_start[];
 
 extern void *heap_alloc(s32, s32);
@@ -295,11 +261,11 @@ extern void mem_zero_dcache(void *, s32);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
 extern void terrain_dynlight_apply(TerrainDynLight *);
-extern DynLightOwner *actor_get_entry(s32);
-extern void terrain_get_height_raw(f32, f32, AmbientHitInfo *);
+extern BfnActorEntry *actor_get_entry(s32);
+extern void terrain_get_height_raw(f32, f32, BfnRayHit *);
 extern void static_obj_compute_lighting(TintSpawn *, void *, s32);
 extern void heap_free(void *);
-s32 dyn_light_frustum_test(LightSlot *light_src, VisibleLightEntry *out_vis, FrustumRenderCtx *render_ctx);
+s32 dyn_light_frustum_test(LightSlot *light_src, VisibleLightEntry *out_vis, BfnRenderDrawCtx *render_ctx);
 
 extern f32 vec3_normalize(void *);
 extern F5Ptr32 g_world_sector;
@@ -378,7 +344,7 @@ DynLightMgr *dyn_light_mgr_create(void) {
 }
 
 
-void *dyn_light_collect_visible(DynLightMgr *light_mgr, FrustumRenderCtx *render_ctx)
+void *dyn_light_collect_visible(DynLightMgr *light_mgr, BfnRenderDrawCtx *render_ctx)
 {
     VisibleLightEntry visible_lights[32];
     VisibleLightEntry *entry;
@@ -508,10 +474,10 @@ s32 dyn_light_test_sector_lit(SectorLightProbe *probe) {
         f32 probe_z = (f32)probe->z * FX_INV_256;
         f32 probe_radius = ((f32)probe->radius * FX_INV_256) * 1.5f;
         LightSlot *elem = &((DynLightMgr *)F5_PTR_GET(g_light_mgr, void))->slots[i];
-        SectorHeader *inner = F5_PTR_GET(F5_PTR(SectorWorld, g_world_sector)->hdr, SectorHeader);
-        light_pos.x = (elem->pos.x / 10.0f) + inner->origin.x;
-        light_pos.y = (elem->pos.z / 10.0f) + inner->origin.y;
-        light_pos.z = (-elem->pos.y / 10.0f) + inner->origin.z;
+        BfnWorldHeader *inner = F5_PTR_GET(F5_PTR(SectorWorld, g_world_sector)->hdr, BfnWorldHeader);
+        light_pos.x = (elem->pos.x / 10.0f) + inner->offset.x;
+        light_pos.y = (elem->pos.z / 10.0f) + inner->offset.y;
+        light_pos.z = (-elem->pos.y / 10.0f) + inner->offset.z;
         delta.x = probe_x - light_pos.x;
         delta.y = probe_y - light_pos.y;
         delta.z = probe_z - light_pos.z;
@@ -522,7 +488,7 @@ s32 dyn_light_test_sector_lit(SectorLightProbe *probe) {
     return 0;
 }
 
-s32 dyn_light_frustum_test(LightSlot *light_src, VisibleLightEntry *out_vis, FrustumRenderCtx *render_ctx) {
+s32 dyn_light_frustum_test(LightSlot *light_src, VisibleLightEntry *out_vis, BfnRenderDrawCtx *render_ctx) {
     f32 dz;
     f32 dx;
     f32 dy;
@@ -536,7 +502,7 @@ s32 dyn_light_frustum_test(LightSlot *light_src, VisibleLightEntry *out_vis, Fru
     s32 is_visible;
     CameraFrustum *frustum;
 
-    frustum = F5_PTR_GET(render_ctx->frustum, CameraFrustum);
+    frustum = F5_PTR_GET(render_ctx->cam, CameraFrustum);
     pos_x = light_src->pos.x;
     fwd_x = frustum->plane_far.nx;
     pos_y = light_src->pos.y;
@@ -737,7 +703,7 @@ void dyn_light_update_all(f32 dt) {
             if (node->flags & 1) {
                 if (!(node->flags & 8)) {
                     if (node->owner_id != INVALID_IDX_U16) {
-                        DynLightOwner *obj = actor_get_entry(node->owner_id);
+                        BfnActorEntry *obj = actor_get_entry(node->owner_id);
                         if (obj == NULL) {
                             if (!(node->flags & 2)) {
                                 kill = 1;
@@ -746,7 +712,7 @@ void dyn_light_update_all(f32 dt) {
                                 node->flags &= ~4;
                             }
                         } else {
-                            node->pos = *F5_PTR_GET(obj->pos_ptr, Vec3f);
+                            node->pos = *F5_PTR_GET(obj->pose, Vec3f);
                         }
                     }
                 }
@@ -829,7 +795,7 @@ static __inline__ void set_rgb_clamped(u8 *dst, s32 r, s32 g, s32 b) {
 
 void light_sample_ambient_rgb(SectorRoom *room, u8 *out_rgb, Vec3f *world_pos) {
 
-    AmbientHitInfo hit;
+    BfnRayHit hit;
     f32 sun_dot;
     s32 r, g, b;
 
@@ -889,7 +855,7 @@ s32 model_update_ambient_tint(ModelInst *inst, f32 dt, ColorRGB *cur_color, Vec3
   ModelPartSlot *part;
   if ((dt == 0.0f) || (g_is_indoor_sector_level != 0))
   {
-    if ((F5_PTR_GET(inst->model, ModelDef)->flags >> 10) & 1)
+    if ((F5_PTR_GET(inst->model, BfnHobModelDef)->flags >> 10) & 1)
     {
       target_color.c.r = 0xFF;
       target_color.c.g = 0xFF;
@@ -905,7 +871,7 @@ s32 model_update_ambient_tint(ModelInst *inst, f32 dt, ColorRGB *cur_color, Vec3
     }
     else
     {
-      if ((g_is_indoor_sector_level == 0) || (inst->room_idx >= F5_PTR_GET(F5_PTR(SectorWorld, g_world_sector)->hdr, SectorHeader)->room_count))
+      if ((g_is_indoor_sector_level == 0) || (inst->room_idx >= F5_PTR_GET(F5_PTR(SectorWorld, g_world_sector)->hdr, BfnWorldHeader)->sector_count))
       {
         light_sample_ambient_rgb((void *) 0, &target_color.c.r, position);
       }
@@ -999,7 +965,7 @@ s32 model_update_ambient_tint(ModelInst *inst, f32 dt, ColorRGB *cur_color, Vec3
   rgba_buf.r = target_color.c.r;
   rgba_buf.g = target_color.c.g;
   rgba_buf.b = target_color.c.b;
-  count = *F5_PTR_GET(F5_PTR_GET(inst->model, ModelDef)->part_count, u16);
+  count = *F5_PTR_GET(F5_PTR_GET(inst->model, BfnHobModelDef)->geom, u16);
   part = inst->parts;
   if (count != 0)
   {
@@ -1075,7 +1041,7 @@ s32 model_attach_static_lights(ModelInst *actor) {
         }
     }
 
-    n = *F5_PTR_GET(F5_PTR_GET(actor->model, ModelDef)->part_count, u16);
+    n = *F5_PTR_GET(F5_PTR_GET(actor->model, BfnHobModelDef)->geom, u16);
     entry = actor->parts;
     while (n > 0) {
         ModelMatNode *node = F5_PTR_GET(entry->head, ModelMatNode);
@@ -1091,7 +1057,7 @@ s32 model_attach_static_lights(ModelInst *actor) {
 }
 
 static inline s32 obj_check_bit11(ModelInst *model) {
-    s32 count = *F5_PTR_GET(F5_PTR_GET(model->model, ModelDef)->part_count, u16);
+    s32 count = *F5_PTR_GET(F5_PTR_GET(model->model, BfnHobModelDef)->geom, u16);
     ModelPartSlot *sub = model->parts;
     if (count > 0) {
     loop:
@@ -1118,7 +1084,7 @@ static inline void obj_set_mode(ModelInst *model, s32 use_dyn_light) {
     u32 orC;
     s32 count;
     ModelPartSlot *slot;
-    if ((F5_PTR_GET(model->model, ModelDef)->flags >> 10) & 1) {
+    if ((F5_PTR_GET(model->model, BfnHobModelDef)->flags >> 10) & 1) {
         return;
     }
     if (use_dyn_light != 0) {
@@ -1130,7 +1096,7 @@ static inline void obj_set_mode(ModelInst *model, s32 use_dyn_light) {
         mask8 = 0xFFFFFFFF;
         maskC = 0xFFFFFFFB;
     }
-    count = *F5_PTR_GET(F5_PTR_GET(model->model, ModelDef)->part_count, u16);
+    count = *F5_PTR_GET(F5_PTR_GET(model->model, BfnHobModelDef)->geom, u16);
     slot = model->parts;
     for (; count > 0; count--, slot++) {
         ModelMatNode *item = F5_PTR_GET(slot->head, ModelMatNode);
@@ -1157,7 +1123,7 @@ s32 model_update_dynamic_lighting(ModelInst *actor, s32 mode) {
     u32 i;
     s32 hidden;
 
-    if ((F5_PTR_GET(actor->model, ModelDef)->flags >> 10) & 1) {
+    if ((F5_PTR_GET(actor->model, BfnHobModelDef)->flags >> 10) & 1) {
         model_attach_static_lights(actor);
         return 1;
     }
@@ -1232,13 +1198,13 @@ void craft_update_point_lights(f32 dt) {
     F5Vec3fPadded spot_pos;
     F5Vec3fPadded craft_pos;
     DynLightMgr *scene = ((DynLightMgr *)F5_PTR_GET(g_light_mgr, void));
-    CraftLitTarget *target = F5_PTR_GET(F5_PTR_GET(g_player_ship, CraftShipRef)->target, CraftLitTarget);
+    CraftLitTarget *target = F5_PTR_GET(F5_PTR_GET(g_player_ship, BfnPlayerCraftSlot)->state, CraftLitTarget);
     SectorRoom *room;
     f32 maxVal;
     u32 count;
     u32 i;
 
-    if (g_is_indoor_sector_level != 0 && F5_PTR_GET(target->meta, ModelInst)->room_idx < F5_PTR_GET(F5_PTR(SectorWorld, g_world_sector)->hdr, SectorHeader)->room_count) {
+    if (g_is_indoor_sector_level != 0 && F5_PTR_GET(target->meta, ModelInst)->room_idx < F5_PTR_GET(F5_PTR(SectorWorld, g_world_sector)->hdr, BfnWorldHeader)->sector_count) {
         room = &F5_PTR_GET(F5_PTR(SectorWorld, g_world_sector)->rooms, SectorRoom)[F5_PTR_GET(target->meta, ModelInst)->room_idx];
     } else {
         room = NULL;
@@ -1561,7 +1527,7 @@ void model_set_lit_mode(ModelInst *inst, s32 use_dyn_light) {
     s32 count;
     ModelPartSlot *slot;
 
-    if ((F5_PTR_GET(inst->model, ModelDef)->flags >> 10) & 1) {
+    if ((F5_PTR_GET(inst->model, BfnHobModelDef)->flags >> 10) & 1) {
         return;
     }
     if (use_dyn_light != 0) {
@@ -1573,7 +1539,7 @@ void model_set_lit_mode(ModelInst *inst, s32 use_dyn_light) {
         mask8 = 0xFFFFFFFF;
         maskC = 0xFFFFFFFB;
     }
-    count = *F5_PTR_GET(F5_PTR_GET(inst->model, ModelDef)->part_count, u16);
+    count = *F5_PTR_GET(F5_PTR_GET(inst->model, BfnHobModelDef)->geom, u16);
     slot = inst->parts;
     while (count > 0) {
         ModelMatNode *item = F5_PTR_GET(slot->head, ModelMatNode);

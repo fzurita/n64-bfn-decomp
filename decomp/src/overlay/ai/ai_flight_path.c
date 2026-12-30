@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 
 typedef enum AiPathCmpOp {
     AI_PATH_CMP_GE = 0,
@@ -140,10 +141,6 @@ typedef struct {
     Vec3f v;
     u8 pad[0x34];
 } VecBuf;
-typedef struct {
-    Quat q;
-    u8 pad[0x30];
-} QuatBuf;
 typedef struct {
     s32 numKnots;       /* 0x00 (ctrl+0x18) */
     F5_PTR_CELL(s32) knots; /* 0x04 (ctrl+0x1C) */
@@ -299,11 +296,6 @@ typedef struct {
     s32 scriptOff;      /* 0x84 */
 } PathEventDef;
 typedef struct {
-    u8 pad00[0x10];
-    Vec3f normal;
-    u8 pad1C[0x24];
-} TerrainNormalHit;
-typedef struct {
     u8 pad00[0x08];
     u16 flags08;        /* 0x08 */
     u8 pad0A[0x04];
@@ -395,10 +387,6 @@ typedef struct {
     u8 pad230[4];
     PathUpdatePose pose; /* 0x234 */
 } CrashActor;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(PathUpdatePose) camTr;
-} CrashPlayerShip;
 
 extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
@@ -407,7 +395,7 @@ extern s32 g_script_vars[];
 extern s32 g_player_actor_id;
 extern F5_PTR_CELL(LevelPathData) g_level_data;
 extern u16 g_path_occupant_free_head;
-extern F5_PTR_CELL(CrashPlayerShip) g_player_ship;
+extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 
 extern ScriptPathCfg *level_obj_get_ai_data(s32);
 extern s32 ai_difficulty_to_index(s32);
@@ -423,7 +411,7 @@ extern void rot_matrix_angle_neg_call(void *, f32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
 extern void matrix_to_quat(void *, Quat *);
 extern f32 sinf(f32);
-extern f32 terrain_get_height_with_water(f32, f32, TerrainNormalHit *);
+extern f32 terrain_get_height_with_water(f32, f32, BfnRayHit *);
 extern EvadeScriptCfg *level_obj_get_path_data(void *);
 extern void mem_zero_dcache(void *, s32);
 extern void trigger_volume_update(void *, void *);
@@ -802,14 +790,14 @@ s32 ai_path_select_next_branch(void *unused_actor, PathUpdateCtrl *branch_ctrl) 
 
 void ai_path_update_turbulence(void *ai_state, PathUpdateCtrl *turb, PathUpdatePose *pose, f32 dt) {
 
-    QuatBuf roll_quat;
+    F5Vec4fPadded roll_quat;
     VecBuf turb_offset;
     VecBuf local_offset;
     VecBuf vel_delta;
     VecBuf eff_vel;
     VecBuf turn_axis;
-    QuatBuf turn_quat;
-    QuatBuf slerp_quat;
+    F5Vec4fPadded turn_quat;
+    F5Vec4fPadded slerp_quat;
 
     if (turb->turb_amp != 0.0f || turb->turb_override.f != 0.0f || turb->turb_cur.f != 0.0f) {
         {
@@ -956,10 +944,10 @@ void ai_path_update_turbulence(void *ai_state, PathUpdateCtrl *turb, PathUpdateP
             turn_ang *= turb->speed * 0.25f;
             quat_from_unit_axis_angle(&turn_quat, &turn_axis.v, -turn_ang);
             if (turb->maxSlerp < turn_ang) {
-                quat_slerp_step(&turb->curQuat, &turn_quat.q, turb->maxSlerp / turn_ang, &slerp_quat.q);
-                turn_quat.q = slerp_quat.q;
+                quat_slerp_step(&turb->curQuat, (Quat *)&turn_quat, turb->maxSlerp / turn_ang, (Quat *)&slerp_quat);
+                *(Quat *)&turn_quat = *(Quat *)&slerp_quat;
             }
-            turb->curQuat = turn_quat.q;
+            turb->curQuat = *(Quat *)&turn_quat;
             quat_rotate_vector(&turn_quat, &pose->fwd, &vel_delta.v);
             pose->fwd = vel_delta.v;
             quat_rotate_vector(&turn_quat, &pose->up, &vel_delta.v);
@@ -1191,17 +1179,17 @@ static __inline__ void vec3_cross_u5(Vec3f *a, Vec3f *b, Vec3f *dst) {
 s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
 
     VecBuf oldPos;
-    QuatBuf slerpQ;
+    F5Vec4fPadded slerpQ;
     VecBuf rollOff;
     VecBuf rollVec;
-    QuatBuf rollQ;
+    F5Vec4fPadded rollQ;
     VecBuf bobVec;
-    QuatBuf bobQ;
+    F5Vec4fPadded bobQ;
     VecBuf pitchTmp;
-    QuatBuf pitchQ;
-    TerrainNormalHit hitInfo;
+    F5Vec4fPadded pitchQ;
+    BfnRayHit hitInfo;
     VecBuf alignTmp;
-    QuatBuf alignQ;
+    F5Vec4fPadded alignQ;
 
     PathUpdateCtrl *ctrl = &ai_state->ctrl;
     PathUpdatePose *phys = actor_get_pose(ai_state->objId);
@@ -1382,8 +1370,8 @@ s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
                     }
                     pose_set_from_quat(phys, qOut);
                 } else {
-                    quat_slerp_step(&ctrl->qStart, qOut, t, &slerpQ.q);
-                    pose_set_from_quat(phys, &slerpQ.q);
+                    quat_slerp_step(&ctrl->qStart, qOut, t, (Quat *)&slerpQ);
+                    pose_set_from_quat(phys, &slerpQ);
                 }
             }
         } else {
@@ -1400,8 +1388,8 @@ s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
         rollVec.v.x = 0.0f;
         rollVec.v.y = ctrl->rollRadius;
         rollVec.v.z = 0.0f;
-        quat_from_unit_axis_angle(&rollQ.q, &phys->fwd, -ctrl->rollAngle);
-        quat_rotate_vector(&rollQ.q, &rollVec.v, &rollOff.v);
+        quat_from_unit_axis_angle(&rollQ, &phys->fwd, -ctrl->rollAngle);
+        quat_rotate_vector(&rollQ, &rollVec.v, &rollOff.v);
         phys->pos.x = ctrl->worldPos.x + rollOff.v.x;
         phys->pos.y = ctrl->worldPos.y + rollOff.v.y;
         phys->pos.z = ctrl->worldPos.z + rollOff.v.z;
@@ -1418,8 +1406,8 @@ s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
             bobVec.v.x = 0.0f;
             env = calc_envelope(bt, ctrl->bobRamp);
             bobVec.v.y = -ctrl->bobAmp * env;
-            quat_from_unit_axis_angle(&bobQ.q, &phys->fwd, ctrl->bobAngle);
-            quat_rotate_vector(&bobQ.q, &bobVec.v, &bobVec.v);
+            quat_from_unit_axis_angle(&bobQ, &phys->fwd, ctrl->bobAngle);
+            quat_rotate_vector(&bobQ, &bobVec.v, &bobVec.v);
             phys->pos.x += bobVec.v.x;
             phys->pos.y += bobVec.v.y;
             phys->pos.z += bobVec.v.z;
@@ -1447,11 +1435,11 @@ s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
                 }
             }
             vec3_cross(&pitchTmp.v, &phys->up, &phys->fwd);
-            quat_from_unit_axis_angle(&pitchQ.q, &pitchTmp.v,
+            quat_from_unit_axis_angle(&pitchQ, &pitchTmp.v,
                           math_acos_via_asin_complement(__cosf(ctrl->pitchT * PI_F)) * RAD2DEG_F * 0.5f);
-            quat_rotate_vector(&pitchQ.q, &phys->fwd, &pitchTmp.v);
+            quat_rotate_vector(&pitchQ, &phys->fwd, &pitchTmp.v);
             phys->fwd = pitchTmp.v;
-            quat_rotate_vector(&pitchQ.q, &phys->up, &pitchTmp.v);
+            quat_rotate_vector(&pitchQ, &phys->up, &pitchTmp.v);
             phys->up = pitchTmp.v;
         }
     }
@@ -1490,8 +1478,8 @@ s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
                     ang = maxAng;
                 }
                 vec3_cross(&alignTmp.v, &ctrl->groundNorm, &hitInfo.normal);
-                drive_trig_pair_step(&alignQ.q, &alignTmp.v, ang);
-                quat_rotate_vector(&alignQ.q, &ctrl->groundNorm, &alignTmp.v);
+                drive_trig_pair_step(&alignQ, &alignTmp.v, ang);
+                quat_rotate_vector(&alignQ, &ctrl->groundNorm, &alignTmp.v);
                 ctrl->groundNorm = alignTmp.v;
             } else {
                 ctrl->groundNorm = hitInfo.normal;
@@ -1499,10 +1487,10 @@ s32 ai_path_update(PathUpdateActor *ai_state, f32 dt) {
             ang = math_acos_via_asin_complement(three_component_dot_product(&ctrl->groundNorm, &phys->up)) * RAD2DEG_F;
             if (ang > 0.0001f) {
                 vec3_cross(&alignTmp.v, &phys->up, &ctrl->groundNorm);
-                drive_trig_pair_step(&alignQ.q, &alignTmp.v, ang);
-                quat_rotate_vector(&alignQ.q, &phys->fwd, &alignTmp.v);
+                drive_trig_pair_step(&alignQ, &alignTmp.v, ang);
+                quat_rotate_vector(&alignQ, &phys->fwd, &alignTmp.v);
                 phys->fwd = alignTmp.v;
-                quat_rotate_vector(&alignQ.q, &phys->up, &alignTmp.v);
+                quat_rotate_vector(&alignQ, &phys->up, &alignTmp.v);
                 phys->up = alignTmp.v;
             }
         }
@@ -1990,7 +1978,7 @@ void ai_crash_spiral_start(CrashActor *ai_state, s32 *hit_proj_id, s32 spin_flag
         }
 
         near_cam = 0;
-        pose = F5_PTR_GET(F5_PTR_GET(g_player_ship, CrashPlayerShip)->camTr, PathUpdatePose);
+        pose = F5_PTR_GET(F5_PTR_GET(g_player_ship, BfnPlayerCraftSlot)->state, PathUpdatePose);
         if (g_is_indoor_sector_level == 0) {
             max_dist = (g_has_heightmap_terrain != 0) ? 20.0f : 40.0f;
         } else {

@@ -1,40 +1,28 @@
 /* Merged Pure-C TU: overlay/actors/actor_player_swamp_speeder (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_engine_structs.h"
 #include "player_craft_state.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
-#include "bfn_vec3f.h"
 
 typedef struct {
-    u8 pad0[0x24];
+    u8 pad_00[0x24];
     Vec3f vel;
 } SwampWakeVel;
 typedef struct {
-    u8 pad0[0x8];
-    F5_PTR_CELL(SwampWakeVel) xform;
-    u8 padC[0x8];
-    s32 actor_id;
-} SwampWakeActor;
-typedef struct {
-    u8 pad0[0x30];
+    u8 pad_00[0x30];
     F5_PTR_CELL(void) model_inst;
-    u8 pad34[0x448];
+    u8 pad_34[0x448];
     f32 wake_timer;
     f32 smoothed_spd;
 } SwampWakeState;
 typedef struct {
     Vec3f pos;
     Vec3f dir;
-    u8 pad18[0xC];
+    u8 pad_18[0xC];
     Vec3f vel2;
-    u8 pad30[0x10];
+    u8 pad_30[0x10];
 } SwampWakeSample;
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(BFNPlayerCraftState) state;
-    u32 xform;
-    F5_PTR_CELL(BFNModelNode) model_node;
-} SwampSpeederActor;
 
 extern s32 g_player_craft_mgr;
 
@@ -53,7 +41,7 @@ extern s32 player_craft_render();
 extern s32 player_craft_cleanup_resources();
 extern s32 craft_damage_fx_spawn();
 
-void actor_player_swamp_speeder_update_wake(SwampWakeActor *actor_obj, SwampWakeState *state_obj, f32 delta_time) {
+void actor_player_swamp_speeder_update_wake(BfnActorEntry *actor_obj, SwampWakeState *state_obj, f32 delta_time) {
     SwampWakeSample hp_idx;
     f32 val;
     s32 i;
@@ -68,7 +56,7 @@ void actor_player_swamp_speeder_update_wake(SwampWakeActor *actor_obj, SwampWake
         char *str = "wk_X";
 #endif
         state_obj->wake_timer = 0.05f;
-        v = F5_PTR_GET(actor_obj->xform, SwampWakeVel);
+        v = F5_PTR_GET(actor_obj->pose, SwampWakeVel);
         val = sqrtf(v->vel.x * v->vel.x + v->vel.z * v->vel.z) / 100.0f;
         if (val != state_obj->smoothed_spd) {
             f32 diff = val - state_obj->smoothed_spd;
@@ -83,13 +71,13 @@ void actor_player_swamp_speeder_update_wake(SwampWakeActor *actor_obj, SwampWake
             hp_idx.pos.x += hp_idx.dir.x * 0.1f;
             hp_idx.pos.y += hp_idx.dir.y * 0.1f;
             hp_idx.pos.z += hp_idx.dir.z * 0.1f;
-            hp_idx.vel2 = F5_PTR_GET(actor_obj->xform, SwampWakeVel)->vel;
-            craft_wake_spawn(actor_obj->actor_id, &hp_idx, -0.1f, 4.0f, 100.0f, val * (fx_rand_float() * 0.4f + 1.6f), 0.2f, 0, 1.0f);
+            hp_idx.vel2 = F5_PTR_GET(actor_obj->pose, SwampWakeVel)->vel;
+            craft_wake_spawn(actor_obj->id, &hp_idx, -0.1f, 4.0f, 100.0f, val * (fx_rand_float() * 0.4f + 1.6f), 0.2f, 0, 1.0f);
         }
     }
 }
 
-s32 actor_player_swamp_speeder_handler(SwampSpeederActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_player_swamp_speeder_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
     BFNPlayerCraftState *craft_state;
     BFNPlayerCraftState *cur_state;
 
@@ -115,9 +103,9 @@ s32 actor_player_swamp_speeder_handler(SwampSpeederActor *actor_obj, u16 msg_id,
             sound_emitter_update_speed_vol(craft_state->water_emitter, 0x31, 0, 0x7F, &craft_state->water_snd_state, *(f32 *)event_data);
         }
         cur_state = F5_PTR_GET(actor_obj->state, BFNPlayerCraftState);
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model_node, BFNModelNode)->xform, u8) + 4, actor_obj->xform, cur_state->model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, SwampWakeVel), cur_state->model_scale);
         if (camera_should_draw_player_craft(0) != 0) {
-            actor_player_swamp_speeder_update_wake(actor_obj, cur_state, *(f32 *)event_data);
+            actor_player_swamp_speeder_update_wake(actor_obj, (SwampWakeState *)cur_state, *(f32 *)event_data);
         }
         break;
     case ACTOR_MSG_DRAW:

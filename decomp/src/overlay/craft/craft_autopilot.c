@@ -2,6 +2,7 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 
 typedef enum AutopilotCraftFlagBits {
@@ -23,27 +24,8 @@ typedef enum AutopilotCraftFlagBits {
 } AutopilotCraftFlagBits;
 
 typedef struct {
-    Vec3f v;
-    u8 padC[0x34];
-} Vec3fPad;
-
-typedef struct {
-    Quat q;
-    u8 pad10[0x30];
-} QuatPad;
-
-typedef struct {
     f32 m[3][3];
 } Mtx3x3;
-
-typedef struct {
-    f32 m[3][4];
-} Mtx3x4;
-
-typedef struct {
-    f32 m[3][3];
-    u8 pad24[0x1C];
-} Mtx3x3Pad;
 
 typedef struct {
     f32 m[3][4];
@@ -81,16 +63,11 @@ typedef struct {
 } SteerTargetObj;
 
 typedef struct {
-    u8 pad0[0x1C];
-    F5_PTR_CELL(u8) xform_data;
-} CraftModelInst;
-
-typedef struct {
     /* 0x000 */ Vec3f pos;
     /* 0x00C */ Vec3f fwd;
     /* 0x018 */ Vec3f up;
     /* 0x024 */ Vec3f vel;
-    /* 0x030 */ F5_PTR_CELL(CraftModelInst) model;
+    /* 0x030 */ F5_PTR_CELL(BfnHobInst) model;
     /* 0x034 */ u8 pad34[0x10];
     /* 0x044 */ Vec3f right;
     /* 0x050 */ Vec3f euler;
@@ -161,35 +138,10 @@ typedef struct {
     /* 0x84 */ f32 sens_y;
 } CraftCtrlCfg;
 
-typedef struct {
-    /* 0x000 */ u8 pad0[0x2C];
-    /* 0x02C */ CraftCtrlCfg ctrl[2];
-    /* 0x13C */ f32 min_y;
-    /* 0x140 */ f32 max_y;
-    /* 0x144 */ u8 pad144[0x6C];
-    /* 0x1B0 */ F5_PTR_CELL(PlayerCraftSlot) players[2];
-} PlayerCraftMgr;
-
-typedef struct {
-    u16 w;
-    u16 h;
-} ReturnTerrainDim;
-
-typedef struct {
-    F5_PTR_CELL(ReturnTerrainDim) dim;
-    u32 pad4;
-    f32 scaleX;
-    u32 padC;
-    f32 scaleZ;
-    f32 offX;
-    u32 pad18;
-    f32 offZ;
-} ReturnTerrainCfg;
-
 extern u8 g_current_level_id;
 extern u8 g_has_heightmap_terrain;
-extern ReturnTerrainCfg g_terrain_state;
-extern PlayerCraftMgr g_player_craft_mgr;
+extern BfnTerrainState g_terrain_state;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern u8 g_game_ctx[];
 extern PadSlotRec g_pad_slots[];
 extern u8 g_is_indoor_sector_level;
@@ -222,11 +174,11 @@ extern void quat_to_matrix_convert(void *, void *);
 extern void mtx33_to_euler_deg(void *, void *);
 extern void matrix_to_quat(void *, void *);
 
-static inline PlayerCraftSlot *get_ship(PlayerCraftMgr *mgr, u32 idx) {
+static inline PlayerCraftSlot *get_ship(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+    return F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
 }
 
 static inline s32 has_flag(u32 flags, u32 mask) {
@@ -249,7 +201,7 @@ static inline f32 vec3_dot(Vec3f *a, Vec3f *b) {
 
 static inline void apply_quat(PlayerCraftState *sub, Quat *q) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 inv;
 
     sub->quat = *q;
@@ -273,34 +225,34 @@ static inline void apply_quat(PlayerCraftState *sub, Quat *q) {
     vec3_cross(&sub->right, &sub->up, &sub->fwd);
     vec3_normalize(&sub->right);
     mtx33_to_euler_deg(&mtx, &sub->euler);
-    if (F5_PTR_GET(sub->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, CraftModelInst)->xform_data, u8) + 4, sub, sub->model_scale);
+    if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, sub, sub->model_scale);
     }
 }
 
-void craft_steer_toward_safe_point(PlayerCraftMgr *mgr, u32 idx) {
+void craft_steer_toward_safe_point(BfnPlayerCraftMgr *mgr, u32 idx) {
 
-    Vec3fPad dir;
+    F5Vec3fPadded dir;
     BasisPad pose;
     PlayerCraftSlot *ship = get_ship(mgr, idx);
     PlayerCraftState *sub = F5_PTR_GET(get_ship(mgr, idx)->ship, PlayerCraftState);
 
     if (F5_PTR_GET(sub->safe_target, SteerTargetObj) != NULL) {
-        dir.v = F5_PTR_GET(sub->safe_target, SteerTargetObj)->pos;
+        *(Vec3f *)&dir = F5_PTR_GET(sub->safe_target, SteerTargetObj)->pos;
     } else {
-        dir.v = sub->last_safe_pos;
+        *(Vec3f *)&dir = sub->last_safe_pos;
     }
 
-    vec3_sub(&dir.v, &sub->pos);
-    dir.v.y = 0.0f;
+    vec3_sub((Vec3f *)&dir, &sub->pos);
+    dir.y = 0.0f;
 
-    if (vec3_near_zero(&dir.v, 0.00001f)) {
-        dir.v = sub->fallback_dir;
+    if (vec3_near_zero((Vec3f *)&dir, 0.00001f)) {
+        *(Vec3f *)&dir = sub->fallback_dir;
     } else {
-        vec3_normalize(&dir.v);
+        vec3_normalize((Vec3f *)&dir);
     }
 
-    pose.fwd = dir.v;
+    pose.fwd = *(Vec3f *)&dir;
     ship->flags |= CRAFT_FLAG_AUTOPILOT;
     vec3_normalize(&pose.fwd);
 
@@ -312,14 +264,14 @@ void craft_steer_toward_safe_point(PlayerCraftMgr *mgr, u32 idx) {
     pose.pos.z = sub->pos.z;
 
     if (!has_flag(ship->flags, CRAFT_FLAG_OVERRIDE_STEER)) {
-        Mtx3x3Pad mtx;
-        QuatPad dstQ;
-        QuatPad slerpQ;
+        F5Mtx3x3Padded mtx;
+        F5Vec4fPadded dstQ;
+        F5Vec4fPadded slerpQ;
 
         pose_to_mtx34_scaled(&mtx, &pose, 1.0f);
-        matrix_to_quat(&mtx, &dstQ.q);
-        quat_slerp_step(&sub->quat, &dstQ.q, 0.1f, &slerpQ.q);
-        apply_quat(sub, &slerpQ.q);
+        matrix_to_quat(&mtx, &dstQ);
+        quat_slerp_step(&sub->quat, (Quat *)&dstQ, 0.1f, (Quat *)&slerpQ);
+        apply_quat(sub, (Quat *)&slerpQ);
     }
 
     if (vec3_dot(&sub->fwd, &pose.fwd) > 0.1f) {
@@ -372,18 +324,18 @@ static inline void apply_quat_u1(PlayerCraftState *ship, Quat *q) {
     vec3_cross(&ship->right, &ship->up, &ship->fwd);
     vec3_normalize(&ship->right);
     mtx33_to_euler_deg(&mtx, &ship->euler);
-    if (F5_PTR_GET(ship->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model, CraftModelInst)->xform_data, u8) + 4, ship, ship->model_scale);
+    if (F5_PTR_GET(ship->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model, BfnHobInst)->xform_data, u8) + 4, ship, ship->model_scale);
     }
 }
 
-s32 craft_enforce_world_bounds(PlayerCraftMgr *mgr, s32 idx, Vec3f *bounds_min, Vec3f *bounds_max, Vec3f *bounds_center) {
+s32 craft_enforce_world_bounds(BfnPlayerCraftMgr *mgr, s32 idx, Vec3f *bounds_min, Vec3f *bounds_max, Vec3f *bounds_center) {
 
     BoundsBasis basis;
     Mtx3x3 mtx1;
     Quat q1;
     Quat q2;
-    PlayerCraftSlot *player = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+    PlayerCraftSlot *player = F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
     PlayerCraftState *ship = F5_PTR_GET(player->ship, PlayerCraftState);
     s32 is_low;
     f32 frac;
@@ -466,17 +418,17 @@ s32 craft_enforce_world_bounds(PlayerCraftMgr *mgr, s32 idx, Vec3f *bounds_min, 
     return ret;
 }
 
-static inline PlayerCraftSlot *get_ship_u1(PlayerCraftMgr *mgr, u32 idx) {
+static inline PlayerCraftSlot *get_ship_u1(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+    return F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
 }
 
-s32 craft_update_bounds_and_return(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
-    Vec3fPad bounds_min;
-    Vec3fPad bounds_max;
-    Vec3fPad bounds_center;
+s32 craft_update_bounds_and_return(BfnPlayerCraftMgr *mgr, u32 idx, f32 dt) {
+    F5Vec3fPadded bounds_min;
+    F5Vec3fPadded bounds_max;
+    F5Vec3fPadded bounds_center;
 
     get_ship_u1(mgr, idx)->flags &= ~CRAFT_FLAG_AUTOPILOT;
     F5_PTR_GET(get_ship_u1(mgr, idx)->ship, PlayerCraftState)->return_timer -= dt;
@@ -489,34 +441,34 @@ s32 craft_update_bounds_and_return(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
     }
 
     if (g_has_heightmap_terrain != 0) {
-        f32 maxX = (((F5_PTR_GET(g_terrain_state.dim, ReturnTerrainDim)->w - g_terrain_state.offX) * 4.0f) / g_terrain_state.scaleX) - 10.0f;
-        f32 minX = ((-g_terrain_state.offX * 4.0f) / g_terrain_state.scaleX) + 10.0f;
-        f32 maxZ = (((F5_PTR_GET(g_terrain_state.dim, ReturnTerrainDim)->h - g_terrain_state.offZ) * 4.0f) / g_terrain_state.scaleZ) - 10.0f;
-        f32 minZ = ((-g_terrain_state.offZ * 4.0f) / g_terrain_state.scaleZ) + 10.0f;
-        Vec3f *min_ptr = &bounds_min.v;
+        f32 maxX = (((F5_PTR_GET(g_terrain_state.hdr, BfnTerrainHeader)->width - g_terrain_state.neg_origin.x) * 4.0f) / g_terrain_state.inv_scale.x) - 10.0f;
+        f32 minX = ((-g_terrain_state.neg_origin.x * 4.0f) / g_terrain_state.inv_scale.x) + 10.0f;
+        f32 maxZ = (((F5_PTR_GET(g_terrain_state.hdr, BfnTerrainHeader)->height - g_terrain_state.neg_origin.z) * 4.0f) / g_terrain_state.inv_scale.z) - 10.0f;
+        f32 minZ = ((-g_terrain_state.neg_origin.z * 4.0f) / g_terrain_state.inv_scale.z) + 10.0f;
+        Vec3f *min_ptr = (Vec3f *)&bounds_min;
 
         min_ptr->x = minX;
         min_ptr->y = g_player_craft_mgr.min_y;
         min_ptr->z = minZ;
-        bounds_max.v.x = maxZ;
-        bounds_max.v.y = g_player_craft_mgr.max_y;
-        bounds_max.v.z = maxZ;
-        bounds_center.v.x = (maxX - minX) * 0.5f;
-        bounds_center.v.y = g_player_craft_mgr.min_y * 0.5f;
-        bounds_center.v.z = (maxZ - minZ) * 0.5f;
+        bounds_max.x = maxZ;
+        bounds_max.y = g_player_craft_mgr.max_y;
+        bounds_max.z = maxZ;
+        bounds_center.x = (maxX - minX) * 0.5f;
+        bounds_center.y = g_player_craft_mgr.min_y * 0.5f;
+        bounds_center.z = (maxZ - minZ) * 0.5f;
     } else {
-        bounds_min.v.x = -1000000.0f;
-        bounds_min.v.z = -1000000.0f;
-        bounds_min.v.y = mgr->min_y;
+        bounds_min.x = -1000000.0f;
+        bounds_min.z = -1000000.0f;
+        bounds_min.y = mgr->min_y;
         if (g_current_level_id == LEVEL_BONUS_2) {
-            bounds_min.v.y += 50.0f;
+            bounds_min.y += 50.0f;
         }
-        bounds_max.v.x = 1000000.0f;
-        bounds_max.v.y = mgr->max_y;
-        bounds_max.v.z = 1000000.0f;
+        bounds_max.x = 1000000.0f;
+        bounds_max.y = mgr->max_y;
+        bounds_max.z = 1000000.0f;
     }
 
-    craft_enforce_world_bounds(mgr, idx, &bounds_min.v, &bounds_max.v, &bounds_center.v);
+    craft_enforce_world_bounds(mgr, idx, (Vec3f *)&bounds_min, (Vec3f *)&bounds_max, (Vec3f *)&bounds_center);
 
     if (!has_flag(get_ship_u1(mgr, idx)->flags, CRAFT_FLAG_AUTOPILOT)) {
         PlayerCraftState *dst = F5_PTR_GET(get_ship_u1(mgr, idx)->ship, PlayerCraftState);
@@ -686,7 +638,7 @@ static __inline__ f32 read_roll_axis(PadSlotRec *pad, CraftCtrlCfg *cfg) {
 
 static __inline__ void level_apply_quat(PlayerCraftState *ship, Quat *q) {
 
-    Mtx3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 inv;
 
     ship->quat = *q;
@@ -712,43 +664,43 @@ static __inline__ void level_apply_quat(PlayerCraftState *ship, Quat *q) {
     vec3_cross(&ship->right, &ship->up, &ship->fwd);
     vec3_normalize(&ship->right);
     mtx33_to_euler_deg(&mtx, &ship->euler);
-    if (F5_PTR_GET(ship->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model, CraftModelInst)->xform_data, u8) + 4, ship, ship->model_scale);
+    if (F5_PTR_GET(ship->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model, BfnHobInst)->xform_data, u8) + 4, ship, ship->model_scale);
     }
 }
 
-void craft_update_auto_level(PlayerCraftMgr *mgr, s32 idx, f32 dt) {
+void craft_update_auto_level(BfnPlayerCraftMgr *mgr, s32 idx, f32 dt) {
 
-    PlayerCraftSlot *player = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+    PlayerCraftSlot *player = F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
     PlayerCraftState *ship = F5_PTR_GET(player->ship, PlayerCraftState);
 
     if (!level_craft_has_flag(player, CRAFT_FLAG_AUTOPILOT) && !(ship->slerp_timer > 0.0f)) {
-        Vec3fPad surf_up;
+        F5Vec3fPadded surf_up;
         f32 ground_y;
         f32 ground_dist;
         s32 do_roll;
         s32 do_pitch;
 
         ground_y = ship->ground_y;
-        surf_up.v = ship->surf_norm;
+        *(Vec3f *)&surf_up = ship->surf_norm;
         do_roll = 0;
         ground_dist = ground_y - ship->pos.y;
         if (!(player->flags & CRAFT_FLAG_GROUND_HOVER) && ground_dist > player->hover_spring) {
-            vec3_set(&surf_up.v, 0.0f, 1.0f, 0.0f);
+            vec3_set((Vec3f *)&surf_up, 0.0f, 1.0f, 0.0f);
         }
-        ship->surf_norm = surf_up.v;
+        ship->surf_norm = *(Vec3f *)&surf_up;
 
         do_pitch = level_craft_has_flag(player, CRAFT_FLAG_AUTO_PITCH_ACTIVE);
         if ((player->flags & CRAFT_FLAG_AUTO_LEVEL_PITCH) && !level_craft_has_flag(player, CRAFT_FLAG_SUPPRESS_AUTOLEVEL)) {
             if (player->flags & CRAFT_FLAG_GROUND_HOVER) {
-                f32 p = read_pitch_axis(&g_pad_slots[idx], &mgr->ctrl[idx]);
+                f32 p = read_pitch_axis(&g_pad_slots[idx], (CraftCtrlCfg *)mgr->ctrl[idx]);
                 do_pitch = 0;
                 if (p == 0.0f) {
                     do_pitch = 1;
                 }
             } else {
-                if (read_pitch_axis(&g_pad_slots[idx], &mgr->ctrl[idx]) == 0.0f) {
-                    if (read_roll_axis(&g_pad_slots[idx], &mgr->ctrl[idx]) != 0.0f) {
+                if (read_pitch_axis(&g_pad_slots[idx], (CraftCtrlCfg *)mgr->ctrl[idx]) == 0.0f) {
+                    if (read_roll_axis(&g_pad_slots[idx], (CraftCtrlCfg *)mgr->ctrl[idx]) != 0.0f) {
                         do_pitch = 0;
                     } else if (ship->fwd.y < 0.0f && fabsf(ship->euler.x) >= player->pitch_return) {
                         do_pitch = 1;
@@ -769,14 +721,14 @@ void craft_update_auto_level(PlayerCraftMgr *mgr, s32 idx, f32 dt) {
             player->flags &= ~CRAFT_FLAG_AUTO_PITCH_ACTIVE;
         }
 
-        if (read_roll_axis(&g_pad_slots[idx], &mgr->ctrl[idx]) == 0.0f) {
+        if (read_roll_axis(&g_pad_slots[idx], (CraftCtrlCfg *)mgr->ctrl[idx]) == 0.0f) {
             if (player->flags & CRAFT_FLAG_AUTO_LEVEL_ROLL) {
                 if ((level_craft_has_flag(player, CRAFT_FLAG_GROUND_HOVER) && !level_craft_has_flag(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
-                    if (fabsf(math_acos_via_asin_complement(three_component_dot_product(&ship->up, &surf_up.v))) > DEG2RAD_F) {
+                    if (fabsf(math_acos_via_asin_complement(three_component_dot_product(&ship->up, (Vec3f *)&surf_up))) > DEG2RAD_F) {
                         do_roll = 1;
                     }
                 } else {
-                    if (read_pitch_axis(&g_pad_slots[idx], &mgr->ctrl[idx]) == 0.0f || ship->up.y > 0.5f) {
+                    if (read_pitch_axis(&g_pad_slots[idx], (CraftCtrlCfg *)mgr->ctrl[idx]) == 0.0f || ship->up.y > 0.5f) {
                         if (fabsf(ship->euler.z) >= player->roll_return) {
                             do_roll = 1;
                         }
@@ -786,20 +738,20 @@ void craft_update_auto_level(PlayerCraftMgr *mgr, s32 idx, f32 dt) {
         }
 
         if (do_roll || do_pitch) {
-            QuatPad target_q;
+            F5Vec4fPadded target_q;
             BasisPad level_basis;
 
             if (!do_pitch) {
-                Vec3fPad level_right;
-                Vec3fPad ref_up;
+                F5Vec3fPadded level_right;
+                F5Vec3fPadded ref_up;
                 if ((level_craft_has_flag(player, CRAFT_FLAG_GROUND_HOVER) && !level_craft_has_flag(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
-                    ref_up.v = surf_up.v;
+                    *(Vec3f *)&ref_up = *(Vec3f *)&surf_up;
                 } else {
-                    vec3_set(&ref_up.v, 0.0f, 1.0f, 0.0f);
+                    vec3_set((Vec3f *)&ref_up, 0.0f, 1.0f, 0.0f);
                 }
-                vec3_cross(&level_right.v, &ref_up.v, &ship->fwd);
-                vec3_cross(&ref_up.v, &ship->fwd, &level_right.v);
-                level_basis.up = ref_up.v;
+                vec3_cross((Vec3f *)&level_right, (Vec3f *)&ref_up, &ship->fwd);
+                vec3_cross((Vec3f *)&ref_up, &ship->fwd, (Vec3f *)&level_right);
+                level_basis.up = *(Vec3f *)&ref_up;
                 level_basis.fwd = ship->fwd;
             } else {
                 if ((level_craft_has_flag(player, CRAFT_FLAG_GROUND_HOVER) && !level_craft_has_flag(player, CRAFT_FLAG_NO_HOVER_BOB)) || (ground_dist <= player->hover_spring)) {
@@ -807,55 +759,55 @@ void craft_update_auto_level(PlayerCraftMgr *mgr, s32 idx, f32 dt) {
                         vec3_set(&level_basis.up, 0.0f, 1.0f, 0.0f);
                     } else {
                         if (player->type == CRAFT_STAP && fabsf(ship->right.y) < 0.95f) {
-                            Vec3fPad flat_right;
+                            F5Vec3fPadded flat_right;
                             f32 inv;
                             f32 dot;
 
-                            flat_right.v = ship->right;
-                            flat_right.v.y = 0.0f;
-                            inv = 1.0f / sqrtf(flat_right.v.x * flat_right.v.x + flat_right.v.y * flat_right.v.y + flat_right.v.z * flat_right.v.z);
-                            flat_right.v.x *= inv;
-                            flat_right.v.y *= inv;
-                            flat_right.v.z *= inv;
-                            dot = vec3_dot_u1(&flat_right.v, &ship->surf_norm);
+                            *(Vec3f *)&flat_right = ship->right;
+                            flat_right.y = 0.0f;
+                            inv = 1.0f / sqrtf(flat_right.x * flat_right.x + flat_right.y * flat_right.y + flat_right.z * flat_right.z);
+                            flat_right.x *= inv;
+                            flat_right.y *= inv;
+                            flat_right.z *= inv;
+                            dot = vec3_dot_u1((Vec3f *)&flat_right, &ship->surf_norm);
                             if (fabsf(dot) > 0.01f) {
-                                Vec3fPad slope_right;
-                                Vec3fPad blended_up;
+                                F5Vec3fPadded slope_right;
+                                F5Vec3fPadded blended_up;
                                 f32 t;
                                 s32 is_zero;
 
-                                slope_right.v = ship->surf_norm;
-                                vec3_scale(&slope_right.v, -dot);
-                                vec3_add(&slope_right.v, &flat_right.v);
-                                t = fabsf(math_acos_via_asin_complement(vec3_dot_u1(&slope_right.v, &flat_right.v)) * RAD2DEG_F) / 45.0f;
+                                *(Vec3f *)&slope_right = ship->surf_norm;
+                                vec3_scale((Vec3f *)&slope_right, -dot);
+                                vec3_add((Vec3f *)&slope_right, (Vec3f *)&flat_right);
+                                t = fabsf(math_acos_via_asin_complement(vec3_dot_u1((Vec3f *)&slope_right, (Vec3f *)&flat_right)) * RAD2DEG_F) / 45.0f;
                                 if (t > 1.0f) {
                                     t = 1.0f;
                                 }
-                                vec3_set(&blended_up.v, 0.0f, 1.0f, 0.0f);
-                                level_vec3_sub(&blended_up.v, &surf_up.v);
-                                vec3_scale(&blended_up.v, t);
-                                vec3_add(&blended_up.v, &surf_up.v);
+                                vec3_set((Vec3f *)&blended_up, 0.0f, 1.0f, 0.0f);
+                                level_vec3_sub((Vec3f *)&blended_up, (Vec3f *)&surf_up);
+                                vec3_scale((Vec3f *)&blended_up, t);
+                                vec3_add((Vec3f *)&blended_up, (Vec3f *)&surf_up);
                                 is_zero = 0;
-                                if (blended_up.v.x == 0.0f && blended_up.v.y == 0.0f && blended_up.v.z == 0.0f) {
+                                if (blended_up.x == 0.0f && blended_up.y == 0.0f && blended_up.z == 0.0f) {
                                     is_zero = 1;
                                 }
                                 if (!is_zero) {
-                                    vec3_normalize(&blended_up.v);
+                                    vec3_normalize((Vec3f *)&blended_up);
                                 } else {
-                                    blended_up.v = surf_up.v;
+                                    *(Vec3f *)&blended_up = *(Vec3f *)&surf_up;
                                 }
-                                level_basis.up = blended_up.v;
+                                level_basis.up = *(Vec3f *)&blended_up;
                             } else {
-                                level_basis.up = surf_up.v;
+                                level_basis.up = *(Vec3f *)&surf_up;
                             }
                         } else {
-                            level_basis.up = surf_up.v;
+                            level_basis.up = *(Vec3f *)&surf_up;
                         }
                     }
                     {
-                        Vec3fPad proj_right;
-                        vec3_cross(&proj_right.v, &level_basis.up, &ship->fwd);
-                        vec3_cross(&level_basis.fwd, &proj_right.v, &level_basis.up);
+                        F5Vec3fPadded proj_right;
+                        vec3_cross((Vec3f *)&proj_right, &level_basis.up, &ship->fwd);
+                        vec3_cross(&level_basis.fwd, (Vec3f *)&proj_right, &level_basis.up);
                     }
                     if (!do_roll) {
                         vec3_normalize(&level_basis.fwd);
@@ -887,7 +839,7 @@ void craft_update_auto_level(PlayerCraftMgr *mgr, s32 idx, f32 dt) {
 
             {
                 Mtx3x4Pad level_mtx;
-                QuatPad slerp_q;
+                F5Vec4fPadded slerp_q;
                 f32 angle;
                 f32 orig_angle;
                 f32 rate;
@@ -895,12 +847,12 @@ void craft_update_auto_level(PlayerCraftMgr *mgr, s32 idx, f32 dt) {
 
                 vec3_normalize(&level_basis.fwd);
                 pose_to_mtx34_scaled(&level_mtx, &level_basis, 1.0f);
-                matrix_to_quat(&level_mtx, &target_q.q);
+                matrix_to_quat(&level_mtx, &target_q);
                 angle = math_acos_via_asin_complement(
-                            ship->quat.x * target_q.q.x +
-                            ship->quat.y * target_q.q.y +
-                            ship->quat.z * target_q.q.z +
-                            ship->quat.w * target_q.q.w) * RAD2DEG_F;
+                            ship->quat.x * target_q.x +
+                            ship->quat.y * target_q.y +
+                            ship->quat.z * target_q.z +
+                            ship->quat.w * target_q.w) * RAD2DEG_F;
                 orig_angle = angle;
                 if (g_is_indoor_sector_level == 0 && !(player->flags & CRAFT_FLAG_GROUND_HOVER)) {
                     rate = dt * 2.0f;
@@ -917,8 +869,8 @@ void craft_update_auto_level(PlayerCraftMgr *mgr, s32 idx, f32 dt) {
                 if (fabsf(angle) > 0.0001f) {
                     slerp_t = angle / orig_angle;
                 }
-                quat_slerp_step(&ship->quat, &target_q.q, slerp_t, &slerp_q.q);
-                level_apply_quat(ship, &slerp_q.q);
+                quat_slerp_step(&ship->quat, (Quat *)&target_q, slerp_t, (Quat *)&slerp_q);
+                level_apply_quat(ship, (Quat *)&slerp_q);
             }
         }
     }
@@ -934,7 +886,7 @@ static __inline__ void align_vec3_sub(Vec3f *a, Vec3f *b) {
     a->z -= b->z;
 }
 
-s32 craft_is_aligned_with_hangar(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *pose) {
+s32 craft_is_aligned_with_hangar(BfnPlayerCraftMgr *mgr, u32 idx, DockTargetPose *pose) {
 
     Vec3f diff;
     Vec3f *pdiff;
@@ -945,7 +897,7 @@ s32 craft_is_aligned_with_hangar(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *p
     if (idx >= 2U) {
         sub = NULL;
     } else {
-        sub = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+        sub = F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
     }
     inner = F5_PTR_GET(sub->ship, PlayerCraftState);
     diff = inner->pos;
@@ -968,11 +920,11 @@ s32 craft_is_aligned_with_hangar(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *p
     return 0;
 }
 
-static inline PlayerCraftSlot *get_sub(PlayerCraftMgr *mgr, u32 idx) {
+static inline PlayerCraftSlot *get_sub(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+    return F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
 }
 
 static inline void dock_vec3_sub(Vec3f *dst, Vec3f *a, Vec3f *b) {
@@ -1000,7 +952,7 @@ static inline void vec3_set_u3(Vec3f *v, f32 x, f32 y, f32 z) {
 
 static inline void apply_quat_mat(PlayerCraftState *ent) {
 
-    Mtx3x3Pad m_out;
+    F5Mtx3x3Padded m_out;
     quat_to_matrix_convert(&ent->quat, &m_out);
     ent->fwd.x = m_out.m[0][2];
     ent->fwd.y = m_out.m[1][2];
@@ -1015,13 +967,13 @@ static inline void apply_quat_mat(PlayerCraftState *ent) {
     mtx33_to_euler_deg(&m_out, &ent->euler);
 }
 
-void craft_fly_toward_dock_target(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *pose, f32 dt) {
+void craft_fly_toward_dock_target(BfnPlayerCraftMgr *mgr, u32 idx, DockTargetPose *pose, f32 dt) {
 
     BasisPad xf;
-    Vec3fPad right;
-    Mtx3x3Pad m0;
-    QuatPad q_target;
-    QuatPad q_slerp;
+    F5Vec3fPadded right;
+    F5Mtx3x3Padded m0;
+    F5Vec4fPadded q_target;
+    F5Vec4fPadded q_slerp;
     PlayerCraftSlot *sub;
     PlayerCraftState *ent;
     f32 dist;
@@ -1047,13 +999,13 @@ void craft_fly_toward_dock_target(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *
     }
 
     vec3_set_u3(&xf.up, 0.0f, 1.0f, 0.0f);
-    vec3_cross(&right.v, &xf.up, &xf.fwd);
-    vec3_cross(&xf.up, &xf.fwd, &right.v);
+    vec3_cross((Vec3f *)&right, &xf.up, &xf.fwd);
+    vec3_cross(&xf.up, &xf.fwd, (Vec3f *)&right);
 
     pose_to_mtx34_scaled(&m0, &xf, 1.0f);
-    matrix_to_quat(&m0, &q_target.q);
+    matrix_to_quat(&m0, &q_target);
 
-    angle = math_acos_via_asin_complement(ent->quat.x * q_target.q.x + vec3_dot_u3((Vec3f *)&ent->quat.y, (Vec3f *)&q_target.q.y)) * RAD2DEG_F;
+    angle = math_acos_via_asin_complement(ent->quat.x * q_target.x + vec3_dot_u3((Vec3f *)&ent->quat.y, (Vec3f *)&q_target.y)) * RAD2DEG_F;
     {
         f32 orig_angle = angle;
         if (fabsf(angle) > 1.0f) {
@@ -1071,8 +1023,8 @@ void craft_fly_toward_dock_target(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *
             } else {
                 t = 1.0f;
             }
-            quat_slerp_step(&ent->quat, &q_target.q, t, &q_slerp.q);
-            ent->quat = q_slerp.q;
+            quat_slerp_step(&ent->quat, (Quat *)&q_target, t, (Quat *)&q_slerp);
+            ent->quat = *(Quat *)&q_slerp;
             {
                 f32 x = ent->quat.x;
                 f32 y = ent->quat.y;
@@ -1087,8 +1039,8 @@ void craft_fly_toward_dock_target(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *
                 }
             }
             apply_quat_mat(ent);
-            if (F5_PTR_GET(ent->model, CraftModelInst) != NULL) {
-                pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ent->model, CraftModelInst)->xform_data, u8) + 4, ent, ent->model_scale);
+            if (F5_PTR_GET(ent->model, BfnHobInst) != NULL) {
+                pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ent->model, BfnHobInst)->xform_data, u8) + 4, ent, ent->model_scale);
             }
         }
     }
@@ -1117,11 +1069,11 @@ void craft_fly_toward_dock_target(PlayerCraftMgr *mgr, u32 idx, DockTargetPose *
     }
 }
 
-static inline PlayerCraftSlot *get_obj(PlayerCraftMgr *w, u32 idx) {
+static inline PlayerCraftSlot *get_obj(BfnPlayerCraftMgr *w, u32 idx) {
     if (idx >= 2) {
         return NULL;
     }
-    return F5_PTR_GET(w->players[idx], PlayerCraftSlot);
+    return F5_PTR_GET(w->slots[idx], PlayerCraftSlot);
 }
 
 static inline void vec3_scale_u4(Vec3f *v, f32 s) {
@@ -1181,12 +1133,12 @@ static inline void apply_quat_u4(PlayerCraftState *craft, Quat *q) {
     vec3_cross(&craft->right, &craft->up, &craft->fwd);
     vec3_normalize(&craft->right);
     mtx33_to_euler_deg(&mtx, &craft->euler);
-    if (F5_PTR_GET(craft->model, CraftModelInst) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(craft->model, CraftModelInst)->xform_data, u8) + 4, craft, craft->model_scale);
+    if (F5_PTR_GET(craft->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(craft->model, BfnHobInst)->xform_data, u8) + 4, craft, craft->model_scale);
     }
 }
 
-s32 craft_update_hangar_docking(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
+s32 craft_update_hangar_docking(BfnPlayerCraftMgr *mgr, u32 idx, f32 dt) {
 
     PlayerCraftSlot *obj = get_obj(mgr, idx);
     PlayerCraftState *craft = F5_PTR_GET(get_obj(mgr, idx)->ship, PlayerCraftState);
@@ -1226,7 +1178,7 @@ s32 craft_update_hangar_docking(PlayerCraftMgr *mgr, u32 idx, f32 dt) {
         s8 side0 = hud_radar_autopilot_c();
         s8 side1 = (side0 == 0);
         HangarXform *pts[2];
-        Mtx3x4 mtx;
+        F5Mtx3x4 mtx;
         Quat q;
 
         if (hud_radar_level_check(obj, side1) == 0) {
@@ -1338,7 +1290,7 @@ f32 ctrl_cfg_get_sens_y_ap(CraftCtrlCfg *cfg) {
     return cfg->sens_y;
 }
 
-s32 craft_is_within_dock_radius(PlayerCraftMgr *mgr, u32 idx, Vec3f *target_pos) {
+s32 craft_is_within_dock_radius(BfnPlayerCraftMgr *mgr, u32 idx, Vec3f *target_pos) {
     PlayerCraftSlot *sub;
     Vec3f *craft_pos;
     f32 dx;
@@ -1348,7 +1300,7 @@ s32 craft_is_within_dock_radius(PlayerCraftMgr *mgr, u32 idx, Vec3f *target_pos)
     if (idx >= 2U) {
         sub = NULL;
     } else {
-        sub = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+        sub = F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
     }
     craft_pos = &F5_PTR_GET(sub->ship, PlayerCraftState)->pos;
     dx = craft_pos->x - target_pos->x;
@@ -1360,12 +1312,12 @@ s32 craft_is_within_dock_radius(PlayerCraftMgr *mgr, u32 idx, Vec3f *target_pos)
     return 1;
 }
 
-void craft_clear_docking_flags(PlayerCraftMgr *mgr, u32 idx) {
+void craft_clear_docking_flags(BfnPlayerCraftMgr *mgr, u32 idx) {
     PlayerCraftSlot *sub;
     if (idx >= 2U) {
         sub = NULL;
     } else {
-        sub = F5_PTR_GET(mgr->players[idx], PlayerCraftSlot);
+        sub = F5_PTR_GET(mgr->slots[idx], PlayerCraftSlot);
     }
     sub->flags &= ~(u32)CRAFT_FLAG_HANGAR_INSIDE;
     sub->flags &= ~(u32)CRAFT_FLAG_HANGAR_DOCKING;

@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 #define BILLBOARD_EXPLO_FRAME_COUNT 39
 
@@ -71,13 +72,8 @@ typedef struct {
     f32 delay;
     s32 sfx_id;
     s32 variant;
+    u8 pad14[0x40 - 0x14];
 } ExploSpawnParams;
-typedef struct {
-    f32 dt;
-    F5_PTR_CELL(ExploCamBasis) cam;
-    u8 pad8[0xC];
-    F5_PTR_CELL(void) render_list;
-} ExploRenderCtx;
 typedef struct ExploActorData {
     F5_PTR_CELL(struct ExploActorData) next;
     u8 pad4[8];
@@ -94,24 +90,10 @@ typedef struct ExploActorData {
     u8 variant;
 } ExploActorData;
 typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(ExploActorData) data;
-    u8 pad8[0x14 - 8];
-    s32 id;
-} ExploActor;
-typedef struct {
     u8 pad0[0x138];
     s32 nodes_primary[BILLBOARD_EXPLO_FRAME_COUNT];
     s32 nodes_alt[BILLBOARD_EXPLO_FRAME_COUNT];
 } ExploAssetTable;
-typedef struct {
-    s32 pos_ptr;
-    f32 scale;
-    f32 delay;
-    s32 sfx_id;
-    s32 variant;
-    u8 pad[0x40 - 0x14];
-} ExploSpawnArg;
 
 extern s32 g_entity_list_targetable;
 extern u8 g_is_low_ram_4mb;
@@ -125,7 +107,7 @@ extern void record_emit_driver(void *);
 extern void c_memcpy(void *, void *, s32);
 extern void mem_zero_dcache(void *, s32);
 extern s32 fx_rand_int(void);
-extern void actor_list_add(s32, ExploActor *);
+extern void actor_list_add(s32, BfnActorEntry *);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern void actor_destroy(s32);
 extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
@@ -255,11 +237,11 @@ void billboard_explo_build_mesh(s16 img_width, s16 img_height, s16 tile_width, s
     F5_PTR_SET(*out_alt_node, ExploRenderNode, alt_node);
 }
 
-s32 actor_billboard_explo_handler(ExploActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_billboard_explo_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     ExploBillboardPose billboard_pose;
     ExploBillboardPose roll_quat_buf;
-    ExploActorData *state = F5_PTR_GET(actor_obj->data, ExploActorData);
+    ExploActorData *state = F5_PTR_GET(actor_obj->state, ExploActorData);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT:
@@ -293,7 +275,7 @@ s32 actor_billboard_explo_handler(ExploActor *actor_obj, u16 msg_id, void *event
         break;
     case ACTOR_MSG_DRAW:
         {
-            ExploRenderCtx *render_ctx = (ExploRenderCtx *)event_data;
+            BfnRenderDrawCtx *render_ctx = (BfnRenderDrawCtx *)event_data;
             if (state->delay <= 0.0f && hob_sphere_frustum_cull(render_ctx, &state->pos, 1.0f) != 0) {
                 billboard_pose.pos = state->pos;
                 billboard_pose.fwd = F5_PTR_GET(render_ctx->cam, ExploCamBasis)->fwd;
@@ -343,12 +325,12 @@ void billboard_explo_init(void) {
 }
 
 s32 billboard_explo_spawn(s32 pos_ptr, f32 scale, f32 delay, s32 sfx_id) {
-    ExploSpawnArg init_data;
+    ExploSpawnParams init_data;
 
     if (g_is_low_ram_4mb != 0) {
         return INVALID_IDX_U16;
     }
-    init_data.pos_ptr = pos_ptr;
+    F5_PTR_SET(init_data.pos, Vec3f, F5_PTR(Vec3f, pos_ptr));
     init_data.sfx_id = sfx_id;
     init_data.delay = delay;
     init_data.scale = scale;
@@ -357,12 +339,12 @@ s32 billboard_explo_spawn(s32 pos_ptr, f32 scale, f32 delay, s32 sfx_id) {
 }
 
 s32 billboard_explo_spawn_alt(s32 pos_ptr, f32 scale, f32 delay, s32 sfx_id) {
-    ExploSpawnArg init_data;
+    ExploSpawnParams init_data;
 
     if (g_is_low_ram_4mb != 0) {
         return INVALID_IDX_U16;
     }
-    init_data.pos_ptr = pos_ptr;
+    F5_PTR_SET(init_data.pos, Vec3f, F5_PTR(Vec3f, pos_ptr));
     init_data.sfx_id = sfx_id;
     init_data.delay = delay;
     init_data.scale = scale;

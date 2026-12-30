@@ -2,6 +2,7 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 
 typedef enum CamCutsceneStyle {
@@ -19,18 +20,8 @@ enum {
 
 typedef struct {
     Vec3f v;
-    u8 pad[0x34];
-} Vec3Pad;
-
-typedef struct {
-    Vec3f v;
     u8 pad[0x74];
 } Vec3Pad80;
-
-typedef struct {
-    Quat q;
-    u8 pad[0x30];
-} QuatPad;
 
 typedef struct {
     Vec3f pos;
@@ -72,26 +63,6 @@ typedef struct {
 } Mtx44;
 
 typedef struct {
-    f32 m[3][3];
-    u8 pad[0x1C];
-} Mat3x3Pad;
-
-typedef struct {
-    u8 pad00[0x1C];
-    f32 t;
-    u8 pad20[0x0C];
-    u16 hit_sector;
-    u8 pad2E[0x12];
-} HitInfo;
-
-typedef struct {
-    u8 pad00[0x04];
-    u32 flags04;
-    u8 pad08[0x08];
-    u8 game_paused;
-} SaveState;
-
-typedef struct {
     u8 pad00[0x18];
     s32 axis_mode;    /* 0x18 */
     u32 pos_btn;      /* 0x1C */
@@ -114,17 +85,6 @@ typedef struct {
 } CtrlBinding;
 
 typedef struct {
-    u8 pad00[0x0E];
-    u16 sector_id;
-} ModelRes;
-
-typedef struct {
-    u8 pad00[0x08];
-    F5_PTR_CELL(Mtx34) pose;
-    F5_PTR_CELL(ModelRes) hob_inst;
-} EntObj;
-
-typedef struct {
     u8 pad00[0x14];
     u16 sector_id;
     u8 pad16[0x06];
@@ -132,7 +92,7 @@ typedef struct {
 
 typedef struct {
     Mtx34 mtx;                  /* 0x00 */
-    F5_PTR_CELL(ModelRes) res;  /* 0x30 */
+    F5_PTR_CELL(BfnHobInst) res;  /* 0x30 */
     u8 pad34[0x1C];
     f32 pitch_angle;            /* 0x50 */
     u8 pad54[0x14];
@@ -183,14 +143,6 @@ typedef struct {
     u8 pad11C[0x04];
     u32 flags;                  /* 0x120 */
 } PlayerObj;
-
-typedef struct {
-    u8 pad00[0x2C];
-    CtrlBinding bindings[2];          /* 0x2C, stride 0x88 -> ends at 0x13C */
-    u8 pad13C[0x74];
-    F5_PTR_CELL(PlayerObj) players[2]; /* 0x1B0 */
-    s32 ids[2];                       /* 0x1B8 */
-} CamPlayerMgr;
 
 typedef struct {
     Vec3f n;
@@ -258,7 +210,7 @@ typedef struct {
 
 extern Mtx34 k_cam_identity_pose;
 extern u8 g_is_indoor_sector_level;
-extern SaveState g_game_ctx;
+extern BfnGameCtx g_game_ctx;
 extern u8 g_game_paused;
 extern F5_PTR_CELL(CamActorEntry) g_actor_entries;
 extern u8 g_current_level_id;
@@ -279,7 +231,7 @@ extern void camera_slerp_look_at_leveled(CamObj *, CamObj *, Mtx34 *, f32, f32, 
 extern void camera_track_pose_roll_damped(CamObj *, Mtx34 *, s32);
 extern s32 camera_indoor_ray_clear(CamObj *, Vec3f *);
 extern void sound_listener_snap_to_camera(void);
-extern s32 sector_coll_sphere_sweep(u16, Vec3f *, Vec3f *, f32, HitInfo *, s32);
+extern s32 sector_coll_sphere_sweep(u16, Vec3f *, Vec3f *, f32, BfnRayHit *, s32);
 extern void mtx34_transform_point(Mtx34 *, Vec3f *, Vec3f *);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Mtx34 *, void *, s32);
 extern s32 world_coll_sphere_sweep(u16, s32, void *, void *, f32, void *, s32);
@@ -331,9 +283,9 @@ static __inline__ f32 vec3_dot_v116(Vec3f *a, Vec3f *b) {
 
 void mtx43_decompose_pos_euler(Mtx43 *src_mtx, Vec3f *out_pos, Vec3f *out_euler) {
 
-    Vec3Pad vx;
-    Vec3Pad vz;
-    Vec3Pad vp;
+    F5Vec3fPadded vx;
+    F5Vec3fPadded vz;
+    F5Vec3fPadded vp;
     Mtx44 mtx;
     f32 len;
     f32 len2;
@@ -345,18 +297,18 @@ void mtx43_decompose_pos_euler(Mtx43 *src_mtx, Vec3f *out_pos, Vec3f *out_euler)
 
     matrix_scatter_copy_orthonormalize(&mtx, src_mtx);
 
-    vx.v.x = src_mtx->m[0][0];
-    vx.v.y = src_mtx->m[1][0];
-    vx.v.z = src_mtx->m[2][0];
+    vx.x = src_mtx->m[0][0];
+    vx.y = src_mtx->m[1][0];
+    vx.z = src_mtx->m[2][0];
 
-    vz.v.x = mtx.m[0][3];
-    vz.v.y = 0.0f;
-    vz.v.z = mtx.m[1][1];
+    vz.x = mtx.m[0][3];
+    vz.y = 0.0f;
+    vz.z = mtx.m[1][1];
 
-    len = vec3_len_v118(&vz.v);
+    len = vec3_len_v118((Vec3f *)&vz);
     if (len < 0.001f) {
-        d = math_acos_via_asin_complement(-vx.v.x) * RAD2DEG_F;
-        if ((vx.v.z > 0.0f) == (mtx.m[1][0] > 0.0f)) {
+        d = math_acos_via_asin_complement(-vx.x) * RAD2DEG_F;
+        if ((vx.z > 0.0f) == (mtx.m[1][0] > 0.0f)) {
             d = -d;
         }
         out_euler->z = d;
@@ -372,7 +324,7 @@ void mtx43_decompose_pos_euler(Mtx43 *src_mtx, Vec3f *out_pos, Vec3f *out_euler)
     if (len < 0.001f) {
         out_euler->y = 90.0f;
     } else {
-        d = (vz.v.x * mtx.m[0][3] + vz.v.y * mtx.m[1][0] + vz.v.z * mtx.m[1][1]) / len;
+        d = (vz.x * mtx.m[0][3] + vz.y * mtx.m[1][0] + vz.z * mtx.m[1][1]) / len;
         if (d >= 1.0f) {
             out_euler->y = 0.0f;
         } else {
@@ -385,13 +337,13 @@ void mtx43_decompose_pos_euler(Mtx43 *src_mtx, Vec3f *out_pos, Vec3f *out_euler)
         out_euler->y = -out_euler->y;
     }
 
-    vp.v.x = vz.v.z;
-    vp.v.y = 0.0f;
-    vp.v.z = -vz.v.x;
-    len2 = vec3_len_v118(&vp.v);
+    vp.x = vz.z;
+    vp.y = 0.0f;
+    vp.z = -vz.x;
+    len2 = vec3_len_v118((Vec3f *)&vp);
 
     if (len >= 0.001) {
-        d = vec3_dot_v116(&vp.v, &vx.v) / len2;
+        d = vec3_dot_v116((Vec3f *)&vp, (Vec3f *)&vx) / len2;
         if (d >= 1.0f) {
             out_euler->z = 0.0f;
         } else if (d <= -1.0f) {
@@ -399,7 +351,7 @@ void mtx43_decompose_pos_euler(Mtx43 *src_mtx, Vec3f *out_pos, Vec3f *out_euler)
         } else {
             out_euler->z = math_acos_via_asin_complement(d) * RAD2DEG_F;
         }
-        if (vx.v.y > 0.0f) {
+        if (vx.y > 0.0f) {
             out_euler->z = -out_euler->z;
         }
     }
@@ -407,11 +359,11 @@ void mtx43_decompose_pos_euler(Mtx43 *src_mtx, Vec3f *out_pos, Vec3f *out_euler)
 
 void camera_mode_free_update(CamObj *cam, f32 dt) {
 
-    Vec3Pad move;
-    Vec3Pad right;
-    QuatPad q1;
-    QuatPad q2;
-    QuatPad q3;
+    F5Vec3fPadded move;
+    F5Vec3fPadded right;
+    F5Vec4fPadded q1;
+    F5Vec4fPadded q2;
+    F5Vec4fPadded q3;
     f32 rate;
     s8 sx;
     s8 sy;
@@ -420,39 +372,39 @@ void camera_mode_free_update(CamObj *cam, f32 dt) {
         return;
     }
 
-    move.v.x = move.v.y = move.v.z = 0.0f;
+    move.x = move.y = move.z = 0.0f;
 
     if (F5_PTR_GET(cam->input, PadSlotRec)->btns & B_BUTTON) {
-        move.v.x += cam->mtx.fwd.x;
-        move.v.y += cam->mtx.fwd.y;
-        move.v.z += cam->mtx.fwd.z;
+        move.x += cam->mtx.fwd.x;
+        move.y += cam->mtx.fwd.y;
+        move.z += cam->mtx.fwd.z;
     }
     if (F5_PTR_GET(cam->input, PadSlotRec)->btns & A_BUTTON) {
-        move.v.x -= cam->mtx.fwd.x;
-        move.v.y -= cam->mtx.fwd.y;
-        move.v.z -= cam->mtx.fwd.z;
+        move.x -= cam->mtx.fwd.x;
+        move.y -= cam->mtx.fwd.y;
+        move.z -= cam->mtx.fwd.z;
     }
     if (F5_PTR_GET(cam->input, PadSlotRec)->btns & U_CBUTTONS) {
-        move.v.x -= cam->mtx.up.x;
-        move.v.y -= cam->mtx.up.y;
-        move.v.z -= cam->mtx.up.z;
+        move.x -= cam->mtx.up.x;
+        move.y -= cam->mtx.up.y;
+        move.z -= cam->mtx.up.z;
     }
     if (F5_PTR_GET(cam->input, PadSlotRec)->btns & D_CBUTTONS) {
-        move.v.x += cam->mtx.up.x;
-        move.v.y += cam->mtx.up.y;
-        move.v.z += cam->mtx.up.z;
+        move.x += cam->mtx.up.x;
+        move.y += cam->mtx.up.y;
+        move.z += cam->mtx.up.z;
     }
     if (F5_PTR_GET(cam->input, PadSlotRec)->btns & L_CBUTTONS) {
-        vec3_cross(&right.v, &cam->mtx.fwd, &cam->mtx.up);
-        move.v.x += right.v.x;
-        move.v.y += right.v.y;
-        move.v.z += right.v.z;
+        vec3_cross((Vec3f *)&right, &cam->mtx.fwd, &cam->mtx.up);
+        move.x += right.x;
+        move.y += right.y;
+        move.z += right.z;
     }
     if (F5_PTR_GET(cam->input, PadSlotRec)->btns & R_CBUTTONS) {
-        vec3_cross(&right.v, &cam->mtx.fwd, &cam->mtx.up);
-        move.v.x -= right.v.x;
-        move.v.y -= right.v.y;
-        move.v.z -= right.v.z;
+        vec3_cross((Vec3f *)&right, &cam->mtx.fwd, &cam->mtx.up);
+        move.x -= right.x;
+        move.y -= right.y;
+        move.z -= right.z;
     }
 
     {
@@ -470,17 +422,17 @@ void camera_mode_free_update(CamObj *cam, f32 dt) {
 
     sx = F5_PTR_GET(cam->input, PadSlotRec)->stick_x;
     if ((sx < 0 ? -sx : sx) >= 11) {
-        quat_from_cardinal_axis_angle(&q1.q, 1, ((f32)F5_PTR_GET(cam->input, PadSlotRec)->stick_x * rate) / 127.0f);
+        quat_from_cardinal_axis_angle((Quat *)&q1, 1, ((f32)F5_PTR_GET(cam->input, PadSlotRec)->stick_x * rate) / 127.0f);
     } else {
-        quat_from_cardinal_axis_angle(&q1.q, 1, 0.0f);
+        quat_from_cardinal_axis_angle((Quat *)&q1, 1, 0.0f);
     }
 
     sy = F5_PTR_GET(cam->input, PadSlotRec)->stick_y;
     if ((sy < 0 ? -sy : sy) >= 11) {
-        vec3_cross(&right.v, &cam->mtx.fwd, &cam->mtx.up);
-        drive_trig_pair_step(&q3.q, &right.v, ((f32)F5_PTR_GET(cam->input, PadSlotRec)->stick_y * rate) / 127.0f);
-        q2.q = q1.q;
-        quat_multiply(&q3.q, &q2.q, &q1.q);
+        vec3_cross((Vec3f *)&right, &cam->mtx.fwd, &cam->mtx.up);
+        drive_trig_pair_step((Quat *)&q3, (Vec3f *)&right, ((f32)F5_PTR_GET(cam->input, PadSlotRec)->stick_y * rate) / 127.0f);
+        *(Quat *)&q2 = *(Quat *)&q1;
+        quat_multiply((Quat *)&q3, (Quat *)&q2, (Quat *)&q1);
     }
 
     {
@@ -496,11 +448,11 @@ void camera_mode_free_update(CamObj *cam, f32 dt) {
     }
     rate *= dt;
 
-    cam->mtx.pos.x += move.v.x * rate;
-    cam->mtx.pos.y += move.v.y * rate;
-    cam->mtx.pos.z += move.v.z * rate;
-    quat_rotate_vector(&q1.q, &cam->mtx.fwd, &cam->mtx.fwd);
-    quat_rotate_vector(&q1.q, &cam->mtx.up, &cam->mtx.up);
+    cam->mtx.pos.x += move.x * rate;
+    cam->mtx.pos.y += move.y * rate;
+    cam->mtx.pos.z += move.z * rate;
+    quat_rotate_vector(&q1, &cam->mtx.fwd, &cam->mtx.fwd);
+    quat_rotate_vector(&q1, &cam->mtx.up, &cam->mtx.up);
     basis_orthonormalize(cam);
 }
 
@@ -624,24 +576,24 @@ void camera_mode_chase_far_init(CamObj *cam) {
     cam->look_ramp_dur = cam->prev_dt;
 }
 
-static __inline__ s32 find_idx(CamPlayerMgr *g, s32 id) {
+static __inline__ s32 find_idx(BfnPlayerCraftMgr *g, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0x45;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->ids[i]) {
+        if (id == g->actor_ids[i]) {
             return i;
         }
     }
     return 0x45;
 }
 
-static __inline__ PlayerObj *get_player(CamPlayerMgr *g, u32 idx) {
+static __inline__ PlayerObj *get_player(BfnPlayerCraftMgr *g, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(g->players[idx], PlayerObj);
+    return F5_PTR_GET(g->slots[idx], PlayerObj);
 }
 
 static __inline__ s32 has_flag(u32 flags, u32 mask) {
@@ -706,9 +658,9 @@ static __inline__ f32 stick_eval(s8 raw, f32 deadzone) {
 static __inline__ f32 read_brake(s32 idx) {
 
     PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
-    CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[0];
+    CtrlBinding *bind = (CtrlBinding *)((BfnPlayerCraftMgr *)g_player_craft_mgr)->ctrl[0];
     f32 acc;
-    if (g_game_ctx.game_paused != 0 || pad->status != 1) {
+    if (g_game_ctx.paused != 0 || pad->status != 1) {
         return 0.0f;
     }
     acc = 0.0f;
@@ -734,9 +686,9 @@ static __inline__ f32 read_brake(s32 idx) {
 static __inline__ f32 read_boost(s32 idx) {
 
     PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
-    CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[0];
+    CtrlBinding *bind = (CtrlBinding *)((BfnPlayerCraftMgr *)g_player_craft_mgr)->ctrl[0];
     f32 acc;
-    if (g_game_ctx.game_paused != 0 || pad->status != 1) {
+    if (g_game_ctx.paused != 0 || pad->status != 1) {
         return 0.0f;
     }
     acc = 0.0f;
@@ -759,8 +711,8 @@ static __inline__ f32 read_boost(s32 idx) {
 static __inline__ f32 read_cam_btn(s32 idx) {
 
     PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
-    CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[idx];
-    if (g_game_ctx.game_paused == 0 && pad->status == 1 && bind->cam_btn != 0) {
+    CtrlBinding *bind = (CtrlBinding *)((BfnPlayerCraftMgr *)g_player_craft_mgr)->ctrl[idx];
+    if (g_game_ctx.paused == 0 && pad->status == 1 && bind->cam_btn != 0) {
         return (pad->btns & bind->cam_btn) ? 1.0f : 0.0f;
     }
     return 0.0f;
@@ -797,63 +749,63 @@ static __inline__ f32 get_cam_blend(CamObj *cam) {
 void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
 
     Mtx34Pad init_target_mtx;
-    Vec3Pad local_off;
-    Vec3Pad world_off;
-    Vec3Pad spawn_off;
-    QuatPad pitch_q;
-    Vec3Pad right_axis;
-    Vec3Pad prev_cam_pos;
+    F5Vec3fPadded local_off;
+    F5Vec3fPadded world_off;
+    F5Vec3fPadded spawn_off;
+    F5Vec4fPadded pitch_q;
+    F5Vec3fPadded right_axis;
+    F5Vec3fPadded prev_cam_pos;
     Mtx34Pad target_mtx;
     Vec3Pad80 ground_probe;
-    Vec3Pad saved_goal_pos;
-    Vec3Pad cam_delta;
-    Vec3Pad ship_pivot;
-    HitInfo hit;
-    Vec3Pad snap_off;
-    Vec3Pad look_off;
-    Vec3Pad to_ship;
-    Vec3Pad fwd_xz;
-    Vec3Pad ground_xz;
-    Vec3Pad pitch_arm;
-    Vec3Pad pitch_arm_src;
-    Vec3Pad to_look;
-    Vec3Pad to_ship_level;
-    Mat3x3Pad rot_mtx;
-    Vec3Pad decomp_pos;
-    Vec3Pad decomp_euler;
+    F5Vec3fPadded saved_goal_pos;
+    F5Vec3fPadded cam_delta;
+    F5Vec3fPadded ship_pivot;
+    BfnRayHit hit;
+    F5Vec3fPadded snap_off;
+    F5Vec3fPadded look_off;
+    F5Vec3fPadded to_ship;
+    F5Vec3fPadded fwd_xz;
+    F5Vec3fPadded ground_xz;
+    F5Vec3fPadded pitch_arm;
+    F5Vec3fPadded pitch_arm_src;
+    F5Vec3fPadded to_look;
+    F5Vec3fPadded to_ship_level;
+    F5Mtx3x3Padded rot_mtx;
+    F5Vec3fPadded decomp_pos;
+    F5Vec3fPadded decomp_euler;
     s32 idx;
     PlayerObj *player;
     ShipSub *sub;
     s32 zoom_changed;
     s32 check_facing;
 
-    idx = find_idx(((CamPlayerMgr *)g_player_craft_mgr), cam->target_id);
-    player = get_player(((CamPlayerMgr *)g_player_craft_mgr), idx);
+    idx = find_idx(((BfnPlayerCraftMgr *)g_player_craft_mgr), cam->target_id);
+    player = get_player(((BfnPlayerCraftMgr *)g_player_craft_mgr), idx);
     if (player == NULL) {
         return;
     }
     sub = F5_PTR_GET(player->sub, ShipSub);
     if (init_flag != 0) {
         if (g_is_indoor_sector_level != 0) {
-            local_off.v = cam->base_offset;
-            quat_rotate_vector(&sub->quat, &local_off.v, &world_off.v);
+            *(Vec3f *)&local_off = cam->base_offset;
+            quat_rotate_vector(&sub->quat, (Vec3f *)&local_off, (Vec3f *)&world_off);
             cam->mtx.pos = sub->mtx.pos;
-            cam->sector_id = F5_PTR_GET(sub->res, ModelRes)->sector_id;
-            camera_try_move(cam, &world_off.v, 1);
+            cam->sector_id = F5_PTR_GET(sub->res, BfnHobInst)->sector_id;
+            camera_try_move(cam, (Vec3f *)&world_off, 1);
         } else {
             if (!has_flag(player->flags, PLAYER_FLAG_ORBIT_ACTIVE) && sub->idle_orbit_timer > 0.0f) {
-                v3_set(&spawn_off.v, 20.0f, -1.0f, 40.0f);
+                v3_set((Vec3f *)&spawn_off, 20.0f, -1.0f, 40.0f);
                 if (player->flags & 8) {
-                    spawn_off.v.z = 20.0f;
-                    spawn_off.v.y = -15.0f;
-                    spawn_off.v.x = 15.0f;
+                    spawn_off.z = 20.0f;
+                    spawn_off.y = -15.0f;
+                    spawn_off.x = 15.0f;
                 } else {
-                    spawn_off.v.y = 15.0f;
+                    spawn_off.y = 15.0f;
                 }
             } else {
-                spawn_off.v = cam->base_offset;
+                *(Vec3f *)&spawn_off = cam->base_offset;
             }
-            apply_offset(&sub->quat, &sub->mtx.pos, &spawn_off.v, &cam->mtx.pos);
+            apply_offset(&sub->quat, &sub->mtx.pos, (Vec3f *)&spawn_off, &cam->mtx.pos);
             {
                 f32 max_y = world_get_ground_height(&cam->mtx.pos, 0xFFFF, 0) - 4.0f;
                 if (max_y < cam->mtx.pos.y) {
@@ -903,10 +855,10 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
     }
     cam->zoom_dist *= cam->zoom_scale;
 
-    vec3_cross(&right_axis.v, &sub->mtx.up, &sub->mtx.fwd);
-    vec3_normalize(&right_axis.v);
+    vec3_cross((Vec3f *)&right_axis, &sub->mtx.up, &sub->mtx.fwd);
+    vec3_normalize((Vec3f *)&right_axis);
 
-    prev_cam_pos.v = cam->mtx.pos;
+    *(Vec3f *)&prev_cam_pos = cam->mtx.pos;
     target_mtx.m = sub->mtx;
     target_mtx.m.vel = sub->mtx.vel;
 
@@ -952,9 +904,9 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
         world_get_ground_height(&ground_probe.v, 0, 0);
     }
 
-    saved_goal_pos.v = target_mtx.m.pos;
-    cam_delta.v = target_mtx.m.pos;
-    v3_sub(&cam_delta.v, &cam->mtx.pos);
+    *(Vec3f *)&saved_goal_pos = target_mtx.m.pos;
+    *(Vec3f *)&cam_delta = target_mtx.m.pos;
+    v3_sub((Vec3f *)&cam_delta, &cam->mtx.pos);
 
     do {
         check_facing = 0;
@@ -963,61 +915,61 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
         }
     } while (0);
 
-    if (camera_indoor_ray_clear(cam, &cam_delta.v) != 0) {
+    if (camera_indoor_ray_clear(cam, (Vec3f *)&cam_delta) != 0) {
         camera_follow_target_smooth(cam, &target_mtx.m, get_cam_blend(cam), dt, check_facing);
         cam->occluded_timer = 0.0f;
     } else {
         s32 too_close = 0;
-        ship_pivot.v = sub->mtx.pos;
-        ship_pivot.v.y -= player->body_height - 0.1f;
-        cam_delta.v = target_mtx.m.pos;
-        v3_sub(&cam_delta.v, &ship_pivot.v);
-        if (fabsf(cam_delta.v.x) < 0.0001f && fabsf(cam_delta.v.y) < 0.0001f && fabsf(cam_delta.v.z) < 0.0001f) {
+        *(Vec3f *)&ship_pivot = sub->mtx.pos;
+        ship_pivot.y -= player->body_height - 0.1f;
+        *(Vec3f *)&cam_delta = target_mtx.m.pos;
+        v3_sub((Vec3f *)&cam_delta, (Vec3f *)&ship_pivot);
+        if (fabsf(cam_delta.x) < 0.0001f && fabsf(cam_delta.y) < 0.0001f && fabsf(cam_delta.z) < 0.0001f) {
             too_close = 1;
         }
-        if (too_close != 0 || sector_coll_sphere_sweep(F5_PTR_GET(sub->res, ModelRes)->sector_id, &ship_pivot.v, &cam_delta.v, cam->coll_radius + 0.1f, &hit, 0x3F) == 0) {
+        if (too_close != 0 || sector_coll_sphere_sweep(F5_PTR_GET(sub->res, BfnHobInst)->sector_id, (Vec3f *)&ship_pivot, (Vec3f *)&cam_delta, cam->coll_radius + 0.1f, &hit, 0x3F) == 0) {
             hit.t = 1.0f;
         }
         hit.t *= 0.9f;
-        cam_delta.v.x *= hit.t;
-        cam_delta.v.y *= hit.t;
-        cam_delta.v.z *= hit.t;
-        target_mtx.m.pos = ship_pivot.v;
-        v3_add(&target_mtx.m.pos, &cam_delta.v);
-        cam_delta.v = target_mtx.m.pos;
-        v3_sub(&cam_delta.v, &cam->mtx.pos);
-        if (camera_indoor_ray_clear(cam, &cam_delta.v) != 0) {
+        cam_delta.x *= hit.t;
+        cam_delta.y *= hit.t;
+        cam_delta.z *= hit.t;
+        target_mtx.m.pos = *(Vec3f *)&ship_pivot;
+        v3_add(&target_mtx.m.pos, (Vec3f *)&cam_delta);
+        *(Vec3f *)&cam_delta = target_mtx.m.pos;
+        v3_sub((Vec3f *)&cam_delta, &cam->mtx.pos);
+        if (camera_indoor_ray_clear(cam, (Vec3f *)&cam_delta) != 0) {
             camera_follow_target_smooth(cam, &target_mtx.m, get_cam_blend(cam), dt, check_facing);
             cam->occluded_timer = 0.0f;
         } else {
             target_mtx.m.pos.x = 0.0f;
             target_mtx.m.pos.y = -2.0f;
             target_mtx.m.pos.z = -2.0f;
-            quat_rotate_vector(&sub->quat, &target_mtx.m.pos, &cam_delta.v);
-            target_mtx.m.pos = cam_delta.v;
+            quat_rotate_vector(&sub->quat, &target_mtx.m.pos, (Vec3f *)&cam_delta);
+            target_mtx.m.pos = *(Vec3f *)&cam_delta;
             v3_add(&target_mtx.m.pos, &sub->mtx.pos);
-            cam_delta.v = target_mtx.m.pos;
-            v3_sub(&cam_delta.v, &cam->mtx.pos);
-            if (camera_indoor_ray_clear(cam, &cam_delta.v) != 0) {
+            *(Vec3f *)&cam_delta = target_mtx.m.pos;
+            v3_sub((Vec3f *)&cam_delta, &cam->mtx.pos);
+            if (camera_indoor_ray_clear(cam, (Vec3f *)&cam_delta) != 0) {
                 camera_follow_target_smooth(cam, &target_mtx.m, get_cam_blend(cam), dt, check_facing);
                 cam->occluded_timer = 0.0f;
             } else {
                 target_mtx.m.pos = sub->mtx.pos;
                 target_mtx.m.pos.y -= 2.0f;
-                cam_delta.v = target_mtx.m.pos;
-                v3_sub(&cam_delta.v, &cam->mtx.pos);
-                if (camera_indoor_ray_clear(cam, &cam_delta.v) != 0) {
+                *(Vec3f *)&cam_delta = target_mtx.m.pos;
+                v3_sub((Vec3f *)&cam_delta, &cam->mtx.pos);
+                if (camera_indoor_ray_clear(cam, (Vec3f *)&cam_delta) != 0) {
                     camera_follow_target_smooth(cam, &target_mtx.m, get_cam_blend(cam), dt, check_facing);
                     cam->occluded_timer = 0.0f;
                 } else {
-                    target_mtx.m.pos = saved_goal_pos.v;
+                    target_mtx.m.pos = *(Vec3f *)&saved_goal_pos;
                     cam->occluded_timer += dt;
                     if (cam->occluded_timer > 0.5f) {
-                        cam_delta.v = cam->base_offset;
-                        quat_rotate_vector(&sub->quat, &cam_delta.v, &snap_off.v);
+                        *(Vec3f *)&cam_delta = cam->base_offset;
+                        quat_rotate_vector(&sub->quat, (Vec3f *)&cam_delta, (Vec3f *)&snap_off);
                         cam->mtx.pos = sub->mtx.pos;
-                        cam->sector_id = F5_PTR_GET(sub->res, ModelRes)->sector_id;
-                        camera_try_move(cam, &snap_off.v, 1);
+                        cam->sector_id = F5_PTR_GET(sub->res, BfnHobInst)->sector_id;
+                        camera_try_move(cam, (Vec3f *)&snap_off, 1);
                         sound_listener_snap_to_camera();
                     } else {
                         camera_follow_target_smooth(cam, &target_mtx.m, get_cam_blend(cam), dt, check_facing);
@@ -1028,38 +980,38 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
     }
 
     target_mtx.m = sub->mtx;
-    look_off.v = cam->look_offset;
+    *(Vec3f *)&look_off = cam->look_offset;
     if (g_is_indoor_sector_level == 0 && sub->idle_orbit_timer > 0.0f) {
-        to_ship.v = sub->mtx.pos;
-        v3_sub(&to_ship.v, &cam->mtx.pos);
-        vec3_normalize(&to_ship.v);
-        if (v3_dot(&to_ship.v, &sub->mtx.fwd) >= 0.0f) {
+        *(Vec3f *)&to_ship = sub->mtx.pos;
+        v3_sub((Vec3f *)&to_ship, &cam->mtx.pos);
+        vec3_normalize((Vec3f *)&to_ship);
+        if (v3_dot((Vec3f *)&to_ship, &sub->mtx.fwd) >= 0.0f) {
             cam->look_ramp_t += dt;
             if (cam->look_ramp_t < cam->look_ramp_dur) {
-                look_off.v.z *= fmin_lt(cam->look_ramp_t / cam->look_ramp_dur, 1.0f);
+                look_off.z *= fmin_lt(cam->look_ramp_t / cam->look_ramp_dur, 1.0f);
             } else {
                 cam->look_ramp_t = cam->look_ramp_dur;
             }
         } else {
-            look_off.v.z = 0.0f;
+            look_off.z = 0.0f;
             cam->look_ramp_t = 0.0f;
         }
     }
 
-    quat_rotate_vector(&sub->quat, &look_off.v, &target_mtx.m.pos);
+    quat_rotate_vector(&sub->quat, (Vec3f *)&look_off, &target_mtx.m.pos);
     v3_add(&target_mtx.m.pos, &sub->mtx.pos);
 
     if (!(player->flags & 4)) {
         if (((player->flags & 8) && sub->ground_norm_y < 0.99f) || cam->pitch_angle > 0.0f) {
-            fwd_xz.v.x = sub->mtx.fwd.x;
-            fwd_xz.v.y = 0.0f;
-            fwd_xz.v.z = sub->mtx.fwd.y;
-            ground_xz.v.x = sub->ground_norm_x;
-            ground_xz.v.y = 0.0f;
-            ground_xz.v.z = sub->ground_norm_z;
-            vec3_normalize(&fwd_xz.v);
-            vec3_normalize(&ground_xz.v);
-            if (sub->ground_norm_y < 0.99f && fabsf(three_component_dot_product(&fwd_xz.v, &ground_xz.v)) > 0.1f) {
+            fwd_xz.x = sub->mtx.fwd.x;
+            fwd_xz.y = 0.0f;
+            fwd_xz.z = sub->mtx.fwd.y;
+            ground_xz.x = sub->ground_norm_x;
+            ground_xz.y = 0.0f;
+            ground_xz.z = sub->ground_norm_z;
+            vec3_normalize((Vec3f *)&fwd_xz);
+            vec3_normalize((Vec3f *)&ground_xz);
+            if (sub->ground_norm_y < 0.99f && fabsf(three_component_dot_product((Vec3f *)&fwd_xz, (Vec3f *)&ground_xz)) > 0.1f) {
                 cam->pitch_angle += dt * 15.0f;
                 if (cam->pitch_angle > 15.0f) {
                     cam->pitch_angle = 15.0f;
@@ -1070,36 +1022,36 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
                     cam->pitch_angle = 0.0f;
                 }
             }
-            pitch_arm.v = cam->mtx.pos;
-            v3_sub(&pitch_arm.v, &target_mtx.m.pos);
-            pitch_arm.v.x = -pitch_arm.v.x;
-            pitch_arm.v.y = -pitch_arm.v.y;
-            pitch_arm.v.z = -pitch_arm.v.z;
-            pitch_arm_src.v = pitch_arm.v;
-            drive_trig_pair_step(&pitch_q.q, &right_axis.v, cam->pitch_angle);
-            quat_rotate_vector(&pitch_q.q, &pitch_arm_src.v, &pitch_arm.v);
-            v3_add(&target_mtx.m.pos, &pitch_arm.v);
+            *(Vec3f *)&pitch_arm = cam->mtx.pos;
+            v3_sub((Vec3f *)&pitch_arm, &target_mtx.m.pos);
+            pitch_arm.x = -pitch_arm.x;
+            pitch_arm.y = -pitch_arm.y;
+            pitch_arm.z = -pitch_arm.z;
+            *(Vec3f *)&pitch_arm_src = *(Vec3f *)&pitch_arm;
+            drive_trig_pair_step((Quat *)&pitch_q, (Vec3f *)&right_axis, cam->pitch_angle);
+            quat_rotate_vector(&pitch_q, (Vec3f *)&pitch_arm_src, (Vec3f *)&pitch_arm);
+            v3_add(&target_mtx.m.pos, (Vec3f *)&pitch_arm);
         }
     }
 
     if (g_is_indoor_sector_level == 0) {
         if (!(player->flags & 4)) {
             f32 ang;
-            to_look.v = target_mtx.m.pos;
-            v3_sub(&to_look.v, &cam->mtx.pos);
-            to_ship_level.v = sub->mtx.pos;
-            v3_sub(&to_ship_level.v, &cam->mtx.pos);
-            vec3_normalize(&to_ship_level.v);
-            to_ship_level.v.y *= sqrtf(to_look.v.x * to_look.v.x + to_look.v.y * to_look.v.y + to_look.v.z * to_look.v.z);
-            to_ship_level.v.x = to_look.v.x;
-            to_ship_level.v.z = to_look.v.z;
-            vec3_normalize(&to_look.v);
-            vec3_normalize(&to_ship_level.v);
-            ang = fabsf(math_acos_via_asin_complement(three_component_dot_product(&to_look.v, &to_ship_level.v)) * RAD2DEG_F);
+            *(Vec3f *)&to_look = target_mtx.m.pos;
+            v3_sub((Vec3f *)&to_look, &cam->mtx.pos);
+            *(Vec3f *)&to_ship_level = sub->mtx.pos;
+            v3_sub((Vec3f *)&to_ship_level, &cam->mtx.pos);
+            vec3_normalize((Vec3f *)&to_ship_level);
+            to_ship_level.y *= sqrtf(to_look.x * to_look.x + to_look.y * to_look.y + to_look.z * to_look.z);
+            to_ship_level.x = to_look.x;
+            to_ship_level.z = to_look.z;
+            vec3_normalize((Vec3f *)&to_look);
+            vec3_normalize((Vec3f *)&to_ship_level);
+            ang = fabsf(math_acos_via_asin_complement(three_component_dot_product((Vec3f *)&to_look, (Vec3f *)&to_ship_level)) * RAD2DEG_F);
             if (ang > 8.0f) {
-                look_off.v.z *= 1.0f - fmin_gt((ang - 8.0f) * 0.0625f, 1.0f);
+                look_off.z *= 1.0f - fmin_gt((ang - 8.0f) * 0.0625f, 1.0f);
             }
-            quat_rotate_vector(&sub->quat, &look_off.v, &target_mtx.m.pos);
+            quat_rotate_vector(&sub->quat, (Vec3f *)&look_off, &target_mtx.m.pos);
             v3_add(&target_mtx.m.pos, &sub->mtx.pos);
         }
     }
@@ -1116,23 +1068,23 @@ void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag) {
         }
     } else {
         s32 look_back = 0;
-        if ((g_game_ctx.flags04 & 8) && init_flag == 0 && read_cam_btn(idx) == 0.0f) {
+        if ((g_game_ctx.flags & 8) && init_flag == 0 && read_cam_btn(idx) == 0.0f) {
             look_back = 1;
         }
         camera_track_pose_roll_damped(cam, &target_mtx.m, look_back);
     }
 
-    if (!(g_game_ctx.flags04 & 8)) {
+    if (!(g_game_ctx.flags & 8)) {
         f32 ax, ay, az;
         f32 cx, sx, cy, sy, cz, sz;
         f32 cx_cz, cx_sz, sx_sz, sx_cz;
 
         pose_to_mtx34_scaled(&rot_mtx, cam, 1.0f);
-        mtx43_decompose_pos_euler(&rot_mtx, &decomp_pos.v, &decomp_euler.v);
-        decomp_euler.v.z = 0.0f;
-        ax = decomp_euler.v.x * DEG2RAD_F;
-        ay = decomp_euler.v.y * DEG2RAD_F;
-        az = decomp_euler.v.z;
+        mtx43_decompose_pos_euler(&rot_mtx, (Vec3f *)&decomp_pos, (Vec3f *)&decomp_euler);
+        decomp_euler.z = 0.0f;
+        ax = decomp_euler.x * DEG2RAD_F;
+        ay = decomp_euler.y * DEG2RAD_F;
+        az = decomp_euler.z;
         cx = __cosf(ax);
         sx = __sinf(ax);
         cy = __cosf(ay);
@@ -1197,7 +1149,7 @@ static __inline__ void topdown_vec3_add(Vec3f *a, Vec3f *b) {
 
 void camera_mode_topdown_update(CamObj *cam, f32 dt, s32 init_flag) {
 
-    EntObj *obj = actor_get_entry(cam->target_id);
+    BfnActorEntry *obj = actor_get_entry(cam->target_id);
     if (obj != NULL) {
         Vec3f prev_pos;
         Vec3f delta;
@@ -1277,7 +1229,7 @@ static __inline__ void v3_neg(Vec3f *a) {
 static __inline__ f32 read_ctrl(s32 idx) {
 
     PadSlotRec *pad = &((PadSlotRec *)g_pad_slots)[idx];
-    CtrlBinding *bind = &((CamPlayerMgr *)g_player_craft_mgr)->bindings[idx];
+    CtrlBinding *bind = (CtrlBinding *)((BfnPlayerCraftMgr *)g_player_craft_mgr)->ctrl[idx];
     f32 acc;
     if (g_game_paused != 0 || pad->status != 1) {
         return 0.0f;
@@ -1312,44 +1264,44 @@ static __inline__ f32 read_ctrl(s32 idx) {
     return acc;
 }
 
-static __inline__ s32 find_idx_v99(CamPlayerMgr *g, s32 id) {
+static __inline__ s32 find_idx_v99(BfnPlayerCraftMgr *g, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0x45;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->ids[i]) {
+        if (id == g->actor_ids[i]) {
             return i;
         }
     }
     return 0x45;
 }
 
-static __inline__ PlayerObj *get_player_v106(CamPlayerMgr *g, u32 idx) {
+static __inline__ PlayerObj *get_player_v106(BfnPlayerCraftMgr *g, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(g->players[idx], PlayerObj);
+    return F5_PTR_GET(g->slots[idx], PlayerObj);
 }
 
 void camera_mode_cockpit_update(CamObj *cam, f32 dt, s32 init_flag) {
 
     Mtx34Pad target_mtx;
-    Vec3Pad move_delta;
-    Vec3Pad vel_lag;
-    Vec3Pad fwd_xz;
-    Vec3Pad ground_xz;
-    Vec3Pad pitch_arm;
-    Vec3Pad pitch_arm_src;
-    Vec3Pad right_axis;
-    QuatPad pitch_q;
+    F5Vec3fPadded move_delta;
+    F5Vec3fPadded vel_lag;
+    F5Vec3fPadded fwd_xz;
+    F5Vec3fPadded ground_xz;
+    F5Vec3fPadded pitch_arm;
+    F5Vec3fPadded pitch_arm_src;
+    F5Vec3fPadded right_axis;
+    F5Vec4fPadded pitch_q;
     s32 idx;
     PlayerObj *player;
     ShipSub *sub;
     s32 active;
 
-    idx = find_idx_v99(((CamPlayerMgr *)g_player_craft_mgr), cam->target_id);
-    player = get_player_v106(((CamPlayerMgr *)g_player_craft_mgr), idx);
+    idx = find_idx_v99(((BfnPlayerCraftMgr *)g_player_craft_mgr), cam->target_id);
+    player = get_player_v106(((BfnPlayerCraftMgr *)g_player_craft_mgr), idx);
     if (player != NULL) {
 
     if (init_flag != 0 && cam->mode == 6) {
@@ -1362,28 +1314,28 @@ void camera_mode_cockpit_update(CamObj *cam, f32 dt, s32 init_flag) {
 
     if (cam->prev_dt < dt && cam->prev_dt != 0.0f) {
         f32 dsq;
-        move_delta.v = target_mtx.m.pos;
-        v3_sub(&move_delta.v, &cam->mtx.pos);
-        dsq = move_delta.v.x * move_delta.v.x + move_delta.v.y * move_delta.v.y + move_delta.v.z * move_delta.v.z;
+        *(Vec3f *)&move_delta = target_mtx.m.pos;
+        v3_sub((Vec3f *)&move_delta, &cam->mtx.pos);
+        dsq = move_delta.x * move_delta.x + move_delta.y * move_delta.y + move_delta.z * move_delta.z;
         if (dsq > 0.01f) {
             f32 inv = 1.0f / sqrtf(dsq);
-            v3_scale(&move_delta.v, inv);
-            v3_scale(&move_delta.v, dt - cam->prev_dt);
-            v3_add(&cam->mtx.pos, &move_delta.v);
+            v3_scale((Vec3f *)&move_delta, inv);
+            v3_scale((Vec3f *)&move_delta, dt - cam->prev_dt);
+            v3_add(&cam->mtx.pos, (Vec3f *)&move_delta);
         }
         dt = cam->prev_dt;
     }
 
     cam->prev_dt = dt;
-    move_delta.v = target_mtx.m.pos;
-    v3_sub(&move_delta.v, &cam->mtx.pos);
+    *(Vec3f *)&move_delta = target_mtx.m.pos;
+    v3_sub((Vec3f *)&move_delta, &cam->mtx.pos);
     if (sub->cur_speed > 0.01f) {
-        vel_lag.v = sub->mtx.vel;
-        v3_scale(&vel_lag.v, -1.0f / player->max_speed);
-        v3_add(&move_delta.v, &vel_lag.v);
+        *(Vec3f *)&vel_lag = sub->mtx.vel;
+        v3_scale((Vec3f *)&vel_lag, -1.0f / player->max_speed);
+        v3_add((Vec3f *)&move_delta, (Vec3f *)&vel_lag);
     }
-    cam->mtx.vel = move_delta.v;
-    v3_add(&cam->mtx.pos, &move_delta.v);
+    cam->mtx.vel = *(Vec3f *)&move_delta;
+    v3_add(&cam->mtx.pos, (Vec3f *)&move_delta);
 
     if (init_flag != 0) {
         camera_update_sector(cam);
@@ -1405,31 +1357,31 @@ void camera_mode_cockpit_update(CamObj *cam, f32 dt, s32 init_flag) {
     }
 
     if (active != 0 || cam->pitch_angle > 0.0f) {
-        fwd_xz.v.x = sub->mtx.fwd.x;
-        fwd_xz.v.y = 0.0f;
-        fwd_xz.v.z = sub->mtx.fwd.y;
-        ground_xz.v.x = sub->ground_norm_x;
-        ground_xz.v.y = 0.0f;
-        ground_xz.v.z = sub->ground_norm_z;
-        vec3_normalize(&fwd_xz.v);
-        vec3_normalize(&ground_xz.v);
+        fwd_xz.x = sub->mtx.fwd.x;
+        fwd_xz.y = 0.0f;
+        fwd_xz.z = sub->mtx.fwd.y;
+        ground_xz.x = sub->ground_norm_x;
+        ground_xz.y = 0.0f;
+        ground_xz.z = sub->ground_norm_z;
+        vec3_normalize((Vec3f *)&fwd_xz);
+        vec3_normalize((Vec3f *)&ground_xz);
         if (active == 0) {
             cam->pitch_angle -= 1.0f;
             if (cam->pitch_angle < 0.0f) {
                 cam->pitch_angle = 0.0f;
             }
         }
-        pitch_arm.v = cam->mtx.pos;
-        v3_sub(&pitch_arm.v, &target_mtx.m.pos);
-        v3_neg(&pitch_arm.v);
-        pitch_arm_src.v = pitch_arm.v;
-        vec3_cross(&right_axis.v, &sub->mtx.up, &sub->mtx.fwd);
-        vec3_normalize(&right_axis.v);
-        drive_trig_pair_step(&pitch_q.q, &right_axis.v, cam->pitch_angle);
-        quat_rotate_vector(&pitch_q.q, &pitch_arm_src.v, &pitch_arm.v);
-        target_mtx.m.pos.x += pitch_arm.v.x;
-        target_mtx.m.pos.y += pitch_arm.v.y;
-        target_mtx.m.pos.z += pitch_arm.v.z;
+        *(Vec3f *)&pitch_arm = cam->mtx.pos;
+        v3_sub((Vec3f *)&pitch_arm, &target_mtx.m.pos);
+        v3_neg((Vec3f *)&pitch_arm);
+        *(Vec3f *)&pitch_arm_src = *(Vec3f *)&pitch_arm;
+        vec3_cross((Vec3f *)&right_axis, &sub->mtx.up, &sub->mtx.fwd);
+        vec3_normalize((Vec3f *)&right_axis);
+        drive_trig_pair_step((Quat *)&pitch_q, (Vec3f *)&right_axis, cam->pitch_angle);
+        quat_rotate_vector(&pitch_q, (Vec3f *)&pitch_arm_src, (Vec3f *)&pitch_arm);
+        target_mtx.m.pos.x += pitch_arm.x;
+        target_mtx.m.pos.y += pitch_arm.y;
+        target_mtx.m.pos.z += pitch_arm.z;
     }
 
     camera_slerp_look_at_pose(cam, &target_mtx.m, 0.99f, &cam->quat);
@@ -1469,20 +1421,20 @@ void camera_mode_turret_init(CamObj *cam) {
     cam->roll_blend = 1.0f;
 }
 
-static inline PlayerObj *get_player_v105(CamPlayerMgr *tbl, u32 idx) {
+static inline PlayerObj *get_player_v105(BfnPlayerCraftMgr *tbl, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(tbl->players[idx], PlayerObj);
+    return F5_PTR_GET(tbl->slots[idx], PlayerObj);
 }
 
-static inline s32 find_slot(CamPlayerMgr *tbl, s32 id) {
+static inline s32 find_slot(BfnPlayerCraftMgr *tbl, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0x45;
     }
     for (i = 0; i < 2; i++) {
-        if (id == tbl->ids[i]) {
+        if (id == tbl->actor_ids[i]) {
             return i;
         }
     }
@@ -1532,7 +1484,7 @@ void camera_mode_turret_update(CamObj *cam, f32 dt, s32 init_flag) {
     s32 bone_idx;
     PlayerObj *obj;
 
-    obj = get_player_v105(((CamPlayerMgr *)g_player_craft_mgr), find_slot(((CamPlayerMgr *)g_player_craft_mgr), cam->target_id));
+    obj = get_player_v105(((BfnPlayerCraftMgr *)g_player_craft_mgr), find_slot(((BfnPlayerCraftMgr *)g_player_craft_mgr), cam->target_id));
     if (obj != NULL) {
         ShipSub *data = F5_PTR_GET(obj->sub, ShipSub);
         if (obj->type == 8) {
@@ -1549,23 +1501,23 @@ void camera_mode_turret_update(CamObj *cam, f32 dt, s32 init_flag) {
         apply_offset_v98(&cam_mtx.m, &bone_mtx.m, &cam->base_offset);
 
         {
-            Vec3Pad delta;
+            F5Vec3fPadded delta;
             if (cam->prev_dt < dt && cam->prev_dt != 0.0f) {
-                delta.v = cam_mtx.m.pos;
-                vec3_sub_inplace(&delta.v, &cam->mtx.pos);
-                if (delta.v.x * delta.v.x + delta.v.y * delta.v.y + delta.v.z * delta.v.z > 0.01f) {
-                    vec3_norm(&delta.v);
-                    vec3_scale(&delta.v, dt - cam->prev_dt);
-                    vec3_add_inplace(&cam->mtx.pos, &delta.v);
+                *(Vec3f *)&delta = cam_mtx.m.pos;
+                vec3_sub_inplace((Vec3f *)&delta, &cam->mtx.pos);
+                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > 0.01f) {
+                    vec3_norm((Vec3f *)&delta);
+                    vec3_scale((Vec3f *)&delta, dt - cam->prev_dt);
+                    vec3_add_inplace(&cam->mtx.pos, (Vec3f *)&delta);
                 }
                 dt = cam->prev_dt;
             }
 
-            delta.v = cam_mtx.m.pos;
-            vec3_sub_inplace(&delta.v, &cam->mtx.pos);
+            *(Vec3f *)&delta = cam_mtx.m.pos;
+            vec3_sub_inplace((Vec3f *)&delta, &cam->mtx.pos);
             cam->prev_dt = dt;
-            cam->mtx.vel = delta.v;
-            vec3_add_inplace(&cam->mtx.pos, &delta.v);
+            cam->mtx.vel = *(Vec3f *)&delta;
+            vec3_add_inplace(&cam->mtx.pos, (Vec3f *)&delta);
         }
 
         if (init_flag != 0) {
@@ -1620,13 +1572,13 @@ static __inline__ f32 v3_len(Vec3f *v) {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 }
 
-static __inline__ s32 is_player_ent(CamPlayerMgr *g, s32 id) {
+static __inline__ s32 is_player_ent(BfnPlayerCraftMgr *g, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->ids[i]) {
+        if (id == g->actor_ids[i]) {
             return 1;
         }
     }
@@ -1636,20 +1588,20 @@ static __inline__ s32 is_player_ent(CamPlayerMgr *g, s32 id) {
 void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
 
     Mtx34Pad pose;
-    HitInfo hit;
-    Vec3Pad local_off;
-    Vec3Pad world_off;
+    BfnRayHit hit;
+    F5Vec3fPadded local_off;
+    F5Vec3fPadded world_off;
     Mtx34FlatPad mtx1;
-    QuatPad q1;
-    Vec3Pad rot_tmp;
-    Vec3Pad unused_pad;
-    Vec3Pad prev_pos;
-    QuatPad q2;
-    Vec3Pad right;
-    Vec3Pad up;
+    F5Vec4fPadded q1;
+    F5Vec3fPadded rot_tmp;
+    F5Vec3fPadded unused_pad;
+    F5Vec3fPadded prev_pos;
+    F5Vec4fPadded q2;
+    F5Vec3fPadded right;
+    F5Vec3fPadded up;
     Mtx34FlatPad mtx2;
-    Vec3Pad decomp_pos;
-    Vec3Pad euler;
+    F5Vec3fPadded decomp_pos;
+    F5Vec3fPadded euler;
     u16 obj_id = 0xFFFF;
     s32 ent_id = cam->target_id;
 
@@ -1666,12 +1618,12 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
         pose.m.vel.z = 0.0f;
         obj_id = F5_PTR_GET(g_actor_entries, CamActorEntry)[F5_U32_LO16(&cam->target_id)].sector_id;
     } else {
-        EntObj *ent = actor_get_entry(ent_id);
+        BfnActorEntry *ent = actor_get_entry(ent_id);
         if (ent == NULL) {
             return;
         }
-        if (F5_PTR_GET(ent->hob_inst, ModelRes) != NULL) {
-            obj_id = F5_PTR_GET(ent->hob_inst, ModelRes)->sector_id;
+        if (F5_PTR_GET(ent->model, BfnHobInst) != NULL) {
+            obj_id = F5_PTR_GET(ent->model, BfnHobInst)->sector_id;
         }
         pose.m = *F5_PTR_GET(ent->pose, Mtx34);
     }
@@ -1681,22 +1633,22 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
             s32 found = 0;
             u32 tries;
             cam->orbit_speed = 0.0f;
-            local_off.v = cam->base_offset;
+            *(Vec3f *)&local_off = cam->base_offset;
             pose_to_mtx34_scaled(&mtx1, &pose.m, 1.0f);
             mtx1.m[9] = mtx1.m[10] = mtx1.m[11] = 0.0f;
-            mtx34_transform_point(&mtx1, &local_off.v, &world_off.v);
+            mtx34_transform_point(&mtx1, (Vec3f *)&local_off, (Vec3f *)&world_off);
 
             for (tries = 0; tries < 4U; tries++) {
                 s32 r = fx_rand_int();
-                quat_from_cardinal_axis_angle(&q1.q, 1, (f32)(s16)(r % 365));
-                quat_rotate_vector(&q1.q, &world_off.v, &rot_tmp.v);
-                world_off.v = rot_tmp.v;
-                quat_rotate_vector(&q1.q, &local_off.v, &rot_tmp.v);
-                local_off.v = rot_tmp.v;
-                if (world_coll_sphere_sweep(obj_id, 0xFFFF, &pose.m, &world_off.v, cam->coll_radius, &hit, 0x7F) != 0) {
-                    v3_scale_v111(&world_off.v, hit.t);
-                    v3_scale_v111(&local_off.v, hit.t);
-                    if (v3_len(&world_off.v) > 5.0f) {
+                quat_from_cardinal_axis_angle((Quat *)&q1, 1, (f32)(s16)(r % 365));
+                quat_rotate_vector(&q1, (Vec3f *)&world_off, (Vec3f *)&rot_tmp);
+                *(Vec3f *)&world_off = *(Vec3f *)&rot_tmp;
+                quat_rotate_vector(&q1, (Vec3f *)&local_off, (Vec3f *)&rot_tmp);
+                *(Vec3f *)&local_off = *(Vec3f *)&rot_tmp;
+                if (world_coll_sphere_sweep(obj_id, 0xFFFF, &pose.m, (Vec3f *)&world_off, cam->coll_radius, &hit, 0x7F) != 0) {
+                    v3_scale_v111((Vec3f *)&world_off, hit.t);
+                    v3_scale_v111((Vec3f *)&local_off, hit.t);
+                    if (v3_len((Vec3f *)&world_off) > 5.0f) {
                         found = 1;
                         break;
                     }
@@ -1704,27 +1656,27 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
             }
 
             if (found == 0) {
-                local_off.v = pose.m.fwd;
-                local_off.v.y = -10.0f;
-                local_off.v.x *= 10.0f;
-                local_off.v.z *= 10.0f;
-                world_off.v = local_off.v;
-                if (world_coll_sphere_sweep(obj_id, 0xFFFF, &pose.m, &world_off.v, cam->coll_radius, &hit, 0x7F) != 0) {
+                *(Vec3f *)&local_off = pose.m.fwd;
+                local_off.y = -10.0f;
+                local_off.x *= 10.0f;
+                local_off.z *= 10.0f;
+                *(Vec3f *)&world_off = *(Vec3f *)&local_off;
+                if (world_coll_sphere_sweep(obj_id, 0xFFFF, &pose.m, (Vec3f *)&world_off, cam->coll_radius, &hit, 0x7F) != 0) {
                     if (hit.t == 0.0f) {
-                        local_off.v = pose.m.fwd;
-                        world_off.v = pose.m.fwd;
+                        *(Vec3f *)&local_off = pose.m.fwd;
+                        *(Vec3f *)&world_off = pose.m.fwd;
                     } else {
-                        v3_scale_v111(&world_off.v, hit.t);
-                        v3_scale_v111(&local_off.v, hit.t);
+                        v3_scale_v111((Vec3f *)&world_off, hit.t);
+                        v3_scale_v111((Vec3f *)&local_off, hit.t);
                     }
                 }
             }
 
-            cam->base_offset = local_off.v;
+            cam->base_offset = *(Vec3f *)&local_off;
             cam->mtx.pos = pose.m.pos;
-            v3_add_v109(&cam->mtx.pos, &world_off.v);
-            cam->sector_id = hit.hit_sector;
-            cam->mtx.fwd = world_off.v;
+            v3_add_v109(&cam->mtx.pos, (Vec3f *)&world_off);
+            cam->sector_id = hit.vis_id;
+            cam->mtx.fwd = *(Vec3f *)&world_off;
             v3_neg_v110(&cam->mtx.fwd);
             vec3_normalize(&cam->mtx.fwd);
         } else {
@@ -1741,29 +1693,29 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
         v3_zero(&cam->mtx.vel);
     } else {
         if (cam->orbit_speed > 0.0f) {
-            prev_pos.v = cam->mtx.pos;
+            *(Vec3f *)&prev_pos = cam->mtx.pos;
             cam->pitch_angle += cam->orbit_speed * dt;
-            quat_from_cardinal_axis_angle(&q2.q, 1, cam->pitch_angle);
-            quat_rotate_vector(&q2.q, &cam->base_offset, &cam->mtx.pos);
+            quat_from_cardinal_axis_angle((Quat *)&q2, 1, cam->pitch_angle);
+            quat_rotate_vector(&q2, &cam->base_offset, &cam->mtx.pos);
             cam->mtx.fwd = cam->mtx.pos;
             v3_neg_v110(&cam->mtx.fwd);
             vec3_normalize(&cam->mtx.fwd);
             v3_add_v109(&cam->mtx.pos, &pose.m.pos);
             cam->mtx.vel = cam->mtx.pos;
-            v3_sub_v112(&cam->mtx.vel, &prev_pos.v);
+            v3_sub_v112(&cam->mtx.vel, (Vec3f *)&prev_pos);
         }
     }
 
-    v3_set(&up.v, 0.0f, 1.0f, 0.0f);
+    v3_set((Vec3f *)&up, 0.0f, 1.0f, 0.0f);
     if (fabsf(cam->mtx.fwd.y) > 0.98f) {
-        v3_set(&up.v, 0.0f, 0.0f, 1.0f);
+        v3_set((Vec3f *)&up, 0.0f, 0.0f, 1.0f);
     }
-    vec3_cross(&right.v, &up.v, &cam->mtx.fwd);
-    vec3_normalize(&right.v);
-    vec3_cross(&cam->mtx.up, &cam->mtx.fwd, &right.v);
+    vec3_cross((Vec3f *)&right, (Vec3f *)&up, &cam->mtx.fwd);
+    vec3_normalize((Vec3f *)&right);
+    vec3_cross(&cam->mtx.up, &cam->mtx.fwd, (Vec3f *)&right);
     vec3_normalize(&cam->mtx.up);
 
-    if (!is_player_ent(((CamPlayerMgr *)g_player_craft_mgr), cam->target_id)) {
+    if (!is_player_ent(((BfnPlayerCraftMgr *)g_player_craft_mgr), cam->target_id)) {
         f32 rx, ry, rz;
         f32 cx, cy, cz, sx, sy, sz;
         f32 sxcz, cxcz, cxsz, sxsz;
@@ -1771,10 +1723,10 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
         camera_slerp_look_at_pose(cam, &pose.m, 0.99f, &cam->quat);
         pose_to_mtx34_scaled(&mtx2, cam, 1.0f);
         mtx43_decompose_pos_euler(&mtx2, &decomp_pos, &euler);
-        euler.v.z = 0.0f;
-        rx = euler.v.x * DEG2RAD_F;
-        ry = euler.v.y * DEG2RAD_F;
-        rz = euler.v.z;
+        euler.z = 0.0f;
+        rx = euler.x * DEG2RAD_F;
+        ry = euler.y * DEG2RAD_F;
+        rz = euler.z;
 
         cx = __cosf(rx);
         sx = __sinf(rx);
@@ -1835,7 +1787,7 @@ static __inline__ void vec3_add_v114(Vec3f *a, Vec3f *b) {
 void camera_mode_flyby_update(CamObj *cam, s32 dt_bits, s32 init_flag) {
 
     Mtx34Pad st;
-    Vec3Pad off;
+    F5Vec3fPadded off;
     s32 id = cam->target_id;
     f32 scale;
     f32 speed;
@@ -1850,7 +1802,7 @@ void camera_mode_flyby_update(CamObj *cam, s32 dt_bits, s32 init_flag) {
         st.m.vel.y = 0.0f;
         st.m.vel.z = 0.0f;
     } else {
-        EntObj *ent = actor_get_entry(id);
+        BfnActorEntry *ent = actor_get_entry(id);
         if (ent == NULL) {
             return;
         }
@@ -1861,25 +1813,25 @@ void camera_mode_flyby_update(CamObj *cam, s32 dt_bits, s32 init_flag) {
         if (vec3_dot_v117(&st.m.fwd, &st.m.vel) >= 0.0f || vec3_near_zero_v121(&st.m.vel)) {
             f32 fx = st.m.fwd.x;
             f32 fz = st.m.fwd.z;
-            off.v.x = fx;
-            off.v.y = 0.0f;
-            off.v.z = fz;
+            off.x = fx;
+            off.y = 0.0f;
+            off.z = fz;
         } else {
-            off.v = st.m.vel;
-            vec3_normalize(&off.v);
-            off.v.y = -10.0f;
+            *(Vec3f *)&off = st.m.vel;
+            vec3_normalize((Vec3f *)&off);
+            off.y = -10.0f;
         }
 
         speed = 2.0f * vec3_len_v119(&st.m.vel);
         scale = (speed > 20.0f) ? speed : 20.0f;
         scale = (scale > 200.0f) ? 200.0f : scale;
-        scale = (vec3_dot_v117(&off.v, &st.m.vel) < 0.0f) ? 20.0f : scale;
+        scale = (vec3_dot_v117((Vec3f *)&off, &st.m.vel) < 0.0f) ? 20.0f : scale;
 
-        off.v.x *= scale;
-        off.v.y *= scale;
-        off.v.z *= scale;
+        off.x *= scale;
+        off.y *= scale;
+        off.z *= scale;
 
-        cam->mtx.pos = off.v;
+        cam->mtx.pos = *(Vec3f *)&off;
         cam->mtx.pos.y -= 2.0f;
         vec3_add_v114(&cam->mtx.pos, &st.m.pos);
     }
@@ -1892,11 +1844,11 @@ void camera_mode_flyby_update(CamObj *cam, s32 dt_bits, s32 init_flag) {
     camera_clamp_above_terrain(0, cam);
 }
 
-static inline PlayerObj *get_player_v100(CamPlayerMgr *mgr, u32 idx) {
+static inline PlayerObj *get_player_v100(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerObj);
+    return F5_PTR_GET(mgr->slots[idx], PlayerObj);
 }
 
 static inline CamSlotPair *cam_death_slot_at(u32 pair_idx) {
@@ -1913,14 +1865,14 @@ void camera_exit_death_view(u32 pair_idx) {
         return;
     }
 restore_player_mode:
-    camera_force_player_mode(pair_idx, F5_PTR_GET(get_player_v100(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v100(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
+    camera_force_player_mode(pair_idx, F5_PTR_GET(get_player_v100(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v100(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
 }
 
-static inline PlayerObj *get_player_v101(CamPlayerMgr *mgr, u32 idx) {
+static inline PlayerObj *get_player_v101(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerObj);
+    return F5_PTR_GET(mgr->slots[idx], PlayerObj);
 }
 
 void camera_exit_turret_mode(u32 pair_idx) {
@@ -1929,7 +1881,7 @@ void camera_exit_turret_mode(u32 pair_idx) {
     CamSlotPair *slot = &g_camera_slots[pair_idx];
 
     if (slot->slots[0].mode == 7 && !(g_camera_slots[pair_idx].slots[1].flags & 1)) {
-        PlayerObj *player = get_player_v101(((CamPlayerMgr *)g_player_craft_mgr), pair_idx);
+        PlayerObj *player = get_player_v101(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx);
         CamSlotPair *slot_ref = &g_camera_slots[pair_idx];
         camera_init_mode(&next_cam, F5_PTR_GET(player->sub, ShipSub)->saved_mode_byte, slot_ref->slots[0].target_id);
         camera_transition_to(pair_idx, &next_cam, 2.0f);
@@ -1949,11 +1901,11 @@ void camera_enter_alt_chase_mode(s32 pair_idx, s32 target_id) {
     }
 }
 
-static inline PlayerObj *get_player_v102(CamPlayerMgr *mgr, u32 idx) {
+static inline PlayerObj *get_player_v102(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerObj);
+    return F5_PTR_GET(mgr->slots[idx], PlayerObj);
 }
 
 void camera_exit_alt_chase_mode(u32 pair_idx) {
@@ -1962,7 +1914,7 @@ void camera_exit_alt_chase_mode(u32 pair_idx) {
     CamSlotPair *slot = &g_camera_slots[pair_idx];
 
     if ((slot->slots[0].flags & 1) && slot->slots[0].mode == 10 && !(g_camera_slots[pair_idx].slots[1].flags & 1)) {
-        PlayerObj *player = get_player_v102(((CamPlayerMgr *)g_player_craft_mgr), pair_idx);
+        PlayerObj *player = get_player_v102(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx);
         CamSlotPair *slot_ref = &g_camera_slots[pair_idx];
         camera_init_mode(&next_cam, F5_PTR_GET(player->sub, ShipSub)->saved_mode_byte, slot_ref->slots[0].target_id);
         camera_transition_to(pair_idx, &next_cam, 2.0f);
@@ -2010,16 +1962,16 @@ static __inline__ s32 v3_is_zero(Vec3f *a) {
 void camera_mode_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
 
     Mtx34Pad target_mtx;
-    Vec3Pad world_off;
+    F5Vec3fPadded world_off;
     Mtx34Pad cam_mtx;
-    Vec3Pad prev_pos;
-    QuatPad orbit_q;
-    Vec3Pad right_axis;
-    Vec3Pad to_target;
+    F5Vec3fPadded prev_pos;
+    F5Vec4fPadded orbit_q;
+    F5Vec3fPadded right_axis;
+    F5Vec3fPadded to_target;
     Mtx34iPad goal_mtx;
     PlayerObj *player;
     ShipSub *sub;
-    EntObj *ent;
+    BfnActorEntry *ent;
 
     player = F5_PTR(PlayerObj, g_player_ship);
     if (cam->target_id == INVALID_IDX_U16 || player == NULL) {
@@ -2036,10 +1988,10 @@ void camera_mode_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
         if (!v3_is_zero(&cam->base_offset)) {
             pose_to_mtx34_scaled(&cam_mtx.m, cam, 1.0f);
             cam_mtx.m.vel.x = cam_mtx.m.vel.y = cam_mtx.m.vel.z = 0.0f;
-            mtx34_transform_point(&cam_mtx.m, &cam->base_offset, &world_off.v);
-            cam->base_offset = world_off.v;
-            v3_add(&world_off.v, &cam->mtx.pos);
-            cam->mtx.pos = world_off.v;
+            mtx34_transform_point(&cam_mtx.m, &cam->base_offset, (Vec3f *)&world_off);
+            cam->base_offset = *(Vec3f *)&world_off;
+            v3_add((Vec3f *)&world_off, &cam->mtx.pos);
+            cam->mtx.pos = *(Vec3f *)&world_off;
             if (world_get_ground_height(&cam->mtx.pos, 0xFFFF, 0) - cam->mtx.pos.y < 10.0f) {
                 cam->mtx.pos.y = world_get_ground_height(&cam->mtx.pos, 0xFFFF, 0) - 10.0f;
                 cam->base_offset.y = cam->mtx.pos.y - target_mtx.m.pos.y;
@@ -2055,24 +2007,24 @@ void camera_mode_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
                         cam->pitch_angle = 180.0f;
                     }
                 }
-                prev_pos.v = cam->mtx.pos;
+                *(Vec3f *)&prev_pos = cam->mtx.pos;
                 if (cam->pitch_angle != 0.0f) {
-                    quat_from_cardinal_axis_angle(&orbit_q.q, 1, cam->pitch_angle);
-                    quat_rotate_vector(&orbit_q.q, &cam->base_offset, &cam->mtx.pos);
+                    quat_from_cardinal_axis_angle((Quat *)&orbit_q, 1, cam->pitch_angle);
+                    quat_rotate_vector(&orbit_q, &cam->base_offset, &cam->mtx.pos);
                     v3_add(&cam->mtx.pos, &cam->idle_offset);
                 }
                 cam->mtx.vel = cam->mtx.pos;
-                v3_sub(&cam->mtx.vel, &prev_pos.v);
+                v3_sub(&cam->mtx.vel, (Vec3f *)&prev_pos);
             }
         }
     }
 
     if (!(g_mission_flags & MISSION_FLAG_HANGAR_ACTIVE)) {
         if (has_flag(player->flags, PLAYER_FLAG_ORBIT_RETURNING)) {
-            to_target.v = target_mtx.m.pos;
-            v3_sub(&to_target.v, &cam->mtx.pos);
-            vec3_cross(&right_axis.v, &sub->orbit_mtx.up, &sub->orbit_mtx.fwd);
-            vec3_normalize(&right_axis.v);
+            *(Vec3f *)&to_target = target_mtx.m.pos;
+            v3_sub((Vec3f *)&to_target, &cam->mtx.pos);
+            vec3_cross((Vec3f *)&right_axis, &sub->orbit_mtx.up, &sub->orbit_mtx.fwd);
+            vec3_normalize((Vec3f *)&right_axis);
             goal_mtx.m = *(Mtx34i *)&sub->orbit_mtx;
             goal_mtx.m.tx = 0;
             goal_mtx.m.ty = 0;
@@ -2082,10 +2034,10 @@ void camera_mode_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
             } else {
                 v3_add_scaled(&goal_mtx.m.r0, &sub->orbit_mtx.fwd, 70.0f);
             }
-            v3_add_scaled(&goal_mtx.m.r0, &right_axis.v, 20.0f);
+            v3_add_scaled(&goal_mtx.m.r0, (Vec3f *)&right_axis, 20.0f);
             v3_add_scaled(&goal_mtx.m.r0, &sub->orbit_mtx.up, -20.0f);
             if (v3_dist_sq(&cam->mtx.pos, &goal_mtx.m.r0) < 2.0f) {
-                if (v3_dot(&sub->orbit_mtx.fwd, &to_target.v) > 0.0f) {
+                if (v3_dot(&sub->orbit_mtx.fwd, (Vec3f *)&to_target) > 0.0f) {
                     camera_exit_orbit_mode(0);
                     sub->idle_orbit_timer = 0.0f;
                     g_inactivity_timer = 0.0f;
@@ -2157,11 +2109,11 @@ void camera_enter_orbit_mode(s32 pair_idx, s32 target_id, Mtx34 *anchor_mtx) {
     }
 }
 
-static inline PlayerObj *get_player_v103(CamPlayerMgr *mgr, u32 idx) {
+static inline PlayerObj *get_player_v103(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerObj);
+    return F5_PTR_GET(mgr->slots[idx], PlayerObj);
 }
 
 void camera_exit_orbit_mode(u32 pair_idx) {
@@ -2172,7 +2124,7 @@ void camera_exit_orbit_mode(u32 pair_idx) {
     if ((slot->slots[0].flags & 1) && slot->slots[0].mode == 8 && !(g_camera_slots[pair_idx].slots[1].flags & 1)) {
         f32 blend;
 
-        camera_init_mode(&next_cam, F5_PTR_GET(get_player_v103(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v103(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
+        camera_init_mode(&next_cam, F5_PTR_GET(get_player_v103(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v103(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
         blend = 1.0f;
         if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
             blend = 0.0f;
@@ -2214,18 +2166,18 @@ void camera_enter_cutscene_mode(s32 pair_idx) {
     }
 }
 
-static inline PlayerObj *get_player_v104(CamPlayerMgr *mgr, u32 idx) {
+static inline PlayerObj *get_player_v104(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], PlayerObj);
+    return F5_PTR_GET(mgr->slots[idx], PlayerObj);
 }
 
 void camera_exit_cutscene_mode(u32 pair_idx) {
 
     CamSlotPair *slot = &g_camera_slots[pair_idx];
     if ((slot->slots[0].flags & 1) && slot->slots[0].mode == 9) {
-        camera_force_player_mode(pair_idx, F5_PTR_GET(get_player_v104(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v104(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
+        camera_force_player_mode(pair_idx, F5_PTR_GET(get_player_v104(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->saved_mode_byte, F5_PTR_GET(get_player_v104(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx)->sub, ShipSub)->orbit_craft_id);
     }
 }
 
@@ -2375,13 +2327,13 @@ void camera_mode_flyby_init(CamObj *cam) {
     cam->roll_blend = 1.0f;
 }
 
-static inline s32 is_player_id_v107(CamPlayerMgr *mgr, s32 id) {
+static inline s32 is_player_id_v107(BfnPlayerCraftMgr *mgr, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == mgr->ids[i]) {
+        if (id == mgr->actor_ids[i]) {
             return 1;
         }
     }
@@ -2409,7 +2361,7 @@ void camera_enter_death_view(s32 pair_idx, s32 target_id, s32 style, CamDeathDir
             break;
         default:
             camera_init_mode(&next_cam, CAM_MODE_DEATH_ORBIT, target_id);
-            if (!is_player_id_v107(((CamPlayerMgr *)g_player_craft_mgr), target_id) || (fx_rand_int() & 1)) {
+            if (!is_player_id_v107(((BfnPlayerCraftMgr *)g_player_craft_mgr), target_id) || (fx_rand_int() & 1)) {
                 next_cam.cam.orbit_speed = 0.0f;
             }
             break;
@@ -2541,7 +2493,7 @@ void camera_mode_cutscene_update(CamObj *cam) {
         out_matrix.vel.y = 0.0f;
         out_matrix.vel.z = 0.0f;
     } else {
-        EntObj *obj = actor_get_entry(cam->target_id);
+        BfnActorEntry *obj = actor_get_entry(cam->target_id);
         if (obj == NULL) {
             return;
         }

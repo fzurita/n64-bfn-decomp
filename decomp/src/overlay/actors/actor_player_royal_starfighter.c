@@ -1,5 +1,6 @@
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "player_craft_state.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
@@ -19,14 +20,7 @@ extern void prof_end(s32);
 extern void prof_start(s32);
 extern s32 g_player_craft_mgr;
 
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(BFNPlayerCraftState) state;
-    u32 xform;
-    F5_PTR_CELL(BFNModelNode) model_node;
-} RoyalStarfighterActor;
-
-s32 actor_player_royal_starfighter_handler(RoyalStarfighterActor *actor_obj, u16 msg_id, s32 *event_data) {
+s32 actor_player_royal_starfighter_handler(BfnActorEntry *actor_obj, u16 msg_id, s32 *event_data) {
     f32 vel_x;
     f32 vel_y;
     f32 vel_z;
@@ -63,7 +57,7 @@ set_pitch:
             engine_emitter = craft_state->engine_emitter;
         }
         sound_emitter_set_pitch(engine_emitter, engine_pitch & INVALID_IDX_U16);
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model_node, BFNModelNode)->xform, u8) + 4, actor_obj->xform, F5_PTR_GET(actor_obj->state, BFNPlayerCraftState)->model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, void), F5_PTR_GET(actor_obj->state, BFNPlayerCraftState)->model_scale);
         break;
     case ACTOR_MSG_DRAW:
         player_craft_render(&g_player_craft_mgr, craft_state->craft_id, event_data);

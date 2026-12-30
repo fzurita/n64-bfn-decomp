@@ -2,16 +2,8 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
-
-typedef struct {
-    f32 m[3][4];
-} Mtx34;
-
-typedef struct {
-    Vec3f v;
-    u8 padC[0x34];
-} Vec3fPad;
 
 typedef struct {
     Vec3f p[4];
@@ -24,10 +16,10 @@ typedef struct {
 } ActorSlidePlanes;
 
 typedef struct {
-    Vec3fPad vel;
-    Vec3fPad pos;
-    Vec3fPad saved_vel;
-    Vec3fPad orig_vel;
+    F5Vec3fPadded vel;
+    F5Vec3fPadded pos;
+    F5Vec3fPadded saved_vel;
+    F5Vec3fPadded orig_vel;
     ActorSlidePlanes planes;
 } ActorSlideState;
 
@@ -52,13 +44,6 @@ typedef struct {
     HitInfo h;
     u8 pad34[0x8C];
 } CraftHitInfoWide;
-
-typedef struct {
-    /* 0x00 */ u16 type;
-    /* 0x02 */ u8 pad2[0x0E];
-    /* 0x10 */ Vec3f norm;
-    /* 0x1C */ u8 pad1C[0x24];
-} CraftSurfHit;
 
 typedef struct {
     /* 0x00 */ s32 objId;
@@ -89,32 +74,9 @@ typedef struct {
 } CraftMtx34Pad;
 
 typedef struct {
-    f32 m[3][3];
-    u8 pad24[0x1C];
-} CraftMtx33Pad;
-
-typedef struct {
-    Quat q;
-    u8 pad10[0x30];
-} CraftQuatPad;
-
-typedef struct {
     Vec3f center;
     f32 radius;
 } CollSphere;
-
-typedef struct {
-    u8 pad0[0x40];
-    s32 has_mesh;
-} MeshInfo;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(MeshInfo) mesh;
-    /* 0x04 */ u8 pad4[0x0A];
-    /* 0x0E */ u16 vis_id;
-    /* 0x10 */ u8 pad10[0x0C];
-    /* 0x1C */ F5_PTR_CELL(u8) xform_data;
-} CraftCollModel;
 
 typedef struct {
     /* 0x00 */ Vec3f vel;
@@ -128,7 +90,7 @@ typedef struct {
     /* 0x00C */ Vec3f fwd;
     /* 0x018 */ Vec3f up;
     /* 0x024 */ Vec3f vel;
-    /* 0x030 */ F5_PTR_CELL(CraftCollModel) model;
+    /* 0x030 */ F5_PTR_CELL(BfnHobInst) model;
     /* 0x034 */ u8 pad34[0x10];
     /* 0x044 */ Vec3f right;
     /* 0x050 */ Vec3f euler;
@@ -148,13 +110,6 @@ typedef struct {
     /* 0x474 */ s32 lastObjId;
     /* 0x478 */ s32 lastSurfId;
 } PlayerCraftState;
-
-typedef struct {
-    /* 0x00 */ u8 pad0[0x08];
-    /* 0x08 */ F5_PTR_CELL(PlayerCraftState) ship;
-    /* 0x0C */ F5_PTR_CELL(CraftCollModel) model;
-    /* 0x10 */ s32 ai_data;
-} CollActorEntry;
 
 typedef struct {
     /* 0x000 */ u8 pad0[0x28];
@@ -186,32 +141,6 @@ typedef struct {
 } CraftCtrlCfg;
 
 typedef struct {
-    /* 0x000 */ u8 pad0[0x2C];
-    /* 0x02C */ CraftCtrlCfg ctrl[2];
-    /* 0x13C */ f32 min_y;
-    /* 0x140 */ f32 max_y;
-    /* 0x144 */ u8 pad144[0x6C];
-    /* 0x1B0 */ F5_PTR_CELL(PlayerCraftSlot) players[2];
-    /* 0x1B8 */ s32 entityIds[2];
-} PlayerCraftMgr;
-
-typedef struct {
-    u16 w;
-    u16 h;
-} TerrainDim;
-
-typedef struct {
-    F5_PTR_CELL(TerrainDim) dim;
-    u8 pad4[0x04];
-    f32 scale_x;
-    u8 padC[0x04];
-    f32 scale_z;
-    f32 off_x;
-    u8 pad18[0x04];
-    f32 off_z;
-} TerrainCfg;
-
-typedef struct {
     Vec3f pos;
     u8 padC[0x10];
 } CollActorPos;
@@ -226,21 +155,21 @@ extern s32 g_craft_shore_blocked;
 extern const f64 k_clip_floor_normal_y;
 
 extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern void mtx34_transform_point(Mtx34 *, Vec3f *, Vec3f *);
+extern void mtx34_transform_point(F5Mtx3x4 *, Vec3f *, Vec3f *);
 extern f32 math_acos_via_asin_complement(f32);
-extern void quat_to_matrix_convert(Quat *, CraftMtx33Pad *);
+extern void quat_to_matrix_convert(Quat *, F5Mtx3x3Padded *);
 extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern f32 vec3_normalize(Vec3f *);
 extern void matrix_to_quat(CraftMtx34Pad *, Quat *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern s32 actor_send_msg(s32, s32, CraftDamageMsg *);
-extern CollActorEntry *actor_get_entry(s32);
-extern s32 ai_get_hp(F5_RET_ABI(u32, s32));
+extern BfnActorEntry *actor_get_entry(s32);
+extern s32 ai_get_hp(void *);
 extern void sound_play_3d_weapon_sfx(void *, s32);
 extern void static_obj_apply_hit_from_coll(CraftDamageMsg *);
-extern f32 terrain_get_height_with_water(f32, f32, CraftSurfHit *);
-extern void mtx33_to_euler_deg(CraftMtx33Pad *, Vec3f *);
+extern f32 terrain_get_height_with_water(f32, f32, BfnRayHit *);
+extern void mtx33_to_euler_deg(F5Mtx3x3Padded *, Vec3f *);
 extern s32 craft_check_water_shoreline(PlayerCraftState *, Vec3f *, Vec3f *);
 extern void coll_check_indoor_actor_overlap(u16, s32, PlayerCraftState *, f32);
 extern s32 obb_raycast_terrain_grid(Vec3f *, Vec3f *, f32, CraftHitInfoWide *, s32);
@@ -280,7 +209,7 @@ void craft_coll_noop_frame(void) {
     (void)&x8;
 }
 
-static inline void get_sphere(PlayerCraftSlot *obj, u32 idx, Mtx34 *mtx, Vec3f *outPos, f32 *outRad) {
+static inline void get_sphere(PlayerCraftSlot *obj, u32 idx, F5Mtx3x4 *mtx, Vec3f *outPos, f32 *outRad) {
     if (idx < obj->count) {
         mtx34_transform_point(mtx, &obj->hover_pts[idx], outPos);
         *outRad = obj->hover_radii[idx];
@@ -292,7 +221,7 @@ s32 craft_coll_sweep_spheres(PlayerCraftSlot *slot, Vec3f *start_pos, Vec3f *del
     PlayerCraftState *sub = F5_PTR_GET(slot->ship, PlayerCraftState);
     HitInfo hit;
     HitInfo best;
-    Mtx34 mtx;
+    F5Mtx3x4 mtx;
     Vec3f pos;
     f32 bestDist;
     f32 rad;
@@ -300,19 +229,19 @@ s32 craft_coll_sweep_spheres(PlayerCraftSlot *slot, Vec3f *start_pos, Vec3f *del
 
     if (slot->count == 1) {
         if (g_is_indoor_sector_level != 0 && (slot->flags & 8)) {
-            if (world_coll_sphere_sweep(F5_PTR_GET(sub->model, CraftCollModel)->vis_id, sub->actor_id, start_pos, delta, slot->hover_radii[0], out_hit, (u16)coll_mask) != 0) {
+            if (world_coll_sphere_sweep(F5_PTR_GET(sub->model, BfnHobInst)->sector_id, sub->actor_id, start_pos, delta, slot->hover_radii[0], out_hit, (u16)coll_mask) != 0) {
                 return 1;
             }
-            return world_coll_sphere_sweep(F5_PTR_GET(sub->model, CraftCollModel)->vis_id, sub->actor_id, start_pos, delta, 0.2f, out_hit, 0x23F);
+            return world_coll_sphere_sweep(F5_PTR_GET(sub->model, BfnHobInst)->sector_id, sub->actor_id, start_pos, delta, 0.2f, out_hit, 0x23F);
         }
-        return world_coll_sphere_sweep(F5_PTR_GET(sub->model, CraftCollModel)->vis_id, sub->actor_id, start_pos, delta, slot->hover_radii[0], out_hit, (u16)coll_mask);
+        return world_coll_sphere_sweep(F5_PTR_GET(sub->model, BfnHobInst)->sector_id, sub->actor_id, start_pos, delta, slot->hover_radii[0], out_hit, (u16)coll_mask);
     }
 
     pose_to_mtx34_scaled(&mtx, sub, 1.0f);
     bestDist = 1000.0f;
     for (i = 0; i < slot->count; i++) {
         get_sphere(slot, i, &mtx, &pos, &rad);
-        if (world_coll_sphere_sweep(F5_PTR_GET(sub->model, CraftCollModel)->vis_id, sub->actor_id, &pos, delta, rad, &hit, (u16)coll_mask) != 0) {
+        if (world_coll_sphere_sweep(F5_PTR_GET(sub->model, BfnHobInst)->sector_id, sub->actor_id, &pos, delta, rad, &hit, (u16)coll_mask) != 0) {
             if (hit.t == 0.0f) {
                 *out_hit = hit;
                 return 1;
@@ -366,7 +295,7 @@ static __inline__ s32 clamp_max(s32 limit, s32 val) {
 }
 
 static __inline__ void update_ship_basis(PlayerCraftState *ship) {
-    CraftMtx33Pad rotMtx;
+    F5Mtx3x3Padded rotMtx;
     quat_to_matrix_convert(&ship->quat, &rotMtx);
     ship->fwd.x = rotMtx.m[0][2];
     ship->fwd.y = rotMtx.m[1][2];
@@ -379,8 +308,8 @@ static __inline__ void update_ship_basis(PlayerCraftState *ship) {
     vec3_cross(&ship->right, &ship->up, &ship->fwd);
     vec3_normalize(&ship->right);
     mtx33_to_euler_deg(&rotMtx, &ship->euler);
-    if (F5_PTR_GET(ship->model, CraftCollModel) != NULL) {
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model, CraftCollModel)->xform_data, u8) + 4, ship, ship->model_scale);
+    if (F5_PTR_GET(ship->model, BfnHobInst) != NULL) {
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(ship->model, BfnHobInst)->xform_data, u8) + 4, ship, ship->model_scale);
     }
 }
 
@@ -451,30 +380,30 @@ static __inline__ void add_push(PlayerCraftState *ship, Vec3f *dir, f32 dur, s32
 
 static __inline__ void get_bounds(Vec3f *min, Vec3f *max, Vec3f *half) {
 
-    TerrainDim *dim = F5_PTR_GET(((TerrainCfg *)g_terrain_state)->dim, TerrainDim);
-    f32 maxX = (((dim->w - ((TerrainCfg *)g_terrain_state)->off_x) * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_x) - 10.0f;
-    f32 minX = ((-((TerrainCfg *)g_terrain_state)->off_x * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_x) + 10.0f;
-    f32 maxZ = (((dim->h - ((TerrainCfg *)g_terrain_state)->off_z) * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_z) - 10.0f;
-    f32 minZ = ((-((TerrainCfg *)g_terrain_state)->off_z * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_z) + 10.0f;
+    BfnTerrainHeader *dim = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader);
+    f32 maxX = (((dim->width - ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.x) - 10.0f;
+    f32 minX = ((-((BfnTerrainState *)g_terrain_state)->neg_origin.x * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.x) + 10.0f;
+    f32 maxZ = (((dim->height - ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.z) - 10.0f;
+    f32 minZ = ((-((BfnTerrainState *)g_terrain_state)->neg_origin.z * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.z) + 10.0f;
     min->x = minX;
-    min->y = ((PlayerCraftMgr *)g_player_craft_mgr)->min_y;
+    min->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->min_y;
     min->z = minZ;
     max->x = maxZ;
-    max->y = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
+    max->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
     max->z = maxZ;
     half->x = (maxX - minX) * 0.5f;
-    half->y = ((PlayerCraftMgr *)g_player_craft_mgr)->min_y * 0.5f;
+    half->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->min_y * 0.5f;
     half->z = (maxZ - minZ) * 0.5f;
 }
 
 static __inline__ s32 in_bounds(f32 x, f32 z) {
-    Vec3fPad min;
-    Vec3fPad max;
-    Vec3fPad half;
+    F5Vec3fPadded min;
+    F5Vec3fPadded max;
+    F5Vec3fPadded half;
 
     if (g_has_heightmap_terrain != 0) {
-        get_bounds(&min.v, &max.v, &half.v);
-        if (x < min.v.x || z < min.v.z || x > max.v.x || z > max.v.z) {
+        get_bounds((Vec3f *)&min, (Vec3f *)&max, (Vec3f *)&half);
+        if (x < min.x || z < min.z || x > max.x || z > max.z) {
             return 0;
         }
     }
@@ -483,13 +412,13 @@ static __inline__ s32 in_bounds(f32 x, f32 z) {
 
 static __inline__ u16 calc_collision_damage(PlayerCraftSlot *player, Vec3f *vel, HitInfo *hit) {
 
-    Vec3fPad velDir;
+    F5Vec3fPadded velDir;
     f32 speed;
     f32 ang;
 
-    velDir.v = *vel;
-    speed = vec3_normalize(&velDir.v);
-    ang = fabsf(math_acos_via_asin_complement(-vec3_dot(&velDir.v, &hit->norm)) * RAD2DEG_F);
+    *(Vec3f *)&velDir = *vel;
+    speed = vec3_normalize((Vec3f *)&velDir);
+    ang = fabsf(math_acos_via_asin_complement(-vec3_dot((Vec3f *)&velDir, &hit->norm)) * RAD2DEG_F);
 
     if (player->flags & 4) {
         f32 scale;
@@ -537,11 +466,11 @@ static __inline__ u16 calc_collision_damage(PlayerCraftSlot *player, Vec3f *vel,
         return (u16)(u32)scale;
     }
     if (g_current_level_id == LEVEL_PANAKAS_DIVERSION && hit->type == 4 && hit->objId != INVALID_IDX_U16) {
-        CollActorEntry *ent2 = actor_get_entry(hit->objId);
-        if (ent2 != NULL && ent2->ai_data != 0 && F5_PTR_GET(ent2->model, CraftCollModel) != NULL && F5_PTR_GET(F5_PTR_GET(ent2->model, CraftCollModel)->mesh, MeshInfo)->has_mesh != 0) {
-            Vec3fPad tmp7a0;
-            CollSphere *br = hob_inst_get_bounds(F5_PTR_GET(ent2->model, CraftCollModel));
-            tmp7a0.v = br->center;
+        BfnActorEntry *ent2 = actor_get_entry(hit->objId);
+        if (ent2 != NULL && ent2->ai_sub != 0 && F5_PTR_GET(ent2->model, BfnHobInst) != NULL && F5_PTR_GET(F5_PTR_GET(ent2->model, BfnHobInst)->def, BfnHobModelDef)->anim_extra != 0) {
+            F5Vec3fPadded tmp7a0;
+            CollSphere *br = hob_inst_get_bounds(F5_PTR_GET(ent2->model, BfnHobInst));
+            *(Vec3f *)&tmp7a0 = br->center;
             if (br->radius > 100.0f) {
                 return 5;
             }
@@ -553,7 +482,7 @@ static __inline__ u16 calc_collision_damage(PlayerCraftSlot *player, Vec3f *vel,
 static __inline__ s32 clip_velocity(Vec3f *in, Vec3f *normal, Vec3f *out, f32 overbounce) {
     s32 blocked = 0;
     f32 backoff;
-    Vec3fPad change;
+    F5Vec3fPadded change;
 
     if ((f64)normal->y <= -0.8) {
         blocked |= 1;
@@ -564,11 +493,11 @@ static __inline__ s32 clip_velocity(Vec3f *in, Vec3f *normal, Vec3f *out, f32 ov
     }
 
     backoff = vec3_dot(in, normal) * overbounce;
-    change.v = *normal;
-    vec3_scale(&change.v, backoff);
-    out->x = in->x - change.v.x;
-    out->y = in->y - change.v.y;
-    out->z = in->z - change.v.z;
+    *(Vec3f *)&change = *normal;
+    vec3_scale((Vec3f *)&change, backoff);
+    out->x = in->x - change.x;
+    out->y = in->y - change.y;
+    out->z = in->z - change.z;
 
     if (out->x > -0.001f && out->x < 0.001f) {
         out->x = 0.0f;
@@ -643,21 +572,21 @@ static __inline__ f32 read_axis_pad(CraftCtrlCfg *cfg, PadSlotRec *pad) {
     }
 }
 
-s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
+s32 craft_coll_slide_move(BfnPlayerCraftMgr *craft, u32 idx_2, f32 dt) {
 
     struct {
-        Vec3fPad vel;
-        Vec3fPad pos;
-        Vec3fPad savedVel;
-        Vec3fPad origVel;
+        F5Vec3fPadded vel;
+        F5Vec3fPadded pos;
+        F5Vec3fPadded savedVel;
+        F5Vec3fPadded origVel;
         SlidePlanesPad planes;
     } st;
-    Vec3fPad nextPos;
-    Vec3fPad creaseDir;
-    Vec3fPad clipVel;
-    Vec3fPad step;
+    F5Vec3fPadded nextPos;
+    F5Vec3fPadded creaseDir;
+    F5Vec3fPadded clipVel;
+    F5Vec3fPadded step;
     CraftHitInfoWide hit;
-    Vec3fPad modelBounds;
+    F5Vec3fPadded modelBounds;
     s32 blocked = 0;
     u32 numPlanes = 0;
     s32 invId = 0xFFFF;
@@ -667,15 +596,15 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
     u32 bumpCount;
     s32 _da = 0;
     s32 _db = 0;
-    PlayerCraftSlot *player = F5_PTR_GET(craft->players[idx_2], PlayerCraftSlot);
+    PlayerCraftSlot *player = F5_PTR_GET(craft->slots[idx_2], PlayerCraftSlot);
     PlayerCraftState *ship = F5_PTR_GET(player->ship, PlayerCraftState);
 
-    st.vel.v = ship->vel;
-    st.pos.v = ship->pos;
-    st.savedVel.v = st.vel.v;
-    st.origVel.v = st.vel.v;
-    vec3_zero(&clipVel.v);
-    modelBounds.v = hob_inst_get_bounds(F5_PTR_GET(ship->model, CraftCollModel))->center;
+    *(Vec3f *)&st.vel = ship->vel;
+    *(Vec3f *)&st.pos = ship->pos;
+    *(Vec3f *)&st.savedVel = *(Vec3f *)&st.vel;
+    *(Vec3f *)&st.origVel = *(Vec3f *)&st.vel;
+    vec3_zero((Vec3f *)&clipVel);
+    *(Vec3f *)&modelBounds = hob_inst_get_bounds(F5_PTR_GET(ship->model, BfnHobInst))->center;
     player->flags &= ~0x40000;
 
     _da ^= g_craft_shore_blocked_alt;
@@ -685,31 +614,31 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
         u32 i;
         u32 j;
 
-        step.v = st.vel.v;
-        vec3_scale(&step.v, timeLeft);
-        if (vec3_dot(&step.v, &step.v) < 0.000001f) {
+        *(Vec3f *)&step = *(Vec3f *)&st.vel;
+        vec3_scale((Vec3f *)&step, timeLeft);
+        if (vec3_dot((Vec3f *)&step, (Vec3f *)&step) < 0.000001f) {
             vec3_zero(&ship->vel);
-            coll_check_indoor_actor_overlap(F5_PTR_GET(ship->model, CraftCollModel)->vis_id, craft->entityIds[idx_2], ship, 2.0f);
+            coll_check_indoor_actor_overlap(F5_PTR_GET(ship->model, BfnHobInst)->sector_id, craft->actor_ids[idx_2], ship, 2.0f);
             break;
         }
 
-        nextPos.v = st.pos.v;
-        vec3_add(&nextPos.v, &step.v);
+        *(Vec3f *)&nextPos = *(Vec3f *)&st.pos;
+        vec3_add((Vec3f *)&nextPos, (Vec3f *)&step);
 
         if (g_is_indoor_sector_level == 0 && has_flag(player, 0x10000)) {
-            vec3_copy(&ship->pos, &nextPos.v);
-            ship->vel = st.vel.v;
+            vec3_copy(&ship->pos, (Vec3f *)&nextPos);
+            ship->vel = *(Vec3f *)&st.vel;
             break;
         }
 
-        if (!in_bounds(st.pos.v.x, st.pos.v.z)) {
-            vec3_copy(&ship->pos, &nextPos.v);
+        if (!in_bounds(st.pos.x, st.pos.z)) {
+            vec3_copy(&ship->pos, (Vec3f *)&nextPos);
             break;
         }
 
-        hitFlag = trace_ship(player, &st.pos.v, &step.v, &hit.h);
+        hitFlag = trace_ship(player, (Vec3f *)&st.pos, (Vec3f *)&step, &hit.h);
         {
-        Vec3f *posPtr = &st.pos.v;
+        Vec3f *posPtr = (Vec3f *)&st.pos;
         HitInfo *hitPtr = &hit.h;
         if (hitFlag == 0) {
             _da ^= g_craft_shore_blocked;
@@ -759,32 +688,32 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
             _da += _db;
             g_craft_shore_blocked = 0;
             if (g_has_heightmap_terrain != 0 && has_flag(player, 8) && !has_flag(player, 0x100) && !has_flag(player, 0x40000000)) {
-                CraftSurfHit surf;
-                Vec3fPad surfNorm;
-                f32 groundY = terrain_get_height_with_water(nextPos.v.x, nextPos.v.z, &surf);
-                surfNorm.v = surf.norm;
-                vec3_neg(&surfNorm.v);
-                if (surf.type == 1 && surfNorm.v.y >= 0.8f && (groundY - st.pos.v.y) < (2.0f * player->hover_height)) {
-                    surfNorm.v.y = 0.0f;
-                    if (!vec3_is_near_zero(&surfNorm.v, 0.00001f)) {
-                        vec3_normalize(&surfNorm.v);
-                        if (vec3_dot(&st.vel.v, &surfNorm.v) < 0.0f) {
+                BfnRayHit surf;
+                F5Vec3fPadded surfNorm;
+                f32 groundY = terrain_get_height_with_water(nextPos.x, nextPos.z, &surf);
+                *(Vec3f *)&surfNorm = surf.normal;
+                vec3_neg((Vec3f *)&surfNorm);
+                if ((u16)surf.type == 1 && surfNorm.y >= 0.8f && (groundY - st.pos.y) < (2.0f * player->hover_height)) {
+                    surfNorm.y = 0.0f;
+                    if (!vec3_is_near_zero((Vec3f *)&surfNorm, 0.00001f)) {
+                        vec3_normalize((Vec3f *)&surfNorm);
+                        if (vec3_dot((Vec3f *)&st.vel, (Vec3f *)&surfNorm) < 0.0f) {
                             hit.h.objId = invId;
                             hit.h.t = 0.0f;
-                            hit.h.norm = surfNorm.v;
+                            hit.h.norm = *(Vec3f *)&surfNorm;
                             hit.h.pos = ship->pos;
                             hit.h.dist = 0.0f;
                             hit.h.type = 1;
                             g_craft_shore_blocked = 1;
-                            if (st.vel.v.y < 0.0f) {
-                                st.vel.v.y = 0.0f;
+                            if (st.vel.y < 0.0f) {
+                                st.vel.y = 0.0f;
                             }
                         }
                     }
                 }
             } else if (has_flag(player, 0x100)) {
-                if (craft_check_water_shoreline(ship, &st.vel.v, &hit.h.norm) != 0) {
-                    if (vec3_dot(&st.vel.v, &hit.h.norm) > 0.0f) {
+                if (craft_check_water_shoreline(ship, (Vec3f *)&st.vel, &hit.h.norm) != 0) {
+                    if (vec3_dot((Vec3f *)&st.vel, &hit.h.norm) > 0.0f) {
                         vec3_neg(&hit.h.norm);
                         hit.h.objId = invId;
                         hit.h.t = 0.0f;
@@ -792,8 +721,8 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
                         hit.h.pos = ship->pos;
                         hit.h.dist = 0.0f;
                         hit.h.type = 1;
-                        if (st.vel.v.y < 0.0f) {
-                            st.vel.v.y = 0.0f;
+                        if (st.vel.y < 0.0f) {
+                            st.vel.y = 0.0f;
                         }
                     }
                 }
@@ -801,11 +730,11 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
 
             if (g_craft_shore_blocked == 0) {
                 if (g_is_indoor_sector_level != 0) {
-                    CraftCollModel *m = F5_PTR_GET(ship->model, CraftCollModel);
-                    sector_coll_slide_move(m->vis_id, posPtr, &nextPos.v, &m->vis_id, 0.0f, NULL, 1);
+                    BfnHobInst *m = F5_PTR_GET(ship->model, BfnHobInst);
+                    sector_coll_slide_move(m->sector_id, posPtr, (Vec3f *)&nextPos, &m->sector_id, 0.0f, NULL, 1);
                 }
-                vec3_copy(&ship->pos, &nextPos.v);
-                ship->vel = st.vel.v;
+                vec3_copy(&ship->pos, (Vec3f *)&nextPos);
+                ship->vel = *(Vec3f *)&st.vel;
                 break;
             }
         }
@@ -819,26 +748,26 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
             fabsf(hit.h.norm.x) > 0.0001f && fabsf(hit.h.norm.z) > 0.0001f) {
             hit.h.norm.y = 0.0f;
             vec3_normalize(&hit.h.norm);
-            if (st.vel.v.y < 0.0f) {
-                st.vel.v.y = 0.0f;
+            if (st.vel.y < 0.0f) {
+                st.vel.y = 0.0f;
             }
         }
 
         if (hit.h.objId != INVALID_IDX_U16 && hit.h.type == 4 && hit.h.objId != ship->lastObjId) {
-            CollActorEntry *ent;
+            BfnActorEntry *ent;
             CraftDamageMsg ev;
-            Vec3fPad dir;
+            F5Vec3fPadded dir;
             f32 d;
             s32 dmg;
 
             ship->lastObjId = hit.h.objId;
             ent = actor_get_entry(hit.h.objId);
-            dir.v = st.vel.v;
-            vec3_normalize(&dir.v);
+            *(Vec3f *)&dir = *(Vec3f *)&st.vel;
+            vec3_normalize((Vec3f *)&dir);
             ev.objId = 0xFFFF;
-            ev.srcId = craft->entityIds[idx_2];
+            ev.srcId = craft->actor_ids[idx_2];
             ev.weap = 0xE;
-            d = vec3_dot(&hit.h.norm, &dir.v);
+            d = vec3_dot(&hit.h.norm, (Vec3f *)&dir);
             if (d < -0.85f) {
                 d = -d;
             } else {
@@ -852,18 +781,18 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
 
 #ifdef PC_PORT
             /* PC_PORT: Guard ent/ship NULL before reading colliding actor's velocity. */
-            if (ent == NULL || F5_PTR_GET(ent->ship, PlayerCraftState) == NULL || vec3_is_zero(&F5_PTR_GET(ent->ship, PlayerCraftState)->vel)) {
+            if (ent == NULL || F5_PTR_GET(ent->pose, PlayerCraftState) == NULL || vec3_is_zero(&F5_PTR_GET(ent->pose, PlayerCraftState)->vel)) {
 #else
-            if (vec3_is_zero(&F5_PTR_GET(ent->ship, PlayerCraftState)->vel)) {
+            if (vec3_is_zero(&F5_PTR_GET(ent->pose, PlayerCraftState)->vel)) {
 #endif
                 ev.dmg = 0;
-            } else if (ent->ai_data != 0) {
+            } else if (ent->ai_sub != 0) {
                 f32 pushDot;
-                dir.v = hit.h.norm;
-                pushDot = vec3_dot(&hit.h.norm, &F5_PTR_GET(ent->ship, PlayerCraftState)->vel);
-                if (pushDot > 0.0f && vec3_dot(&st.vel.v, &hit.h.norm) < 0.0f) {
-                    vec3_scale(&dir.v, pushDot);
-                    add_push(ship, &dir.v, 0.1f, 1, 1);
+                *(Vec3f *)&dir = hit.h.norm;
+                pushDot = vec3_dot(&hit.h.norm, &F5_PTR_GET(ent->pose, PlayerCraftState)->vel);
+                if (pushDot > 0.0f && vec3_dot((Vec3f *)&st.vel, &hit.h.norm) < 0.0f) {
+                    vec3_scale((Vec3f *)&dir, pushDot);
+                    add_push(ship, (Vec3f *)&dir, 0.1f, 1, 1);
                 }
             }
 
@@ -890,7 +819,7 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
 
             ev.sfx_id = -2;
             ev.srcId = hit.h.objId;
-            actor_send_msg(craft->entityIds[idx_2], ACTOR_MSG_DAMAGE, &ev);
+            actor_send_msg(craft->actor_ids[idx_2], ACTOR_MSG_DAMAGE, &ev);
             if (ev.sfx_id >= 0) {
                 sound_play_3d_weapon_sfx(&hit.h.pos, ev.sfx_id);
             }
@@ -898,9 +827,9 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
 #ifdef PC_PORT
             /* PC_PORT: Re-check ent after ACTOR_MSG_DAMAGE in case the actor destroyed itself. */
             ent = actor_get_entry(hit.h.objId);
-            if (ent != NULL && ent->ai_data != 0 && ai_get_hp(ent->ai_data) <= 0) {
+            if (ent != NULL && ent->ai_sub != 0 && ai_get_hp(F5_PTR_GET(ent->ai_sub, void)) <= 0) {
 #else
-            if (ent->ai_data != 0 && ai_get_hp(ent->ai_data) <= 0) {
+            if (ent->ai_sub != 0 && ai_get_hp(F5_PTR_GET(ent->ai_sub, void)) <= 0) {
 #endif
                 goto next_bump;
             }
@@ -918,12 +847,12 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
                 ev.vel = ship->vel;
                 ev.sfx_id = -2;
                 vec3_scale(&ev.vel, -20.0f);
-                actor_send_msg(((PlayerCraftMgr *)g_player_craft_mgr)->entityIds[idx_2], ACTOR_MSG_DAMAGE, &ev);
+                actor_send_msg(((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[idx_2], ACTOR_MSG_DAMAGE, &ev);
                 if (ev.sfx_id >= 0) {
                     sound_play_3d_weapon_sfx(ship, ev.sfx_id);
                 }
                 if (has_flag(player, 0x100000) || has_flag(player, 0x80000)) {
-                    ship->pos = st.pos.v;
+                    ship->pos = *(Vec3f *)&st.pos;
                     vec3_zero(&ship->vel);
                     break;
                 }
@@ -933,57 +862,57 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
         if (g_is_indoor_sector_level == 0 && g_has_heightmap_terrain != 0) {
             if (hit.h.t == 0.0f && hit.h.type == 2) {
                 CraftHitInfoPad hit2;
-                Vec3fPad tmpPos;
+                F5Vec3fPadded tmpPos;
                 CollActorPos *node = &F5_PTR(CollActorPos, g_actor_entries)[hit.h.surfId];
                 u32 entId;
 
                 f32 rad;
-                tmpPos.v = st.pos.v;
-                entId = craft->entityIds[idx_2];
-                tmpPos.v.y -= 0.5f;
+                *(Vec3f *)&tmpPos = *(Vec3f *)&st.pos;
+                entId = craft->actor_ids[idx_2];
+                tmpPos.y -= 0.5f;
                 rad = 2.0f;
-                if (world_coll_sphere_sweep(F5_PTR_GET(ship->model, CraftCollModel)->vis_id, entId, &tmpPos.v, &step.v, rad, &hit2.h, 0x1FF) == 0) {
-                    ship->pos = tmpPos.v;
-                    vec3_add(&ship->pos, &step.v);
-                    ship->vel = st.vel.v;
+                if (world_coll_sphere_sweep(F5_PTR_GET(ship->model, BfnHobInst)->sector_id, entId, (Vec3f *)&tmpPos, (Vec3f *)&step, rad, &hit2.h, 0x1FF) == 0) {
+                    ship->pos = *(Vec3f *)&tmpPos;
+                    vec3_add(&ship->pos, (Vec3f *)&step);
+                    ship->vel = *(Vec3f *)&st.vel;
                     break;
                 }
                 if (hit.h.t != 0.0f) {
-                    Vec3fPad tmpDir;
+                    F5Vec3fPadded tmpDir;
                     *hitPtr = hit2.h;
-                    tmpDir.v = step.v;
-                    vec3_normalize(&tmpDir.v);
-                    vec3_scale(&tmpDir.v, 0.3f);
-                    hit.h.t -= 0.3f / vec3_len(&step.v);
+                    *(Vec3f *)&tmpDir = *(Vec3f *)&step;
+                    vec3_normalize((Vec3f *)&tmpDir);
+                    vec3_scale((Vec3f *)&tmpDir, 0.3f);
+                    hit.h.t -= 0.3f / vec3_len((Vec3f *)&step);
                     if (hit.h.t < 0.0f) {
                         hit.h.t = 0.0f;
                     }
                 } else {
                     f32 invLen;
-                    hit.h.norm = st.pos.v;
+                    hit.h.norm = *(Vec3f *)&st.pos;
                     vec3_sub(&hit.h.norm, &node->pos);
                     hit.h.norm.y = 0.0f;
                     invLen = 1.0f / sqrtf(hit.h.norm.x * hit.h.norm.x + hit.h.norm.y * hit.h.norm.y + hit.h.norm.z * hit.h.norm.z);
                     vec3_scale(&hit.h.norm, invLen);
-                    if (three_component_dot_product(&hit.h.norm, &st.vel.v) > 0.01f) {
+                    if (three_component_dot_product(&hit.h.norm, (Vec3f *)&st.vel) > 0.01f) {
                         if (g_is_indoor_sector_level != 0) {
-                            CraftCollModel *m = F5_PTR_GET(ship->model, CraftCollModel);
-                            sector_coll_slide_move(m->vis_id, posPtr, &nextPos.v, &m->vis_id, 0.0f, NULL, 1);
+                            BfnHobInst *m = F5_PTR_GET(ship->model, BfnHobInst);
+                            sector_coll_slide_move(m->sector_id, posPtr, (Vec3f *)&nextPos, &m->sector_id, 0.0f, NULL, 1);
                         }
-                        vec3_copy(&ship->pos, &nextPos.v);
-                        ship->vel = st.vel.v;
+                        vec3_copy(&ship->pos, (Vec3f *)&nextPos);
+                        ship->vel = *(Vec3f *)&st.vel;
                         break;
                     }
-                    st.vel.v = hit.h.norm;
-                    vec3_mul(&st.vel.v, &ship->vel);
-                    st.savedVel.v = st.vel.v;
+                    *(Vec3f *)&st.vel = hit.h.norm;
+                    vec3_mul((Vec3f *)&st.vel, &ship->vel);
+                    *(Vec3f *)&st.savedVel = *(Vec3f *)&st.vel;
                 }
             } else {
-                Vec3fPad tmpDir2;
-                tmpDir2.v = step.v;
-                vec3_normalize(&tmpDir2.v);
-                vec3_scale(&tmpDir2.v, 0.3f);
-                hit.h.t -= 0.3f / vec3_len(&step.v);
+                F5Vec3fPadded tmpDir2;
+                *(Vec3f *)&tmpDir2 = *(Vec3f *)&step;
+                vec3_normalize((Vec3f *)&tmpDir2);
+                vec3_scale((Vec3f *)&tmpDir2, 0.3f);
+                hit.h.t -= 0.3f / vec3_len((Vec3f *)&step);
                 if (hit.h.t < 0.0f) {
                     hit.h.t = 0.0f;
                 }
@@ -998,32 +927,32 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
         }
 
         if (hit.h.t > 0.0f) {
-            Vec3fPad oldPos;
-            Vec3fPad normOff;
-            Vec3fPad newPos;
+            F5Vec3fPadded oldPos;
+            F5Vec3fPadded normOff;
+            F5Vec3fPadded newPos;
             f32 invLen;
 
             u8 d89;
-            vec3_scale(&step.v, hit.h.t);
-            normOff.v = hit.h.norm;
-            invLen = 1.0f / sqrtf(normOff.v.x * normOff.v.x + normOff.v.y * normOff.v.y + normOff.v.z * normOff.v.z);
-            vec3_scale(&normOff.v, invLen);
-            oldPos.v = st.pos.v;
-            vec3_scale(&normOff.v, 0.01f);
-            vec3_add(&st.pos.v, &step.v);
+            vec3_scale((Vec3f *)&step, hit.h.t);
+            *(Vec3f *)&normOff = hit.h.norm;
+            invLen = 1.0f / sqrtf(normOff.x * normOff.x + normOff.y * normOff.y + normOff.z * normOff.z);
+            vec3_scale((Vec3f *)&normOff, invLen);
+            *(Vec3f *)&oldPos = *(Vec3f *)&st.pos;
+            vec3_scale((Vec3f *)&normOff, 0.01f);
+            vec3_add((Vec3f *)&st.pos, (Vec3f *)&step);
             d89 = g_is_indoor_sector_level;
-            newPos.v = st.pos.v;
+            *(Vec3f *)&newPos = *(Vec3f *)&st.pos;
             numPlanes = 0;
             if (d89 != 0) {
-                CraftCollModel *m = F5_PTR_GET(ship->model, CraftCollModel);
-                sector_coll_slide_move(m->vis_id, &oldPos.v, &newPos.v, &m->vis_id, 0.0f, NULL, 1);
+                BfnHobInst *m = F5_PTR_GET(ship->model, BfnHobInst);
+                sector_coll_slide_move(m->sector_id, (Vec3f *)&oldPos, (Vec3f *)&newPos, &m->sector_id, 0.0f, NULL, 1);
             }
-            st.savedVel.v = st.vel.v;
+            *(Vec3f *)&st.savedVel = *(Vec3f *)&st.vel;
         }
 
         if (numPlanes >= 4U) {
             blocked = 3;
-            vec3_copy(&ship->pos, &st.pos.v);
+            vec3_copy(&ship->pos, (Vec3f *)&st.pos);
             vec3_zero(&ship->vel);
             break;
         }
@@ -1035,13 +964,13 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
             if (has_flag(player, 0x100000) || has_flag(player, 0x80000)) {
                 break;
             }
-            clipVel.v = st.savedVel.v;
-            if (vec3_dot(&clipVel.v, &st.planes.p[i]) < 0.0f) {
-                Vec3fPad saved_vel_copy;
+            *(Vec3f *)&clipVel = *(Vec3f *)&st.savedVel;
+            if (vec3_dot((Vec3f *)&clipVel, &st.planes.p[i]) < 0.0f) {
+                F5Vec3fPadded saved_vel_copy;
                 u16 dmg;
 
-                saved_vel_copy.v = st.savedVel.v;
-                dmg = calc_collision_damage(player, &st.vel.v, &hit.h);
+                *(Vec3f *)&saved_vel_copy = *(Vec3f *)&st.savedVel;
+                dmg = calc_collision_damage(player, (Vec3f *)&st.vel, &hit.h);
 
                 if (dmg != 0 && skipDmg == 0) {
                     CraftDamageMsg ev;
@@ -1054,14 +983,14 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
                     }
                     {
                         f32 s = -20.0f;
-                        ev.vel = st.vel.v;
+                        ev.vel = *(Vec3f *)&st.vel;
                         ev.vel.x *= s;
                         F5_PTR_SET(ev.hit, HitInfo, hitPtr);
                         ev.vel.y *= s;
                         ev.sfx_id = -2;
                         ev.vel.z *= s;
                     }
-                    actor_send_msg(((PlayerCraftMgr *)g_player_craft_mgr)->entityIds[idx_2], ACTOR_MSG_DAMAGE, &ev);
+                    actor_send_msg(((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[idx_2], ACTOR_MSG_DAMAGE, &ev);
                     if (ev.sfx_id >= 0) {
                         sound_play_3d_weapon_sfx(&hit.h.pos, ev.sfx_id);
                     }
@@ -1074,7 +1003,7 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
                         ev.sfx_id = -2;
                     }
                     if (has_flag(player, 0x100000) || has_flag(player, 0x80000)) {
-                        ship->pos = st.pos.v;
+                        ship->pos = *(Vec3f *)&st.pos;
                         vec3_zero(&ship->vel);
                         break;
                     }
@@ -1085,7 +1014,7 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
                     ev.weap = 0x10;
                     ev.srcId = ship->actor_id;
                     ev.dmg = (u16)(u32)(2.0f * fabsf(ship->speed));
-                    ev.vel = st.vel.v;
+                    ev.vel = *(Vec3f *)&st.vel;
                     F5_PTR_SET(ev.hit, HitInfo, hitPtr);
                     vec3_scale(&ev.vel, 20.0f);
                     ev.sfx_id = -2;
@@ -1095,24 +1024,24 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
                     }
                     ev.srcId = 0xFFFF;
                     ev.dmg = 0;
-                    actor_send_msg(((PlayerCraftMgr *)g_player_craft_mgr)->entityIds[idx_2], ACTOR_MSG_DAMAGE, &ev);
+                    actor_send_msg(((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[idx_2], ACTOR_MSG_DAMAGE, &ev);
                     if (ev.sfx_id >= 0) {
                         sound_play_3d_weapon_sfx(&hit.h.pos, ev.sfx_id);
                     }
                 }
 
-                blocked |= clip_velocity(&clipVel.v, &st.planes.p[i], &clipVel.v, 1.2f);
+                blocked |= clip_velocity((Vec3f *)&clipVel, &st.planes.p[i], (Vec3f *)&clipVel, 1.2f);
                 if (g_is_indoor_sector_level == 0 && !(player->flags & 8) && fabsf(hit.h.norm.y) < 0.8f) {
                     f32 spd = ship->speed;
                     f32 minSpd = player->minSpeed;
                     f32 sp = (spd < minSpd) ? minSpd : spd;
-                    clipVel.v.y = (hit.h.norm.y > 0.0f) ? sp : -sp;
+                    clipVel.y = (hit.h.norm.y > 0.0f) ? sp : -sp;
                     ship->slerp_timer = 0.3f;
                 }
             }
 
             for (j = 0; j < numPlanes; j++) {
-                if (j != i && vec3_dot(&clipVel.v, &st.planes.p[j]) < 0.0f) {
+                if (j != i && vec3_dot((Vec3f *)&clipVel, &st.planes.p[j]) < 0.0f) {
                     break;
                 }
             }
@@ -1126,25 +1055,25 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
         }
 
         if (i != numPlanes) {
-            st.vel.v = clipVel.v;
-            st.savedVel.v = clipVel.v;
+            *(Vec3f *)&st.vel = *(Vec3f *)&clipVel;
+            *(Vec3f *)&st.savedVel = *(Vec3f *)&clipVel;
         } else {
             if (numPlanes != 2U) {
                 blocked = 3;
-                vec3_copy(&ship->pos, &st.pos.v);
+                vec3_copy(&ship->pos, (Vec3f *)&st.pos);
                 vec3_zero(&ship->vel);
                 break;
             }
-            creaseDir.v.x = st.planes.p[0].y * st.planes.p[1].z - st.planes.p[1].y * st.planes.p[0].z;
-            creaseDir.v.y = st.planes.p[1].x * st.planes.p[0].z - st.planes.p[0].x * st.planes.p[1].z;
-            creaseDir.v.z = st.planes.p[0].x * st.planes.p[1].y - st.planes.p[1].x * st.planes.p[0].y;
-            vec3_scale(&creaseDir.v, vec3_dot(&creaseDir.v, &st.vel.v));
-            st.vel.v = creaseDir.v;
+            creaseDir.x = st.planes.p[0].y * st.planes.p[1].z - st.planes.p[1].y * st.planes.p[0].z;
+            creaseDir.y = st.planes.p[1].x * st.planes.p[0].z - st.planes.p[0].x * st.planes.p[1].z;
+            creaseDir.z = st.planes.p[0].x * st.planes.p[1].y - st.planes.p[1].x * st.planes.p[0].y;
+            vec3_scale((Vec3f *)&creaseDir, vec3_dot((Vec3f *)&creaseDir, (Vec3f *)&st.vel));
+            *(Vec3f *)&st.vel = *(Vec3f *)&creaseDir;
         }
 
-        if ((player->flags & 8) && vec3_dot(&st.vel.v, &st.origVel.v) < 0.0f) {
+        if ((player->flags & 8) && vec3_dot((Vec3f *)&st.vel, (Vec3f *)&st.origVel) < 0.0f) {
             blocked = 3;
-            vec3_copy(&ship->pos, &st.pos.v);
+            vec3_copy(&ship->pos, (Vec3f *)&st.pos);
             vec3_zero(&ship->vel);
             break;
         }
@@ -1154,8 +1083,8 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
     } while (bumpCount < 4U);
 
     if (bumpCount == 4U) {
-        ship->pos = st.pos.v;
-        ship->vel = st.vel.v;
+        ship->pos = *(Vec3f *)&st.pos;
+        ship->vel = *(Vec3f *)&st.vel;
     }
 
     if (!has_flag(player, 0x40000)) {
@@ -1174,7 +1103,7 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
             ev.vel = ship->vel;
             ev.sfx_id = -2;
             vec3_scale(&ev.vel, -20.0f);
-            actor_send_msg(((PlayerCraftMgr *)g_player_craft_mgr)->entityIds[idx_2], ACTOR_MSG_DAMAGE, &ev);
+            actor_send_msg(((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[idx_2], ACTOR_MSG_DAMAGE, &ev);
         }
     }
 
@@ -1189,13 +1118,13 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
     }
 
     if ((blocked & 7) && ship->speed > 1.0f) {
-        f32 turn = read_axis_pad(&craft->ctrl[idx_2], &g_pad_slots[idx_2]);
+        f32 turn = read_axis_pad((CraftCtrlCfg *)craft->ctrl[idx_2], &g_pad_slots[idx_2]);
         s32 doAlign = 1;
-        Vec3fPad rightVec;
+        F5Vec3fPadded rightVec;
 
         if (turn != 0.0f) {
-            vec3_cross(&rightVec.v, &ship->up, &ship->fwd);
-            if (three_component_dot_product(&rightVec.v, &ship->vel) > 0.0f) {
+            vec3_cross((Vec3f *)&rightVec, &ship->up, &ship->fwd);
+            if (three_component_dot_product((Vec3f *)&rightVec, &ship->vel) > 0.0f) {
                 if (turn < 0.0f) {
                     doAlign = 0;
                 }
@@ -1207,8 +1136,8 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
         if (doAlign) {
             CraftMotionPad tmpShip;
             CraftMtx34Pad mtx;
-            CraftQuatPad targetQuat;
-            CraftQuatPad slerpedQuat;
+            F5Vec4fPadded targetQuat;
+            F5Vec4fPadded slerpedQuat;
             f32 invLen;
 
             tmpShip.m = *(CraftMotion *)ship;
@@ -1219,17 +1148,17 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
                 tmpShip.m.fwd.z = ship->fwd.z;
                 vec3_normalize(&tmpShip.m.fwd);
             }
-            vec3_cross(&rightVec.v, &ship->up, &tmpShip.m.fwd);
+            vec3_cross((Vec3f *)&rightVec, &ship->up, &tmpShip.m.fwd);
             if (g_is_indoor_sector_level == 0 && !(player->flags & 8)) {
-                vec3_cross(&tmpShip.m.up, &tmpShip.m.fwd, &rightVec.v);
+                vec3_cross(&tmpShip.m.up, &tmpShip.m.fwd, (Vec3f *)&rightVec);
             } else {
-                vec3_cross(&tmpShip.m.fwd, &rightVec.v, &ship->up);
+                vec3_cross(&tmpShip.m.fwd, (Vec3f *)&rightVec, &ship->up);
             }
             pose_to_mtx34_scaled(&mtx, &tmpShip, 1.0f);
-            matrix_to_quat(&mtx, &targetQuat.q);
-            quat_slerp_step(&ship->quat, &targetQuat.q, 0.1f, &slerpedQuat.q);
-            ship->targetQuat = targetQuat.q;
-            ship->quat = slerpedQuat.q;
+            matrix_to_quat(&mtx, (Quat *)&targetQuat);
+            quat_slerp_step(&ship->quat, (Quat *)&targetQuat, 0.1f, (Quat *)&slerpedQuat);
+            ship->targetQuat = *(Quat *)&targetQuat;
+            ship->quat = *(Quat *)&slerpedQuat;
             invLen = 1.0f / sqrtf(ship->quat.x * ship->quat.x + ship->quat.y * ship->quat.y +
                                   ship->quat.z * ship->quat.z + ship->quat.w * ship->quat.w);
             if (invLen < 1.0f) {
@@ -1246,19 +1175,19 @@ s32 craft_coll_slide_move(PlayerCraftMgr *craft, u32 idx_2, f32 dt) {
 
 static inline void get_world_bounds(Vec3f *minB, Vec3f *maxB, Vec3f *halfSize) {
 
-    TerrainDim *hdr = F5_PTR_GET(((TerrainCfg *)g_terrain_state)->dim, TerrainDim);
-    f32 maxX = (((f32)hdr->w - ((TerrainCfg *)g_terrain_state)->off_x) * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_x - 10.0f;
-    f32 minX = (-((TerrainCfg *)g_terrain_state)->off_x * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_x + 10.0f;
-    f32 maxZ = (((f32)hdr->h - ((TerrainCfg *)g_terrain_state)->off_z) * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_z - 10.0f;
-    f32 minZ = (-((TerrainCfg *)g_terrain_state)->off_z * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_z + 10.0f;
+    BfnTerrainHeader *hdr = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader);
+    f32 maxX = (((f32)hdr->width - ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.x - 10.0f;
+    f32 minX = (-((BfnTerrainState *)g_terrain_state)->neg_origin.x * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.x + 10.0f;
+    f32 maxZ = (((f32)hdr->height - ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.z - 10.0f;
+    f32 minZ = (-((BfnTerrainState *)g_terrain_state)->neg_origin.z * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.z + 10.0f;
     minB->x = minX;
-    minB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->min_y;
+    minB->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->min_y;
     minB->z = minZ;
     maxB->x = maxZ;
-    maxB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
+    maxB->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
     maxB->z = maxZ;
     halfSize->x = (maxX - minX) * 0.5f;
-    halfSize->y = ((PlayerCraftMgr *)g_player_craft_mgr)->min_y * 0.5f;
+    halfSize->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->min_y * 0.5f;
     halfSize->z = (maxZ - minZ) * 0.5f;
 }
 
@@ -1339,7 +1268,7 @@ static inline s32 collide_check(u16 vis_id, u32 actor_id, Vec3f *pos, Vec3f *ste
     return res;
 }
 
-s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState *pose, f32 dt, f32 overbounce) {
+s32 actor_coll_slide_move(s32 actor_id, BfnHobInst *model, PlayerCraftState *pose, f32 dt, f32 overbounce) {
 
     ActorSlideState ms;
     Vec3f end_pos;
@@ -1365,10 +1294,10 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
     *(u32 *)&new_vel.y = 0;
     *(u32 *)&new_vel.z = 0;
 
-    ms.vel.v = pose->vel;
-    ms.pos.v = pose->pos;
-    ms.saved_vel.v = ms.vel.v;
-    ms.orig_vel.v = ms.vel.v;
+    *(Vec3f *)&ms.vel = pose->vel;
+    *(Vec3f *)&ms.pos = pose->pos;
+    *(Vec3f *)&ms.saved_vel = *(Vec3f *)&ms.vel;
+    *(Vec3f *)&ms.orig_vel = *(Vec3f *)&ms.vel;
 
     sb = hob_inst_get_bounds(model);
     blocked = 0;
@@ -1377,7 +1306,7 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
     center = sb->center;
     rad = sb->radius;
     offset = pose->pos;
-    ms.pos.v = center;
+    *(Vec3f *)&ms.pos = center;
     offset.x -= center.x;
     offset.y -= center.y;
     offset.z -= center.z;
@@ -1386,7 +1315,7 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
         s32 in_bounds;
         u32 i;
 
-        step = ms.vel.v;
+        step = *(Vec3f *)&ms.vel;
         step.x *= time_left;
         step.y *= time_left;
         step.z *= time_left;
@@ -1395,12 +1324,12 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
             break;
         }
 
-        end_pos = ms.pos.v;
+        end_pos = *(Vec3f *)&ms.pos;
         end_pos.x += step.x;
         end_pos.y += step.y;
         end_pos.z += step.z;
 
-        in_bounds = check_bounds(ms.pos.v.x, ms.pos.v.z);
+        in_bounds = check_bounds(ms.pos.x, ms.pos.z);
         if (!in_bounds) {
             end_pos.x += offset.x;
             end_pos.y += offset.y;
@@ -1409,14 +1338,14 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
             break;
         }
 
-        if (collide_check(model->vis_id, actor_id, &ms.pos.v, &step, rad, &hit, 0xFF, 0) == 0) {
+        if (collide_check(model->sector_id, actor_id, (Vec3f *)&ms.pos, &step, rad, &hit, 0xFF, 0) == 0) {
             if (g_is_indoor_sector_level != 0) {
-                sector_coll_slide_move(model->vis_id, &ms.pos.v, &end_pos, &model->vis_id, 0.0f, 0, 1);
+                sector_coll_slide_move(model->sector_id, (Vec3f *)&ms.pos, &end_pos, &model->sector_id, 0.0f, 0, 1);
             }
             end_pos.x += offset.x;
             end_pos.y += offset.y;
             end_pos.z += offset.z;
-            pose->vel = ms.vel.v;
+            pose->vel = *(Vec3f *)&ms.vel;
             vec3_copy_f(&pose->pos, &end_pos);
             break;
         }
@@ -1437,17 +1366,17 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
             norm_nudge.y = norm_nudge.y * inv * 0.01f;
             norm_nudge.z = norm_nudge.z * inv * 0.01f;
 
-            old_pos = ms.pos.v;
-            ms.pos.v.x += step.x;
-            ms.pos.v.y += step.y;
-            ms.pos.v.z += step.z;
-            new_pos = ms.pos.v;
+            old_pos = *(Vec3f *)&ms.pos;
+            ms.pos.x += step.x;
+            ms.pos.y += step.y;
+            ms.pos.z += step.z;
+            new_pos = *(Vec3f *)&ms.pos;
             num_planes = 0;
 
             if (g_is_indoor_sector_level != 0) {
-                sector_coll_slide_move(model->vis_id, &old_pos, &new_pos, &model->vis_id, 0.0f, 0, 1);
+                sector_coll_slide_move(model->sector_id, &old_pos, &new_pos, &model->sector_id, 0.0f, 0, 1);
             }
-            ms.saved_vel.v = ms.vel.v;
+            *(Vec3f *)&ms.saved_vel = *(Vec3f *)&ms.vel;
         }
 
         if (g_is_indoor_sector_level == 0 && g_has_heightmap_terrain != 0 && hit.h.t == 0.0f) {
@@ -1455,7 +1384,7 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
             CollActorPos *poly;
             f32 inv1, inv2;
 
-            hit.h.norm = ms.pos.v;
+            hit.h.norm = *(Vec3f *)&ms.pos;
             poly = &F5_PTR(CollActorPos, g_actor_entries)[hit.h.surfId];
             hit.h.norm.x -= poly->pos.x;
             hit.h.norm.y -= poly->pos.y;
@@ -1475,17 +1404,17 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
             push.y *= 0.1f;
             push.z *= 0.1f;
 
-            ms.pos.v.x += push.x;
-            ms.pos.v.y += push.y;
-            ms.pos.v.z += push.z;
+            ms.pos.x += push.x;
+            ms.pos.y += push.y;
+            ms.pos.z += push.z;
         }
 
         if (num_planes >= 4U) {
             blocked = 3;
-            ms.pos.v.x += offset.x;
-            ms.pos.v.y += offset.y;
-            ms.pos.v.z += offset.z;
-            vec3_copy_f(&pose->pos, &ms.pos.v);
+            ms.pos.x += offset.x;
+            ms.pos.y += offset.y;
+            ms.pos.z += offset.z;
+            vec3_copy_f(&pose->pos, (Vec3f *)&ms.pos);
             vec3_zero_f(&pose->vel);
             break;
         }
@@ -1497,7 +1426,7 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
             u32 j;
             f32 zero = 0.0f;
             u32 da = i, db = num_planes;
-            new_vel = ms.saved_vel.v;
+            new_vel = *(Vec3f *)&ms.saved_vel;
             da ^= db;
             db ^= da;
             da ^= db;
@@ -1524,27 +1453,27 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
         }
 
         if (i != num_planes) {
-            ms.vel.v = new_vel;
-            ms.saved_vel.v = new_vel;
+            *(Vec3f *)&ms.vel = new_vel;
+            *(Vec3f *)&ms.saved_vel = new_vel;
         } else {
             f32 cx, cy, cz, d;
             if (num_planes != 2U) {
                 blocked = 3;
-                ms.pos.v.x += offset.x;
-                ms.pos.v.y += offset.y;
-                ms.pos.v.z += offset.z;
-                vec3_copy_f(&pose->pos, &ms.pos.v);
+                ms.pos.x += offset.x;
+                ms.pos.y += offset.y;
+                ms.pos.z += offset.z;
+                vec3_copy_f(&pose->pos, (Vec3f *)&ms.pos);
                 vec3_zero_f(&pose->vel);
                 break;
             }
             cx = ms.planes.p[0].y * ms.planes.p[1].z - ms.planes.p[1].y * ms.planes.p[0].z;
             cy = ms.planes.p[1].x * ms.planes.p[0].z - ms.planes.p[0].x * ms.planes.p[1].z;
             cz = ms.planes.p[0].x * ms.planes.p[1].y - ms.planes.p[1].x * ms.planes.p[0].y;
-            d = vec3_dot_xyz(cx, cy, cz, &ms.vel.v);
+            d = vec3_dot_xyz(cx, cy, cz, (Vec3f *)&ms.vel);
             crease_vel.x = cx * d;
             crease_vel.y = cy * d;
             crease_vel.z = cz * d;
-            ms.vel.v = crease_vel;
+            *(Vec3f *)&ms.vel = crease_vel;
         }
     }
 
@@ -1553,13 +1482,13 @@ s32 actor_coll_slide_move(s32 actor_id, CraftCollModel *model, PlayerCraftState 
 
 static inline void get_world_bounds_u3(Vec3f *minB, Vec3f *maxB, Vec3f *halfSize) {
 
-    f32 maxX = (((f32)F5_PTR_GET(((TerrainCfg *)g_terrain_state)->dim, TerrainDim)->w - ((TerrainCfg *)g_terrain_state)->off_x) * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_x - 10.0f;
-    minB->x = (-((TerrainCfg *)g_terrain_state)->off_x * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_x + 10.0f;
-    maxB->x = (((f32)F5_PTR_GET(((TerrainCfg *)g_terrain_state)->dim, TerrainDim)->h - ((TerrainCfg *)g_terrain_state)->off_z) * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_z - 10.0f;
-    minB->z = (-((TerrainCfg *)g_terrain_state)->off_z * 4.0f) / ((TerrainCfg *)g_terrain_state)->scale_z + 10.0f;
-    minB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->min_y;
+    f32 maxX = (((f32)F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width - ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.x - 10.0f;
+    minB->x = (-((BfnTerrainState *)g_terrain_state)->neg_origin.x * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.x + 10.0f;
+    maxB->x = (((f32)F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height - ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.z - 10.0f;
+    minB->z = (-((BfnTerrainState *)g_terrain_state)->neg_origin.z * 4.0f) / ((BfnTerrainState *)g_terrain_state)->inv_scale.z + 10.0f;
+    minB->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->min_y;
     maxB->z = maxB->x;
-    maxB->y = ((PlayerCraftMgr *)g_player_craft_mgr)->max_y;
+    maxB->y = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->max_y;
     halfSize->x = (maxX - minB->x) * 0.5f;
     halfSize->y = minB->y * 0.5f;
     halfSize->z = (maxB->z - minB->z) * 0.5f;
@@ -1655,17 +1584,17 @@ s32 sphere_coll_slide_move(PlayerCraftState *pose, u16 *vis_id_ptr, f32 dt, f32 
     *(u32 *)&new_vel.y = 0;
     *(u32 *)&new_vel.z = 0;
 
-    ms.vel.v = pose->vel;
-    ms.pos.v = pose->pos;
-    ms.saved_vel.v = ms.vel.v;
-    ms.orig_vel.v = ms.vel.v;
+    *(Vec3f *)&ms.vel = pose->vel;
+    *(Vec3f *)&ms.pos = pose->pos;
+    *(Vec3f *)&ms.saved_vel = *(Vec3f *)&ms.vel;
+    *(Vec3f *)&ms.orig_vel = *(Vec3f *)&ms.vel;
 
     for (bump = 0; bump < 4U; bump++) {
         s32 in_bounds;
         s32 hit_res;
         u32 i;
 
-        step = ms.vel.v;
+        step = *(Vec3f *)&ms.vel;
         step.x *= time_left;
         step.y *= time_left;
         step.z *= time_left;
@@ -1674,29 +1603,29 @@ s32 sphere_coll_slide_move(PlayerCraftState *pose, u16 *vis_id_ptr, f32 dt, f32 
             break;
         }
 
-        end_pos = ms.pos.v;
+        end_pos = *(Vec3f *)&ms.pos;
         end_pos.x += step.x;
         end_pos.y += step.y;
         end_pos.z += step.z;
 
-        in_bounds = check_bounds_u3(ms.pos.v.x, ms.pos.v.z);
+        in_bounds = check_bounds_u3(ms.pos.x, ms.pos.z);
         if (!in_bounds) {
             vec3_copy_f(&pose->pos, &end_pos);
             break;
         }
 
         if (g_is_indoor_sector_level != 0) {
-            hit_res = sector_coll_sphere_sweep(*vis_id_ptr, &ms.pos.v, &step, radius, &hit, 0xFF);
+            hit_res = sector_coll_sphere_sweep(*vis_id_ptr, (Vec3f *)&ms.pos, &step, radius, &hit, 0xFF);
         } else {
-            hit_res = obb_raycast_terrain_grid(&ms.pos.v, &step, radius, &hit, 0xFF);
+            hit_res = obb_raycast_terrain_grid((Vec3f *)&ms.pos, &step, radius, &hit, 0xFF);
         }
 
         if (hit_res == 0) {
             if (g_is_indoor_sector_level != 0) {
-                sector_coll_slide_move(*vis_id_ptr, &ms.pos.v, &end_pos, vis_id_ptr, 0.0f, 0, 1);
+                sector_coll_slide_move(*vis_id_ptr, (Vec3f *)&ms.pos, &end_pos, vis_id_ptr, 0.0f, 0, 1);
             }
             vec3_copy_f(&pose->pos, &end_pos);
-            pose->vel = ms.vel.v;
+            pose->vel = *(Vec3f *)&ms.vel;
             break;
         }
 
@@ -1716,17 +1645,17 @@ s32 sphere_coll_slide_move(PlayerCraftState *pose, u16 *vis_id_ptr, f32 dt, f32 
             norm_nudge.y = norm_nudge.y * inv * 0.01f;
             norm_nudge.z = norm_nudge.z * inv * 0.01f;
 
-            old_pos = ms.pos.v;
-            ms.pos.v.x += step.x;
-            ms.pos.v.y += step.y;
-            ms.pos.v.z += step.z;
-            new_pos = ms.pos.v;
+            old_pos = *(Vec3f *)&ms.pos;
+            ms.pos.x += step.x;
+            ms.pos.y += step.y;
+            ms.pos.z += step.z;
+            new_pos = *(Vec3f *)&ms.pos;
             num_planes = 0;
 
             if (g_is_indoor_sector_level != 0) {
                 sector_coll_slide_move(*vis_id_ptr, &old_pos, &new_pos, vis_id_ptr, 0.0f, 0, 1);
             }
-            ms.saved_vel.v = ms.vel.v;
+            *(Vec3f *)&ms.saved_vel = *(Vec3f *)&ms.vel;
         }
 
         if (g_is_indoor_sector_level == 0 && g_has_heightmap_terrain != 0 && hit.h.t == 0.0f) {
@@ -1734,7 +1663,7 @@ s32 sphere_coll_slide_move(PlayerCraftState *pose, u16 *vis_id_ptr, f32 dt, f32 
             CollActorPos *poly;
             f32 inv1, inv2;
 
-            hit.h.norm = ms.pos.v;
+            hit.h.norm = *(Vec3f *)&ms.pos;
             poly = &F5_PTR(CollActorPos, g_actor_entries)[hit.h.surfId];
             hit.h.norm.x -= poly->pos.x;
             hit.h.norm.y -= poly->pos.y;
@@ -1754,14 +1683,14 @@ s32 sphere_coll_slide_move(PlayerCraftState *pose, u16 *vis_id_ptr, f32 dt, f32 
             push.y *= 0.1f;
             push.z *= 0.1f;
 
-            ms.pos.v.x += push.x;
-            ms.pos.v.y += push.y;
-            ms.pos.v.z += push.z;
+            ms.pos.x += push.x;
+            ms.pos.y += push.y;
+            ms.pos.z += push.z;
         }
 
         if (num_planes >= 4U) {
             blocked = 3;
-            vec3_copy_f(&pose->pos, &ms.pos.v);
+            vec3_copy_f(&pose->pos, (Vec3f *)&ms.pos);
             vec3_zero_f(&pose->vel);
             break;
         }
@@ -1771,7 +1700,7 @@ s32 sphere_coll_slide_move(PlayerCraftState *pose, u16 *vis_id_ptr, f32 dt, f32 
 
         for (i = 0; i < num_planes; i++) {
             u32 j;
-            new_vel = ms.saved_vel.v;
+            new_vel = *(Vec3f *)&ms.saved_vel;
             if (vec3_dot_u3(&new_vel, &ms.planes.p[i]) < 0.0f) {
                 blocked |= clip_velocity_u3(&new_vel, &ms.planes.p[i], overbounce);
             }
@@ -1788,29 +1717,29 @@ s32 sphere_coll_slide_move(PlayerCraftState *pose, u16 *vis_id_ptr, f32 dt, f32 
         }
 
         if (i != num_planes) {
-            ms.vel.v = new_vel;
-            ms.saved_vel.v = new_vel;
+            *(Vec3f *)&ms.vel = new_vel;
+            *(Vec3f *)&ms.saved_vel = new_vel;
         } else {
             f32 cx, cy, cz, d;
             if (num_planes != 2U) {
                 blocked = 3;
-                vec3_copy_f(&pose->pos, &ms.pos.v);
+                vec3_copy_f(&pose->pos, (Vec3f *)&ms.pos);
                 vec3_zero_f(&pose->vel);
                 break;
             }
             cx = ms.planes.p[0].y * ms.planes.p[1].z - ms.planes.p[1].y * ms.planes.p[0].z;
             cy = ms.planes.p[1].x * ms.planes.p[0].z - ms.planes.p[0].x * ms.planes.p[1].z;
             cz = ms.planes.p[0].x * ms.planes.p[1].y - ms.planes.p[1].x * ms.planes.p[0].y;
-            d = vec3_dot_xyz(cx, cy, cz, &ms.vel.v);
+            d = vec3_dot_xyz(cx, cy, cz, (Vec3f *)&ms.vel);
             crease_vel.x = cx * d;
             crease_vel.y = cy * d;
             crease_vel.z = cz * d;
-            ms.vel.v = crease_vel;
+            *(Vec3f *)&ms.vel = crease_vel;
         }
 
-        if (vec3_dot_u3(&ms.vel.v, &ms.orig_vel.v) < 0.0f) {
+        if (vec3_dot_u3((Vec3f *)&ms.vel, (Vec3f *)&ms.orig_vel) < 0.0f) {
             blocked = 3;
-            vec3_copy_f(&pose->pos, &ms.pos.v);
+            vec3_copy_f(&pose->pos, (Vec3f *)&ms.pos);
             vec3_zero_f(&pose->vel);
             break;
         }
@@ -1869,7 +1798,7 @@ s32 coll_clip_velocity(s32 unused_mgr, Vec3f *vel, Vec3f *normal, f32 overbounce
     return clip_flags;
 }
 
-s32 model_coll_sphere_sweep(CraftCollModel *model, void *actor_id, void *start_pos, void *delta, f32 radius, void *out_hit, u32 coll_mask) {
+s32 model_coll_sphere_sweep(BfnHobInst *model, void *actor_id, void *start_pos, void *delta, f32 radius, void *out_hit, u32 coll_mask) {
 
-    return world_coll_sphere_sweep(model->vis_id, actor_id, start_pos, delta, radius, out_hit, (u16)coll_mask);
+    return world_coll_sphere_sweep(model->sector_id, actor_id, start_pos, delta, radius, out_hit, (u16)coll_mask);
 }

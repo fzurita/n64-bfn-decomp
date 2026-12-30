@@ -4,7 +4,7 @@
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "f5_shared_types.h"
-#include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef union {
     u32 u_arr[1];
@@ -79,15 +79,6 @@ typedef struct {
 } SectorCollFace;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x12];
-    /* 0x12 */ u16 numCells;
-    /* 0x14 */ u8 pad14[0x20];
-    /* 0x34 */ f32 offX;
-    /* 0x38 */ f32 offY;
-    /* 0x3C */ f32 offZ;
-} SectorWorldHdr;
-
-typedef struct {
     /* 0x00 */ u16 flags;
     /* 0x02 */ u16 face_idx;
     /* 0x04 */ u8 face_count;
@@ -104,7 +95,7 @@ typedef struct {
 } SectorCollCell;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(SectorWorldHdr) hdr;
+    /* 0x00 */ F5_PTR_CELL(BfnWorldHeader) hdr;
     /* 0x04 */ s32 verts;
     /* 0x08 */ F5_PTR_CELL(Vec3s) normals;
     /* 0x0C */ F5_PTR_CELL(SectorCollFace) faces;
@@ -143,19 +134,6 @@ typedef struct {
 } CollSphere;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x64];
-    /* 0x64 */ s32 has_coll_boxes;
-} ActorModelData;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(ActorModelData) model_data;
-    /* 0x04 */ u8 pad04[4];
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 pad0A[4];
-    /* 0x0E */ u16 sector_id;
-} ActorModelNode;
-
-typedef struct {
     /* 0x00 */ u8 pad00[0x24];
     /* 0x24 */ Vec3f vel;
 } ActorKinematics;
@@ -164,14 +142,6 @@ typedef struct {
     /* 0x00 */ u8 pad00[8];
     /* 0x08 */ u32 flags8;
 } ActorCollFlags;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[8];
-    /* 0x08 */ F5_PTR_CELL(ActorKinematics) kinematics;
-    /* 0x0C */ F5_PTR_CELL(ActorModelNode) model_node;
-    /* 0x10 */ F5_PTR_CELL(ActorCollFlags) coll_flags;
-    /* 0x14 */ s32 id;
-} MovingActorEntry;
 
 typedef struct {
     Vec3f vec;
@@ -184,7 +154,7 @@ typedef struct {
     /* 0x000 */ Vec3f pos;
     /* 0x00C */ u8 pad0C[0x18];
     /* 0x024 */ Vec3f vel24;
-    /* 0x030 */ F5_PTR_CELL(ActorModelNode) model_node;
+    /* 0x030 */ F5_PTR_CELL(BfnHobInst) model_node;
     /* 0x034 */ u8 pad34[0x2F8];
     /* 0x32C */ s32 actor_id;
     /* 0x330 */ u8 pad330[0xB8];
@@ -202,16 +172,6 @@ typedef struct {
 } CraftCollDamageMsg;
 
 typedef struct {
-    /* 0x000 */ u8 pad00[0x120];
-    /* 0x120 */ u32 flags120;
-} PlayerCraftCollSlot;
-
-typedef struct {
-    /* 0x000 */ u8 pad00[0x1B0];
-    /* 0x1B0 */ F5_PTR_CELL(PlayerCraftCollSlot) slots[2];
-} PlayerCraftCollMgr;
-
-typedef struct {
     s32 vals[3];
 } EntityTypeFilter;
 
@@ -223,7 +183,7 @@ extern Vec3f g_poly_coll_hit_pos;
 extern s32 g_sector_coll_stack_depth;
 extern u8 g_sector_move_collided;
 extern u8 g_is_indoor_sector_level;
-extern PlayerCraftCollMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 g_entity_list_shields;
 extern const EntityTypeFilter k_indoor_overlap_entity_lists;
 extern u8 g_current_level_id;
@@ -656,11 +616,11 @@ s32 coll_sweep_sphere_vs_sphere(Vec3f *start_pos, Vec3f *sweep_dir, f32 src_radi
     }
 }
 
-static inline PlayerCraftCollSlot *get_player(PlayerCraftCollMgr *ctx, u32 idx) {
+static inline BfnPlayerCraftSlot *get_player(BfnPlayerCraftMgr *ctx, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(ctx->slots[idx], PlayerCraftCollSlot);
+    return F5_PTR_GET(ctx->slots[idx], BfnPlayerCraftSlot);
 }
 
 static inline s32 vec3_near_zero(Vec3f *v) {
@@ -742,8 +702,8 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
     s32 i;
     void *p;
     vis_ptr = NULL;
-    p = F5_PTR_GET(craft->model_node, ActorModelNode);
-    area = ((ActorModelNode *)p)->sector_id;
+    p = F5_PTR_GET(craft->model_node, BfnHobInst);
+    area = ((BfnHobInst *)p)->sector_id;
     list = s_list;
     min_x = craft->pos.x - radius;
     max_x = craft->pos.x + radius;
@@ -771,15 +731,15 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
     for (i = 0; list.vals[i] != INVALID_IDX_U16; i++) {
         s32 id = actor_list_iter_begin(((s32 *)g_entity_type_lists)[list.vals[i]], &iter);
         while (id != INVALID_IDX_U16) {
-            MovingActorEntry *obj = actor_get_entry(id);
+            BfnActorEntry *obj = actor_get_entry(id);
             if (obj != NULL && (craft->actor_id == INVALID_IDX_U16 || craft->actor_id != obj->id)) {
-                ActorModelNode *objc = F5_PTR_GET(obj->model_node, ActorModelNode);
+                BfnHobInst *objc = F5_PTR_GET(obj->model, BfnHobInst);
                 if (objc != NULL && !(objc->flags & ACTOR_MODEL_FLAG_NO_COLL)) {
-                    if (F5_PTR_GET(obj->coll_flags, ActorCollFlags) != NULL) {
-                        F5_PTR_GET(obj->coll_flags, ActorCollFlags)->flags8 &= ~ACTOR_COLL_FLAG_HIT_THIS_STEP;
+                    if (F5_PTR_GET(obj->ai_sub, ActorCollFlags) != NULL) {
+                        F5_PTR_GET(obj->ai_sub, ActorCollFlags)->flags8 &= ~ACTOR_COLL_FLAG_HIT_THIS_STEP;
                     }
-                    if (!vec3_is_zero(&F5_PTR_GET(obj->kinematics, ActorKinematics)->vel)) {
-                        objc = F5_PTR_GET(obj->model_node, ActorModelNode);
+                    if (!vec3_is_zero(&F5_PTR_GET(obj->pose, ActorKinematics)->vel)) {
+                        objc = F5_PTR_GET(obj->model, BfnHobInst);
                         {
                             s32 dst_id;
                             if (g_is_indoor_sector_level == 0 || area == INVALID_IDX_U16 ||
@@ -791,7 +751,7 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                             rad_sq = sph->rad_sq;
                             to_arg0 = craft->pos;
                             vec3_sub_inplace(&to_arg0, &center);
-                            disp = F5_PTR_GET(obj->kinematics, ActorKinematics)->vel;
+                            disp = F5_PTR_GET(obj->pose, ActorKinematics)->vel;
                             vec3_scale_inplace(&disp, dt);
                             end_pos = center;
                             vec3_add_inplace(&end_pos, &disp);
@@ -831,8 +791,8 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                                 hi_z += r;
 
                                 if (!(hi_x < min_x) && !(max_x < lo_x) && !(hi_y < min_y) && !(max_y < lo_y) && !(hi_z < min_z) && !(max_z < lo_z)) {
-                                    if (F5_PTR_GET(F5_PTR_GET(obj->model_node, ActorModelNode)->model_data, ActorModelData)->has_coll_boxes != 0 && !vec3_near_zero(&disp)) {
-                                        if (coll_sphere_sweep_model_boxes(F5_PTR_GET(craft->model_node, ActorModelNode), &start_pos, &disp, r, &hit, 1.0f) != 0) {
+                                    if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(obj->model, BfnHobInst)->def, BfnHobModelDef)->clone_state, void) != NULL && !vec3_near_zero(&disp)) {
+                                        if (coll_sphere_sweep_model_boxes(F5_PTR_GET(craft->model_node, BfnHobInst), &start_pos, &disp, r, &hit, 1.0f) != 0) {
                                             CraftCollDamageMsg msg;
                                             Vec3f norm_disp;
                                             f32 d;
@@ -852,7 +812,7 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                                             }
                                             msg.dmg = (u32)d;
                                             F5_PTR_SET(msg.hit, WorldSweepHit, &hit);
-                                            msg.knockback = F5_PTR_GET(obj->kinematics, ActorKinematics)->vel;
+                                            msg.knockback = F5_PTR_GET(obj->pose, ActorKinematics)->vel;
                                             vec3_negate_inplace(&msg.knockback);
                                             if (vec3_dot(&craft->vel24, &to_arg0) < 0.0f) {
                                                 vec3_add_inplace(&msg.knockback, &craft->vel24);
@@ -865,18 +825,18 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                                             }
                                             vec3_normalize(&to_arg0);
                                             proj = vec3_dot(&disp, &to_arg0);
-                                            if (F5_PTR_GET(obj->coll_flags, ActorCollFlags) != NULL && proj > 0.0f && vec3_dot(&craft->vel24, &to_arg0) < 0.0f) {
+                                            if (F5_PTR_GET(obj->ai_sub, ActorCollFlags) != NULL && proj > 0.0f && vec3_dot(&craft->vel24, &to_arg0) < 0.0f) {
                                                 vec3_scale_inplace(&to_arg0, proj);
                                                 add_push_slot(craft, 1, &to_arg0, 0.1f, 1);
                                             }
                                             {
-                                                PlayerCraftCollMgr *g = &g_player_craft_mgr;
+                                                BfnPlayerCraftMgr *g = &g_player_craft_mgr;
                                                 {
                                                     s32 da = hit.obj_id ^ craft->actor_id;
                                                     s32 db = da ^ hit_any;
                                                     da ^= db;
                                                 }
-                                                if (get_player(g, 0)->flags120 & 4) {
+                                                if (get_player(g, 0)->flags & 4) {
                                                     s32 dmg = msg.dmg;
                                                     if (dmg < 10) {
                                                         dmg = 10;
@@ -893,8 +853,8 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                                                 sound_play_3d_weapon_sfx(&hit.pos, msg.sfx);
                                             }
                                             hit_any = 1;
-                                            if (F5_PTR_GET(obj->coll_flags, ActorCollFlags) != NULL) {
-                                                F5_PTR_GET(obj->coll_flags, ActorCollFlags)->flags8 |= ACTOR_COLL_FLAG_HIT_THIS_STEP;
+                                            if (F5_PTR_GET(obj->ai_sub, ActorCollFlags) != NULL) {
+                                                F5_PTR_GET(obj->ai_sub, ActorCollFlags)->flags8 |= ACTOR_COLL_FLAG_HIT_THIS_STEP;
                                             }
                                         }
                                     } else {
@@ -917,7 +877,7 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                                                 d = 0.0f;
                                             }
                                             F5_PTR_SET(msg.hit, WorldSweepHit, &hit);
-                                            msg.knockback = F5_PTR_GET(obj->kinematics, ActorKinematics)->vel;
+                                            msg.knockback = F5_PTR_GET(obj->pose, ActorKinematics)->vel;
                                             vec3_negate_inplace(&msg.knockback);
                                             if (vec3_dot(&craft->vel24, &to_arg0) < 0.0f) {
                                                 vec3_add_inplace(&msg.knockback, &craft->vel24);
@@ -930,18 +890,18 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                                             }
                                             vec3_normalize(&to_arg0);
                                             proj = vec3_dot(&disp, &to_arg0);
-                                            if (F5_PTR_GET(obj->coll_flags, ActorCollFlags) != NULL && proj > 0.0f && vec3_dot(&craft->vel24, &to_arg0) < 0.0f) {
+                                            if (F5_PTR_GET(obj->ai_sub, ActorCollFlags) != NULL && proj > 0.0f && vec3_dot(&craft->vel24, &to_arg0) < 0.0f) {
                                                 vec3_scale_inplace(&to_arg0, proj);
                                                 add_push_slot(craft, 1, &to_arg0, 0.1f, 1);
                                             }
                                             {
-                                                PlayerCraftCollMgr *g = &g_player_craft_mgr;
+                                                BfnPlayerCraftMgr *g = &g_player_craft_mgr;
                                                 {
                                                     s32 da = hit.obj_id ^ craft->actor_id;
                                                     s32 db = da ^ hit_any;
                                                     da ^= db;
                                                 }
-                                                if (get_player(g, 0)->flags120 & 4) {
+                                                if (get_player(g, 0)->flags & 4) {
                                                     s32 dmg = msg.dmg;
                                                     if (dmg < 10) {
                                                         dmg = 10;
@@ -958,7 +918,7 @@ s32 coll_check_craft_vs_moving_actors(CraftCollState *craft, f32 radius, f32 dt)
                                                 sound_play_3d_weapon_sfx(&hit.pos, msg.sfx);
                                             }
                                             hit_any = 1;
-                                            p = F5_PTR_GET(obj->coll_flags, ActorCollFlags);
+                                            p = F5_PTR_GET(obj->ai_sub, ActorCollFlags);
                                             if (p != NULL) {
                                                 ((ActorCollFlags *)p)->flags8 |= ACTOR_COLL_FLAG_HIT_THIS_STEP;
                                             }
@@ -1064,9 +1024,9 @@ s32 coll_sweep_sphere_vs_actors(u16 sector_id, s32 ignore_actor_id, Vec3f *start
 
     cur_id = actor_list_iter_begin(list_id, &iter);
     while (cur_id != INVALID_IDX_U16) {
-        MovingActorEntry *obj = actor_get_entry(cur_id);
+        BfnActorEntry *obj = actor_get_entry(cur_id);
         if (obj != NULL && (ignore_actor_id == INVALID_IDX_U16 || ignore_actor_id != obj->id)) {
-            ActorModelNode *node = F5_PTR_GET(obj->model_node, ActorModelNode);
+            BfnHobInst *node = F5_PTR_GET(obj->model, BfnHobInst);
             if (node != NULL && !(node->flags & ACTOR_MODEL_FLAG_NO_COLL)) {
                 if (g_is_indoor_sector_level == 0 || sector_id == INVALID_IDX_U16 ||
                     (u16)(dst_id = node->sector_id) == INVALID_IDX_U16 ||
@@ -1095,8 +1055,8 @@ s32 coll_sweep_sphere_vs_actors(u16 sector_id, s32 ignore_actor_id, Vec3f *start
                         if (!(max_x < sx0) && !(sx1 < min_x) &&
                             !(max_z < sz0) && !(sz1 < min_z) &&
                             !(max_y < sy0) && !(sy1 < min_y)) {
-                            if (F5_PTR_GET(F5_PTR_GET(obj->model_node, ActorModelNode)->model_data, ActorModelData)->has_coll_boxes != 0 && !is_zero_vec(sweep_delta)) {
-                                if (coll_sphere_sweep_model_boxes(F5_PTR_GET(obj->model_node, ActorModelNode), start_pos, sweep_delta, radius, &cur_hit, 1.0f) != 0) {
+                            if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(obj->model, BfnHobInst)->def, BfnHobModelDef)->clone_state, void) != NULL && !is_zero_vec(sweep_delta)) {
+                                if (coll_sphere_sweep_model_boxes(F5_PTR_GET(obj->model, BfnHobInst), start_pos, sweep_delta, radius, &cur_hit, 1.0f) != 0) {
                                     if (cur_hit.t < best_t) {
                                         best_t = cur_hit.t;
                                         cur_hit.hit_type = 4;
@@ -1195,11 +1155,11 @@ s32 coll_check_indoor_actor_overlap(u16 idx_2, s32 actor_id, Vec3f *vec, f32 val
         handle = actor_list_iter_begin(list_id, &iter);
         arr = (const s32 *)handle;
         while (handle != INVALID_IDX_U16) {
-            MovingActorEntry *obj = actor_get_entry(handle);
+            BfnActorEntry *obj = actor_get_entry(handle);
             if (obj != NULL && (actor_id == INVALID_IDX_U16 || actor_id != obj->id)) {
-                ActorModelNode *model = F5_PTR_GET(obj->model_node, ActorModelNode);
+                BfnHobInst *model = F5_PTR_GET(obj->model, BfnHobInst);
                 if (model != NULL && !(model->flags & ACTOR_MODEL_FLAG_NO_COLL)) {
-                    if (!vec3_is_zero_u7(&F5_PTR_GET(obj->kinematics, ActorKinematics)->vel)) {
+                    if (!vec3_is_zero_u7(&F5_PTR_GET(obj->pose, ActorKinematics)->vel)) {
                         s32 sector;
                         if (g_is_indoor_sector_level == 0 || idx_2 == INVALID_IDX_U16 ||
                             (u16)(sector = model->sector_id) == INVALID_IDX_U16 ||
@@ -1229,7 +1189,7 @@ s32 coll_check_indoor_actor_overlap(u16 idx_2, s32 actor_id, Vec3f *vec, f32 val
                                     msg.dmg = 0xA;
                                     F5_PTR_SET(msg.hit, WorldSweepHit, &hit);
                                     hit.obj_id = target_id;
-                                    msg.knockback = F5_PTR_GET(obj->kinematics, ActorKinematics)->vel;
+                                    msg.knockback = F5_PTR_GET(obj->pose, ActorKinematics)->vel;
                                     msg.knockback.x *= -20.0f;
                                     msg.knockback.y *= -20.0f;
                                     msg.knockback.z *= -20.0f;
@@ -1284,10 +1244,10 @@ static inline void knar_to_world_vec(Vec3f *dst, Vec3f *src) {
 
 static inline void knar_to_world_pos(Vec3f *dst, Vec3f *src) {
 
-    SectorWorldHdr *hdr = F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, SectorWorldHdr);
-    dst->x = src->x * 10.0f - hdr->offX * 10.0f;
-    dst->y = -src->z * 10.0f + hdr->offZ * 10.0f;
-    dst->z = src->y * 10.0f - hdr->offY * 10.0f;
+    BfnWorldHeader *hdr = F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, BfnWorldHeader);
+    dst->x = src->x * 10.0f - hdr->offset.x * 10.0f;
+    dst->y = -src->z * 10.0f + hdr->offset.z * 10.0f;
+    dst->z = src->y * 10.0f - hdr->offset.y * 10.0f;
 }
 
 static inline f32 raycast_cells_u8(SectorCollCell *cell, Vec3f *origin, Vec3f *dir, f32 dist, f32 radius, s32 flags) {
@@ -1318,7 +1278,7 @@ s32 sector_coll_sphere_sweep(u16 sector_id, Vec3f *start_pos, Vec3f *delta, f32 
     F5Vec3fPadded p0;
     F5Vec3fPadded dir;
     SectorCollCell *cell;
-    SectorWorldHdr *hdr;
+    BfnWorldHeader *hdr;
     f32 len;
     f32 rad;
     s32 flags;
@@ -1326,7 +1286,7 @@ s32 sector_coll_sphere_sweep(u16 sector_id, Vec3f *start_pos, Vec3f *delta, f32 
     u16 curCell;
     SectorCollHitRec *hit;
 
-    if (sector_id >= F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, SectorWorldHdr)->numCells) {
+    if (sector_id >= F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, BfnWorldHeader)->sector_count) {
         if (out_hit != NULL) {
             out_hit->sector_id = sector_id;
         }
@@ -1338,10 +1298,10 @@ s32 sector_coll_sphere_sweep(u16 sector_id, Vec3f *start_pos, Vec3f *delta, f32 
     vec3_norm_inline((Vec3f *)&normDir);
     len = sqrtf(delta->x * delta->x + delta->y * delta->y + delta->z * delta->z);
 
-    hdr = F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, SectorWorldHdr);
-    p0.x = start_pos->x / 10.0f + hdr->offX;
-    p0.y = start_pos->z / 10.0f + hdr->offY;
-    p0.z = -start_pos->y / 10.0f + hdr->offZ;
+    hdr = F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, BfnWorldHeader);
+    p0.x = start_pos->x / 10.0f + hdr->offset.x;
+    p0.y = start_pos->z / 10.0f + hdr->offset.y;
+    p0.z = -start_pos->y / 10.0f + hdr->offset.z;
 
     rad = radius / 10.0f;
     world_to_knar_vec((Vec3f *)&dir, (Vec3f *)&normDir);
@@ -1426,10 +1386,10 @@ static inline f32 raycast_cells_u9(SectorCollCell *cell, Vec3f *origin, Vec3f *d
 
 static inline void knar_to_world_pos_u9(Vec3f *dst, Vec3f *src) {
 
-    SectorWorldHdr *hdr = F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, SectorWorldHdr);
-    dst->x = src->x * 10.0f - hdr->offX * 10.0f;
-    dst->y = -src->z * 10.0f + hdr->offZ * 10.0f;
-    dst->z = src->y * 10.0f - hdr->offY * 10.0f;
+    BfnWorldHeader *hdr = F5_PTR_GET(F5_PTR(SectorCollWorld, g_world_sector)->hdr, BfnWorldHeader);
+    dst->x = src->x * 10.0f - hdr->offset.x * 10.0f;
+    dst->y = -src->z * 10.0f + hdr->offset.z * 10.0f;
+    dst->z = src->y * 10.0f - hdr->offset.y * 10.0f;
 }
 
 s32 sector_coll_slide_move(u16 idx_2, Vec3f *vec, Vec3f *dst_2, u16 *ptr, f32 val, Vec3f *dst_3, s32 flags_2) {
@@ -1444,18 +1404,18 @@ s32 sector_coll_slide_move(u16 idx_2, Vec3f *vec, Vec3f *dst_2, u16 *ptr, f32 va
     f32 rad;
     SectorCollHitRec *hit;
 
-    if (idx_2 >= F5_PTR_GET(world->hdr, SectorWorldHdr)->numCells) {
+    if (idx_2 >= F5_PTR_GET(world->hdr, BfnWorldHeader)->sector_count) {
         *ptr = idx_2;
         return 0;
     }
 
-    p0.x = vec->x / 10.0f + F5_PTR_GET(world->hdr, SectorWorldHdr)->offX;
-    p0.y = vec->z / 10.0f + F5_PTR_GET(world->hdr, SectorWorldHdr)->offY;
-    p0.z = -vec->y / 10.0f + F5_PTR_GET(world->hdr, SectorWorldHdr)->offZ;
+    p0.x = vec->x / 10.0f + F5_PTR_GET(world->hdr, BfnWorldHeader)->offset.x;
+    p0.y = vec->z / 10.0f + F5_PTR_GET(world->hdr, BfnWorldHeader)->offset.y;
+    p0.z = -vec->y / 10.0f + F5_PTR_GET(world->hdr, BfnWorldHeader)->offset.z;
 
-    p1.x = dst_2->x / 10.0f + F5_PTR_GET(world->hdr, SectorWorldHdr)->offX;
-    p1.y = dst_2->z / 10.0f + F5_PTR_GET(world->hdr, SectorWorldHdr)->offY;
-    p1.z = -dst_2->y / 10.0f + F5_PTR_GET(world->hdr, SectorWorldHdr)->offZ;
+    p1.x = dst_2->x / 10.0f + F5_PTR_GET(world->hdr, BfnWorldHeader)->offset.x;
+    p1.y = dst_2->z / 10.0f + F5_PTR_GET(world->hdr, BfnWorldHeader)->offset.y;
+    p1.z = -dst_2->y / 10.0f + F5_PTR_GET(world->hdr, BfnWorldHeader)->offset.z;
 
     ret = 0;
     *ptr = idx_2;

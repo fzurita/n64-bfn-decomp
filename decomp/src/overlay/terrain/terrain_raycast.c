@@ -4,6 +4,7 @@
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef enum RayCellEntryEdge {
     RAY_CELL_EDGE_NEG_Z = 0,
@@ -35,167 +36,44 @@ enum {
 };
 
 typedef struct {
-    u16 width;
-    u16 height;
-    u8 pad04[0x10];
-    f32 origin_y;
-    u8 pad18[0x04];
-    f32 scale_x;
-    f32 scale_y;
-    f32 scale_z;
-    u8 pad28[0x28];
-    F5_PTR_CELL(s8) heights;
-} TerrainMap;
-typedef struct {
-    F5_PTR_CELL(TerrainMap) map;
-    u8 pad04[0x04];
-    f32 inv_scale_x;
-    u8 pad0C[0x04];
-    f32 inv_scale_z;
-    f32 offset_x;
-    u8 pad18[0x04];
-    f32 offset_z;
-} TerrainGlobals;
-typedef struct {
-    u8 pad00[0x04];
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 nx;
-    f32 ny;
-    f32 nz;
-} TerrainHit;
-typedef struct {
-    u8 r, g, b, a;
-} Color32;
-typedef struct {
-    s16 minX;
-    s16 maxX;
+    s16 min_x;
+    s16 max_x;
 } WaterSpan;
+
 typedef struct {
-    f32 baseH;
+    f32 base_h;
     f32 amp0;
     f32 amp1;
     s32 scroll_u_speed;
     s32 scroll_v_speed;
-    F5_PTR_CELL(u16) rowOffs;
+    F5_PTR_CELL(u16) row_offs;
     F5_PTR_CELL(WaterSpan) spans;
 } WaterInfo;
-typedef struct {
-    u16 width;
-    u16 height;
-    u8 pad04[0x18];
-    f32 scale_x;
-    f32 scale_y;
-    f32 scale_z;
-    u8 pad28[0x28];
-    F5_PTR_CELL(s8) heightMap;
-    u8 pad54[0x0C];
-    F5_PTR_CELL(WaterInfo) water;
-} TerrainInfo;
-typedef struct {
-    F5_PTR_CELL(TerrainInfo) info;
-    f32 flags;
-    f32 scaleX;
-    f32 scaleY;
-    f32 scaleZ;
-    f32 offX;
-    f32 offset_y;
-    f32 offZ;
-} TerrainWaterQueryGlobals;
-typedef struct {
-    f32 x, y, z;
-} Vec3;
-typedef struct {
-    s16 type;
-    Vec3 pos;
-    Vec3 norm;
-} HitInfo;
-typedef struct {
-    Vec3 v;
-    u8 pad[0x34];
-} VecPad;
-typedef struct {
-    F5_PTR_CELL(TerrainInfo) info;
-    F5_PTR_CELL(u16) cellLists;
-    f32 scaleX;
-    f32 scaleY;
-    f32 scaleZ;
-    f32 offX;
-    f32 offset_y;
-    f32 offZ;
-} TerrainCellRayGlobals;
-typedef struct {
-    u8 pad00[0x16];
-    u8 flags;
-    u8 cond_flag;
-    u8 pad18[0x04];
-} SceneObj;
-typedef struct {
-    Vec3 center;
-    f32 halfExt[3];
-    Vec3 axis[3];
-} Obb;
-typedef struct {
-    s16 type;
-    s16 objId;
-    Vec3 pos;
-    Vec3 norm;
-    f32 t;
-    f32 dist;
-    f32 vol;
-} RayHit;
-typedef struct {
-    u8 pad0[0x10];
-    Vec3f normal;
-    f32 t;
-} TerrainQuadRayHit;
+
 typedef struct {
     u16 cell_list_off;
     s8 min_y;
-    u8 pad03[0x11];
+    u8 pad_03[0x11];
 } TerrainTile;
+
 typedef struct {
-    u16 hm_size;
-    u16 pad02;
-    u16 width;
-    u16 height;
-    u8 pad08[0x48];
-    F5_PTR_CELL(s8) heightmap;
-    F5_PTR_CELL(TerrainTile) tiles;
-} TerrainData;
-typedef struct {
-    F5_PTR_CELL(TerrainData) data;
-    u32 pad04;
-    Vec3f scale;
-    Vec3f offset;
-} TerrainState;
-typedef struct {
-    u8 pad00[0x16];
+    u8 pad_00[0x16];
     u8 flags;
     u8 cond_flag;
-    u8 pad18[0x04];
-} ObbActorRec;
+    u8 pad_18[0x04];
+} RaycastActorEntry;
+
 typedef struct {
     Vec3f center;
-    f32 halfExt[3];
-    Vec3f axes[3];
-} ActorObbBox;
-typedef struct {
-    s16 hit_type;
-    s16 actor_id;
-    Vec3f pos;
-    Vec3f normal;
-    f32 distT;
-    f32 distLen;
-    f32 vol;
-} ActorObbRayHit;
+    f32 half_ext[3];
+    Vec3f axis[3];
+} ObbBox;
 
 extern u8 g_has_water;
 extern u8 g_is_low_ram_4mb;
-extern F5_PTR_CELL(Color32) g_hmap_water_buf_a;
+extern F5_PTR_CELL(ColorRGBA) g_hmap_water_buf_a;
 extern s32 g_hmap_vtx_stride;
-extern F5_PTR_CELL(Color32) g_hmap_ring_ptr;
+extern F5_PTR_CELL(ColorRGBA) g_hmap_ring_ptr;
 extern s32 g_hmap_vtx_plane_size;
 extern s32 g_hmap_ring_wrap_row;
 extern s32 g_hmap_cam_tile_x;
@@ -216,10 +94,10 @@ extern F5Ptr32 g_actor_entries;
 extern s32 ray_sphere_intersect(void *, void *, void *);
 extern u32 static_obj_get_cached_obbs(s32, void *);
 
-f32 terrain_get_height_raw(f32 world_x, f32 world_z, TerrainHit *out_hit) {
+f32 terrain_get_height_raw(f32 world_x, f32 world_z, BfnRayHit *out_hit) {
 
-    f32 x = (world_x + ((TerrainGlobals *)g_terrain_state)->offset_x) * ((TerrainGlobals *)g_terrain_state)->inv_scale_x;
-    f32 z = (world_z + ((TerrainGlobals *)g_terrain_state)->offset_z) * ((TerrainGlobals *)g_terrain_state)->inv_scale_z;
+    f32 x = (world_x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x;
+    f32 z = (world_z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z;
     s32 stride;
     s32 ix, iz;
     f32 fx, fz;
@@ -228,24 +106,24 @@ f32 terrain_get_height_raw(f32 world_x, f32 world_z, TerrainHit *out_hit) {
 
     if (x < 0.0f) {
         x = 0.0f;
-    } else if (x > (f32)(F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->width * 4)) {
-        x = (f32)(F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->width * 4);
+    } else if (x > (f32)(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width * 4)) {
+        x = (f32)(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width * 4);
     }
 
     if (z < 0.0f) {
         z = 0.0f;
-    } else if (z > (f32)(F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->height * 4)) {
-        z = (f32)(F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->height * 4);
+    } else if (z > (f32)(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height * 4)) {
+        z = (f32)(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height * 4);
     }
 
     z *= 0.25f;
     x *= 0.25f;
-    stride = F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->width + 1;
+    stride = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width + 1;
     iz = (s32)z;
     ix = (s32)x;
     fx = x - (f32)ix;
     fz = z - (f32)iz;
-    p = F5_PTR_GET(F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->heights, s8) + (ix + iz * stride);
+    p = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->heights, s8) + (ix + iz * stride);
 
     if (fx - fz >= 0.0f) {
         f32 t;
@@ -271,35 +149,35 @@ f32 terrain_get_height_raw(f32 world_x, f32 world_z, TerrainHit *out_hit) {
     do {
         fz = dh + base;
     } while (0);
-    fx = F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->scale_y;
-    fz = fz * fx + F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->origin_y;
+    fx = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y;
+    fz = fz * fx + F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin.y;
 
     if (out_hit != NULL) {
-        f32 scale_z = F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->scale_z;
+        f32 scale_z = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.z;
         f32 scale_x;
         x *= fx * scale_z;
-        scale_x = F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->map, TerrainMap)->scale_x;
+        scale_x = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.x;
         z *= fx * scale_x;
         fx = scale_x * 4.0f * scale_z;
         scale_z = 1.0f / sqrtf(x * x + fx * fx + z * z);
-        out_hit->x = world_x;
-        out_hit->y = fz;
-        out_hit->z = world_z;
-        out_hit->nx = x * scale_z;
-        out_hit->ny = fx * scale_z;
-        out_hit->nz = z * scale_z;
+        out_hit->pos.x = world_x;
+        out_hit->pos.y = fz;
+        out_hit->pos.z = world_z;
+        out_hit->normal.x = x * scale_z;
+        out_hit->normal.y = fx * scale_z;
+        out_hit->normal.z = z * scale_z;
     }
 
     return fz;
 }
 
-static inline void vec3_set(Vec3 *v, f32 x, f32 y, f32 z) {
+static inline void vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
 }
 
-static inline void vec3_normalize(Vec3 *v) {
+static inline void vec3_normalize(Vec3f *v) {
     f32 inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
     v->x *= inv;
     v->y *= inv;
@@ -314,7 +192,7 @@ static inline s32 floor_to_int(f32 x) {
     return (s32)x - neg;
 }
 
-f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
+f32 terrain_get_height_with_water(f32 world_x, f32 world_z, BfnRayHit *out_hit) {
 
     f32 dTerr[16];
     f32 dWat[16];
@@ -328,17 +206,17 @@ f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
     f32 result;
     f32 scaleY;
 
-    gx = (world_x + ((TerrainWaterQueryGlobals *)g_terrain_state)->offX) * ((TerrainWaterQueryGlobals *)g_terrain_state)->scaleX * 0.25f;
-    gz = (world_z + ((TerrainWaterQueryGlobals *)g_terrain_state)->offZ) * ((TerrainWaterQueryGlobals *)g_terrain_state)->scaleZ * 0.25f;
+    gx = (world_x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
+    gz = (world_z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
 
-    maxX = (f32)F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->width - 0.001f;
+    maxX = (f32)F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width - 0.001f;
     if (gx < 0.0f) {
         gx = 0.0f;
     } else if (gx > maxX) {
         gx = maxX;
     }
 
-    maxZ = (f32)F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->height - 0.001f;
+    maxZ = (f32)F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height - 0.001f;
     if (gz < 0.0f) {
         gz = 0.0f;
     } else if (gz > maxZ) {
@@ -351,32 +229,32 @@ f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
 
     baseOff = 0.0f;
     hasWater = g_has_water != 0;
-    g_raycast_hmap_stride = F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->width + 1;
-    F5_PTR_SET(g_raycast_heights, s8, F5_PTR_GET(F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->heightMap, s8) + (ix + iz * g_raycast_hmap_stride));
+    g_raycast_hmap_stride = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width + 1;
+    F5_PTR_SET(g_raycast_heights, s8, F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->heights, s8) + (ix + iz * g_raycast_hmap_stride));
 
     if (hasWater) {
-        WaterInfo *w = F5_PTR_GET(F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->water, WaterInfo);
-        u16 *rowOffs = F5_PTR_GET(w->rowOffs, u16);
+        WaterInfo *w = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->water, WaterInfo);
+        u16 *rowOffs = F5_PTR_GET(w->row_offs, u16);
         s32 count = rowOffs[iz + 1] - rowOffs[iz];
         WaterSpan *spans = F5_PTR_GET(w->spans, WaterSpan);
         s32 i;
         for (i = 0; i < count; i++) {
-            if (spans[rowOffs[iz] + i].maxX >= ix) {
+            if (spans[rowOffs[iz] + i].max_x >= ix) {
                 break;
             }
         }
-        if (i == count || ix < spans[rowOffs[iz] + i].minX) {
+        if (i == count || ix < spans[rowOffs[iz] + i].min_x) {
             hasWater = 0;
         } else {
             s32 phase_u = (s32)g_water_scroll_u;
             s32 phase_v = (s32)g_water_scroll_v;
-            WaterInfo *w2 = F5_PTR_GET(F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->water, WaterInfo);
+            WaterInfo *w2 = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->water, WaterInfo);
             f32 amp_u = w2->amp0 * FX_INV_128;
             f32 amp_v = w2->amp1 * FX_INV_128;
-            Color32 *c0;
-            Color32 *c1;
-            Color32 *c0b;
-            Color32 *c1b;
+            ColorRGBA *c0;
+            ColorRGBA *c1;
+            ColorRGBA *c0b;
+            ColorRGBA *c1b;
             s32 row;
 
             if (g_is_low_ram_4mb != 0) {
@@ -394,7 +272,7 @@ f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
                 if (row > 0 || row < -stride) {
                     row = 0;
                 }
-                c0 = F5_PTR_GET(g_hmap_ring_ptr, Color32) + (g_hmap_vtx_plane_size * 2 + col - row * g_hmap_vtx_stride);
+                c0 = F5_PTR_GET(g_hmap_ring_ptr, ColorRGBA) + (g_hmap_vtx_plane_size * 2 + col - row * g_hmap_vtx_stride);
                 c1 = c0 - g_hmap_vtx_stride;
                 if (wrap + row < 0) {
                     c0 -= g_hmap_vtx_stride * g_hmap_vtx_stride;
@@ -406,8 +284,8 @@ f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
                     }
                 }
             } else {
-                row = F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->height - iz;
-                c0 = F5_PTR_GET(g_hmap_water_buf_a, Color32) + (ix + row * g_hmap_vtx_stride);
+                row = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height - iz;
+                c0 = F5_PTR_GET(g_hmap_water_buf_a, ColorRGBA) + (ix + row * g_hmap_vtx_stride);
                 c1 = c0 - g_hmap_vtx_stride;
             }
             {
@@ -416,10 +294,10 @@ f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
                 f32 w11a;
                 f32 w00b;
                 s8 s00b;
-                c0b = (Color32 *)((u32)(dc << 2) + (u32)c0);
+                c0b = (ColorRGBA *)((u32)(dc << 2) + (u32)c0);
                 s00b = F5_PTR_GET(g_water_wave_lut, s8)[(c0b[0].a + phase_v) & WATER_WAVE_LUT_MASK];
                 w11a = amp_u * F5_PTR_GET(g_water_wave_lut, s8)[(c1[1].a + phase_u) & WATER_WAVE_LUT_MASK];
-                c1b = (Color32 *)((u32)(dc << 2) + (u32)c1);
+                c1b = (ColorRGBA *)((u32)(dc << 2) + (u32)c1);
                 w00b = amp_v * s00b;
                 h11 = w11a + amp_v * F5_PTR_GET(g_water_wave_lut, s8)[(c1b[1].a + phase_v) & WATER_WAVE_LUT_MASK];
                 watH00 = w00a + w00b;
@@ -452,8 +330,8 @@ f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
         }
     }
 
-    if (hasWater && ((F5_PTR_GET(F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->water, WaterInfo)->baseH + watH00) - h00 < (dTerr[0] - dWat[0]) * (gx - (f32)ix) + (dTerr[1] - dWat[1]) * (gz - (f32)iz))) {
-        baseOff = F5_PTR_GET(F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->water, WaterInfo)->baseH;
+    if (hasWater && ((F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->water, WaterInfo)->base_h + watH00) - h00 < (dTerr[0] - dWat[0]) * (gx - (f32)ix) + (dTerr[1] - dWat[1]) * (gz - (f32)iz))) {
+        baseOff = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->water, WaterInfo)->base_h;
         h00 = watH00;
         dTerr[0] = dWat[0];
         dTerr[1] = dWat[1];
@@ -461,19 +339,19 @@ f32 terrain_get_height_with_water(f32 world_x, f32 world_z, HitInfo *out_hit) {
         hasWater = 0;
     }
 
-    scaleY = F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo)->scale_y;
+    scaleY = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y;
     result = (baseOff + (dTerr[0] * (gx - (f32)ix) + dTerr[1] * (gz - (f32)iz) + h00)) * scaleY;
 
     if (out_hit != NULL) {
-        TerrainInfo *info;
+        BfnTerrainHeader *info;
         f32 scale_x, scale_z;
         out_hit->type = hasWater ? SURFACE_WATER : SURFACE_TERRAIN;
-        info = F5_PTR_GET(((TerrainWaterQueryGlobals *)g_terrain_state)->info, TerrainInfo);
-        scale_x = info->scale_x;
-        scale_z = info->scale_z;
+        info = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader);
+        scale_x = info->scale.x;
+        scale_z = info->scale.z;
         vec3_set(&out_hit->pos, world_x, result, world_z);
-        vec3_set(&out_hit->norm, -scaleY * scale_x * dTerr[0], scale_x * 4.0f * scale_z, -scale_x * scaleY * dTerr[1]);
-        vec3_normalize(&out_hit->norm);
+        vec3_set(&out_hit->normal, -scaleY * scale_x * dTerr[0], scale_x * 4.0f * scale_z, -scale_x * scaleY * dTerr[1]);
+        vec3_normalize(&out_hit->normal);
     }
     return result;
 }
@@ -486,39 +364,39 @@ static __inline__ s32 floor_to_int_u2(f32 x) {
     return (s32)x - neg;
 }
 
-static __inline__ void vec3_copy(Vec3 *dst, Vec3 *src) {
+static __inline__ void vec3_copy(Vec3f *dst, Vec3f *src) {
     dst->x = src->x;
     dst->y = src->y;
     dst->z = src->z;
 }
 
-static __inline__ void vec3_neg(Vec3 *dst, Vec3 *src) {
+static __inline__ void vec3_neg(Vec3f *dst, Vec3f *src) {
     dst->x = -src->x;
     dst->y = -src->y;
     dst->z = -src->z;
 }
 
-static __inline__ void vec3_madd(Vec3 *dst, Vec3 *a, Vec3 *b, f32 s) {
+static __inline__ void vec3_madd(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {
     dst->x = a->x + s * b->x;
     dst->y = a->y + s * b->y;
     dst->z = a->z + s * b->z;
 }
 
-static __inline__ void vec3_sub(Vec3 *dst, Vec3 *a, Vec3 *b) {
+static __inline__ void vec3_sub(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
     dst->z = a->z - b->z;
 }
 
-static __inline__ f32 vec3_dot(Vec3 *a, Vec3 *b) {
+static __inline__ f32 vec3_dot(Vec3f *a, Vec3f *b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-static __inline__ f32 vec3_len(Vec3 *v) {
+static __inline__ f32 vec3_len(Vec3f *v) {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 }
 
-static __inline__ void vec3_normalize_u2(Vec3 *v) {
+static __inline__ void vec3_normalize_u2(Vec3f *v) {
     f32 inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
     v->x *= inv;
     v->y *= inv;
@@ -581,12 +459,12 @@ static __inline__ s32 clip_axis(f32 numer, f32 denom, f32 ext, f32 *tMin, f32 *t
     }
 }
 
-s32 terrain_raycast_cell_actors(Vec3 *origin, Vec3 *dir, s32 cell_count, u16 *cell_list, u16 *cell_masks, s32 has_terrain_hit, RayHit *out_hit, u16 flags) {
+s32 terrain_raycast_cell_actors(Vec3f *origin, Vec3f *dir, s32 cell_count, u16 *cell_list, u16 *cell_masks, s32 has_terrain_hit, BfnRayHit *out_hit, u16 flags) {
 
-    VecPad diff;
-    VecPad delta;
-    Obb *obbs;
-    Obb *obb;
+    F5Vec3fPadded diff;
+    F5Vec3fPadded delta;
+    ObbBox *obbs;
+    ObbBox *obb;
     s32 bestObbIdx;
     s32 mask;
     u16 bestObjId;
@@ -612,9 +490,9 @@ s32 terrain_raycast_cell_actors(Vec3 *origin, Vec3 *dir, s32 cell_count, u16 *ce
         u16 cell = cell_list[i];
         if (cell != 0) {
             s32 idx;
-            for (idx = 1; idx <= F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->cellLists, u16)[cell]; idx++) {
-                u16 entry = F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->cellLists, u16)[cell + idx];
-                SceneObj *obj = &F5_PTR(SceneObj, g_actor_entries)[entry & TERRAIN_CELL_OBJ_ID_MASK];
+            for (idx = 1; idx <= F5_PTR(u16, ((BfnTerrainState *)g_terrain_state)->flags)[cell]; idx++) {
+                u16 entry = F5_PTR(u16, ((BfnTerrainState *)g_terrain_state)->flags)[cell + idx];
+                RaycastActorEntry *obj = &F5_PTR(RaycastActorEntry, g_actor_entries)[entry & TERRAIN_CELL_OBJ_ID_MASK];
                 if (!(entry & mask)) {
                     if (!((obj->flags ^ RAYCAST_OBJ_FLAG_ACTIVE) & RAYCAST_OBJ_FLAG_ACTIVE)) {
                         if (obj->cond_flag == 0 || !check_flag(obj->cond_flag)) {
@@ -625,12 +503,12 @@ s32 terrain_raycast_cell_actors(Vec3 *origin, Vec3 *dir, s32 cell_count, u16 *ce
                                 for (j = 0; j < nObbs; j++, obb++) {
                                     f32 savedTMax = tMax;
                                     hitFace = 0;
-                                    vec3_sub(&diff.v, origin, &obb->center);
+                                    vec3_sub((Vec3f *)&diff, origin, &obb->center);
 
                                     for (k = 0; k < 3; k++) {
-                                        Vec3 *ax = &obb->axis[k];
-                                        f32 ext = obb->halfExt[k];
-                                        f32 numer = vec3_dot(ax, &diff.v);
+                                        Vec3f *ax = &obb->axis[k];
+                                        f32 ext = obb->half_ext[k];
+                                        f32 numer = vec3_dot(ax, (Vec3f *)&diff);
                                         f32 denom = vec3_dot(ax, dir);
 
                                         {
@@ -670,50 +548,50 @@ s32 terrain_raycast_cell_actors(Vec3 *origin, Vec3 *dir, s32 cell_count, u16 *ce
         }
         if (hitObj != 0) {
             out_hit->type = 2;
-            out_hit->objId = bestObjId;
+            out_hit->sub_id = bestObjId;
             static_obj_get_cached_obbs(bestObjId, &obbs);
             obb = &obbs[bestObbIdx];
             if (flags & RAY_FLAG_HIT_NORMAL) {
                 if (bestFace == 0) {
-                    vec3_copy(&out_hit->norm, dir);
+                    vec3_copy(&out_hit->normal, dir);
                     if (flags & RAY_FLAG_NORM_UNIT) {
-                        vec3_normalize_u2(&out_hit->norm);
+                        vec3_normalize_u2(&out_hit->normal);
                     }
                 } else if (bestFace > 0) {
                     k = bestFace - 1;
-                    vec3_copy(&out_hit->norm, &obb->axis[k]);
+                    vec3_copy(&out_hit->normal, &obb->axis[k]);
                 } else {
                     k = ~bestFace;
-                    vec3_neg(&out_hit->norm, &obb->axis[k]);
+                    vec3_neg(&out_hit->normal, &obb->axis[k]);
                 }
             }
             if (flags & RAY_FLAG_HIT_VOLUME) {
-                out_hit->vol = obb->halfExt[0] * 8.0f * obb->halfExt[1] * obb->halfExt[2];
+                out_hit->volume = obb->half_ext[0] * 8.0f * obb->half_ext[1] * obb->half_ext[2];
             }
         } else {
             out_hit->type = SURFACE_TERRAIN;
             if ((flags & RAY_FLAG_TEST_WATER) && g_has_water != 0) {
-                f32 gx = (out_hit->pos.x + ((TerrainCellRayGlobals *)g_terrain_state)->offX) * ((TerrainCellRayGlobals *)g_terrain_state)->scaleX * 0.25f;
+                f32 gx = (out_hit->pos.x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
                 s32 ix = floor_to_int_u2(gx);
-                f32 gz = (out_hit->pos.z + ((TerrainCellRayGlobals *)g_terrain_state)->offZ) * ((TerrainCellRayGlobals *)g_terrain_state)->scaleZ * 0.25f;
+                f32 gz = (out_hit->pos.z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
                 s32 iz = floor_to_int_u2(gz);
-                WaterInfo *w = F5_PTR_GET(F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->water, WaterInfo);
-                u16 *rowOffs = F5_PTR_GET(w->rowOffs, u16);
+                WaterInfo *w = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->water, WaterInfo);
+                u16 *rowOffs = F5_PTR_GET(w->row_offs, u16);
                 s32 count = rowOffs[iz + 1] - rowOffs[iz];
                 WaterSpan *spans = F5_PTR_GET(w->spans, WaterSpan);
                 s32 idx;
                 for (idx = 0; idx < count; idx++) {
-                    if (spans[rowOffs[iz] + idx].maxX >= ix) {
+                    if (spans[rowOffs[iz] + idx].max_x >= ix) {
                         break;
                     }
                 }
-                if (idx != count && ix >= spans[rowOffs[iz] + idx].minX) {
+                if (idx != count && ix >= spans[rowOffs[iz] + idx].min_x) {
                     if (dir->y != 0.0f) {
-                        f32 tw = (F5_PTR_GET(F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->water, WaterInfo)->baseH * F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->scale_y - origin->y) / dir->y;
+                        f32 tw = (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->water, WaterInfo)->base_h * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y - origin->y) / dir->y;
                         if (tw > 0.0f && tw < out_hit->t) {
                             out_hit->t = tw;
-                            out_hit->norm.z = 0.0f;
-                            out_hit->norm.x = 0.0f;
+                            out_hit->normal.z = 0.0f;
+                            out_hit->normal.x = 0.0f;
                             vec3_madd(&out_hit->pos, origin, dir, tw);
                             out_hit->type = SURFACE_WATER;
                         }
@@ -721,11 +599,11 @@ s32 terrain_raycast_cell_actors(Vec3 *origin, Vec3 *dir, s32 cell_count, u16 *ce
                 }
             }
             if (flags & RAY_FLAG_HIT_NORMAL) {
-                out_hit->norm.x *= F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->scale_y * F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->scale_z;
-                out_hit->norm.y = F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->scale_x * 16.0f * F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->scale_z;
-                out_hit->norm.z *= F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->scale_x * F5_PTR_GET(((TerrainCellRayGlobals *)g_terrain_state)->info, TerrainInfo)->scale_y;
+                out_hit->normal.x *= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.z;
+                out_hit->normal.y = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.x * 16.0f * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.z;
+                out_hit->normal.z *= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.x * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y;
                 if (flags & RAY_FLAG_NORM_UNIT) {
-                    vec3_normalize_u2(&out_hit->norm);
+                    vec3_normalize_u2(&out_hit->normal);
                 }
             }
             if (out_hit->t < 0.0f) {
@@ -733,8 +611,8 @@ s32 terrain_raycast_cell_actors(Vec3 *origin, Vec3 *dir, s32 cell_count, u16 *ce
             }
         }
         if (flags & RAY_FLAG_HIT_DIST) {
-            vec3_sub(&delta.v, &out_hit->pos, origin);
-            out_hit->dist = vec3_len(&delta.v);
+            vec3_sub((Vec3f *)&delta, &out_hit->pos, origin);
+            out_hit->dist = vec3_len((Vec3f *)&delta);
         }
     } else {
         out_hit->type = 0;
@@ -790,7 +668,7 @@ static __inline__ void copy_vec3(Vec3f *dst, Vec3f *src) {
     dst->z = src->z;
 }
 
-s32 terrain_raycast_quad_tris(Vec3f *origin, Vec3f *dir, f32 exit_t, f32 exit_y, s32 cell_x, s32 cell_z, s32 enter_edge, s32 exit_edge, TerrainQuadRayHit *out_hit, u16 flags) {
+s32 terrain_raycast_quad_tris(Vec3f *origin, Vec3f *dir, f32 exit_t, f32 exit_y, s32 cell_x, s32 cell_z, s32 enter_edge, s32 exit_edge, BfnRayHit *out_hit, u16 flags) {
     Vec3f normal;
     f32 t;
     f32 h00 = (f32)F5_PTR_GET(g_raycast_heights, s8)[cell_x + cell_z * g_raycast_hmap_stride];
@@ -966,16 +844,16 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
         return 0;
     }
 
-    vec3_add(&start, origin, &((TerrainState *)g_terrain_state)->offset);
+    vec3_add(&start, origin, &((BfnTerrainState *)g_terrain_state)->neg_origin);
     {
-        Vec3f *scale = &((TerrainState *)g_terrain_state)->scale;
+        Vec3f *scale = &((BfnTerrainState *)g_terrain_state)->inv_scale;
         vec3_mul(&start, &start, scale);
 
         start.x *= 0.0625f;
         start.z *= 0.0625f;
 
-        if (start.x < 0.0f || start.x >= (f32)F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->width ||
-            start.z < 0.0f || start.z >= (f32)F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->height) {
+        if (start.x < 0.0f || start.x >= (f32)F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x ||
+            start.z < 0.0f || start.z >= (f32)F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_z) {
             return 0;
         }
 
@@ -1022,18 +900,18 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
     next_yz = start.y + dir.y * tz;
     cur_y = start.y;
 
-    F5_PTR_SET(g_raycast_heights, s8, F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->heightmap, s8));
-    g_raycast_hmap_stride = F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->hm_size + 1;
+    F5_PTR_SET(g_raycast_heights, s8, F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->heights, s8));
+    g_raycast_hmap_stride = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width + 1;
 
     while (1) {
         while (tx <= tz) {
             f32 max_y;
 
-            cells[num_cells] = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->width].cell_list_off;
+            cells[num_cells] = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x].cell_list_off;
             cell_masks[num_cells++] = step_x_pos ? TERRAIN_CELL_MASK_POS_X : TERRAIN_CELL_MASK_NEG_X;
 
             max_y = (cur_y < next_yx) ? next_yx : cur_y;
-            if (max_y < (f32)F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->width].min_y) {
+            if (max_y < (f32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x].min_y) {
                 first_tile = 0;
                 in_subgrid = 0;
             } else {
@@ -1180,7 +1058,7 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
                 next_yx -= dy_dx;
                 tile_x--;
             }
-            if (tile_x < 0 || tile_x >= F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->width) {
+            if (tile_x < 0 || tile_x >= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x) {
                 goto miss;
             }
         }
@@ -1188,11 +1066,11 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
         while (tz <= tx) {
             f32 max_y;
 
-            cells[num_cells] = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->width].cell_list_off;
+            cells[num_cells] = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x].cell_list_off;
             cell_masks[num_cells++] = step_z_pos ? TERRAIN_CELL_MASK_POS_Z : TERRAIN_CELL_MASK_NEG_Z;
 
             max_y = (cur_y < next_yz) ? next_yz : cur_y;
-            if (max_y < (f32)F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->width].min_y) {
+            if (max_y < (f32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles, TerrainTile)[tile_x + tile_z * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x].min_y) {
                 first_tile = 0;
                 in_subgrid = 0;
             } else {
@@ -1339,7 +1217,7 @@ s32 terrain_raycast(Vec3f *origin, Vec3f *direction, u32 out_hit, u16 flags) {
                 next_yz -= dy_dz;
                 tile_z--;
             }
-            if (tile_z < 0 || tile_z >= F5_PTR_GET(((TerrainState *)g_terrain_state)->data, TerrainData)->height) {
+            if (tile_z < 0 || tile_z >= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_z) {
                 goto miss;
             }
         }
@@ -1439,21 +1317,21 @@ static inline s32 slab_clip(f32 dirDot, f32 origDot, f32 halfExt, f32 *tMin, f32
     }
 }
 
-s32 terrain_raycast_actor_obb(s32 object_id, Vec3f *origin, Vec3f *dir, f32 max_t, ActorObbRayHit *out_hit, u16 flags) {
+s32 terrain_raycast_actor_obb(s32 object_id, Vec3f *origin, Vec3f *dir, f32 max_t, BfnRayHit *out_hit, u16 flags) {
 
     Vec3f rel_pos;
     Vec3f hit_delta;
-    ActorObbBox *out_obbs;
+    ObbBox *out_obbs;
     s32 hit = 0;
     f32 tMin = 0.0f;
     f32 tMax = max_t;
-    ObbActorRec *ent = &F5_PTR(ObbActorRec, g_actor_entries)[object_id];
+    RaycastActorEntry *ent = &F5_PTR(RaycastActorEntry, g_actor_entries)[object_id];
     s32 count;
     s32 i;
     s32 j;
     s32 bestIdx;
     s32 bestFace;
-    ActorObbBox *obb;
+    ObbBox *obb;
 
     if (!((ent->flags ^ RAYCAST_OBJ_FLAG_ACTIVE) & RAYCAST_OBJ_FLAG_ACTIVE)) {
         if (ent->cond_flag != 0) {
@@ -1474,9 +1352,9 @@ s32 terrain_raycast_actor_obb(s32 object_id, Vec3f *origin, Vec3f *dir, f32 max_
         s32 face = 0;
         vec3_sub_u5(&rel_pos, origin, &obb->center);
         for (j = 0; j < 3; j++) {
-            f32 *ext = &obb->halfExt[j];
-            f32 e = vec3_dot_u5(&obb->axes[j], &rel_pos);
-            f32 d = vec3_dot_u5(&obb->axes[j], dir);
+            f32 *ext = &obb->half_ext[j];
+            f32 e = vec3_dot_u5(&obb->axis[j], &rel_pos);
+            f32 d = vec3_dot_u5(&obb->axis[j], dir);
             if (!slab_clip(d, e, *ext, &tMin, &tMax, &face, j)) {
                 break;
             }
@@ -1492,16 +1370,16 @@ s32 terrain_raycast_actor_obb(s32 object_id, Vec3f *origin, Vec3f *dir, f32 max_
     }
 
     if (hit != 0) {
-        out_hit->distT = tMax;
+        out_hit->t = tMax;
         if (flags & RAY_FLAG_HIT_POS) {
             vec3_madd_u5(&out_hit->pos, origin, dir, tMax);
         }
         if (flags & RAY_FLAG_HIT_DIST) {
             vec3_sub_u5(&hit_delta, &out_hit->pos, origin);
-            out_hit->distLen = vec3_len_u5(&hit_delta);
+            out_hit->dist = vec3_len_u5(&hit_delta);
         }
-        out_hit->hit_type = 2;
-        out_hit->actor_id = object_id;
+        out_hit->type = 2;
+        out_hit->sub_id = object_id;
         obb = &out_obbs[bestIdx];
         if (flags & RAY_FLAG_HIT_NORMAL) {
             if (bestFace == 0) {
@@ -1511,14 +1389,14 @@ s32 terrain_raycast_actor_obb(s32 object_id, Vec3f *origin, Vec3f *dir, f32 max_
                 }
             } else if (bestFace > 0) {
                 j = bestFace - 1;
-                vec3_copy_u5(&out_hit->normal, &obb->axes[j]);
+                vec3_copy_u5(&out_hit->normal, &obb->axis[j]);
             } else {
                 j = -bestFace - 1;
-                vec3_neg_u5(&out_hit->normal, &obb->axes[j]);
+                vec3_neg_u5(&out_hit->normal, &obb->axis[j]);
             }
         }
         if (flags & RAY_FLAG_HIT_VOLUME) {
-            out_hit->vol = obb->halfExt[0] * 8.0f * obb->halfExt[1] * obb->halfExt[2];
+            out_hit->volume = obb->half_ext[0] * 8.0f * obb->half_ext[1] * obb->half_ext[2];
         }
     }
     return hit;

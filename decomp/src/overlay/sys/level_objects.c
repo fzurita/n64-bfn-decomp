@@ -6,6 +6,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef union {
     s32 words[0x40];
@@ -68,10 +69,6 @@ typedef struct {
     u8 data[0x6C];
     s32 tag;
 } SplineCacheSlot;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3f;
 typedef struct LevelMapObj {
     /* 0x00 */ u16 type;
     /* 0x02 */ u8 state_flags;
@@ -196,17 +193,7 @@ typedef struct {
 } SpawnGrid;
 typedef s32 (*ActorFactoryFn)(void *, s32, u16 *);
 typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(Vec3f) pos_ptr;
-} SpawnPlayerShip;
-typedef struct {
-    u8 pad0[8];
-    u16 model_flags;
-    u8 padA[0x12];
-    s32 xform_base;
-} PropModelInst;
-typedef struct {
-    F5_PTR_CELL(PropModelInst) model;
+    F5_PTR_CELL(BfnHobInst) model;
     F5_PTR_CELL(void) def_ptr;
     f32 x;
     f32 y;
@@ -216,7 +203,7 @@ typedef struct {
     u8 pad0[4];
     F5_PTR_CELL(StaticPropData) sub;
     F5_PTR_CELL(void) pos_ptr;
-    F5_PTR_CELL(PropModelInst) model_ptr;
+    F5_PTR_CELL(BfnHobInst) model_ptr;
     s32 coll_flags;
     union {
         s32 actor_id;
@@ -229,10 +216,6 @@ typedef struct {
     u16 actor_flags;
     u16 pad1A;
 } LevelActorEntry;
-typedef struct {
-    u8 pad0[0xEC];
-    f32 max_shield;
-} PlayerMaxShield;
 typedef struct {
     u8 pad0[0xC];
     F5_PTR_CELL(void) name;
@@ -318,14 +301,14 @@ extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
 extern Vec3f *camera_get_active(s32);
 extern void actor_destroy(s32);
-extern void vec3_add_inplace(s32, f32, f32, f32);
-extern void sincos_rotate_buffer_scaled(s32, f32);
-extern void rot_matrix_angle_neg_call(s32, f32);
-extern void rot_matrix_angle_scaled_call(s32, f32);
-extern void matrix_scale_init(s32, f32, f32, f32);
-extern PropModelInst *hob_inst_create(void *, s32);
-extern void hob_inst_destroy(PropModelInst *);
-extern void hob_inst_submit_visible(LevelMapObj *, PropModelInst *, s32, f32, s32);
+extern void vec3_add_inplace(void *, f32, f32, f32);
+extern void sincos_rotate_buffer_scaled(void *, f32);
+extern void rot_matrix_angle_neg_call(void *, f32);
+extern void rot_matrix_angle_scaled_call(void *, f32);
+extern void matrix_scale_init(void *, f32, f32, f32);
+extern BfnHobInst *hob_inst_create(void *, s32);
+extern void hob_inst_destroy(BfnHobInst *);
+extern void hob_inst_submit_visible(LevelMapObj *, BfnHobInst *, s32, f32, s32);
 extern void actor_list_add(s32, LevelActorEntry *);
 void *spline_fetch_segment(SplineDesc *path, SplineEvalState *cursor, s32 seg_idx);
 void spawn_grid_init(void);
@@ -686,8 +669,8 @@ static inline void vec3_set_and_norm(Vec3f *v, f32 x, f32 y, f32 z) {
 s32 level_objects_load(char *level_name) {
 
     char buf[0x40];
-    PaddedVec3f minPos;
-    PaddedVec3f maxPos;
+    F5Vec3fPadded minPos;
+    F5Vec3fPadded maxPos;
     u32 extraCount;
     u32 i;
     LevelDatHeader *hdr;
@@ -697,12 +680,12 @@ s32 level_objects_load(char *level_name) {
     sprintf(buf, k_str_s_dat, level_name);
     hdr = asset_load_file(buf, 0);
     F5_PTR_SET(((LevelDatState *)g_level_data)->hdr, LevelDatHeader, hdr);
-    minPos.v.x = 0.0f;
-    minPos.v.z = 0.0f;
-    maxPos.v.x = 0.0f;
-    maxPos.v.z = 0.0f;
-    maxPos.v.y = minPos.v.x;
-    minPos.v.y = minPos.v.x;
+    minPos.x = 0.0f;
+    minPos.z = 0.0f;
+    maxPos.x = 0.0f;
+    maxPos.z = 0.0f;
+    maxPos.y = minPos.x;
+    minPos.y = minPos.x;
     hud_craft_script_a();
 
     if (F5_PTR_GET(hdr->list6, void *) != NULL) {
@@ -760,20 +743,20 @@ s32 level_objects_load(char *level_name) {
                 obj->lod[3] = lod_max;
                 obj->lod[4] = lod_max;
             }
-            if (obj->pos.x < minPos.v.x) {
-                minPos.v.x = obj->pos.x;
-            } else if (obj->pos.x > maxPos.v.x) {
-                maxPos.v.x = obj->pos.x;
+            if (obj->pos.x < minPos.x) {
+                minPos.x = obj->pos.x;
+            } else if (obj->pos.x > maxPos.x) {
+                maxPos.x = obj->pos.x;
             }
-            if (obj->pos.y < minPos.v.y) {
-                minPos.v.y = obj->pos.y;
-            } else if (obj->pos.y > maxPos.v.y) {
-                maxPos.v.y = obj->pos.y;
+            if (obj->pos.y < minPos.y) {
+                minPos.y = obj->pos.y;
+            } else if (obj->pos.y > maxPos.y) {
+                maxPos.y = obj->pos.y;
             }
-            if (obj->pos.z < minPos.v.z) {
-                minPos.v.z = obj->pos.z;
-            } else if (obj->pos.z > maxPos.v.z) {
-                maxPos.v.z = obj->pos.z;
+            if (obj->pos.z < minPos.z) {
+                minPos.z = obj->pos.z;
+            } else if (obj->pos.z > maxPos.z) {
+                maxPos.z = obj->pos.z;
             }
         }
         for (i = keepCount; i < hdr->count0; i++) {
@@ -798,20 +781,20 @@ s32 level_objects_load(char *level_name) {
             if (F5_PTR_GET(obj->name_ptr, void) != NULL) {
                 F5_PTR_SET(obj->name_ptr, void, (void *)((u32)obj + (u32)F5_PTR_GET(obj->name_ptr, void)));
             }
-            if (obj->pos.x < minPos.v.x) {
-                minPos.v.x = obj->pos.x;
-            } else if (obj->pos.x > maxPos.v.x) {
-                maxPos.v.x = obj->pos.x;
+            if (obj->pos.x < minPos.x) {
+                minPos.x = obj->pos.x;
+            } else if (obj->pos.x > maxPos.x) {
+                maxPos.x = obj->pos.x;
             }
-            if (obj->pos.y < minPos.v.y) {
-                minPos.v.y = obj->pos.y;
-            } else if (obj->pos.y > maxPos.v.y) {
-                maxPos.v.y = obj->pos.y;
+            if (obj->pos.y < minPos.y) {
+                minPos.y = obj->pos.y;
+            } else if (obj->pos.y > maxPos.y) {
+                maxPos.y = obj->pos.y;
             }
-            if (obj->pos.z < minPos.v.z) {
-                minPos.v.z = obj->pos.z;
-            } else if (obj->pos.z > maxPos.v.z) {
-                maxPos.v.z = obj->pos.z;
+            if (obj->pos.z < minPos.z) {
+                minPos.z = obj->pos.z;
+            } else if (obj->pos.z > maxPos.z) {
+                maxPos.z = obj->pos.z;
             }
         }
     } else {
@@ -891,31 +874,31 @@ s32 level_objects_load(char *level_name) {
         }
     }
 
-    minPos.v.x = (minPos.v.x < 0.0f)
-        ? ((minPos.v.x - 4.0f) - float_fmod_wrap(minPos.v.x, 4.0f))
-        : (minPos.v.x - float_fmod_wrap(minPos.v.x, 4.0f));
-    minPos.v.z = (minPos.v.z < 0.0f)
-        ? ((minPos.v.z - 4.0f) - float_fmod_wrap(minPos.v.z, 4.0f))
-        : (minPos.v.z - float_fmod_wrap(minPos.v.z, 4.0f));
-    maxPos.v.x = (maxPos.v.x < 0.0f)
-        ? (maxPos.v.x - float_fmod_wrap(maxPos.v.x, 4.0f))
-        : ((maxPos.v.x + 4.0f) - float_fmod_wrap(maxPos.v.x, 4.0f));
-    maxPos.v.z = (maxPos.v.z < 0.0f)
-        ? (maxPos.v.z - float_fmod_wrap(maxPos.v.z, 4.0f))
-        : ((maxPos.v.z + 4.0f) - float_fmod_wrap(maxPos.v.z, 4.0f));
+    minPos.x = (minPos.x < 0.0f)
+        ? ((minPos.x - 4.0f) - float_fmod_wrap(minPos.x, 4.0f))
+        : (minPos.x - float_fmod_wrap(minPos.x, 4.0f));
+    minPos.z = (minPos.z < 0.0f)
+        ? ((minPos.z - 4.0f) - float_fmod_wrap(minPos.z, 4.0f))
+        : (minPos.z - float_fmod_wrap(minPos.z, 4.0f));
+    maxPos.x = (maxPos.x < 0.0f)
+        ? (maxPos.x - float_fmod_wrap(maxPos.x, 4.0f))
+        : ((maxPos.x + 4.0f) - float_fmod_wrap(maxPos.x, 4.0f));
+    maxPos.z = (maxPos.z < 0.0f)
+        ? (maxPos.z - float_fmod_wrap(maxPos.z, 4.0f))
+        : ((maxPos.z + 4.0f) - float_fmod_wrap(maxPos.z, 4.0f));
 
-    ((LevelDatState *)g_level_data)->cellsX = (s32)((maxPos.v.x - minPos.v.x) * 0.25f);
+    ((LevelDatState *)g_level_data)->cellsX = (s32)((maxPos.x - minPos.x) * 0.25f);
     if (((LevelDatState *)g_level_data)->cellsX <= 0) {
         ((LevelDatState *)g_level_data)->cellsX = 1;
     }
-    ((LevelDatState *)g_level_data)->cellsZ = (s32)((maxPos.v.z - minPos.v.z) * 0.25f);
+    ((LevelDatState *)g_level_data)->cellsZ = (s32)((maxPos.z - minPos.z) * 0.25f);
     if (((LevelDatState *)g_level_data)->cellsZ <= 0) {
         ((LevelDatState *)g_level_data)->cellsZ = 1;
     }
-    ((LevelDatState *)g_level_data)->minX = minPos.v.x;
-    ((LevelDatState *)g_level_data)->minZ = minPos.v.z;
-    ((LevelDatState *)g_level_data)->maxX = maxPos.v.x;
-    ((LevelDatState *)g_level_data)->maxZ = maxPos.v.z;
+    ((LevelDatState *)g_level_data)->minX = minPos.x;
+    ((LevelDatState *)g_level_data)->minZ = minPos.z;
+    ((LevelDatState *)g_level_data)->maxX = maxPos.x;
+    ((LevelDatState *)g_level_data)->maxZ = maxPos.z;
 
     spline_file_open(level_name);
     sprintf(buf, k_str_s_opkg, level_name);
@@ -1856,7 +1839,7 @@ void spawn_grid_update(void) {
     if (g_is_cutscene_active != 0) {
         (*(Vec3f *)g_spawn_focus_pos) = *camera_get_active(0);
     } else {
-        (*(Vec3f *)g_spawn_focus_pos) = *F5_PTR_GET(F5_PTR(SpawnPlayerShip, g_player_ship)->pos_ptr, Vec3f);
+        (*(Vec3f *)g_spawn_focus_pos) = *F5_PTR_GET(F5_PTR(BfnPlayerCraftSlot, g_player_ship)->state, Vec3f);
     }
 
     {
@@ -2086,8 +2069,8 @@ s32 static_prop_actor_handler(LevelActorEntry *actor_obj, u16 msg_id, LevelMapOb
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
-        PropModelInst *m = hob_inst_create(F5_PTR_GET(event_data->name, char), 0);
-        F5_PTR_SET(sub->model, PropModelInst, m);
+        BfnHobInst *m = hob_inst_create(F5_PTR_GET(event_data->name, char), 0);
+        F5_PTR_SET(sub->model, BfnHobInst, m);
         if (m == NULL) {
             actor_destroy(actor_obj->id_state.actor_id);
             return 0;
@@ -2095,25 +2078,25 @@ s32 static_prop_actor_handler(LevelActorEntry *actor_obj, u16 msg_id, LevelMapOb
         sub->x = event_data->pos.x;
         sub->y = event_data->pos.y;
         sub->z = event_data->pos.z;
-        m->model_flags |= HOB_MODEL_FLAG_STATIC;
-        matrix_scale_init(m->xform_base + 4, event_data->scale.x, event_data->scale.y, event_data->scale.z);
-        sincos_rotate_buffer_scaled(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot.x);
-        rot_matrix_angle_neg_call(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot.y);
-        rot_matrix_angle_scaled_call(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, event_data->rot.z);
-        vec3_add_inplace(F5_PTR_GET(sub->model, PropModelInst)->xform_base + 4, sub->x, sub->y, sub->z);
+        m->flags |= HOB_MODEL_FLAG_STATIC;
+        matrix_scale_init(F5_PTR_GET(m->xform_data, u8) + 4, event_data->scale.x, event_data->scale.y, event_data->scale.z);
+        sincos_rotate_buffer_scaled(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, event_data->rot.x);
+        rot_matrix_angle_neg_call(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, event_data->rot.y);
+        rot_matrix_angle_scaled_call(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, event_data->rot.z);
+        vec3_add_inplace(F5_PTR_GET(F5_PTR_GET(sub->model, BfnHobInst)->xform_data, u8) + 4, sub->x, sub->y, sub->z);
         F5_PTR_SET(actor_obj->pos_ptr, void, &sub->x);
-        F5_PTR_SET(actor_obj->model_ptr, PropModelInst, F5_PTR_GET(sub->model, PropModelInst));
+        F5_PTR_SET(actor_obj->model_ptr, BfnHobInst, F5_PTR_GET(sub->model, BfnHobInst));
         actor_list_add(g_entity_list_targetable, actor_obj);
         F5_PTR_SET(sub->def_ptr, void, event_data);
         break;
     }
     case ACTOR_MSG_FREE:
-        if (F5_PTR_GET(sub->model, PropModelInst) != NULL) {
-            hob_inst_destroy(F5_PTR_GET(sub->model, PropModelInst));
+        if (F5_PTR_GET(sub->model, BfnHobInst) != NULL) {
+            hob_inst_destroy(F5_PTR_GET(sub->model, BfnHobInst));
         }
         break;
     case ACTOR_MSG_DRAW:
-        hob_inst_submit_visible(event_data, F5_PTR_GET(sub->model, PropModelInst), 0, 0.5f, 3);
+        hob_inst_submit_visible(event_data, F5_PTR_GET(sub->model, BfnHobInst), 0, 0.5f, 3);
         break;
     case ACTOR_MSG_UPDATE:
     default:
@@ -2200,7 +2183,7 @@ s32 level_obj_get_max_health(LevelMapObj *actor_id_2) {
         return actor_id_2->extra.max_health;
     case LEVEL_OBJ_PLAYER_SPAWN:
         if (actor_id_2->actor_id != INVALID_IDX_U16 && actor_get_entry(actor_id_2->actor_id) != 0) {
-            return (s32)F5_PTR(PlayerMaxShield, g_player_ship)->max_shield;
+            return (s32)F5_PTR(BfnPlayerCraftSlot, g_player_ship)->max_shield;
         }
         return -1;
     default:

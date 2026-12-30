@@ -3,6 +3,7 @@
 #include "f5_gbi.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 enum {
     TERRAIN_WATER_DL_CHUNK_CAP    = 0x20,
@@ -34,40 +35,20 @@ extern TerrainRowBounds g_terrain_row_start;
 extern TerrainRowBounds g_terrain_row_end;
 
 typedef struct {
-    F5_PTR_CELL(void) hdr;
-} TerrainState;
-
-
-typedef struct {
-    u8 pad0[0x14];
-    f32 origin_y;
-    u8 pad18[0x8];
-    f32 scale_y;
-} TerrainClipHdr;
-
-typedef struct {
-    u8 pad0[0x80];
-    Vec3f origin;
-    Vec3f pts[4];
-} TerrainCamFrustum;
-
-typedef struct {
-    Vec3f origin;
-    Vec3f pts[4];
-} TerrainClippedFrustum;
-
-typedef struct {
     f32 x;
     f32 y;
-    f32 z;
-} Vec3;
+} Vec2f;
 
 typedef struct {
-    s32 top_idx;
-    s32 vert_count;
-    s32 bot_idx;
-    s32 bot_idx_dup;
-} HullInfo;
+    s16 min;
+    s16 max;
+} Span;
+
+typedef struct {
+    s16 min;
+    s16 max;
+    u8 pad_04[0x3C];
+} SpanPad;
 
 typedef union {
     struct {
@@ -78,152 +59,9 @@ typedef union {
 } GfxCmd;
 
 typedef struct {
-    s32 head;
-    s32 base;
-    F5_PTR_CELL(GfxCmd) cur;
-} TerrainWaterDlBuf;
-
-typedef struct {
-    u16 head;
-    u16 inst_idx;
-} TexMatEntry;
-
-typedef struct {
-    u8 pad[0x28];
-} InstRec;
-
-typedef struct {
-    u8 head[0x78];
-    F5_PTR_CELL(GfxCmd) terrain_dl;
-    F5_PTR_CELL(GfxCmd) water_dl;
-} TerrainDlDrawNode;
-
-typedef struct {
-    f32 x;
-    f32 y;
-} Vec2;
-
-typedef struct {
-    s16 min;
-    s16 max;
-} Span;
-
-typedef struct {
-    u16 width;
-    u8 pad02[0xE];
-    Vec3 origin;
-    f32 scale_x;
-    f32 scale_y;
-    f32 scale_z;
-} TerrainHdr;
-
-typedef struct {
-    F5_PTR_CELL(TerrainHdr) hdr;
-    u32 flags;
-    f32 scaleX;
-    u32 inv_scale_y;
-    f32 scaleZ;
-    Vec3 negOrigin;
-} TerrainGlobals;
-
-typedef struct {
-    u32 node_next;
-    u32 flags;
-    u32 node_flags;
-    F5_PTR_CELL(void) mtx_ptr_ptr;
-    F5_PTR_CELL(void) mtx_hdr_ptr;
-    u8 mtx[0x30];
-    u8 mtx_hdr[0x10];
-} DrawCtx;
-
-typedef struct {
-    u32 hi;
-    u32 lo;
+    u32 w0;
+    u32 w1;
 } Gfx;
-
-typedef struct {
-    s32 cell_flags;
-    u8 grid[16];
-} TerrainCell;
-
-typedef struct {
-    u8 pad00[4];
-    u16 width;
-    u8 pad06[0x4E];
-    F5_PTR_CELL(TerrainCell) cells;
-} TerrainInfo;
-
-typedef struct {
-    u16 flags;
-    u16 idx;
-} TerrainTileTexMat;
-
-typedef struct {
-    u8 pad00[4];
-    u8 w;
-    u8 h;
-    u8 pad06[0x22];
-} TerrainTileInstRec;
-
-typedef struct {
-    u32 head;
-    F5_PTR_CELL(GfxCmd) base;
-    F5_PTR_CELL(GfxCmd) cur;
-} TerrainWaterMatDl;
-
-typedef struct {
-    u8 pad0[4];
-    u8 tex_w;
-    u8 tex_h;
-    u8 pad6[10];
-    u8 mip_levels;
-} TerrainWaterTexInfo;
-
-typedef struct {
-    s16 min;
-    s16 max;
-} Span16;
-
-typedef struct {
-    u32 head;
-    F5_PTR_CELL(Gfx) base;
-    F5_PTR_CELL(Gfx) cur;
-} GfxBuf;
-
-typedef struct {
-    u8 c[3];
-    u8 pad[0x3D];
-} Color3Pad;
-
-typedef struct {
-    GfxCmd g;
-    u8 pad[0x38];
-} GfxPad;
-
-typedef struct {
-    f32 base_h;
-    f32 amp0;
-    f32 amp1;
-} WaterInfo;
-
-typedef struct {
-    u8 pad00[0x60];
-    F5_PTR_CELL(WaterInfo) water;
-} TerrainWaterStateHdr;
-
-typedef struct {
-    F5_PTR_CELL(TerrainWaterStateHdr) hdr;
-    F5_PTR_CELL(void) pad4;
-    f32 inv_scale_x;
-} TerrainUniformGlobals;
-
-typedef struct {
-    u8 pad00[0x88];
-    f32 lod_near;
-    f32 lod_fade;
-    u8 pad90[0x0C];
-    f32 draw_dist;
-} RenderCfg;
 
 typedef struct {
     s32 head;
@@ -232,105 +70,84 @@ typedef struct {
 } DlChain;
 
 typedef struct {
-    u8 pad0[0x90];
-    f32 lod_dists[8];
-} TerrainLodDistCfg;
+    u8 c[3];
+    u8 pad_03[0x3D];
+} Color3Pad;
 
 typedef struct {
-    u32 head;
-    F5_PTR_CELL(GfxCmd) base;
-    F5_PTR_CELL(GfxCmd) cur;
-} TerrainLodWaterDl;
+    GfxCmd g;
+    u8 pad_08[0x38];
+} GfxPad;
 
 typedef struct {
-    u32 w0;
-    u32 w1;
-} TerrainLodGfxCmd;
+    u8 pad_00[0x80];
+    Vec3f origin;
+    Vec3f pts[4];
+} TerrainCamFrustum;
 
 typedef struct {
-    s32 head;
-    F5_PTR_CELL(TerrainLodGfxCmd) base;
-    F5_PTR_CELL(TerrainLodGfxCmd) cur;
-} TerrainLodDlChain;
+    Vec3f origin;
+    Vec3f pts[4];
+} TerrainClippedFrustum;
 
 typedef struct {
-    s16 minX;
-    s16 maxX;
-    u8 pad[0x3C];
-} RangePad;
+    s32 top_idx;
+    s32 vert_count;
+    s32 bot_idx;
+    s32 bot_idx_dup;
+} HullInfo;
 
 typedef struct {
-    s16 minX;
-    s16 maxX;
-} Range16;
+    u16 flags;
+    u16 inst_idx;
+} TexMatEntry;
 
 typedef struct {
-    u16 width;
-    u16 height;
-} TerrainLodDimHdr;
+    u8 pad_00[4];
+    u8 tex_w;
+    u8 tex_h;
+    u8 pad_06[10];
+    u8 mip_levels;
+    u8 pad_11[0x17];
+} TexInstRec;
 
 typedef struct {
-    s16 min;
-    s16 max;
-} TerrainCircleSpan;
+    f32 base_h;
+    f32 amp0;
+    f32 amp1;
+} WaterInfo;
 
 typedef struct {
-    f32 x;
-    f32 y;
-} TerrainCircleVec2;
-
-typedef struct {
-    u8 pad00[0x94];
-    f32 lod0_radius;
-} TerrainSplitCfg;
-
-typedef struct {
-    f32 x;
-    f32 y;
-} Vec2f;
-
-typedef struct {
-    s16 lo;
-    s16 hi;
-} TerrainRastSpan;
-
-typedef struct {
-    u8 pad0[2];
-    u16 height;
-} TerrainRastDimHdr;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} TerrainFrameGfx;
+    s32 cell_flags;
+    u8 grid[16];
+} TerrainCell;
 
 typedef struct {
     F5_PTR_CELL(void) next;
-} TerrainDrawNodeLink;
+    u32 flags;
+    u32 node_flags;
+    F5_PTR_CELL(void) mtx_ptr_ptr;
+    F5_PTR_CELL(void) mtx_hdr_ptr;
+    u8 mtx[0x30];
+    u8 mtx_hdr[0x10];
+    u8 pad_54[0x24];
+    F5_PTR_CELL(GfxCmd) terrain_dl;
+    F5_PTR_CELL(GfxCmd) water_dl;
+    u8 pad_80[0x08];
+    f32 lod_near;
+    f32 lod_fade;
+    f32 lod_dists[8];
+} TerrainDrawNode;
 
 typedef struct {
-    u8 pad0[4];
+    u8 pad_00[4];
     F5_PTR_CELL(void) frustum;
-    u8 pad8[4];
-    F5_PTR_CELL(TerrainDrawNodeLink) draw_node;
-    F5_PTR_CELL(TerrainDrawNodeLink) draw_node_b;
-    u8 pad14[0x24C];
+    u8 pad_08[4];
+    F5_PTR_CELL(TerrainDrawNode) draw_node;
+    F5_PTR_CELL(TerrainDrawNode) draw_node_b;
+    u8 pad_14[0x24C];
     f32 water_anim;
 } TerrainFrameInit;
-
-typedef struct {
-    u8 pad0[0x10];
-    Vec3f origin;
-} TerrainInitHdr;
-
-typedef struct {
-    F5_PTR_CELL(TerrainInitHdr) hdr;
-    u8 pad4[0x60];
-    s32 node_hdr;
-    s32 node_pad;
-    u32 rsp_flags;
-    u8 pad70[0xF0];
-} TerrainInitState;
 
 extern u8 g_has_water;
 extern u16 g_water_texmat_id[];
@@ -364,7 +181,7 @@ extern f32 g_terrain_circle_rad_sq;
 extern f32 g_terrain_circle_dist_sq[2];
 extern f32 g_terrain_circle_dx[2];
 extern f32 g_terrain_circle_dy;
-extern TerrainDrawNodeLink g_water_draw_node;
+extern TerrainDrawNode g_water_draw_node;
 extern f32 g_terrain_water_anim_timer;
 extern u8 g_has_heightmap_terrain;
 extern u8 g_level_started;
@@ -376,14 +193,14 @@ extern void terrain_tex_reset_counter(void);
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void tpool_io_lock(void);
-extern void terrain_dl_begin(TerrainDlDrawNode *);
+extern void terrain_dl_begin(TerrainDrawNode *);
 extern u16 terrain_tex_get_loaded_id(u16);
-extern Gfx *bucket_dl_emit(Gfx *, u16, u32, s32, u8 *, u8 *, s32, Gfx **, s32);
-extern Gfx *dl_chunk_new(Gfx **);
-extern void dl_chunk_chain_append(GfxBuf *);
+extern GfxCmd *bucket_dl_emit(GfxCmd *, u16, u32, s32, u8 *, u8 *, s32, GfxCmd **, s32);
+extern GfxCmd *dl_chunk_new(GfxCmd **);
+extern void dl_chunk_chain_append(DlChain *);
 extern void water_mask_spans(s32, s32, s32, s32, s32 *, s32 *);
 extern void fog_params_eval(u8 *, u8 *, f32 *, f32 *, s32 *, s32 *, f32);
-extern void terrain_lod_circle_init(TerrainCircleSpan *, s32, f32);
+extern void terrain_lod_circle_init(Span *, s32, f32);
 extern void terrain_lod_circle_step(Span *, s32);
 extern f32 sinf(f32);
 extern void tpool_io_unlock(void);
@@ -483,8 +300,8 @@ void terrain_clip_frustum_y(TerrainCamFrustum *cam_frustum, TerrainClippedFrustu
     s32 i;
     f32 plane_y;
 
-    min_y = (F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainClipHdr)->scale_y * (-128.0f)) + F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainClipHdr)->origin_y;
-    max_y = (F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainClipHdr)->scale_y * 127.0f) + F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainClipHdr)->origin_y;
+    min_y = (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y * (-128.0f)) + F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin.y;
+    max_y = (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y * 127.0f) + F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin.y;
     above = 0;
     below = 0;
     for (i = 0; i < 4; i++) {
@@ -541,11 +358,11 @@ void terrain_clip_frustum_y(TerrainCamFrustum *cam_frustum, TerrainClippedFrustu
     }
 }
 
-static inline s32 is_ccw(Vec3 *a, Vec3 *b, Vec3 *c) {
+static inline s32 is_ccw(Vec3f *a, Vec3f *b, Vec3f *c) {
     return ((a->x - b->x) * (c->z - b->z)) < ((a->z - b->z) * (c->x - b->x));
 }
 
-void terrain_frustum_convex_hull(Vec3 *frustum_pts, s32 *hull_indices, HullInfo *hull_info) {
+void terrain_frustum_convex_hull(Vec3f *frustum_pts, s32 *hull_indices, HullInfo *hull_info) {
     s32 top1;
     s32 bot1;
     s32 bot2;
@@ -633,7 +450,7 @@ void terrain_frustum_convex_hull(Vec3 *frustum_pts, s32 *hull_indices, HullInfo 
 
 extern DlChain g_terrain_water_dl;
 
-void terrain_dl_begin(TerrainDlDrawNode *draw_node) {
+void terrain_dl_begin(TerrainDrawNode *draw_node) {
 
     u8 rsp_state_a;
     u8 rsp_state_b;
@@ -654,7 +471,7 @@ void terrain_dl_begin(TerrainDlDrawNode *draw_node) {
             g->words.w0 = G_SETGEOMETRYMODE;
             g->words.w1 = 0x2000;
         }
-        F5_PTR_SET(g_terrain_water_tex_rec, void, (void *)(&F5_PTR(InstRec, inst_rec_tbl)[F5_PTR(TexMatEntry, texmat_table)[g_water_texmat_id[0]].inst_idx]));
+        F5_PTR_SET(g_terrain_water_tex_rec, void, (void *)(&F5_PTR(TexInstRec, inst_rec_tbl)[F5_PTR(TexMatEntry, texmat_table)[g_water_texmat_id[0]].inst_idx]));
         {
             GfxCmd *g = F5_PTR_POSTINC(g_terrain_water_dl.cur, GfxCmd);
             g->words.w0 = F5_GBI_CMD(G_MOVEWORD, 0x000590);
@@ -685,19 +502,19 @@ void terrain_dl_begin(TerrainDlDrawNode *draw_node) {
     }
 }
 
-static inline void vec3_copy(Vec3 *dst, Vec3 *src) {
+static inline void vec3_copy(Vec3f *dst, Vec3f *src) {
     dst->x = src->x;
     dst->y = src->y;
     dst->z = src->z;
 }
 
-static inline void vec3_add(Vec3 *dst, Vec3 *a, Vec3 *b) {
+static inline void vec3_add(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->x = a->x + b->x;
     dst->y = a->y + b->y;
     dst->z = a->z + b->z;
 }
 
-static inline void vec3_neg(Vec3 *dst, Vec3 *src) {
+static inline void vec3_neg(Vec3f *dst, Vec3f *src) {
     dst->x = -src->x;
     dst->y = -src->y;
     dst->z = -src->z;
@@ -720,7 +537,7 @@ static inline s32 max_s32(s32 a, s32 b) {
     return (b < a) ? a : b;
 }
 
-void terrain_frame_setup(DrawCtx *draw_node, Vec3 *frustum_pts, s32 *hull_indices, HullInfo *hull_info, Vec2 *hull_grid_pts) {
+void terrain_frame_setup(TerrainDrawNode *draw_node, Vec3f *frustum_pts, s32 *hull_indices, HullInfo *hull_info, Vec2f *hull_grid_pts) {
 
     s32 i;
 
@@ -728,31 +545,31 @@ void terrain_frame_setup(DrawCtx *draw_node, Vec3 *frustum_pts, s32 *hull_indice
         f32 elapsed = g_frame_dt - g_world_shift_start_time;
         f32 dur = g_world_shift_end_time - g_world_shift_start_time;
         if (dur <= elapsed || dur == 0.0f) {
-            vec3_copy(((Vec3 *)g_world_shift_offset), ((Vec3 *)g_world_shift_alt_offset));
+            vec3_copy(((Vec3f *)g_world_shift_offset), ((Vec3f *)g_world_shift_alt_offset));
         } else {
             f32 t = elapsed / dur;
-            ((Vec3 *)g_world_shift_offset)->x = ((Vec3 *)g_world_shift_start_offset)->x + (((Vec3 *)g_world_shift_alt_offset)->x - ((Vec3 *)g_world_shift_start_offset)->x) * t;
-            ((Vec3 *)g_world_shift_offset)->y = ((Vec3 *)g_world_shift_start_offset)->y + (((Vec3 *)g_world_shift_alt_offset)->y - ((Vec3 *)g_world_shift_start_offset)->y) * t;
-            ((Vec3 *)g_world_shift_offset)->z = ((Vec3 *)g_world_shift_start_offset)->z + (((Vec3 *)g_world_shift_alt_offset)->z - ((Vec3 *)g_world_shift_start_offset)->z) * t;
+            ((Vec3f *)g_world_shift_offset)->x = ((Vec3f *)g_world_shift_start_offset)->x + (((Vec3f *)g_world_shift_alt_offset)->x - ((Vec3f *)g_world_shift_start_offset)->x) * t;
+            ((Vec3f *)g_world_shift_offset)->y = ((Vec3f *)g_world_shift_start_offset)->y + (((Vec3f *)g_world_shift_alt_offset)->y - ((Vec3f *)g_world_shift_start_offset)->y) * t;
+            ((Vec3f *)g_world_shift_offset)->z = ((Vec3f *)g_world_shift_start_offset)->z + (((Vec3f *)g_world_shift_alt_offset)->z - ((Vec3f *)g_world_shift_start_offset)->z) * t;
         }
     } else {
-        ((Vec3 *)g_world_shift_offset)->x = ((Vec3 *)g_world_shift_offset)->y = ((Vec3 *)g_world_shift_offset)->z = 0.0f;
+        ((Vec3f *)g_world_shift_offset)->x = ((Vec3f *)g_world_shift_offset)->y = ((Vec3f *)g_world_shift_offset)->z = 0.0f;
     }
 
-    vec3_copy(&F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->origin, ((Vec3 *)g_terrain_base_origin));
-    vec3_add(&F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->origin, &F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->origin, ((Vec3 *)g_world_shift_offset));
-    vec3_neg(&((TerrainGlobals *)g_terrain_state)->negOrigin, &F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->origin);
+    vec3_copy(&F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin, ((Vec3f *)g_terrain_base_origin));
+    vec3_add(&F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin, &F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin, ((Vec3f *)g_world_shift_offset));
+    vec3_neg(&((BfnTerrainState *)g_terrain_state)->neg_origin, &F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin);
 
-    ((Vec2 *)g_terrain_cam_grid_pos)->x = (frustum_pts[0].x + ((TerrainGlobals *)g_terrain_state)->negOrigin.x) * ((TerrainGlobals *)g_terrain_state)->scaleX * 0.25f;
-    ((Vec2 *)g_terrain_cam_grid_pos)->y = (frustum_pts[0].z + ((TerrainGlobals *)g_terrain_state)->negOrigin.z) * ((TerrainGlobals *)g_terrain_state)->scaleZ * 0.25f;
+    ((Vec2f *)g_terrain_cam_grid_pos)->x = (frustum_pts[0].x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
+    ((Vec2f *)g_terrain_cam_grid_pos)->y = (frustum_pts[0].z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
 
     for (i = 0; i <= hull_info->vert_count; i++) {
-        hull_grid_pts[i].x = (frustum_pts[hull_indices[i]].x + ((TerrainGlobals *)g_terrain_state)->negOrigin.x) * ((TerrainGlobals *)g_terrain_state)->scaleX * 0.25f;
-        hull_grid_pts[i].y = (frustum_pts[hull_indices[i]].z + ((TerrainGlobals *)g_terrain_state)->negOrigin.z) * ((TerrainGlobals *)g_terrain_state)->scaleZ * 0.25f;
+        hull_grid_pts[i].x = (frustum_pts[hull_indices[i]].x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
+        hull_grid_pts[i].y = (frustum_pts[hull_indices[i]].z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
     }
 
-    g_terrain_cam_grid_x = floor_s32(((Vec2 *)g_terrain_cam_grid_pos)->x);
-    g_terrain_cam_grid_z = floor_s32(((Vec2 *)g_terrain_cam_grid_pos)->y);
+    g_terrain_cam_grid_x = floor_s32(((Vec2f *)g_terrain_cam_grid_pos)->x);
+    g_terrain_cam_grid_z = floor_s32(((Vec2f *)g_terrain_cam_grid_pos)->y);
 
     g_terrain_x_bounds[0].min = floor_s32(hull_grid_pts[hull_info->vert_count].x);
     for (i = hull_info->bot_idx; i < hull_info->vert_count; i++) {
@@ -764,7 +581,7 @@ void terrain_frame_setup(DrawCtx *draw_node, Vec3 *frustum_pts, s32 *hull_indice
     for (i = hull_info->top_idx; i < hull_info->bot_idx; i++) {
         g_terrain_x_bounds[0].max = max_s32(g_terrain_x_bounds[0].max, floor_s32(hull_grid_pts[i].x));
     }
-    g_terrain_x_bounds[0].max = min_s32(g_terrain_x_bounds[0].max, F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->width - 1);
+    g_terrain_x_bounds[0].max = min_s32(g_terrain_x_bounds[0].max, F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->width - 1);
 #ifdef PC_PORT
     /* PC_PORT: Terrain strip DL commands pack camera-relative grid offsets into signed 8-bit
      * fields ([-128, +127]). In 21:9/32:9 ultrawide, far frustum corners can exceed ±127 grid
@@ -777,20 +594,20 @@ void terrain_frame_setup(DrawCtx *draw_node, Vec3 *frustum_pts, s32 *hull_indice
 
     F5_PTR_SET(draw_node->mtx_hdr_ptr, void, draw_node->mtx_hdr);
     matrix_scale_init(draw_node->mtx,
-                  F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->scale_x * 4.0f,
-                  (F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->scale_y * 2.0f) * 2.0f,
-                  F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->scale_z * 4.0f);
+                  F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.x * 4.0f,
+                  (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y * 2.0f) * 2.0f,
+                  F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.z * 4.0f);
     vec3_add_inplace(draw_node->mtx,
-                  F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->origin.x + ((f32)g_terrain_cam_grid_x * F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->scale_x) * 4.0f,
-                  F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->origin.y - F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->scale_y * 128.0f,
-                  F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->origin.z + ((f32)g_terrain_cam_grid_z * F5_PTR_GET(((TerrainGlobals *)g_terrain_state)->hdr, TerrainHdr)->scale_z) * 4.0f);
+                  F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin.x + ((f32)g_terrain_cam_grid_x * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.x) * 4.0f,
+                  F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin.y - F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.y * 128.0f,
+                  F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin.z + ((f32)g_terrain_cam_grid_z * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->scale.z) * 4.0f);
 
     draw_node->node_flags = 0;
     draw_node->flags = 0;
-    draw_node->node_next = 0;
+    F5_PTR_SET(draw_node->next, void, NULL);
     F5_PTR_SET(draw_node->mtx_ptr_ptr, void, &draw_node->mtx_hdr_ptr);
     tpool_io_lock();
-    terrain_dl_begin((TerrainDlDrawNode *)draw_node);
+    terrain_dl_begin(draw_node);
     g_terrain_cur_mat_id = 0xFFFF;
     g_terrain_cur_water_mode = 0xFFFF;
 }
@@ -812,14 +629,14 @@ void terrain_emit_tile_materials(s32 step_x, s32 row_parity, s32 start_x, s32 ba
 
         for (i = 0; i < 2; i++, row ^= 1) {
             s32 clear_mat = 0;
-            Gfx *saved_dl = F5_PTR_GET(g_terrain_dl_cur, Gfx);
+            GfxCmd *saved_dl = F5_PTR_GET(g_terrain_dl_cur, GfxCmd);
 
             if (tex_mask[i] & bit) {
-                TerrainInfo *info = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainInfo);
+                BfnTerrainHeader *info = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader);
                 s32 tx = start_x / 4;
                 s32 row_z = base_row + row;
                 s32 tz = row_z / 4;
-                TerrainCell *cell = &F5_PTR_GET(info->cells, TerrainCell)[tx + tz * info->width];
+                TerrainCell *cell = &F5_PTR_GET(info->tiles, TerrainCell)[tx + tz * info->tiles_x];
                 s32 cell_off = x_mod + ((row_z & 3) << 2);
                 u8 *grid = cell->grid;
                 s32 mat_id = 0;
@@ -829,13 +646,13 @@ void terrain_emit_tile_materials(s32 step_x, s32 row_parity, s32 start_x, s32 ba
                 }
 
                 if (mat_id == g_terrain_cur_mat_id) {
-                    saved_dl = (Gfx *)0;
+                    saved_dl = (GfxCmd *)0;
                 } else {
                     clear_mat = (mat_id == 0);
                     if (!clear_mat) {
-                        g_terrain_cur_tex_w = (F5_PTR(TerrainTileTexMat, texmat_table)[mat_id].flags & TERRAIN_TEXMAT_FLAG_HAS_INST) ? F5_PTR(TerrainTileInstRec, inst_rec_tbl)[F5_PTR(TerrainTileTexMat, texmat_table)[mat_id].idx].w : 0;
-                        g_terrain_cur_tex_h = (F5_PTR(TerrainTileTexMat, texmat_table)[mat_id].flags & TERRAIN_TEXMAT_FLAG_HAS_INST) ? F5_PTR(TerrainTileInstRec, inst_rec_tbl)[F5_PTR(TerrainTileTexMat, texmat_table)[mat_id].idx].h : 0;
-                        F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(bucket_dl_emit(F5_PTR_GET(g_terrain_dl_cur, Gfx), mat_id, g_terrain_rsp_flags, 0, &g_terrain_rsp_state_b, &g_terrain_rsp_state_a, 0, &g_terrain_dl_end, 0)));
+                        g_terrain_cur_tex_w = (F5_PTR(TexMatEntry, texmat_table)[mat_id].flags & TERRAIN_TEXMAT_FLAG_HAS_INST) ? F5_PTR(TexInstRec, inst_rec_tbl)[F5_PTR(TexMatEntry, texmat_table)[mat_id].inst_idx].tex_w : 0;
+                        g_terrain_cur_tex_h = (F5_PTR(TexMatEntry, texmat_table)[mat_id].flags & TERRAIN_TEXMAT_FLAG_HAS_INST) ? F5_PTR(TexInstRec, inst_rec_tbl)[F5_PTR(TexMatEntry, texmat_table)[mat_id].inst_idx].tex_h : 0;
+                        F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(bucket_dl_emit(F5_PTR_GET(g_terrain_dl_cur, GfxCmd), mat_id, g_terrain_rsp_flags, 0, &g_terrain_rsp_state_b, &g_terrain_rsp_state_a, 0, &g_terrain_dl_end, 0)));
                         g_terrain_cur_tile_mode = 0x78;
                         g_terrain_cur_mat_id = mat_id;
                     }
@@ -847,22 +664,22 @@ void terrain_emit_tile_materials(s32 step_x, s32 row_parity, s32 start_x, s32 ba
                     tex_mask[i] &= ~bit;
                     clear_mask[i] &= ~bit;
                 } else {
-                    F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(bucket_dl_emit(F5_PTR_GET(g_terrain_dl_cur, Gfx), 0, g_terrain_rsp_flags, 0, &g_terrain_rsp_state_b, &g_terrain_rsp_state_a, 0, &g_terrain_dl_end, 0)));
+                    F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(bucket_dl_emit(F5_PTR_GET(g_terrain_dl_cur, GfxCmd), 0, g_terrain_rsp_flags, 0, &g_terrain_rsp_state_b, &g_terrain_rsp_state_a, 0, &g_terrain_dl_end, 0)));
                     g_terrain_cur_tile_mode = 0;
                     g_terrain_cur_mat_id = 0;
                 }
             }
 
-            if (F5_PTR_GET(g_terrain_dl_cur, Gfx) != saved_dl) {
-                Gfx *dl;
-                if (F5_PTR_GET(g_terrain_dl_cur, Gfx) >= ((Gfx *)F5_PTR_GET(g_terrain_dl_end, void))) {
-                    F5_PTR_GET(g_terrain_dl_cur, Gfx)->hi = F5_G_CHUNK_LINK;
-                    F5_PTR_GET(g_terrain_dl_cur, Gfx)->lo = 0;
+            if (F5_PTR_GET(g_terrain_dl_cur, GfxCmd) != saved_dl) {
+                GfxCmd *dl;
+                if (F5_PTR_GET(g_terrain_dl_cur, GfxCmd) >= ((GfxCmd *)F5_PTR_GET(g_terrain_dl_end, void))) {
+                    F5_PTR_GET(g_terrain_dl_cur, GfxCmd)->words.w0 = F5_G_CHUNK_LINK;
+                    F5_PTR_GET(g_terrain_dl_cur, GfxCmd)->words.w1 = 0;
                     F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(dl_chunk_new(&g_terrain_dl_end)));
                 }
-                dl = (Gfx *)F5_PTR_POSTINC(g_terrain_dl_cur, GfxCmd);
-                dl->hi = G_LOAD_UCODE | g_terrain_cur_tile_mode;
-                dl->lo = ((g_terrain_cur_tex_w - 1) << 21) | (u16)((g_terrain_cur_tex_h - 1) << 5);
+                dl = F5_PTR_POSTINC(g_terrain_dl_cur, GfxCmd);
+                dl->words.w0 = G_LOAD_UCODE | g_terrain_cur_tile_mode;
+                dl->words.w1 = ((g_terrain_cur_tex_w - 1) << 21) | (u16)((g_terrain_cur_tex_h - 1) << 5);
             }
         }
 
@@ -914,7 +731,7 @@ void terrain_emit_water_materials(s32 step_x, s32 row_parity, s32 start_x, s32 b
                         }
                         if (water_mode == TERRAIN_WATER_MODE_TEXTURED) {
                             GfxCmd *dl = alloc_gfx();
-                            dl->words.w0 = F5_GBI_CMD(G_TEXTURE, 0x000002) | (((((TerrainWaterTexInfo *)F5_PTR_GET(g_terrain_water_tex_rec, void))->mip_levels - 1) & 7) << 11);
+                            dl->words.w0 = F5_GBI_CMD(G_TEXTURE, 0x000002) | (((((TexInstRec *)F5_PTR_GET(g_terrain_water_tex_rec, void))->mip_levels - 1) & 7) << 11);
                             dl->words.w1 = 0;
                         } else {
                             {
@@ -932,7 +749,7 @@ void terrain_emit_water_materials(s32 step_x, s32 row_parity, s32 start_x, s32 b
                     {
                         GfxCmd *dl = alloc_gfx();
                         dl->words.w0 = G_LOAD_UCODE | water_mode;
-                        dl->words.w1 = (((TerrainWaterTexInfo *)F5_PTR_GET(g_terrain_water_tex_rec, void))->tex_w << 21) | (((TerrainWaterTexInfo *)F5_PTR_GET(g_terrain_water_tex_rec, void))->tex_h << 5);
+                        dl->words.w1 = (((TexInstRec *)F5_PTR_GET(g_terrain_water_tex_rec, void))->tex_w << 21) | (((TexInstRec *)F5_PTR_GET(g_terrain_water_tex_rec, void))->tex_h << 5);
                     }
                     g_terrain_cur_water_mode = water_mode;
                     detail_mask[i] |= mask;
@@ -944,7 +761,7 @@ void terrain_emit_water_materials(s32 step_x, s32 row_parity, s32 start_x, s32 b
     }
 }
 
-static inline void clamp_span(Span16 *dst, Span16 *clip, Span16 *src, s32 neg_base_x) {
+static inline void clamp_span(Span *dst, Span *clip, Span *src, s32 neg_base_x) {
     s16 smin = src->min;
     s16 mn = clip->min;
     s16 mx;
@@ -961,7 +778,7 @@ static inline void clamp_span(Span16 *dst, Span16 *clip, Span16 *src, s32 neg_ba
     dst->max = mx + neg_base_x;
 }
 
-static inline void merge_span2(Span16 *dst, Span16 *a, Span16 *b) {
+static inline void merge_span2(Span *dst, Span *a, Span *b) {
     if (a->min > a->max) {
         *dst = *b;
     } else if (b->min > b->max) {
@@ -980,7 +797,7 @@ static inline void merge_span2(Span16 *dst, Span16 *a, Span16 *b) {
     }
 }
 
-static inline void merge_span_into(Span16 *dst, Span16 *b) {
+static inline void merge_span_into(Span *dst, Span *b) {
     if (dst->min > dst->max) {
         *dst = *b;
     } else if (b->min <= b->max) {
@@ -998,7 +815,7 @@ static inline void merge_span_into(Span16 *dst, Span16 *b) {
     }
 }
 
-static inline s32 build_mask(Span16 *s, s32 start, s32 step) {
+static inline s32 build_mask(Span *s, s32 start, s32 step) {
     s32 x = start;
     s32 m;
     s32 i;
@@ -1019,7 +836,7 @@ static inline s32 build_mask(Span16 *s, s32 start, s32 step) {
 void terrain_emit_strip_column(
     s32 forward_x, s32 forward_y, s32 start_row, s32 strip_rel_x,
     s32 strip_rel_z, s32 lod, s32 cam_rem_x, s32 cam_rem_z,
-    s32 cam_grid_z, s32 ring_wrap_dist, Span16 *col_clip, Span16 *row_spans,
+    s32 cam_grid_z, s32 ring_wrap_dist, Span *col_clip, Span *row_spans,
     u32 *vtx_row_ptr
 ) {
 
@@ -1027,9 +844,9 @@ void terrain_emit_strip_column(
     s32 vis_mask[2];
     s32 clear_mask[2];
     s32 water_mask[2];
-    Span16 total;
-    Span16 spans[4];
-    Span16 detail_spans[2];
+    Span total;
+    Span spans[4];
+    Span detail_spans[2];
     s32 row;
     s32 step_shift;
     s32 row_end;
@@ -1152,8 +969,8 @@ void terrain_emit_strip_column(
             vis_mask[1] = build_mask(&spans[1], start_x, dx);
 
             if (lod == 0) {
-                clamp_span(&detail_spans[0], col_clip, &((Span16 *)F5_PTR_GET(g_terrain_detail_spans, void))[row], -base_x);
-                clamp_span(&detail_spans[1], col_clip, &((Span16 *)F5_PTR_GET(g_terrain_detail_spans, void))[row + 1], -base_x);
+                clamp_span(&detail_spans[0], col_clip, &((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[row], -base_x);
+                clamp_span(&detail_spans[1], col_clip, &((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[row + 1], -base_x);
                 detail_mask[0] = build_mask(&detail_spans[0], start_x, dx);
                 detail_mask[1] = build_mask(&detail_spans[1], start_x, dx);
             } else {
@@ -1182,29 +999,29 @@ void terrain_emit_strip_column(
             if (ring_wrap_dist == 0) {
                 Gfx *g;
                 if (F5_PTR_GET(g_terrain_dl_cur, Gfx) >= ((Gfx *)F5_PTR_GET(g_terrain_dl_end, void))) {
-                    F5_PTR_GET(g_terrain_dl_cur, Gfx)->hi = F5_G_CHUNK_LINK;
-                    F5_PTR_GET(g_terrain_dl_cur, Gfx)->lo = 0;
+                    F5_PTR_GET(g_terrain_dl_cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+                    F5_PTR_GET(g_terrain_dl_cur, Gfx)->w1 = 0;
                     F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(dl_chunk_new(&g_terrain_dl_end)));
                 }
                 g = (Gfx *)F5_PTR_POSTINC(g_terrain_dl_cur, GfxCmd);
-                g->hi = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
-                g->lo = (((s32 *)g_hmap_vtx_stride)[0] - 1) * -(((s32 *)g_hmap_vtx_stride)[0] * 4);
+                g->w0 = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
+                g->w1 = (((s32 *)g_hmap_vtx_stride)[0] - 1) * -(((s32 *)g_hmap_vtx_stride)[0] * 4);
                 if (g_has_water != 0) {
                     Gfx *g2;
                     if ((F5_PTR_GET(g_terrain_water_dl.cur, Gfx) - F5_PTR_GET(g_terrain_water_dl.base, Gfx)) == TERRAIN_WATER_DL_CHUNK_CAP) {
-                        F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->hi = F5_G_CHUNK_LINK;
-                        F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->lo = 0;
+                        F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+                        F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w1 = 0;
                         dl_chunk_chain_append(&g_terrain_water_dl);
                     }
                     g2 = (Gfx *)F5_PTR_POSTINC(g_terrain_water_dl.cur, GfxCmd);
-                    g2->hi = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
-                    g2->lo = (((s32 *)g_hmap_vtx_stride)[0] - 1) * -(((s32 *)g_hmap_vtx_stride)[0] * 4);
+                    g2->w0 = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
+                    g2->w1 = (((s32 *)g_hmap_vtx_stride)[0] - 1) * -(((s32 *)g_hmap_vtx_stride)[0] * 4);
                 }
             }
 
             if (F5_PTR_GET(g_terrain_dl_cur, Gfx) + 2 >= ((Gfx *)F5_PTR_GET(g_terrain_dl_end, void))) {
-                F5_PTR_GET(g_terrain_dl_cur, Gfx)->hi = F5_G_CHUNK_LINK;
-                F5_PTR_GET(g_terrain_dl_cur, Gfx)->lo = 0;
+                F5_PTR_GET(g_terrain_dl_cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+                F5_PTR_GET(g_terrain_dl_cur, Gfx)->w1 = 0;
                 F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(dl_chunk_new(&g_terrain_dl_end)));
             }
             dl = F5_PTR_GET(g_terrain_dl_cur, Gfx);
@@ -1218,20 +1035,20 @@ void terrain_emit_strip_column(
             {
                 u32 w0lo;
                 u32 w0part;
-                dl[0].hi = F5_G_TRI_BATCH | (((start_x * 2) & TERRAIN_DL_BYTE_MASK) << 16) | ((((slot_idx * 40) + TERRAIN_STRIP_DMEM_BASE) | TERRAIN_STRIP_DMEM_FLAG) & TERRAIN_DL_HALF_MASK);
+                dl[0].w0 = F5_G_TRI_BATCH | (((start_x * 2) & TERRAIN_DL_BYTE_MASK) << 16) | ((((slot_idx * 40) + TERRAIN_STRIP_DMEM_BASE) | TERRAIN_STRIP_DMEM_FLAG) & TERRAIN_DL_HALF_MASK);
                 w0lo = (((tile_x * step_shift) - cam_rem_x) << 24) | (((x_dir * 2) & TERRAIN_DL_BYTE_MASK) << 16);
                 w0part = (((strip_rel_z * step_shift) - cam_rem_z) & TERRAIN_DL_BYTE_MASK) << 8;
-                dl[1].hi = ((b0 & TERRAIN_DL_BYTE_MASK) << 24) | ((b1 & TERRAIN_DL_BYTE_MASK) << 16) | ((b2 & TERRAIN_DL_BYTE_MASK) << 8) | (b3 & TERRAIN_DL_BYTE_MASK);
+                dl[1].w0 = ((b0 & TERRAIN_DL_BYTE_MASK) << 24) | ((b1 & TERRAIN_DL_BYTE_MASK) << 16) | ((b2 & TERRAIN_DL_BYTE_MASK) << 8) | (b3 & TERRAIN_DL_BYTE_MASK);
                 do {
                     w0lo |= w0part;
                 } while (0);
-                dl[0].lo = w0lo | TERRAIN_DL_CMD_STRIP;
+                dl[0].w1 = w0lo | TERRAIN_DL_CMD_STRIP;
             }
             dl1_acc = ((detail_mask[0] | clear_mask[0]) << 24) | (((u8)vis_mask[0]) << 16);
             dl1_acc |= (((detail_mask[1] | clear_mask[1]) & TERRAIN_DL_BYTE_MASK) << 8);
             dl1_acc |= ((u8)vis_mask[1]);
-            dl[1].lo = dl1_acc;
-            dl[2].hi = (total.min << 26) | (addr = (u32)vtx_row_ptr & TERRAIN_DL_ADDR24_MASK);
+            dl[1].w1 = dl1_acc;
+            dl[2].w0 = (total.min << 26) | (addr = (u32)vtx_row_ptr & TERRAIN_DL_ADDR24_MASK);
             {
                 u32 lo_word;
                 dl1_acc = total.max << 26;
@@ -1240,7 +1057,7 @@ void terrain_emit_strip_column(
                 } else {
                     lo_word = dl1_acc | addr;
                 }
-                dl[2].lo = lo_word;
+                dl[2].w1 = lo_word;
             }
             if (lod == 0 && g_has_water != 0) {
                 s32 wx = base_x + start_x;
@@ -1251,8 +1068,8 @@ void terrain_emit_strip_column(
                     water_mask_spans(forward_x, forward_y, wx, (ry - row) + cam_grid_z, vis_mask, water_mask);
                 }
                 if ((F5_PTR_GET(g_terrain_water_dl.cur, Gfx) - F5_PTR_GET(g_terrain_water_dl.base, Gfx)) >= TERRAIN_WATER_DL_FLUSH_3_CMDS) {
-                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->hi = F5_G_CHUNK_LINK;
-                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->lo = 0;
+                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w1 = 0;
                     dl_chunk_chain_append(&g_terrain_water_dl);
                 }
                 dl = F5_PTR_GET(g_terrain_water_dl.cur, Gfx);
@@ -1262,35 +1079,35 @@ void terrain_emit_strip_column(
                     terrain_emit_water_materials(dx, forward_y, wx, (ry - row) + cam_grid_z, water_mask, detail_mask);
                 }
                 off = (vtx_row_ptr - F5_PTR_GET(g_hmap_vtx_buf, u32));
-                dl[0].hi = F5_G_TRI_BATCH | (((start_x * 2) & TERRAIN_DL_BYTE_MASK) << 16) | ((((slot_idx * 40) + TERRAIN_STRIP_DMEM_BASE) | TERRAIN_STRIP_DMEM_FLAG) & TERRAIN_DL_HALF_MASK);
-                dl[0].lo = (tile_x << 24) | (((x_dir * 2) & TERRAIN_DL_BYTE_MASK) << 16) | ((strip_rel_z & TERRAIN_DL_BYTE_MASK) << 8) | TERRAIN_DL_CMD_WATER_STRIP;
-                dl[1].hi = ((b0 & TERRAIN_DL_BYTE_MASK) << 24) | ((b1 & TERRAIN_DL_BYTE_MASK) << 16) | ((b2 & TERRAIN_DL_BYTE_MASK) << 8) | (b3 & TERRAIN_DL_BYTE_MASK);
-                dl[1].lo = (((u8)detail_mask[0]) << 24) | (((u8)water_mask[0]) << 16) | (((u8)detail_mask[1]) << 8) | ((u8)water_mask[1]);
-                dl[2].hi = (total.min << 26) | ((u32)(F5_PTR_GET(g_hmap_water_buf_a, u32) + off) & TERRAIN_DL_ADDR24_MASK);
-                dl[2].lo = (total.max << 26) | ((u32)(F5_PTR_GET(g_hmap_water_buf_b, u32) + off) & TERRAIN_DL_ADDR24_MASK);
+                dl[0].w0 = F5_G_TRI_BATCH | (((start_x * 2) & TERRAIN_DL_BYTE_MASK) << 16) | ((((slot_idx * 40) + TERRAIN_STRIP_DMEM_BASE) | TERRAIN_STRIP_DMEM_FLAG) & TERRAIN_DL_HALF_MASK);
+                dl[0].w1 = (tile_x << 24) | (((x_dir * 2) & TERRAIN_DL_BYTE_MASK) << 16) | ((strip_rel_z & TERRAIN_DL_BYTE_MASK) << 8) | TERRAIN_DL_CMD_WATER_STRIP;
+                dl[1].w0 = ((b0 & TERRAIN_DL_BYTE_MASK) << 24) | ((b1 & TERRAIN_DL_BYTE_MASK) << 16) | ((b2 & TERRAIN_DL_BYTE_MASK) << 8) | (b3 & TERRAIN_DL_BYTE_MASK);
+                dl[1].w1 = (((u8)detail_mask[0]) << 24) | (((u8)water_mask[0]) << 16) | (((u8)detail_mask[1]) << 8) | ((u8)water_mask[1]);
+                dl[2].w0 = (total.min << 26) | ((u32)(F5_PTR_GET(g_hmap_water_buf_a, u32) + off) & TERRAIN_DL_ADDR24_MASK);
+                dl[2].w1 = (total.max << 26) | ((u32)(F5_PTR_GET(g_hmap_water_buf_b, u32) + off) & TERRAIN_DL_ADDR24_MASK);
             }
         }
 
         if (ring_wrap_dist == 0) {
             Gfx *g;
             if (F5_PTR_GET(g_terrain_dl_cur, Gfx) >= ((Gfx *)F5_PTR_GET(g_terrain_dl_end, void))) {
-                F5_PTR_GET(g_terrain_dl_cur, Gfx)->hi = F5_G_CHUNK_LINK;
-                F5_PTR_GET(g_terrain_dl_cur, Gfx)->lo = 0;
+                F5_PTR_GET(g_terrain_dl_cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+                F5_PTR_GET(g_terrain_dl_cur, Gfx)->w1 = 0;
                 F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(dl_chunk_new(&g_terrain_dl_end)));
             }
             g = (Gfx *)F5_PTR_POSTINC(g_terrain_dl_cur, GfxCmd);
-            g->hi = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
-            g->lo = ((s32 *)g_hmap_vtx_stride)[0] * 4;
+            g->w0 = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
+            g->w1 = ((s32 *)g_hmap_vtx_stride)[0] * 4;
             if (g_has_water != 0) {
                 Gfx *g2;
                 if ((F5_PTR_GET(g_terrain_water_dl.cur, Gfx) - F5_PTR_GET(g_terrain_water_dl.base, Gfx)) == TERRAIN_WATER_DL_CHUNK_CAP) {
-                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->hi = F5_G_CHUNK_LINK;
-                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->lo = 0;
+                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+                    F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w1 = 0;
                     dl_chunk_chain_append(&g_terrain_water_dl);
                 }
                 g2 = (Gfx *)F5_PTR_POSTINC(g_terrain_water_dl.cur, GfxCmd);
-                g2->hi = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
-                g2->lo = ((s32 *)g_hmap_vtx_stride)[0] * 4;
+                g2->w0 = F5_GBI_CMD(G_MOVEWORD, 0x000DBA);
+                g2->w1 = ((s32 *)g_hmap_vtx_stride)[0] * 4;
             }
         }
 
@@ -1317,7 +1134,7 @@ inline static GfxCmd *alloc_wdl(void) {
     return F5_PTR_POSTINC(g_terrain_water_dl.cur, GfxCmd);
 }
 
-void terrain_emit_frame_uniforms(RenderCfg *cfg, f32 fog_time) {
+void terrain_emit_frame_uniforms(TerrainDrawNode *cfg, f32 fog_time) {
 
     Color3Pad fog_col0;
     Color3Pad fog_col1;
@@ -1364,11 +1181,11 @@ void terrain_emit_frame_uniforms(RenderCfg *cfg, f32 fog_time) {
     fix_dy = (s32)dy;
     fix_fade_sq = (s32)(lod_fade_sq * 65536.0f);
     fix_inv_lod = (s32)((32767.0f / (lod_near_sq - lod_fade_sq)) * (-65536.0f));
-    draw_dist_grid = (((cfg->draw_dist * g_target_fps) * ((TerrainUniformGlobals *)g_terrain_state)->inv_scale_x) * 0.25f) + 5.0f;
+    draw_dist_grid = (((cfg->lod_dists[3] * g_target_fps) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x) * 0.25f) + 5.0f;
     fix_inv_draw = (s32)((32767.0f / ((draw_dist_grid * draw_dist_grid) - 0.0f)) * 65536.0f);
     fog_params_eval(fog_col0.c, fog_col1.c, &fog_dist_a, &fog_dist_b, &fog_alpha_a, &fog_alpha_b, fog_time);
-    fog_a_grid = ((fog_dist_a * g_target_fps) * ((TerrainUniformGlobals *)g_terrain_state)->inv_scale_x) * 0.25f;
-    fog_b_grid = ((fog_dist_b * g_target_fps) * ((TerrainUniformGlobals *)g_terrain_state)->inv_scale_x) * 0.25f;
+    fog_a_grid = ((fog_dist_a * g_target_fps) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x) * 0.25f;
+    fog_b_grid = ((fog_dist_b * g_target_fps) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x) * 0.25f;
     hi_fade_sq = fix_fade_sq >> 16;
     hi_inv_lod = fix_inv_lod >> 16;
     hi_inv_draw = fix_inv_draw >> 16;
@@ -1441,7 +1258,7 @@ void terrain_emit_frame_uniforms(RenderCfg *cfg, f32 fog_time) {
         cmd->words.w1 = cc_terrain.g.words.w1;
     }
     if (g_has_water != 0) {
-        WaterInfo *water_info = F5_PTR_GET(F5_PTR_GET(((TerrainUniformGlobals *)g_terrain_state)->hdr, TerrainWaterStateHdr)->water, WaterInfo);
+        WaterInfo *water_info = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->water, WaterInfo);
         s32 amp0_fix = (s32)((water_info->amp0 * 2.0f) * 65536.0f);
         s32 hi_amp0 = amp0_fix >> 16;
         s32 amp1_fix = (s32)((water_info->amp1 * 2.0f) * 65536.0f);
@@ -1512,7 +1329,7 @@ void terrain_emit_frame_uniforms(RenderCfg *cfg, f32 fog_time) {
     }
 }
 
-void terrain_emit_lod_params(TerrainLodDistCfg *cfg, s32 lod, s32 cam_rem_x, s32 cam_rem_z) {
+void terrain_emit_lod_params(TerrainDrawNode *cfg, s32 lod, s32 cam_rem_x, s32 cam_rem_z) {
 
     int step_lo;
     s32 step;
@@ -1609,9 +1426,9 @@ static __inline__ s32 split_cse2(s32 a, s32 live, s32 v) {
     return v;
 }
 
-void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
+void terrain_emit_all_lods(TerrainDrawNode *cfg, f32 fog_time) {
 
-    RangePad col_clip;
+    SpanPad col_clip;
 
     s32 y0, y1;
     s32 cx, rx, ry;
@@ -1625,7 +1442,7 @@ void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
     s32 x_off;
     u32 *vtx0;
     u32 *vtx1;
-    Span16 *spans_ptr;
+    Span *spans_ptr;
     s32 da = 0, db = 0;
     s32 shx, shy;
 
@@ -1640,7 +1457,7 @@ void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
         rx = x - shx;
         shy = cy << lod;
         ry = y - shy;
-        terrain_emit_lod_params((TerrainLodDistCfg *)cfg, lod, rx, ry);
+        terrain_emit_lod_params(cfg, lod, rx, ry);
 
         x_base = cx + (cx & 1);
         y0 = ((s32 *)g_terrain_cam_row)[lod] - g_terrain_row_start.lod[lod] - 1;
@@ -1689,16 +1506,16 @@ void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
             wrap0 = 100;
 #endif
             base = F5_PTR_GET((&g_hmap_vtx_buf)[lod], u32) + x_base;
-            h = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainLodDimHdr)->height >> lod;
+            h = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height >> lod;
             cy1 = cy + 1;
             vtx0 = base + x_off + ((h - cy1 - y0) * ((s32 *)g_hmap_vtx_stride)[lod]);
             vtx1 = vtx0 + ((g_terrain_row_end.lod[lod] - g_terrain_row_start.lod[lod] - 1) * ((s32 *)g_hmap_vtx_stride)[lod]);
         }
 
         if (lod != 0) {
-            spans_ptr = F5_PTR_GET(g_terrain_lod1_spans[0], Span16);
+            spans_ptr = F5_PTR_GET(g_terrain_lod1_spans[0], Span);
         } else {
-            spans_ptr = F5_PTR_GET(g_terrain_lod0_spans, Span16);
+            spans_ptr = F5_PTR_GET(g_terrain_lod0_spans, Span);
         }
 
         {
@@ -1712,20 +1529,20 @@ void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
                     }
                     da = split_cse2(0, (s32)spans_ptr, da);
                     {
-                        RangePad *rp = &col_clip;
+                        SpanPad *rp = &col_clip;
                         s32 arg_x;
                         s32 cur_x = x_base + x_off;
-                        col_clip.minX = cur_x;
-                        rp->maxX = lim;
+                        col_clip.min = cur_x;
+                        rp->max = lim;
                         da = cur_x ^ db;
                         db = (s32)spans_ptr ^ da;
                         arg_x = x_off + (cx & 1);
                         if (cy & 1) {
-                            terrain_emit_strip_column(1, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span16 *)rp, spans_ptr, vtx0);
-                            terrain_emit_strip_column(1, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span16 *)rp, spans_ptr, vtx1);
+                            terrain_emit_strip_column(1, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span *)rp, spans_ptr, vtx0);
+                            terrain_emit_strip_column(1, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span *)rp, spans_ptr, vtx1);
                         } else {
-                            terrain_emit_strip_column(1, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span16 *)rp, spans_ptr, vtx1);
-                            terrain_emit_strip_column(1, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span16 *)rp, spans_ptr, vtx0);
+                            terrain_emit_strip_column(1, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span *)rp, spans_ptr, vtx1);
+                            terrain_emit_strip_column(1, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span *)rp, spans_ptr, vtx0);
                         }
                     }
                 }
@@ -1740,55 +1557,55 @@ void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
             vtx1 = (u32 *)((u8 *)(row1 + (ring_tiles / 2) * 4 + (cx & 3)) - x) + x_off;
         } else {
             u32 *base = F5_PTR_GET((&g_hmap_vtx_buf)[lod], u32) + x_base;
-            s32 h = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainLodDimHdr)->height >> lod;
+            s32 h = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height >> lod;
             s32 cy1 = cy + 1;
             vtx0 = base + x_off + ((h - cy1 - y0) * ((s32 *)g_hmap_vtx_stride)[lod]);
             vtx1 = vtx0 + ((g_terrain_row_end.lod[lod] - g_terrain_row_start.lod[lod] - 1) * ((s32 *)g_hmap_vtx_stride)[lod]);
         }
 
         if (lod != 0) {
-            spans_ptr = F5_PTR_GET(g_terrain_lod1_spans[1], Span16);
+            spans_ptr = F5_PTR_GET(g_terrain_lod1_spans[1], Span);
         } else {
-            spans_ptr = F5_PTR_GET(g_terrain_lod0_spans, Span16);
+            spans_ptr = F5_PTR_GET(g_terrain_lod0_spans, Span);
         }
 
         for (; x_off >= 0; x_off -= 8, vtx0 -= 8, vtx1 -= 8) {
             s32 start_x = (x_off > 0) ? (x_base + x_off) : cx;
-            RangePad *rp = &col_clip;
-            col_clip.minX = start_x;
-            rp->maxX = x_base + x_off + 7;
+            SpanPad *rp = &col_clip;
+            col_clip.min = start_x;
+            rp->max = x_base + x_off + 7;
             {
                 s32 arg_x = x_off - (cx & 1);
                 if (cy & 1) {
-                    terrain_emit_strip_column(0, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span16 *)rp, spans_ptr, vtx0);
-                    terrain_emit_strip_column(0, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span16 *)rp, spans_ptr, vtx1);
+                    terrain_emit_strip_column(0, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span *)rp, spans_ptr, vtx0);
+                    terrain_emit_strip_column(0, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span *)rp, spans_ptr, vtx1);
                 } else {
-                    terrain_emit_strip_column(0, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span16 *)rp, spans_ptr, vtx1);
-                    terrain_emit_strip_column(0, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span16 *)rp, spans_ptr, vtx0);
+                    terrain_emit_strip_column(0, 0, g_terrain_row_end.lod[lod], arg_x, y1, lod, rx, ry, cy, wrap1, (Span *)rp, spans_ptr, vtx1);
+                    terrain_emit_strip_column(0, 1, g_terrain_row_start.lod[lod], arg_x, y0, lod, rx, ry, cy, wrap0, (Span *)rp, spans_ptr, vtx0);
                 }
             }
         }
     }
 
-    if (F5_PTR_GET(g_terrain_dl_cur, TerrainLodGfxCmd) >= ((TerrainLodGfxCmd *)F5_PTR_GET(g_terrain_dl_end, void))) {
-        F5_PTR_GET(g_terrain_dl_cur, TerrainLodGfxCmd)->w0 = F5_G_CHUNK_LINK;
-        F5_PTR_GET(g_terrain_dl_cur, TerrainLodGfxCmd)->w1 = 0;
+    if (F5_PTR_GET(g_terrain_dl_cur, Gfx) >= ((Gfx *)F5_PTR_GET(g_terrain_dl_end, void))) {
+        F5_PTR_GET(g_terrain_dl_cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+        F5_PTR_GET(g_terrain_dl_cur, Gfx)->w1 = 0;
         F5_PTR_SET(g_terrain_dl_cur, GfxCmd, (GfxCmd *)(dl_chunk_new(&g_terrain_dl_end)));
     }
     {
-        TerrainLodGfxCmd *g = (TerrainLodGfxCmd *)F5_PTR_POSTINC(g_terrain_dl_cur, GfxCmd);
+        Gfx *g = (Gfx *)F5_PTR_POSTINC(g_terrain_dl_cur, GfxCmd);
         g->w0 = F5_G_TRI_BATCH;
         g->w1 = 0x4F;
     }
 
     if (g_has_water != 0) {
-        TerrainLodGfxCmd *g;
-        if (F5_PTR_GET(g_terrain_water_dl.cur, TerrainLodGfxCmd) - F5_PTR_GET(g_terrain_water_dl.base, TerrainLodGfxCmd) == TERRAIN_WATER_DL_CHUNK_CAP) {
-            F5_PTR_GET(g_terrain_water_dl.cur, TerrainLodGfxCmd)->w0 = F5_G_CHUNK_LINK;
-            F5_PTR_GET(g_terrain_water_dl.cur, TerrainLodGfxCmd)->w1 = 0;
+        Gfx *g;
+        if (F5_PTR_GET(g_terrain_water_dl.cur, Gfx) - F5_PTR_GET(g_terrain_water_dl.base, Gfx) == TERRAIN_WATER_DL_CHUNK_CAP) {
+            F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w0 = F5_G_CHUNK_LINK;
+            F5_PTR_GET(g_terrain_water_dl.cur, Gfx)->w1 = 0;
             dl_chunk_chain_append(&g_terrain_water_dl);
         }
-        g = (TerrainLodGfxCmd *)F5_PTR_POSTINC(g_terrain_water_dl.cur, GfxCmd);
+        g = (Gfx *)F5_PTR_POSTINC(g_terrain_water_dl.cur, GfxCmd);
         g->w0 = F5_G_TRI_BATCH;
         g->w1 = 0x4F;
         {
@@ -1800,13 +1617,13 @@ void terrain_emit_all_lods(RenderCfg *cfg, f32 fog_time) {
                 cy = (s32)(p0 + 4U);
                 shx = (s32)(p0 + 5U);
                 ry = (s32)(p0 + 6U);
-                F5_PTR_SET(g_terrain_water_dl.base, GfxCmd, (GfxCmd *)((TerrainLodGfxCmd *)(((((shx ^ shy) ^ rx) ^ ry) ^ cx) ^ cy)));
+                F5_PTR_SET(g_terrain_water_dl.base, GfxCmd, (GfxCmd *)((Gfx *)(((((shx ^ shy) ^ rx) ^ ry) ^ cx) ^ cy)));
             }
         }
     }
 }
 
-void terrain_lod_circle_init(TerrainCircleSpan *out_span, s32 lod_shift, f32 radius) {
+void terrain_lod_circle_init(Span *out_span, s32 lod_shift, f32 radius) {
 
     s32 step;
     s32 x;
@@ -1819,9 +1636,9 @@ void terrain_lod_circle_init(TerrainCircleSpan *out_span, s32 lod_shift, f32 rad
 
     step = 1 << lod_shift;
     x = g_terrain_cam_grid_x & -step;
-    px = ((TerrainCircleVec2 *)g_terrain_cam_grid_pos)->x;
+    px = ((Vec2f *)g_terrain_cam_grid_pos)->x;
     half = (f32)step * 0.5f;
-    dy = ((f32)(((*(s32 *)g_terrain_cam_row) - g_terrain_row_start.lod0) + 1) - half) - (((TerrainCircleVec2 *)g_terrain_cam_grid_pos)->y - (f32)g_terrain_cam_grid_z);
+    dy = ((f32)(((*(s32 *)g_terrain_cam_row) - g_terrain_row_start.lod0) + 1) - half) - (((Vec2f *)g_terrain_cam_grid_pos)->y - (f32)g_terrain_cam_grid_z);
     dx0 = ((f32)x - half) - px;
     out_span->min = x;
     out_span->max = x - 1;
@@ -1912,7 +1729,7 @@ inline static void halve_span(Span *dst, Span s) {
     dst->max = s.max >> 1;
 }
 
-void terrain_split_lod_spans(TerrainSplitCfg *cfg) {
+void terrain_split_lod_spans(TerrainDrawNode *cfg) {
 
     u32 lmax;
     s32 empty_counts[2];
@@ -1927,7 +1744,7 @@ void terrain_split_lod_spans(TerrainSplitCfg *cfg) {
     empty_counts[0] = 0;
     lod0_x_bounds.min = 0x1000;
     lod0_x_bounds.max = 0;
-    terrain_lod_circle_init((TerrainCircleSpan *)&circle_span, 1, cfg->lod0_radius + sqrtf(2.0f));
+    terrain_lod_circle_init(&circle_span, 1, cfg->lod_dists[1] + sqrtf(2.0f));
     out_idx = 3;
     for (row = g_terrain_row_start.pair[0]; row <= g_terrain_row_end.pair[0]; row += 2, out_idx++) {
         s32 smin;
@@ -2118,7 +1935,7 @@ static __inline__ f32 min_f32(f32 a, f32 b) {
     return (a < b) ? a : b;
 }
 
-void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull_pts) {
+void terrain_rasterize_frustum_spans(TerrainDrawNode *cfg, s32 *hull_meta, Vec2f *hull_pts) {
 
     f32 t_next_x[16];
     f32 t_next_y[16];
@@ -2128,7 +1945,7 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
     s32 prev_x[16];
     s32 step_dir[16];
     s32 vert_idx[16];
-    TerrainRastSpan detail_circle[16];
+    Span detail_circle[16];
     s32 cur_y;
     s32 count;
     s32 row;
@@ -2185,7 +2002,7 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
         count = 504;
     }
 #endif
-    terrain_lod_circle_init((TerrainCircleSpan *)detail_circle, 0, cfg->lod_near + sqrtf(2.0f) * 0.5f);
+    terrain_lod_circle_init(detail_circle, 0, cfg->lod_near + sqrtf(2.0f) * 0.5f);
 
     for (row = 3; row < count + 3; row++) {
         s32 lo;
@@ -2203,15 +2020,15 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
         }
         lo = min_s32_u15(cur_x[0], prev_x[0]);
         hi = max_s32_u15(cur_x[1], prev_x[1]);
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].lo = lo;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].hi = hi;
-        terrain_lod_circle_step((Span *)detail_circle, 0);
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[row] = detail_circle[0];
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].min = lo;
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].max = hi;
+        terrain_lod_circle_step(detail_circle, 0);
+        ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[row] = detail_circle[0];
 
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].lo = max_s32_u15(g_terrain_x_bounds[0].min, ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].lo);
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].hi = min_s32_u15(g_terrain_x_bounds[0].max, ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].hi);
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[row].lo = max_s32_u15(((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].lo, ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[row].lo);
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[row].hi = min_s32_u15(((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].hi, ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[row].hi);
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].min = max_s32_u15(g_terrain_x_bounds[0].min, ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].min);
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].max = min_s32_u15(g_terrain_x_bounds[0].max, ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].max);
+        ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[row].min = max_s32_u15(((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].min, ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[row].min);
+        ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[row].max = min_s32_u15(((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[row].max, ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[row].max);
 
         t_next_y[0] = min_f32(t_next_y[0] + t_step_y[0], 1.0f);
         t_next_y[1] = min_f32(t_next_y[1] + t_step_y[1], 1.0f);
@@ -2224,7 +2041,7 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
 
     {
         s32 y0_plus1 = y0 + 1;
-        top = max_s32_u15(3, (y0_plus1 - F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainRastDimHdr)->height) + 3);
+        top = max_s32_u15(3, (y0_plus1 - F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height) + 3);
 #ifdef PC_PORT
         /* PC_PORT: Match the expanded 512-entry LOD0/detail span arrays in terrain_init()
          * (N64 4:3 allocates 0x64 = 100 entries because 4:3 frustums never exceed 94 rows). */
@@ -2237,17 +2054,17 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
     bot = max_tern(min_s32_u15(row - 1, y0 + 3), 0);
 
     for (row = 1; row <= 3; row++) {
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[top - row].lo = 0x1000;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[top - row].hi = 0;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[bot + row].lo = 0x1000;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_lod0_spans, void))[bot + row].hi = 0;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[top - row].lo = 0x1000;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[top - row].hi = 0;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[bot + row].lo = 0x1000;
-        ((TerrainRastSpan *)F5_PTR_GET(g_terrain_detail_spans, void))[bot + row].hi = 0;
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[top - row].min = 0x1000;
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[top - row].max = 0;
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[bot + row].min = 0x1000;
+        ((Span *)F5_PTR_GET(g_terrain_lod0_spans, void))[bot + row].max = 0;
+        ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[top - row].min = 0x1000;
+        ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[top - row].max = 0;
+        ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[bot + row].min = 0x1000;
+        ((Span *)F5_PTR_GET(g_terrain_detail_spans, void))[bot + row].max = 0;
     }
 
-    clamped_y0 = min_s32_u15(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, TerrainRastDimHdr)->height - 1, y0);
+    clamped_y0 = min_s32_u15(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->height - 1, y0);
     clamped_y1 = max_tern(y1, 0);
     if (clamped_y0 & 1) {
         g_terrain_row_start.lod0 = top - 2;
@@ -2261,7 +2078,7 @@ void terrain_rasterize_frustum_spans(RenderCfg *cfg, s32 *hull_meta, Vec2f *hull
         g_terrain_row_end.lod0 = bot + 1;
     }
 
-    terrain_split_lod_spans((TerrainSplitCfg *)cfg);
+    terrain_split_lod_spans(cfg);
 }
 
 void terrain_render_frame(TerrainFrameInit *frame) {
@@ -2270,7 +2087,7 @@ void terrain_render_frame(TerrainFrameInit *frame) {
     s32 hull_info[0x10];
     s32 clipped_frustum[0x10];
     s32 hull_grid_pts[0x10];
-    TerrainDrawNodeLink *node = &g_water_draw_node;
+    TerrainDrawNode *node = &g_water_draw_node;
     void *prev_node;
 
     g_terrain_water_anim_timer += frame->water_anim * 10.0f;
@@ -2300,29 +2117,29 @@ void terrain_render_frame(TerrainFrameInit *frame) {
         g_terrain_morph_pulse = sinf(g_terrain_water_anim_timer * 0.5f) * 0.5f + 0.5f;
     }
     terrain_clip_frustum_y(F5_PTR_GET(frame->frustum, void), (TerrainClippedFrustum *)clipped_frustum);
-    terrain_frustum_convex_hull((Vec3 *)clipped_frustum, hull_indices, (HullInfo *)hull_info);
-    terrain_frame_setup((DrawCtx *)node, (Vec3 *)clipped_frustum, hull_indices, (HullInfo *)hull_info, (Vec2 *)hull_grid_pts);
-    terrain_rasterize_frustum_spans((RenderCfg *)node, hull_info, (Vec2f *)hull_grid_pts);
-    terrain_emit_all_lods((RenderCfg *)node, frame->water_anim);
+    terrain_frustum_convex_hull((Vec3f *)clipped_frustum, hull_indices, (HullInfo *)hull_info);
+    terrain_frame_setup(node, (Vec3f *)clipped_frustum, hull_indices, (HullInfo *)hull_info, (Vec2f *)hull_grid_pts);
+    terrain_rasterize_frustum_spans(node, hull_info, (Vec2f *)hull_grid_pts);
+    terrain_emit_all_lods(node, frame->water_anim);
     if (g_has_water != 0) {
-        TerrainFrameGfx *g;
-        F5_PTR_GET(g_terrain_dl_cur, TerrainFrameGfx)->w0 = G_ENDDL;
-        F5_PTR_GET(g_terrain_dl_cur, TerrainFrameGfx)->w1 = 0;
+        GfxCmd *g;
+        F5_PTR_GET(g_terrain_dl_cur, GfxCmd)->words.w0 = G_ENDDL;
+        F5_PTR_GET(g_terrain_dl_cur, GfxCmd)->words.w1 = 0;
         {
             u32 *water_dl = (u32 *)&g_terrain_water_dl;
-            g = F5_PTR(TerrainFrameGfx, water_dl[2]);
-            g->w0 = G_ENDDL;
-            g->w1 = 0;
+            g = F5_PTR(GfxCmd, water_dl[2]);
+            g->words.w0 = G_ENDDL;
+            g->words.w1 = 0;
             dl_chunk_chain_splice(water_dl);
         }
     } else {
-        F5_PTR_GET(g_terrain_dl_cur, TerrainFrameGfx)->w0 = G_ENDDL;
-        F5_PTR_GET(g_terrain_dl_cur, TerrainFrameGfx)->w1 = 0;
+        F5_PTR_GET(g_terrain_dl_cur, GfxCmd)->words.w0 = G_ENDDL;
+        F5_PTR_GET(g_terrain_dl_cur, GfxCmd)->words.w1 = 0;
     }
     tpool_io_unlock();
-    prev_node = F5_PTR_GET(frame->draw_node, TerrainDrawNodeLink);
-    F5_PTR_SET(frame->draw_node, TerrainDrawNodeLink, node);
-    F5_PTR_SET(frame->draw_node_b, TerrainDrawNodeLink, node);
+    prev_node = F5_PTR_GET(frame->draw_node, TerrainDrawNode);
+    F5_PTR_SET(frame->draw_node, TerrainDrawNode, node);
+    F5_PTR_SET(frame->draw_node_b, TerrainDrawNode, node);
     F5_PTR_SET(node->next, void, prev_node);
     terrain_tex_stream_update();
 }
@@ -2340,11 +2157,11 @@ void terrain_init(void) {
     g_world_shift_end_time = 0.0f;
     g_world_shift_start_time = 0.0f;
     g_terrain_water_anim_timer = 0.0f;
-    mem_zero_dcache(((TerrainInitState *)g_terrain_state), 0x160);
+    mem_zero_dcache(((BfnTerrainState *)g_terrain_state), 0x160);
     g_terrain_rsp_flags = (g_is_low_res_mode != 0) ? 0xB0040000U : 0x80040000U;
     g_terrain_water_rsp_flags = (g_is_low_res_mode != 0) ? 0xB0020000U : 0x80020000U;
-    ((TerrainInitState *)g_terrain_state)->rsp_flags = g_terrain_rsp_flags;
-    node_pending_pair_clear(&((TerrainInitState *)g_terrain_state)->node_hdr);
+    ((BfnTerrainState *)g_terrain_state)->rsp_flags = g_terrain_rsp_flags;
+    node_pending_pair_clear(&((BfnTerrainState *)g_terrain_state)->node_hdr);
     if (g_has_heightmap_terrain != 0) {
 #ifdef PC_PORT
         /* PC_PORT: N64 4:3 allocates 0x4E0 B = 100 LOD0 + 100 detail + 56 LOD1[0] + 56 LOD1[1]
@@ -2369,7 +2186,7 @@ void terrain_init(void) {
     } else {
         heightmap_init_default();
     }
-    origin = &F5_PTR_GET(((TerrainInitState *)g_terrain_state)->hdr, TerrainInitHdr)->origin;
+    origin = &F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->origin;
     ((Vec3f *)g_terrain_base_origin)->x = origin->x;
     ((Vec3f *)g_terrain_base_origin)->y = origin->y;
     ((Vec3f *)g_terrain_base_origin)->z = origin->z;

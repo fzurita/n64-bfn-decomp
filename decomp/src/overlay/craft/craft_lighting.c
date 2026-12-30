@@ -3,6 +3,7 @@
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef struct {
     u8 r;
@@ -18,11 +19,6 @@ typedef struct {
 } RgbU8;
 
 typedef struct {
-    /* 0x00 */ u8 pad_00[0x12];
-    /* 0x12 */ u16 numCells;
-} SectorLightHeader;
-
-typedef struct {
     /* 0x00 */ u8 pad_00[0x5];
     /* 0x05 */ u8 r0;
     /* 0x06 */ u8 g0;
@@ -34,7 +30,7 @@ typedef struct {
 } SectorLightCell;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(SectorLightHeader) hdr;
+    /* 0x00 */ F5_PTR_CELL(BfnWorldHeader) hdr;
     /* 0x04 */ u8 pad_04[0xC];
     /* 0x10 */ F5_PTR_CELL(SectorLightCell) cells;
 } WorldSectorLights;
@@ -80,24 +76,9 @@ typedef struct {
 } CraftLightEntity;
 
 typedef struct {
-    /* 0x00 */ u8 pad_00[0x6C];
-    /* 0x6C */ F5_PTR_CELL(CraftLightEntity) ent;
-} CraftLightSlot;
-
-typedef struct {
-    /* 0x000 */ u8 pad_000[0x1B0];
-    /* 0x1B0 */ F5_PTR_CELL(CraftLightSlot) subs[2];
-} CraftLightMgr;
-
-typedef struct {
     /* 0x00 */ u8 pad_00[0x34];
     /* 0x34 */ Vec3f sunDir;
 } TerrainSunState;
-
-typedef struct {
-    /* 0x00 */ u8 pad_00[4];
-    /* 0x04 */ u32 flags;
-} GameLightFlags;
 
 typedef struct {
     /* 0x000 */ u8 pad_000[0x450];
@@ -112,7 +93,7 @@ extern u8 g_is_indoor_sector_level;
 extern u32 g_game_state_flags;
 extern F5_PTR_CELL(TerrainSunState) g_terrain_state;
 extern f32 k_level_craft_ambient_scale[];
-extern GameLightFlags g_game_ctx;
+extern BfnGameCtx g_game_ctx;
 
 extern f32 vec3_normalize(Vec3f *);
 extern void craft_update_point_lights(f32);
@@ -178,7 +159,7 @@ static inline void rgb_set(RgbPad *dst, s32 r, s32 g, s32 b) {
 
 static inline void cell_get_color(u16 cellIdx, RgbPad *dst) {
 
-    if (cellIdx >= F5_PTR_GET(F5_PTR(WorldSectorLights, g_world_sector)->hdr, SectorLightHeader)->numCells) {
+    if (cellIdx >= F5_PTR_GET(F5_PTR(WorldSectorLights, g_world_sector)->hdr, BfnWorldHeader)->sector_count) {
         dst->r = g_env_lighting_state.raw_bytes[0x450];
         dst->g = g_env_lighting_state.raw_bytes[0x451];
         dst->b = g_env_lighting_state.raw_bytes[0x452];
@@ -200,9 +181,9 @@ static inline void cell_get_color(u16 cellIdx, RgbPad *dst) {
     }
 }
 
-void craft_lighting_init(CraftLightMgr *light, s32 idx) {
+void craft_lighting_init(BfnPlayerCraftMgr *light, s32 idx) {
     RgbPad rgb;
-    CraftLightEntity *ent = F5_PTR_GET(F5_PTR_GET(light->subs[idx], CraftLightSlot)->ent, CraftLightEntity);
+    CraftLightEntity *ent = F5_PTR_GET(F5_PTR_GET(light->slots[idx], BfnPlayerCraftSlot)->state, CraftLightEntity);
     CraftLightModel *model = F5_PTR_GET(ent->model, CraftLightModel);
     CraftLightNode *node;
     CraftLight *amb;
@@ -296,7 +277,7 @@ static inline void clamp_rgb(RgbU8 *dst, s32 r, s32 g, s32 b) {
 static inline void get_sector_rgb(CraftLightEntity *craft, RgbU8 *out) {
 
     u16 idx = F5_PTR_GET(craft->model, CraftLightModel)->cellIdx;
-    if (idx >= F5_PTR_GET(F5_PTR(WorldSectorLights, g_world_sector)->hdr, SectorLightHeader)->numCells) {
+    if (idx >= F5_PTR_GET(F5_PTR(WorldSectorLights, g_world_sector)->hdr, BfnWorldHeader)->sector_count) {
         out->r = g_env_lighting_state.default_light.r;
         out->g = g_env_lighting_state.default_light.g;
         out->b = g_env_lighting_state.default_light.b;
@@ -368,8 +349,8 @@ static inline void update_col3(CraftLightEntity *craft) {
     }
 }
 
-void craft_lighting_update(CraftLightMgr *craft_mgr, s32 idx, f32 dt) {
-    CraftLightEntity *craft = F5_PTR_GET(F5_PTR_GET(craft_mgr->subs[idx], CraftLightSlot)->ent, CraftLightEntity);
+void craft_lighting_update(BfnPlayerCraftMgr *craft_mgr, s32 idx, f32 dt) {
+    CraftLightEntity *craft = F5_PTR_GET(F5_PTR_GET(craft_mgr->slots[idx], BfnPlayerCraftSlot)->state, CraftLightEntity);
     RgbU8 col;
     Vec3f target;
     f32 rate;
@@ -516,7 +497,7 @@ void world_sector_get_lit_rgb(u16 idx, u8 *out_rgb) {
     SectorLightCell *e;
     s32 r, g, b;
 
-    if (g_is_indoor_sector_level == 0 || (world = F5_PTR(WorldSectorLights, g_world_sector), idx >= F5_PTR_GET(world->hdr, SectorLightHeader)->numCells)) {
+    if (g_is_indoor_sector_level == 0 || (world = F5_PTR(WorldSectorLights, g_world_sector), idx >= F5_PTR_GET(world->hdr, BfnWorldHeader)->sector_count)) {
         out_rgb[0] = g_env_lighting_state.default_light.r;
         out_rgb[1] = g_env_lighting_state.default_light.g;
         out_rgb[2] = g_env_lighting_state.default_light.b;

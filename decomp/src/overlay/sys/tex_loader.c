@@ -10,34 +10,16 @@ typedef struct {
     s16 height;
     u32 mips;
     u32 flags;
-} TexPackHdr;
+} TexHdr;
 typedef struct {
     u32 size;
-    TexPackHdr hdr;
-} TexPackFile;
+    TexHdr hdr;
+} TexFile;
 typedef struct {
     u16 entry_flags;
-    u16 pad2;
+    u16 pad_02;
     char name[0x3C];
-} TexPackDesc;
-typedef struct {
-    u32 ptrs[8];
-    u32 palette;
-    F5_PTR_CELL(char) name;
-    s16 width;
-    s16 height;
-    u32 mips;
-    u32 flags;
-} TexStripHdr;
-typedef struct {
-    u32 entry_flags;
-    TexStripHdr hdr;
-} TexStripFile;
-typedef struct {
-    u16 entry_flags;
-    u16 pad2;
-    char name[0x3C];
-} TexStripDesc;
+} TexDesc;
 typedef struct {
     u32 flags;
     u32 aux_ptrs;
@@ -61,31 +43,6 @@ typedef struct {
     u8 b;
     u8 a;
 } TexRmHdr;
-typedef struct {
-    u8 data[0x40];
-} TexRmDesc;
-typedef struct {
-    u32 ptrs[8];
-    u32 palette;
-    u32 name_ptr;
-    u32 dims_packed;
-    u32 mips;
-    u32 flags;
-} TexSingleHdr;
-typedef struct {
-    u32 entry_flags;
-    TexSingleHdr hdr;
-} TexSingleFile;
-typedef struct {
-    u16 entry_flags;
-    u16 pad2;
-    char name[0x3C];
-} TexSingleDesc;
-typedef struct {
-    s32 ptrs[8];
-    s32 palette;
-    s32 name;
-} TexRelocHdr;
 
 extern F5_PTR_CELL(void) g_data_drive;
 extern u16 g_tex_rm_counter;
@@ -105,7 +62,7 @@ extern void *record_name_field_copy(void *, void *, s32);
 extern s32 tex_desc_relay(s32, s32);
 extern u32 asset_load_file(s32, u16);
 
-static inline void relocate_tex_hdr(TexPackHdr *hdr) {
+static inline void relocate_tex_hdr(TexHdr *hdr) {
     s32 i;
     for (i = 0; i < 8; i++) {
         if (hdr->ptrs[i] != 0) {
@@ -122,11 +79,11 @@ static inline void relocate_tex_hdr(TexPackHdr *hdr) {
 
 u16 *tex_load_pack(const char *pack_path, const char *name_prefix, u16 *out_ids, u32 extra_flags, s32 frame_stride) {
 
-    TexPackDesc desc;
+    TexDesc desc;
     u32 size;
     s32 fd;
     u8 *buf;
-    TexPackFile *cur;
+    TexFile *cur;
     u32 off;
     s32 count;
     s32 i;
@@ -143,13 +100,13 @@ u16 *tex_load_pack(const char *pack_path, const char *name_prefix, u16 *out_ids,
     drive_ring_post_read(0, fd, 0, size, buf);
     drive_ring_post_close(fd);
 
-    cur = (TexPackFile *)buf;
+    cur = (TexFile *)buf;
     off = 0;
     count = 0;
     while (off < size - 0x10) {
         count++;
         off += (cur->size + 7) & ~3;
-        cur = (TexPackFile *)(buf + off);
+        cur = (TexFile *)(buf + off);
     }
 
     out = out_ids;
@@ -158,7 +115,7 @@ u16 *tex_load_pack(const char *pack_path, const char *name_prefix, u16 *out_ids,
     }
 
     desc.entry_flags = 1;
-    cur = (TexPackFile *)buf;
+    cur = (TexFile *)buf;
     off = 0;
     for (i = 0; i < count; i++) {
         relocate_tex_hdr(&cur->hdr);
@@ -175,7 +132,7 @@ u16 *tex_load_pack(const char *pack_path, const char *name_prefix, u16 *out_ids,
             out[i] = out[i - (i % frame_stride)];
         }
         off += (cur->size + 7) & ~3;
-        cur = (TexPackFile *)(buf + off);
+        cur = (TexFile *)(buf + off);
     }
 
     if (out_ids == NULL) {
@@ -186,27 +143,12 @@ u16 *tex_load_pack(const char *pack_path, const char *name_prefix, u16 *out_ids,
     return out;
 }
 
-static inline void relocate_tex_hdr_u1(TexStripHdr *hdr) {
-    s32 i;
-    for (i = 0; i < 8; i++) {
-        if (hdr->ptrs[i] != 0) {
-            hdr->ptrs[i] += (u32)hdr;
-        }
-    }
-    if (hdr->palette != 0) {
-        hdr->palette += (u32)hdr;
-    }
-    if (F5_PTR_GET(hdr->name, char) != NULL) {
-        F5_PTR_SET(hdr->name, char, (char *)((u32)F5_PTR_GET(hdr->name, char) + (u32)hdr));
-    }
-}
-
 void tex_load_strip_frames(const char *strip_path, const char *name_prefix, u16 frame_height, u16 *out_ids, s32 max_frames, u32 extra_flags) {
 
-    TexStripDesc desc;
+    TexDesc desc;
     s32 size;
     s32 fd;
-    TexStripFile *file;
+    TexFile *file;
     s32 i;
     s32 count;
     s32 stride;
@@ -217,7 +159,7 @@ void tex_load_strip_frames(const char *strip_path, const char *name_prefix, u16 
     drive_ring_post_read(0, fd, 0, size, file);
     drive_ring_post_close(fd);
 
-    relocate_tex_hdr_u1(&file->hdr);
+    relocate_tex_hdr(&file->hdr);
 
     count = file->hdr.height / frame_height;
     if (count > max_frames) {
@@ -272,7 +214,7 @@ s32 tex_load_raw_rm(void *file_path, u8 is_decal, u8 wrap_uv) {
 
     char name[0x40];
     TexRmHdr hdr;
-    TexRmDesc desc;
+    TexDesc desc;
     TexRmFileHdr *file;
     s32 pal_cnt;
     s32 ret;
@@ -328,11 +270,11 @@ s32 tex_load_raw_rm(void *file_path, u8 is_decal, u8 wrap_uv) {
     return ret;
 }
 
-void tex_hdr_relocate(TexRelocHdr *hdr, s32 base_offset) {
-    s32 *mip_ptr;
-    s32 mip_off;
-    s32 pal_off;
-    s32 name_off;
+void tex_hdr_relocate(TexHdr *hdr, s32 base_offset) {
+    u32 *mip_ptr;
+    u32 mip_off;
+    u32 pal_off;
+    u32 name_off;
     s32 remaining;
 
     mip_ptr = hdr->ptrs;
@@ -349,17 +291,17 @@ void tex_hdr_relocate(TexRelocHdr *hdr, s32 base_offset) {
     if (pal_off != 0) {
         hdr->palette = pal_off + base_offset;
     }
-    name_off = hdr->name;
+    name_off = F5_PTR_ADDR(F5_PTR_GET(hdr->name, char));
     if (name_off != 0) {
-        hdr->name = name_off + base_offset;
+        F5_PTR_SET(hdr->name, char, (char *)(name_off + base_offset));
     }
 }
 
 s32 tex_load_single(void *file_path, char *override_name, u32 extra_flags) {
 
-    TexSingleFile *file;
-    TexSingleHdr *hdr;
-    TexSingleDesc desc;
+    TexFile *file;
+    TexHdr *hdr;
+    TexDesc desc;
     s32 i;
     s32 ret;
 
@@ -373,16 +315,16 @@ s32 tex_load_single(void *file_path, char *override_name, u32 extra_flags) {
     if (hdr->palette != 0) {
         hdr->palette += (u32)hdr;
     }
-    if (hdr->name_ptr != 0) {
-        hdr->name_ptr += (u32)hdr;
+    if (F5_PTR_GET(hdr->name, char) != NULL) {
+        F5_PTR_SET(hdr->name, char, (char *)((u32)F5_PTR_GET(hdr->name, char) + (u32)hdr));
     }
     file->hdr.flags |= extra_flags;
     desc.entry_flags = 1;
     if (override_name != NULL) {
         record_name_field_copy(desc.name, override_name, 0x10);
-        file->hdr.name_ptr = (u32)desc.name;
+        F5_PTR_SET(file->hdr.name, char, desc.name);
     } else {
-        record_name_field_copy(desc.name, (void *)file->hdr.name_ptr, 0x10);
+        record_name_field_copy(desc.name, F5_PTR_GET(file->hdr.name, char), 0x10);
     }
     ret = tex_desc_relay(&desc, &file->hdr);
     heap_free(file);

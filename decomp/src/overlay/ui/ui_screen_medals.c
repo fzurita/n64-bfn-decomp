@@ -4,6 +4,7 @@
 #include "ovl_enums.h"
 #include "n64_pad.h"
 #include "f5_shared_types.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 
@@ -17,30 +18,6 @@ typedef enum MedalsTab {
     MEDALS_TAB_CONTINUE = 0,
     MEDALS_TAB_EXIT     = 1
 } MedalsTab;
-
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x12];
-    /* 0x12 */ u16 medal_bits;
-    /* 0x14 */ u8 pad_14[0x04];
-    /* 0x18 */ u8 medals[0x14];
-    /* 0x2C */ u8 current_level;
-    /* 0x2D */ u8 pad_2D[0x08];
-    /* 0x35 */ u8 next_level;
-    /* 0x36 */ u8 save_slot;
-} MedalSave;
-
-typedef struct {
-    /* 0x00 */ s32 succeeded;
-    /* 0x04 */ u32 time;
-    /* 0x08 */ u8 pad_08[0x08];
-    /* 0x10 */ u16 kills;
-    /* 0x12 */ u8 accuracy;
-    /* 0x13 */ u8 bonus;
-    /* 0x14 */ s8 lives;
-    /* 0x15 */ u8 perfect;
-    /* 0x16 */ u8 pad_16;
-    /* 0x17 */ u8 completed;
-} MissionStats;
 
 typedef struct {
     /* 0x00 */ u8 pad_00[0x04];
@@ -64,30 +41,6 @@ typedef struct {
     /* 0x10 */ u8 pad_10[0x0C];
     /* 0x1C */ f32 view_scale;
 } MedalCanvasCtx;
-
-typedef struct UiLayerRec {
-    /* 0x00 */ u8 pad_00[0x08];
-    /* 0x08 */ F5_PTR_CELL(u16) char_flags;
-    /* 0x0C */ u8 pad_0C[0x08];
-    /* 0x14 */ f32 pos_x;
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1C[0x0C];
-    /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ F5ColorRGBA color_b;
-    /* 0x30 */ u8 pad_30[0x04];
-    /* 0x34 */ u8 alpha;
-    /* 0x35 */ u8 pad_35[0x07];
-} UiLayerRec;
-
-typedef struct MedalFontData {
-    /* 0x000 */ u8 pad_00[0x808];
-    /* 0x808 */ u8 line_height;
-} MedalFontData;
-
-typedef struct MedalFont {
-    /* 0x00 */ u8 pad_00[0x24];
-    /* 0x24 */ F5_PTR_CELL(MedalFontData) font_data;
-} MedalFont;
 
 typedef enum MedalMenuState {
     MEDAL_MENU_TAB_A = 0,
@@ -140,12 +93,8 @@ typedef struct {
 } MedalColorPair;
 
 typedef struct {
-    f32 m[3][4];
-} Mtx3x4;
-
-typedef struct {
     u32 header;
-    Mtx3x4 mtx;
+    F5Mtx3x4 mtx;
 } MedalMtxNode;
 
 typedef struct MedalModelPart {
@@ -194,7 +143,7 @@ extern s32 g_medals_exit_requested;
 extern s32 g_medals_show_secondary;
 extern s32 g_medals_intro_flags;
 extern f32 g_medals_intro_scale;
-extern F5_PTR_CELL(MedalFont) g_ui_primary_font;
+extern F5_PTR_CELL(BfnFont) g_ui_primary_font;
 extern s32 g_ui_initialized;
 extern u8 g_mission_fail_reason_idx;
 extern AltLayout g_medals_layout;
@@ -246,12 +195,12 @@ extern s32 ui_anim_track_eval(s32, f32 *);
 extern void ui_sfx_move(void);
 extern s32 sprintf(u8 *, const char *, ...);
 extern void medal_info_load(void);
-extern u8 medal_eval_level_tier(u8, MissionStats *);
-extern F5_RET_ABI(u8, s32) medal_calc_accuracy_pct(MissionStats *);
+extern u8 medal_eval_level_tier(u8, BfnMissionOutcome *);
+extern F5_RET_ABI(u8, s32) medal_calc_accuracy_pct(BfnMissionOutcome *);
 extern void save_highscore_submit(u8);
 extern s32 medal_calc_rank_from_levels(u8 *);
 extern MedalReq *medal_load_tier_threshold(u8, u8);
-extern s32 medal_eval_criteria_mask(MedalReq *, MissionStats *);
+extern s32 medal_eval_criteria_mask(MedalReq *, BfnMissionOutcome *);
 extern void mem_zero_dcache(void *, s32);
 extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
 extern void *hob_inst_create(void *, s32);
@@ -313,17 +262,17 @@ void ui_screen_medals_run(void) {
         ui_screen_main_run();
         return;
     }
-    if (((MissionStats *)g_mission_outcome)->completed == 0) {
+    if (((BfnMissionOutcome *)g_mission_outcome)->completed == 0) {
         if (g_current_level_id == LEVEL_LIBERATION_OF_CAMP_4) {
             level_id = g_current_level_id;
             g_current_level_id = LEVEL_QUEENS_GAMBIT;
         }
         if (g_current_level_id == LEVEL_BONUS_1) {
-            ((MissionStats *)g_mission_outcome)->bonus = 0xA;
+            ((BfnMissionOutcome *)g_mission_outcome)->bonus = 0xA;
         }
-        g_medals_succeeded = ((MissionStats *)g_mission_outcome)->succeeded;
-        g_medals_screen_mode = (((MissionStats *)g_mission_outcome)->succeeded == 0 && ((MissionStats *)g_mission_outcome)->perfect == g_medals_level_pairs[g_current_level_id - 1].b);
-        g_medals_new_medal = (((MissionStats *)g_mission_outcome)->succeeded != 0) ? (((MissionStats *)g_mission_outcome)->bonus != MEDAL_NONE) : 0;
+        g_medals_succeeded = ((BfnMissionOutcome *)g_mission_outcome)->succeeded;
+        g_medals_screen_mode = (((BfnMissionOutcome *)g_mission_outcome)->succeeded == 0 && ((BfnMissionOutcome *)g_mission_outcome)->perfect == g_medals_level_pairs[g_current_level_id - 1].b);
+        g_medals_new_medal = (((BfnMissionOutcome *)g_mission_outcome)->succeeded != 0) ? (((BfnMissionOutcome *)g_mission_outcome)->bonus != MEDAL_NONE) : 0;
         if (g_medals_succeeded != 0) {
             screen_id = 0x3E;
         } else {
@@ -335,32 +284,32 @@ void ui_screen_medals_run(void) {
         saved_layout = heap_alloc(0x1E0, 0);
         c_memcpy(saved_layout, g_medals_screen_data, 0x1E0);
         ui_screen_medals_layout();
-        g_medals_medal_tier = ((MedalSave *)g_game_ctx)->medals[g_current_level_id];
+        g_medals_medal_tier = ((BfnGameCtx *)g_game_ctx)->level_medals[g_current_level_id];
         ui_screen_medals_layer_init();
         ui_screen_medals_assets_init();
         g_ui_canvas_ctx.view_scale = 0.390625f;
         if (g_medals_succeeded != 0) {
-            if (((MissionStats *)g_mission_outcome)->bonus != MEDAL_NONE && g_current_level_id != LEVEL_BONUS_1) {
-                ((MedalSave *)g_game_ctx)->medal_bits |= (1 << (((MissionStats *)g_mission_outcome)->bonus - 1));
+            if (((BfnMissionOutcome *)g_mission_outcome)->bonus != MEDAL_NONE && g_current_level_id != LEVEL_BONUS_1) {
+                ((BfnGameCtx *)g_game_ctx)->upgrades |= (1 << (((BfnMissionOutcome *)g_mission_outcome)->bonus - 1));
             }
             if (g_medals_succeeded != 0 && g_current_level_id < LEVEL_DROID_CONTROL_SHIP) {
-                if (g_current_level_id == ((MedalSave *)g_game_ctx)->current_level) {
-                    ((MedalSave *)g_game_ctx)->current_level++;
-                } else if (g_current_level_id == LEVEL_QUEENS_GAMBIT && ((MedalSave *)g_game_ctx)->current_level == 0xC) {
-                    ((MedalSave *)g_game_ctx)->current_level = 0xE;
+                if (g_current_level_id == ((BfnGameCtx *)g_game_ctx)->max_level) {
+                    ((BfnGameCtx *)g_game_ctx)->max_level++;
+                } else if (g_current_level_id == LEVEL_QUEENS_GAMBIT && ((BfnGameCtx *)g_game_ctx)->max_level == 0xC) {
+                    ((BfnGameCtx *)g_game_ctx)->max_level = 0xE;
                 }
             }
         }
-        if (medal_has_min_tier_up_to(MEDAL_BRONZE, 0x10, ((MedalSave *)g_game_ctx)->medals) != 0) {
-            ((MedalSave *)g_game_ctx)->current_level = 0x11;
-            if (medal_has_min_tier_up_to(MEDAL_SILVER, 0x11, ((MedalSave *)g_game_ctx)->medals) != 0) {
-                ((MedalSave *)g_game_ctx)->current_level = 0x12;
-                if (medal_has_min_tier_up_to(MEDAL_GOLD, 0x12, ((MedalSave *)g_game_ctx)->medals) != 0) {
-                    ((MedalSave *)g_game_ctx)->current_level = 0x13;
+        if (medal_has_min_tier_up_to(MEDAL_BRONZE, 0x10, ((BfnGameCtx *)g_game_ctx)->level_medals) != 0) {
+            ((BfnGameCtx *)g_game_ctx)->max_level = 0x11;
+            if (medal_has_min_tier_up_to(MEDAL_SILVER, 0x11, ((BfnGameCtx *)g_game_ctx)->level_medals) != 0) {
+                ((BfnGameCtx *)g_game_ctx)->max_level = 0x12;
+                if (medal_has_min_tier_up_to(MEDAL_GOLD, 0x12, ((BfnGameCtx *)g_game_ctx)->level_medals) != 0) {
+                    ((BfnGameCtx *)g_game_ctx)->max_level = 0x13;
                 }
             }
         }
-        save_slot_save(((MedalSave *)g_game_ctx)->save_slot);
+        save_slot_save(((BfnGameCtx *)g_game_ctx)->cur_pad);
         ui_anim_begin_in();
         if (g_medals_new_medal != 0) {
             state = MEDALS_STATE_INTRO;
@@ -437,7 +386,7 @@ void ui_screen_medals_run(void) {
             return;
         }
         if (g_medals_succeeded != 0 && g_current_level_id == LEVEL_DROID_CONTROL_SHIP) {
-            ((MedalSave *)g_game_ctx)->next_level = 0x15;
+            ((BfnGameCtx *)g_game_ctx)->selected_level = 0x15;
             return;
         }
     }
@@ -459,24 +408,24 @@ void ui_screen_medals_intro_update(s32 *state_out) {
     if (ui_anim_track_eval(0, &fade_val) != 0) {
         ui_anim_track_eval(2, &prompt_alpha);
         ui_text_layout(9, string_table_get(0xD9), 1.2f, -1);
-        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->alpha = (u32)prompt_alpha;
-        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, MedalFont)->font_data, MedalFontData)->line_height - 6) * 0.5f * g_medals_intro_scale * 0.20000005f;
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 9)->alpha = (u32)prompt_alpha;
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 9)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, BfnFont)->font_data, BfnFontData)->line_height - 6) * 0.5f * g_medals_intro_scale * 0.20000005f;
         if (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) {
             ui_sfx_move();
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->alpha = 0xFF;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 9)->alpha = 0xFF;
             g_medals_intro_flags = 0;
             ui_anim_begin_in();
             *state_out = MEDALS_STATE_FADE;
         }
     }
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.r = (u32)fade_val;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.g = (u32)fade_val;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.b = (u32)fade_val;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.r = (u32)fade_val;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.g = (u32)fade_val;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.b = (u32)fade_val;
     for (i = 0; i < 12U; i++) {
         if ((i < 4U || i >= 8U) && i != 10U && i != 11U) {
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
         } else {
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = 0;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, i)->color.a = 0;
         }
     }
     g_medals_fade_alpha = fade_val / 255.0f;
@@ -495,25 +444,25 @@ void ui_screen_medals_fade_in(s32 *state_out, s32 *done_out) {
         }
     }
     if (g_medals_new_medal == 0 || g_ui_initialized == 0) {
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.r = (u32)fade_val;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.g = (u32)fade_val;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.b = (u32)fade_val;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.r = (u32)fade_val;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.g = (u32)fade_val;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.b = (u32)fade_val;
         for (i = 0; i < 12U; i++) {
             if (i != 8 && i != 9) {
-                F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
+                F5_PTR_AT(BfnUiLayer, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
             }
         }
         g_medals_fade_alpha = fade_val / 255.0f;
     }
     for (i = 4; i < 12U; i++) {
         if (i != 8 && i != 9) {
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, i)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[i].color.a) / 255.0f);
         }
     }
     if (g_medals_new_medal != 0 && g_ui_initialized != 0) {
         ui_anim_track_eval(1, &fade_val);
-        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 8)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[8].color.a) / 255.0f);
-        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 9)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[9].color.a) / 255.0f);
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 8)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[8].color.a) / 255.0f);
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 9)->color.a = (u32)((fade_val * (f32)g_medals_screen_data[9].color.a) / 255.0f);
     }
 }
 
@@ -537,8 +486,8 @@ void ui_screen_medals_tab_input(MedalMenuState *state_out) {
             g_medals_exit_requested = (((g_medals_succeeded != 0 && g_current_level_id < 0x10U) || (g_medals_succeeded == 0 && g_current_level_id != LEVEL_DROID_CONTROL_SHIP)) && g_medals_screen_mode == 0);
             *state_out = MEDALS_STATE_FADE;
             pulse_alpha = 255.0f;
-            if (g_medals_succeeded != 0 && ((EngineGameState *)g_game_ctx)->pak_subfield_mid < 0x13U) {
-                ((EngineGameState *)g_game_ctx)->pak_subfield_mid += 1;
+            if (g_medals_succeeded != 0 && ((BfnGameCtx *)g_game_ctx)->selected_level < 0x13U) {
+                ((BfnGameCtx *)g_game_ctx)->selected_level += 1;
             }
         }
         continue_scale = 1.2f;
@@ -560,13 +509,13 @@ void ui_screen_medals_tab_input(MedalMenuState *state_out) {
         break;
     }
     ui_text_layout(0xA, ui_screen_medals_button_text(), continue_scale, -1);
-    F5_PTR_AT(UiLayerRec, g_ui_text_slots, 10)->alpha = continue_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 10)->alpha = continue_alpha;
     if (g_medals_show_secondary != 0) {
         ui_text_layout(0xB, string_table_get(0xDB), exit_scale, -1);
-        F5_PTR_AT(UiLayerRec, g_ui_text_slots, 11)->alpha = exit_alpha;
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 11)->alpha = exit_alpha;
     }
     slot_idx = g_medals_tab + 0xA;
-    F5_PTR_AT(UiLayerRec, g_ui_text_slots, slot_idx)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, MedalFont)->font_data, MedalFontData)->line_height - 6) * 0.5f * g_medals_screen_data[slot_idx].anim_scale * 0.20000005f;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, slot_idx)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, BfnFont)->font_data, BfnFontData)->line_height - 6) * 0.5f * g_medals_screen_data[slot_idx].anim_scale * 0.20000005f;
 }
 
 void ui_screen_medals_layout(void) {
@@ -631,36 +580,36 @@ void ui_screen_medals_layout(void) {
         s32 bonus_str;
 
         if (g_medals_new_medal) {
-            ui_text_layout(8, string_table_get(((MissionStats *)g_mission_outcome)->bonus + 0x32), 1.0f, -1);
+            ui_text_layout(8, string_table_get(((BfnMissionOutcome *)g_mission_outcome)->bonus + 0x32), 1.0f, -1);
             ui_text_layout(9, string_table_get(0xD9), 1.0f, -1);
         }
 
         medal_info_load();
-        new_medal = medal_eval_level_tier(g_current_level_id - 1, ((MissionStats *)g_mission_outcome));
-        score = medal_calc_accuracy_pct(((MissionStats *)g_mission_outcome));
-        if (((MedalSave *)g_game_ctx)->medals[g_current_level_id] < new_medal) {
-            ((MedalSave *)g_game_ctx)->medals[g_current_level_id] = new_medal;
+        new_medal = medal_eval_level_tier(g_current_level_id - 1, ((BfnMissionOutcome *)g_mission_outcome));
+        score = medal_calc_accuracy_pct(((BfnMissionOutcome *)g_mission_outcome));
+        if (((BfnGameCtx *)g_game_ctx)->level_medals[g_current_level_id] < new_medal) {
+            ((BfnGameCtx *)g_game_ctx)->level_medals[g_current_level_id] = new_medal;
             save_highscore_submit(g_current_level_id);
         } else {
             new_medal = 0;
         }
 
-        ui_text_layout(1, string_table_get(((MedalSave *)g_game_ctx)->medals[g_current_level_id] ? new_medal + 0x123 : 0x122), 1.0f, -1);
+        ui_text_layout(1, string_table_get(((BfnGameCtx *)g_game_ctx)->level_medals[g_current_level_id] ? new_medal + 0x123 : 0x122), 1.0f, -1);
         ui_text_layout(2, string_table_get(0x128), 1.0f, -1);
-        ui_text_layout(3, string_table_get(medal_calc_rank_from_levels(((MedalSave *)g_game_ctx)->medals) + 0xCC), 1.0f, -1);
+        ui_text_layout(3, string_table_get(medal_calc_rank_from_levels(((BfnGameCtx *)g_game_ctx)->level_medals) + 0xCC), 1.0f, -1);
 
-        bonus_str = (((MissionStats *)g_mission_outcome)->bonus && g_current_level_id != LEVEL_BONUS_1) ? 0xFA : 0xFB;
+        bonus_str = (((BfnMissionOutcome *)g_mission_outcome)->bonus && g_current_level_id != LEVEL_BONUS_1) ? 0xFA : 0xFB;
         sprintf(buf, "%ld:%02ld\n%d\n%d%%\n%d\n%s\n%d",
-                ((MissionStats *)g_mission_outcome)->time / 60, ((MissionStats *)g_mission_outcome)->time % 60,
-                ((MissionStats *)g_mission_outcome)->kills, score, ((MissionStats *)g_mission_outcome)->accuracy,
-                string_table_get(bonus_str), ((MissionStats *)g_mission_outcome)->lives);
+                ((BfnMissionOutcome *)g_mission_outcome)->time / 60, ((BfnMissionOutcome *)g_mission_outcome)->time % 60,
+                ((BfnMissionOutcome *)g_mission_outcome)->kills, score, ((BfnMissionOutcome *)g_mission_outcome)->accuracy,
+                string_table_get(bonus_str), ((BfnMissionOutcome *)g_mission_outcome)->lives_remaining);
         ui_text_layout(5, buf, 1.0f, -1);
 
-        if (((MedalSave *)g_game_ctx)->medals[g_current_level_id] >= MEDAL_GOLD) {
+        if (((BfnGameCtx *)g_game_ctx)->level_medals[g_current_level_id] >= MEDAL_GOLD) {
             f32 dx = (g_medals_screen_data[7].x - g_medals_screen_data[5].x) * 0.5f;
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 4)->pos_x += dx;
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->pos_x += dx;
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->color = g_medals_screen_data[4].color;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 4)->x += dx;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->x += dx;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->color = g_medals_screen_data[4].color;
             return;
         }
 
@@ -670,21 +619,21 @@ void ui_screen_medals_layout(void) {
             u8 line = 0;
             u8 idx;
 
-            F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->color_b = g_medals_color_b;
-            req = medal_load_tier_threshold(g_current_level_id - 1, ((MedalSave *)g_game_ctx)->medals[g_current_level_id] + 1);
-            mask = medal_eval_criteria_mask(req, ((MissionStats *)g_mission_outcome));
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->color_b = g_medals_color_b;
+            req = medal_load_tier_threshold(g_current_level_id - 1, ((BfnGameCtx *)g_game_ctx)->level_medals[g_current_level_id] + 1);
+            mask = medal_eval_criteria_mask(req, ((BfnMissionOutcome *)g_mission_outcome));
 
             idx = 0;
             while (buf[idx] != 0) {
                 if (buf[idx] == '\n') {
                     line++;
                 } else {
-                    F5_PTR_GET(F5_PTR_AT(UiLayerRec, g_ui_text_slots, 5)->char_flags, u16)[idx - line] |= ((mask >> line) & 1) ? 0x4000 : 0;
+                    F5_PTR_GET(F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->tex_or_flags, u16)[idx - line] |= ((mask >> line) & 1) ? 0x4000 : 0;
                 }
                 idx++;
             }
 
-            ui_text_layout(6, string_table_get(((MedalSave *)g_game_ctx)->medals[g_current_level_id] + 0x10F), 1.0f, -1);
+            ui_text_layout(6, string_table_get(((BfnGameCtx *)g_game_ctx)->level_medals[g_current_level_id] + 0x10F), 1.0f, -1);
             sprintf(buf, "%ld:%02ld\n%d\n%d%%\n%d\n%s\n%d",
                     req->time / 60, req->time % 60,
                     req->kills, req->accuracy, req->friendlies,
@@ -826,8 +775,8 @@ static __inline__ void vec_mul(Vec3f *a, Vec3f *b) {
 void ui_screen_medals_model_update(s32 mode) {
 
     Vec3f rot_vec;
-    Mtx3x4 m1;
-    Mtx3x4 m2;
+    F5Mtx3x4 m1;
+    F5Mtx3x4 m2;
 
     g_medals_model_time += g_ui_delta_time;
     rot_vec.x = __cosf((g_medals_model_time * 30.0f * g_medals_rotation_axis.x * PI_F) / 180.0f);
@@ -886,9 +835,9 @@ u32 ui_screen_medals_button_text(void) {
 void ui_screen_medals_layer_init(void) {
 
     ui_layer_place(0, 0, 0, 0, 0x10, 7, 0x02400002, 0);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.r = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.g = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0].color.b = 0;
 }
 
 void ui_screen_medals_bind_models(MedalModelInst *model, s32 light_idx) {

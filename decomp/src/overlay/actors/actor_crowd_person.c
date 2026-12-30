@@ -1,43 +1,12 @@
 /* Merged Pure-C TU: overlay/actors/actor_crowd_person (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
-#include "ovl_enums.h"
-
-typedef struct {
-    s32 list_0;
-    s32 list_enemy_a;
-    u8 pad8[8];
-    s32 list_ally_a;
-    u8 pad14[8];
-    s32 list_neutral_a;
-    u8 pad20[0x24];
-    s32 list_collidable;
-    s32 list_enemy_b;
-    s32 list_ally_b;
-    s32 list_neutral_b;
-} CrowdEntityLists;
+#include "bfn_engine_structs.h"
 
 typedef struct {
     u8 pad0[0x04];
     s32 mesh_data;
 } CrowdMeshSlot;
-
-typedef struct {
-    u8 pad0[0x18];
-    F5_PTR_CELL(CrowdMeshSlot) mesh_slot;
-    u8 pad1C[0x20];
-    f32 model_scale;
-    u8 pad40[0x10];
-    f32 bound_radius;
-} CrowdModelDef;
-
-typedef struct {
-    F5_PTR_CELL(CrowdModelDef) model_def;
-    F5_PTR_CELL(void) lod_info;
-    u16 flags;
-    u8 padA[0x16];
-    F5_PTR_CELL(CrowdMeshSlot) active_mesh;
-} CrowdModelInst;
 
 typedef struct {
     u8 pad0[0x18];
@@ -56,11 +25,6 @@ typedef struct {
 } CrowdSpawnDef;
 
 typedef struct {
-    u8 pad0[0x260];
-    f32 dt;
-} CrowdDrawCtx;
-
-typedef struct {
     s32 proj_id;
 } CrowdDamageMsg;
 
@@ -76,7 +40,6 @@ typedef struct {
     F5_PTR_CELL(CrowdAiCtx) ai_ctx;
     u8 state_flags;
     u8 variant_idx;
-    u8 padA[2];
     f32 bound_radius;
     f32 model_scale;
     F5_PTR_CELL(CrowdShadow) shadow;
@@ -88,30 +51,21 @@ typedef struct {
     f32 anim_speed;
 } CrowdState;
 
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(CrowdState) state;
-    F5_PTR_CELL(void) pose;
-    F5_PTR_CELL(CrowdModelInst) model_inst;
-    F5_PTR_CELL(CrowdAiCtx) ai_ctx;
-    s32 actor_id;
-} CrowdActor;
-
 extern u8 g_has_heightmap_terrain;
 extern s32 k_str_s_d;
 extern s32 k_str_crowd_gn1;
 extern u32 k_crowd_model_names[];
 extern s32 g_crowd_anim_meshes[][2];
-extern CrowdEntityLists g_entity_type_lists;
+extern BfnEntityLists g_entity_type_lists;
 extern s32 k_crowd_blaster_scale;
 
 extern s32 heap_free();
 extern void name_table_entry_walk();
 extern void sprintf();
-extern CrowdModelDef *hob_model_find();
-extern CrowdModelInst *hob_inst_create();
+extern BfnHobModelDef *hob_model_find();
+extern BfnHobInst *hob_inst_create();
 extern s32 hob_inst_destroy();
-extern s32 hob_inst_submit_scaled_visible(void *, CrowdModelInst *, void *, f32, f32, s32);
+extern s32 hob_inst_submit_scaled_visible(void *, BfnHobInst *, void *, f32, f32, s32);
 extern s32 hob_inst_get_hardpoint_count();
 extern s32 actor_destroy();
 extern s32 ai_apply_damage();
@@ -136,11 +90,11 @@ extern void ai_turn_toward_lead_target(void *, void *, f32, f32);
 extern s32 ai_check_line_of_fire();
 extern void ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);
 extern void ai_apply_aim_spread();
-void actor_crowd_person_ai_init(CrowdActor *actor);
-s32 actor_crowd_person_update(CrowdState *state, CrowdActor *actor, f32 *delta_time);
-s32 actor_crowd_person_fire_blaster(CrowdActor *actor);
+void actor_crowd_person_ai_init(BfnActorEntry *actor);
+s32 actor_crowd_person_update(CrowdState *state, BfnActorEntry *actor, f32 *delta_time);
+s32 actor_crowd_person_fire_blaster(BfnActorEntry *actor);
 
-s32 actor_crowd_person_handler(CrowdActor *actor, u16 msg_id, void *event_data) {
+s32 actor_crowd_person_handler(BfnActorEntry *actor, u16 msg_id, void *event_data) {
     char model_name_buf[0x80];
     f32 next_frame;
     f32 shadow_radius;
@@ -153,9 +107,9 @@ s32 actor_crowd_person_handler(CrowdActor *actor, u16 msg_id, void *event_data) 
     CrowdShadow *shadow;
     void *lod_data;
     CrowdState *state;
-    CrowdModelInst *model_inst;
+    BfnHobInst *model_inst;
     CrowdShadow *new_shadow;
-    CrowdModelDef *model_def;
+    BfnHobModelDef *model_def;
 
     msg = msg_id;
     state = F5_PTR_GET(actor->state, CrowdState);
@@ -170,7 +124,7 @@ s32 actor_crowd_person_handler(CrowdActor *actor, u16 msg_id, void *event_data) 
                 } else {
                     sprintf(model_name_buf, &k_str_s_d, model_name, frame_idx);
                 }
-                g_crowd_anim_meshes[spawn_def->variant_idx][frame_idx] = F5_PTR_GET(hob_model_find(model_name_buf)->mesh_slot, CrowdMeshSlot)->mesh_data;
+                g_crowd_anim_meshes[spawn_def->variant_idx][frame_idx] = F5_PTR_GET(hob_model_find(model_name_buf)->lods[0], CrowdMeshSlot)->mesh_data;
             }
         }
         return 0;
@@ -181,12 +135,12 @@ s32 actor_crowd_person_handler(CrowdActor *actor, u16 msg_id, void *event_data) 
         variant_byte = F5_U32_B3(&spawn_def->variant_idx);
         state->variant_idx = variant_byte;
         model_inst = hob_inst_create(k_crowd_model_names[state->variant_idx], 0);
-        model_def = F5_PTR_GET(model_inst->model_def, CrowdModelDef);
+        model_def = F5_PTR_GET(model_inst->def, BfnHobModelDef);
         model_scale = model_def->model_scale * spawn_def->scale_x;
         lod_data = spawn_def->lod_data;
         state->model_scale = model_scale;
-        F5_PTR_SET(actor->model_inst, CrowdModelInst, model_inst);
-        F5_PTR_SET(model_inst->lod_info, void, lod_data);
+        F5_PTR_SET(actor->model, BfnHobInst, model_inst);
+        F5_PTR_SET(model_inst->lod_dists, void, lod_data);
         model_inst->flags |= 8;
         state->bound_radius = model_scale * model_def->bound_radius;
         hob_inst_get_hardpoint_count(model_inst, &k_str_crowd_gn1, &state->hardpoint_gun);
@@ -210,18 +164,18 @@ s32 actor_crowd_person_handler(CrowdActor *actor, u16 msg_id, void *event_data) 
             heap_free(shadow, msg);
         }
         actor_ai_destroy(&state->ai_ctx);
-        hob_inst_destroy(F5_PTR_GET(actor->model_inst, CrowdModelInst));
+        hob_inst_destroy(F5_PTR_GET(actor->model, BfnHobInst));
         return 1;
     case ACTOR_MSG_UPDATE:
         if ((actor_crowd_person_update(state, actor, (f32 *)event_data) == 0) || (actor_ai_check_active(F5_PTR_GET(state->ai_ctx, CrowdAiCtx)) == 0)) {
 destroy_actor:
-            actor_destroy(actor->actor_id);
+            actor_destroy(actor->id);
             return 1;
         }
         return 1;
     case ACTOR_MSG_DRAW: {
-        CrowdDrawCtx *draw_ctx = (CrowdDrawCtx *)event_data;
-        if (hob_inst_submit_scaled_visible(draw_ctx, F5_PTR_GET(actor->model_inst, CrowdModelInst), F5_PTR_GET(actor->pose, void), state->model_scale, 2.0f * state->model_scale, 3) != 0) {
+        BfnRenderDrawCtx *draw_ctx = (BfnRenderDrawCtx *)event_data;
+        if (hob_inst_submit_scaled_visible(draw_ctx, F5_PTR_GET(actor->model, BfnHobInst), F5_PTR_GET(actor->pose, void), state->model_scale, 2.0f * state->model_scale, 3) != 0) {
             if (F5_PTR_GET(state->shadow, CrowdShadow) != NULL) {
                 shadow_mesh_submit(draw_ctx, F5_PTR_GET(actor->pose, void), F5_PTR_GET(state->shadow, CrowdShadow), 0xFFFF, 0);
             }
@@ -230,7 +184,7 @@ destroy_actor:
             if (next_frame >= 2.0f) {
                 state->anim_frame.f = next_frame - 2.0f;
             }
-            F5_PTR_GET(F5_PTR_GET(actor->model_inst, CrowdModelInst)->active_mesh, CrowdMeshSlot)->mesh_data = g_crowd_anim_meshes[state->variant_idx][(s32)state->anim_frame.f];
+            F5_PTR_GET(F5_PTR_GET(actor->model, BfnHobInst)->active_sub, CrowdMeshSlot)->mesh_data = g_crowd_anim_meshes[state->variant_idx][(s32)state->anim_frame.f];
         }
         return 1;
     }
@@ -264,16 +218,16 @@ s32 actor_crowd_person_load_meshes(CrowdSpawnDef *spawn_def) {
             } else {
                 sprintf(model_name_buf, &k_str_s_d, model_name, frame_idx);
             }
-            g_crowd_anim_meshes[spawn_def->variant_idx][frame_idx] = F5_PTR_GET(hob_model_find(model_name_buf)->mesh_slot, CrowdMeshSlot)->mesh_data;
+            g_crowd_anim_meshes[spawn_def->variant_idx][frame_idx] = F5_PTR_GET(hob_model_find(model_name_buf)->lods[0], CrowdMeshSlot)->mesh_data;
         }
     }
     return 0;
 }
 
-void actor_crowd_person_ai_init(CrowdActor *actor) {
+void actor_crowd_person_ai_init(BfnActorEntry *actor) {
     CrowdState *state = F5_PTR_GET(actor->state, CrowdState);
-    ai_weapon_init_from_script(F5_PTR_GET(actor->ai_ctx, CrowdAiCtx), &actor_crowd_person_fire_blaster, 0, 100.0f, 450.0f, 0);
-    switch (ai_get_faction(F5_PTR_GET(actor->ai_ctx, CrowdAiCtx))) {
+    ai_weapon_init_from_script(F5_PTR_GET(actor->ai_sub, CrowdAiCtx), &actor_crowd_person_fire_blaster, 0, 100.0f, 450.0f, 0);
+    switch (ai_get_faction(F5_PTR_GET(actor->ai_sub, CrowdAiCtx))) {
     case AI_FACTION_ALLY:
         actor_list_add(g_entity_type_lists.list_ally_a, actor);
         actor_list_add(g_entity_type_lists.list_ally_b, actor);
@@ -293,7 +247,7 @@ void actor_crowd_person_ai_init(CrowdActor *actor) {
     state->anim_speed = 6.0f;
 }
 
-s32 actor_crowd_person_update(CrowdState *state, CrowdActor *actor, f32 *delta_time) {
+s32 actor_crowd_person_update(CrowdState *state, BfnActorEntry *actor, f32 *delta_time) {
     u8 unused[0xC0];
 
     ai_movement_update(F5_PTR_GET(state->ai_ctx, CrowdAiCtx), *delta_time);
@@ -306,7 +260,7 @@ s32 actor_crowd_person_update(CrowdState *state, CrowdActor *actor, f32 *delta_t
     return 1;
 }
 
-s32 actor_crowd_person_fire_blaster(CrowdActor *actor) {
+s32 actor_crowd_person_fire_blaster(BfnActorEntry *actor) {
     s32 hardpoint_pose[0x10];
     f32 range_dist;
     s32 proj_type;
@@ -315,7 +269,7 @@ s32 actor_crowd_person_fire_blaster(CrowdActor *actor) {
 
     state = F5_PTR_GET(actor->state, CrowdState);
     if (state->hardpoint_gun >= 0) {
-        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model_inst, CrowdModelInst), 0, 0, &state->hardpoint_gun, hardpoint_pose, 0, 0);
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model, BfnHobInst), 0, 0, &state->hardpoint_gun, hardpoint_pose, 0, 0);
     } else {
         c_memcpy(hardpoint_pose, F5_PTR_GET(actor->pose, void), 0x30);
     }

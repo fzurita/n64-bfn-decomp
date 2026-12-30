@@ -1,9 +1,8 @@
 /* Merged Pure-C TU: overlay/actors/actor_mission_obj (7 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
-#include "f5_shared_types.h"
-#include "ovl_types.h"
 
 typedef enum MissionObjSpecialKind {
     MISSION_SPECIAL_CONVOY_WHEEL   = 1,
@@ -150,31 +149,6 @@ typedef struct {
 } SmokePuffParams;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x3C];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x10];
-    /* 0x50 */ f32 bound_radius;
-    /* 0x54 */ u8 pad54[0x10];
-    /* 0x64 */ s32 coll_boxes;
-} ModelRes;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x04];
-    /* 0x04 */ u8 world_mtx[0x30];
-} MissionMtxBuf;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(ModelRes) model_def;
-    /* 0x04 */ F5_PTR_CELL(void) lod_info;
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 has_shadow;
-    /* 0x0B */ u8 pad0B[0x03];
-    /* 0x0E */ u16 sector_id;
-    /* 0x10 */ u8 pad10[0x0C];
-    /* 0x1C */ F5_PTR_CELL(MissionMtxBuf) mtx_buf;
-} MissionModelInst;
-
-typedef struct {
     /* 0x00 */ u16 start_frame;
     /* 0x02 */ u16 end_frame;
     /* 0x04 */ s16 loop_flag;
@@ -300,20 +274,6 @@ typedef struct {
 } MissionObjState;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x04];
-    /* 0x04 */ F5_PTR_CELL(MissionObjState) state;
-    /* 0x08 */ F5_PTR_CELL(MissionPose) pose;
-    /* 0x0C */ F5_PTR_CELL(MissionModelInst) model_inst;
-    /* 0x10 */ F5_PTR_CELL(void) ai_ctx;
-    /* 0x14 */ s32 actor_id;
-} MissionObjActor;
-
-typedef struct {
-    /* 0x000 */ u8 pad00[0x1B8];
-    /* 0x1B8 */ s32 player_ids[2];
-} MissionCraftMgr;
-
-typedef struct {
     /* 0x00 */ u8 raw[0x40];
 } MissionFirePose;
 
@@ -350,20 +310,6 @@ typedef struct {
     /* 0x08 */ u8 pad08[0x10];
 } MissionSfxEntry;
 
-typedef struct {
-    /* 0x00 */ s32 list_0;
-    /* 0x04 */ s32 list_enemy_a;
-    /* 0x08 */ u8 pad08[8];
-    /* 0x10 */ s32 list_ally_a;
-    /* 0x14 */ u8 pad14[8];
-    /* 0x1C */ s32 list_neutral_a;
-    /* 0x20 */ u8 pad20[0x24];
-    /* 0x44 */ s32 list_collidable;
-    /* 0x48 */ s32 list_enemy_b;
-    /* 0x4C */ s32 list_ally_b;
-    /* 0x50 */ s32 list_neutral_b;
-} MissionEntityLists;
-
 extern s32 g_script_vars[];
 extern Vec3f k_mission_obj_rot_axes[];
 extern ColorRGBA g_dust_ramp_secondary;
@@ -375,7 +321,7 @@ extern u8 g_current_level_id;
 extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
 extern f32 g_wingman_hit_alert_timer;
-extern MissionCraftMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern const char k_str_tfwc[];
 extern const char k_str_smgls_all[];
 extern const char k_str_smglg[];
@@ -392,7 +338,7 @@ extern Vec3f k_mission_obj_down_vec;
 extern s32 k_mission_obj_loop_sfx_ids[];
 extern u8 k_mission_obj_sfx_always_on[];
 extern MissionSfxEntry k_actor_sfx_table[];
-extern MissionEntityLists g_entity_type_lists;
+extern BfnEntityLists g_entity_type_lists;
 
 extern s32 cloud_puff_spawn(MissionPose *, s32, f32, f32, f32);
 extern s32 hob_inst_find_node_by_name(void *, const char *, s32 *);
@@ -404,7 +350,7 @@ extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern f32 fcos(f32);
 extern f32 fsin(f32);
-extern void hob_inst_get_hardpoint(MissionModelInst *, char *, s32, PhysPad *, void *, s32);
+extern void hob_inst_get_hardpoint(BfnHobInst *, char *, s32, PhysPad *, void *, s32);
 extern void actor_destroy(s32);
 extern void actor_ai_on_death(void *);
 extern void hob_node_build_xform_mtx(void *, void *, s32, f32, f32, f32);
@@ -422,10 +368,10 @@ extern void dust_cloud_emitter_spawn(MissionPose *, s32, f32, f32, f32, f32);
 extern void water_spray_spawn_at_actor(s32, Vec3f *);
 extern void actor_local_to_world_pos(s32, Vec3f *, F5_RET_ABI(void *, s32));
 extern void model_asset_load_by_name(const char *);
-extern MissionModelInst *hob_inst_create(const char *, s32);
-extern s32 model_flares_attach(MissionModelInst *);
+extern BfnHobInst *hob_inst_create(const char *, s32);
+extern s32 model_flares_attach(BfnHobInst *);
 extern s32 string_compare_strlen_bound(const char *, const char *);
-extern void actor_ai_create(F5_PTR_CELL(MissionAiCtx) *, MissionObjActor *, MissionEventArg *, s32, void *, s32);
+extern void actor_ai_create(F5_PTR_CELL(MissionAiCtx) *, BfnActorEntry *, MissionEventArg *, s32, void *, s32);
 extern s32 ai_path_init_from_script(MissionAiCtx *, MissionEventArg *);
 extern void actor_ai_update_sector(MissionAiCtx *);
 extern void ai_path_set_hover_height(MissionAiCtx *, f32);
@@ -434,27 +380,27 @@ extern void anim_extract_clips(const char *, AnimEntry *, s32);
 extern void anim_player_init(void *, AnimEntry *);
 extern void anim_player_play_clip(void *, s32, s32, f32, f32, f32);
 extern void pose_to_mtx34_scaled(void *, MissionPose *, f32);
-extern void model_apply_lighting(MissionModelInst *, s32 *, s32, s32);
+extern void model_apply_lighting(BfnHobInst *, s32 *, s32, s32);
 extern ShadowObj *shadow_slot_acquire(f32, f32, s32, s32, s32);
 extern void wingman_speech_init_slot(s8 *, s32);
 extern void wingman_speech_release_voice(s8 *);
 extern void sndRemoveEmitter(void *);
 extern void shadow_slot_release(ShadowObj *);
 extern void actor_ai_destroy(F5_PTR_CELL(MissionAiCtx) *);
-extern void model_flares_detach(MissionModelInst *);
-extern void hob_inst_destroy(MissionModelInst *);
+extern void model_flares_detach(BfnHobInst *);
+extern void hob_inst_destroy(BfnHobInst *);
 extern void anim_player_update(void *, f32);
 extern void ai_movement_update(MissionAiCtx *, f32);
 extern s32 actor_ai_check_active(MissionAiCtx *);
 extern void dsphere_hit_ripples_update(s32 *, MissionEventArg *);
-extern s32 hob_inst_submit_visible(MissionEventArg *, MissionModelInst *, s32, f32, s32);
-extern s32 hob_inst_submit_scaled_visible(MissionEventArg *, MissionModelInst *, MissionPose *, f32, f32, s32);
+extern s32 hob_inst_submit_visible(MissionEventArg *, BfnHobInst *, s32, f32, s32);
+extern s32 hob_inst_submit_scaled_visible(MissionEventArg *, BfnHobInst *, MissionPose *, f32, f32, s32);
 extern void shadow_slot_submit(MissionEventArg *, MissionPose *, ShadowObj *, u16);
-extern s32 model_update_ambient_tint(MissionModelInst *, f32, s32 *, void *, void *);
-extern s32 model_update_dynamic_lighting(MissionModelInst *, s32);
-extern void model_flares_submit(MissionEventArg *, MissionModelInst *);
+extern s32 model_update_ambient_tint(BfnHobInst *, f32, s32 *, void *, void *);
+extern s32 model_update_dynamic_lighting(BfnHobInst *, s32);
+extern void model_flares_submit(MissionEventArg *, BfnHobInst *);
 extern void dsphere_hit_ripples_submit(s32 *, MissionPose *, MissionEventArg *);
-extern void anim_player_apply(void *, MissionModelInst *);
+extern void anim_player_apply(void *, BfnHobInst *);
 extern void weapon_hit_fx_spawn(MissionEventArg *, s32);
 extern void dsphere_hit_ripple_spawn(s32 *, MissionPose *, f32, MissionEventArg *);
 extern s32 ai_apply_damage(MissionAiCtx *, MissionEventArg *);
@@ -471,8 +417,8 @@ extern void ai_acquire_target(MissionAiCtx *, s32, s32, f32);
 extern s32 ai_is_target_in_alt_cone(MissionAiCtx *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(MissionAiCtx *, f32, f32, s32);
 extern void spark_arc_spawn_between(s32, Vec3f *, Vec3f *, Vec3f *, f32);
-extern void actor_integrate_vel(MissionObjActor *, f32);
-extern f32 ground_follow_height_default(MissionObjActor *, s32);
+extern void actor_integrate_vel(BfnActorEntry *, f32);
+extern f32 ground_follow_height_default(BfnActorEntry *, s32);
 extern MissionSphere *hob_inst_get_bounds(void *);
 extern f32 terrain_get_height_raw(f32, f32, s32);
 extern void explosion_spawn_delayed_burst(Vec3f *, s32, f32, f32, f32, f32, s32);
@@ -492,7 +438,7 @@ extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time);
 void actor_mission_obj_update_sfx(MissionObjState *sfx_state, MissionPose *pose, MissionSfxCamArg *cam_arg);
-void actor_mission_obj_ai_init(MissionObjActor *actor);
+void actor_mission_obj_ai_init(BfnActorEntry *actor);
 
 extern void quat_from_unit_axis_angle(void *, void *, f32);
 extern void quat_multiply(void *, void *, void *);
@@ -512,19 +458,19 @@ static __inline__ void set_vec3(Vec3f *v, f32 x, f32 y, f32 z) {
     v->z = z;
 }
 
-void actor_mission_obj_init_special(MissionObjActor *actor, MissionObjState *state) {
+void actor_mission_obj_init_special(BfnActorEntry *actor, MissionObjState *state) {
     if (state->special_kind == 0) {
         if (state->sound_idx == 3) {
             goto clear_extra_ptr;
         } else if (state->sound_idx == 6) {
-            state->extra.s.phase_state.w = cloud_puff_spawn(F5_PTR_GET(actor->pose, MissionPose), actor->actor_id, 0.2f, 0.5f, -1.0f);
+            state->extra.s.phase_state.w = cloud_puff_spawn(F5_PTR_GET(actor->pose, MissionPose), actor->id, 0.2f, 0.5f, -1.0f);
             F5_PTR_SET(state->extra.s.phase_timer.ptr, void, NULL);
             state->mode = 4;
         }
     } else {
         switch (state->special_kind) {
         case MISSION_SPECIAL_CONVOY_WHEEL:
-            state->extra.s.phase_state.w = hob_inst_find_node_by_name(F5_PTR_GET(actor->model_inst, void), "Wheel", &state->extra.s.phase_flags.wheel_attach_word);
+            state->extra.s.phase_state.w = hob_inst_find_node_by_name(F5_PTR_GET(actor->model, void), "Wheel", &state->extra.s.phase_flags.wheel_attach_word);
             *(s32 *)&state->rot_or_spin = 0;
         clear_extra_ptr:
             F5_PTR_SET(state->extra.s.phase_timer.ptr, void, NULL);
@@ -560,7 +506,7 @@ void actor_mission_obj_init_special(MissionObjActor *actor, MissionObjState *sta
         }
         case MISSION_SPECIAL_MINISAT_ROT:
             F5_PTR_STORE(&state->rot_or_spin, MissionPose, NULL);
-            state->extra.init_fwd = F5_PTR_GET(actor->pose, MissionPose)->dir;
+            state->extra.init_fwd = F5_PTR_LOAD(&actor->pose, MissionPose)->dir;
             break;
         }
     }
@@ -591,7 +537,7 @@ static inline void vec3_assign(Vec3f *dst, Vec3f *src) {
     *dst = *src;
 }
 
-void actor_mission_obj_update_special(MissionObjActor *actor, MissionObjState *vehicle_data, f32 delta_time) {
+void actor_mission_obj_update_special(BfnActorEntry *actor, MissionObjState *vehicle_data, f32 delta_time) {
 
     PhysPad wake_pose;
     F5Vec3fPadded ring_pos;
@@ -630,7 +576,7 @@ void actor_mission_obj_update_special(MissionObjActor *actor, MissionObjState *v
                         s32 i;
                         for (i = 0; i < 2; i++) {
                             ((char *)"wkX")[2] = i + '1';
-                            hob_inst_get_hardpoint(F5_PTR_GET(actor->model_inst, MissionModelInst), (char *)"wkX", 0, &wake_pose, 0, 0);
+                            hob_inst_get_hardpoint(F5_PTR_GET(actor->model, BfnHobInst), (char *)"wkX", 0, &wake_pose, 0, 0);
                             wake_pose.pose.dir.x = -wake_pose.pose.dir.x;
                             wake_pose.pose.dir.y = -wake_pose.pose.dir.y;
                             wake_pose.pose.dir.z = -wake_pose.pose.dir.z;
@@ -638,7 +584,7 @@ void actor_mission_obj_update_special(MissionObjActor *actor, MissionObjState *v
                             wake_pose.pose.pos.y += wake_pose.pose.dir.y * 0.1f;
                             wake_pose.pose.pos.z += wake_pose.pose.dir.z * 0.1f;
                             wake_pose.pose.vel = F5_PTR_GET(actor->pose, MissionPose)->vel;
-                            craft_wake_spawn(actor->actor_id, &wake_pose, -0.1f, 4.0f, 100.0f,
+                            craft_wake_spawn(actor->id, &wake_pose, -0.1f, 4.0f, 100.0f,
                                           spd * (fx_rand_float() * 0.4f + 1.6f), 0.2f, 0, 1.0f);
                         }
                     }
@@ -694,7 +640,7 @@ void actor_mission_obj_update_special(MissionObjActor *actor, MissionObjState *v
                 vec3_madd(&wheel_pose.pose.pos, &wheel_pose.pose.up, 0.8f);
                 vec3_madd(&wheel_pose.pose.pos, &wheel_pose.pose.dir, 1.6f);
                 F5_PTR_SET(ripple_params.pose, PhysPad, &wheel_pose);
-                ripple_params.actor_id = actor->actor_id;
+                ripple_params.actor_id = actor->id;
                 ripple_params.color = g_dust_ramp_secondary;
                 ripple_params.size_min = spd * 0.8f + 0.1f;
                 ripple_params.speed_max = spd * 6.0f + 14.0f;
@@ -713,7 +659,7 @@ void actor_mission_obj_update_special(MissionObjActor *actor, MissionObjState *v
                 ripple_params.spread_x = spd * 2.0f + 4.0f;
                 ripple_params.spread_y = ripple_params.spread_z = 0.0f;
                 ripple_params.gravity = -5.0f - spd * 10.0f;
-                wake_ripple_spawn_random(&ripple_params, F5_PTR_GET(actor->model_inst, MissionModelInst)->sector_id);
+                wake_ripple_spawn_random(&ripple_params, F5_PTR_GET(actor->model, BfnHobInst)->sector_id);
             }
             break;
         }
@@ -806,7 +752,7 @@ void actor_mission_obj_update_special(MissionObjActor *actor, MissionObjState *v
                 tex_anim_set_slot3_alpha(vehicle_data->extra.s.phase_timer.beam.cur_alpha);
                 if (vehicle_data->extra.s.phase_timer.beam.cur_alpha == 0) {
                     actor_ai_on_death(F5_PTR_GET(vehicle_data->ai_ctx, void));
-                    actor_destroy(actor->actor_id);
+                    actor_destroy(actor->id);
                 }
             }
             break;
@@ -886,7 +832,7 @@ static __inline__ void mission_vec3_scale(Vec3f *v, f32 s) {
     v->z *= s;
 }
 
-void actor_mission_obj_start_death(MissionObjActor *actor, MissionObjState *state, MissionEventArg *hit_arg) {
+void actor_mission_obj_start_death(BfnActorEntry *actor, MissionObjState *state, MissionEventArg *hit_arg) {
 
     Vec3f side_axis;
     Quat tumble_quat;
@@ -929,18 +875,18 @@ void actor_mission_obj_start_death(MissionObjActor *actor, MissionObjState *stat
                 quat_rotate_vector(&tumble_quat, &side_axis, &state->tumble_axis);
                 explosion_cluster_spawn(pose, 6.0f, 7, 12, 0.03f, 0.06f);
                 if (g_is_low_ram_4mb == 0) {
-                    dust_cloud_emitter_spawn(pose, actor->actor_id, 10.0f, 5.0f, 2.0f, 1.0f);
+                    dust_cloud_emitter_spawn(pose, actor->id, 10.0f, 5.0f, 2.0f, 1.0f);
                 }
                 mission_vec3_set(&side_axis, 1.0f, 40.0f, 1.0f);
-                water_spray_spawn_at_actor(actor->actor_id, &side_axis);
+                water_spray_spawn_at_actor(actor->id, &side_axis);
             } else {
                 s32 i;
                 explosion_cluster_spawn(pose, 6.0f, 7, 12, 0.03f, 0.06f);
                 if (g_is_low_ram_4mb == 0) {
-                    dust_cloud_emitter_spawn(pose, actor->actor_id, 8.0f, 5.0f, 2.0f, 0.5f);
+                    dust_cloud_emitter_spawn(pose, actor->id, 8.0f, 5.0f, 2.0f, 0.5f);
                 }
                 debris_chunks_spawn_random(pose, 4.0f, 6, 10, 20.0f, 5.0f, 2.0f, 1.0f, 1.0f, 0.5f, 8.0f, 2.0f, 10, 60,
-                              (F5_PTR_GET(actor->model_inst, MissionModelInst) != NULL) ? F5_PTR_GET(actor->model_inst, MissionModelInst)->sector_id : 0xFFFF);
+                              (F5_PTR_GET(actor->model, BfnHobInst) != NULL) ? F5_PTR_GET(actor->model, BfnHobInst)->sector_id : 0xFFFF);
                 wave_pose = *pose;
                 wave_pose.vel.x = 5.0f;
                 wave_pose.vel.y = 4.0f;
@@ -966,7 +912,7 @@ void actor_mission_obj_start_death(MissionObjActor *actor, MissionObjState *stat
                         shockwave_spawn_raw(3, &wave_pose, 0, rand_angle, end_rad, life_dur);
                     }
                 }
-                actor_destroy(actor->actor_id);
+                actor_destroy(actor->id);
             }
             break;
         }
@@ -997,10 +943,10 @@ void actor_mission_obj_start_death(MissionObjActor *actor, MissionObjState *stat
         mission_vec3_zero(&state->tumble_axis);
         explosion_cluster_spawn(pose, 6.0f, 7, 12, 0.02f, 0.04f);
         if (g_is_low_ram_4mb == 0) {
-            dust_cloud_emitter_spawn(pose, actor->actor_id, 10.0f, 3.0f, 2.0f, 1.0f);
+            dust_cloud_emitter_spawn(pose, actor->id, 10.0f, 3.0f, 2.0f, 1.0f);
         }
         mission_vec3_set(&spray_scale, 0.1f, 20.0f, 0.1f);
-        water_spray_spawn_at_actor(actor->actor_id, &spray_scale);
+        water_spray_spawn_at_actor(actor->id, &spray_scale);
         explode_sfx = k_mission_obj_explode_sfx_ids[state->sound_idx];
         if (explode_sfx != -1) {
             sound_play_3d_weapon_sfx(pose, explode_sfx);
@@ -1008,14 +954,14 @@ void actor_mission_obj_start_death(MissionObjActor *actor, MissionObjState *stat
         break;
     }
     case MISSION_SPECIAL_TRACTOR_BEAM:
-        actor_destroy(actor->actor_id);
+        actor_destroy(actor->id);
         break;
     case MISSION_SPECIAL_MINISAT_BASE: {
         f32 zero;
         state->mode = 9;
         F5_PTR_SET(state->extra.s.phase_timer.ptr, void, NULL);
         base_pose = *F5_PTR_GET(actor->pose, MissionPose);
-        actor_local_to_world_pos(actor->actor_id, &base_pose.vel, 0);
+        actor_local_to_world_pos(actor->id, &base_pose.vel, 0);
         shockwave_spawn_raw(0x8002, &base_pose, 0, 0.3f, 0.5f, 1.0f);
         zero = 0.0f;
         pose->vel.z = zero;
@@ -1052,20 +998,20 @@ const char k_str_comsat_main[12] = "comsat_main";
 const char k_str_minisat_rot[12] = "minisat_rot";
 const char k_str_minisat_bs[12] = "minisat_bs";
 
-static inline s32 is_player_id(MissionCraftMgr *craft_mgr, s32 actor_id) {
+static inline s32 is_player_id(BfnPlayerCraftMgr *craft_mgr, s32 actor_id) {
     s32 i;
     if (actor_id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (actor_id == craft_mgr->player_ids[i]) {
+        if (actor_id == craft_mgr->actor_ids[i]) {
             return 1;
         }
     }
     return 0;
 }
 
-s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventArg *event_data) {
+s32 actor_mission_obj_handler(BfnActorEntry *actor, u16 msg_id, MissionEventArg *event_data) {
 
     MissionObjState *state = F5_PTR_GET(actor->state, MissionObjState);
 
@@ -1075,19 +1021,19 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
             return 0;
 
         case ACTOR_MSG_INIT: {
-            MissionModelInst *model_inst;
+            BfnHobInst *model_inst;
             f32 scale;
             char *model_name;
 
-            state = F5_PTR_SET(actor->state, MissionObjState, (MissionObjState *)heap_alloc(0x12C, 0));
+            state = (MissionObjState *)F5_PTR_SET(actor->state, void, heap_alloc(0x12C, 0));
             F5_PTR_SET(state->spawn_def.p, MissionEventArg, event_data);
             model_asset_load_by_name(F5_PTR_GET(event_data->model_name, char));
-            F5_PTR_SET(actor->model_inst, MissionModelInst, hob_inst_create(F5_PTR_GET(event_data->model_name, char), 0));
-            F5_PTR_GET(actor->model_inst, MissionModelInst)->flags |= MISSION_MODEL_FLAG_SHADOW_LOD;
-            model_flares_attach(F5_PTR_GET(actor->model_inst, MissionModelInst));
+            F5_PTR_SET(actor->model, BfnHobInst, hob_inst_create(F5_PTR_GET(event_data->model_name, char), 0));
+            F5_PTR_GET(actor->model, BfnHobInst)->flags |= MISSION_MODEL_FLAG_SHADOW_LOD;
+            model_flares_attach(F5_PTR_GET(actor->model, BfnHobInst));
             state->is_animated = (event_data->obj_type == LEVEL_OBJ_MISSION_OBJ_ALT);
             if (state->is_animated != 0) {
-                F5_PTR_GET(actor->model_inst, MissionModelInst)->flags |= MISSION_MODEL_FLAG_ANIMATED;
+                F5_PTR_GET(actor->model, BfnHobInst)->flags |= MISSION_MODEL_FLAG_ANIMATED;
                 state->sound_idx = F5_PTR_GET(state->spawn_def.p, MissionEventArg)->extra_cfg.sound_offset + 0xB;
             } else {
                 state->sound_idx = F5_PTR_GET(state->spawn_def.p, MissionEventArg)->variant_cfg.sound_idx;
@@ -1095,12 +1041,12 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
                     state->sound_idx = 0;
                 }
             }
-            model_inst = F5_PTR_GET(actor->model_inst, MissionModelInst);
-            scale = F5_PTR_GET(model_inst->model_def, ModelRes)->model_scale * event_data->scale;
+            model_inst = F5_PTR_GET(actor->model, BfnHobInst);
+            scale = F5_PTR_GET(model_inst->def, BfnHobModelDef)->model_scale * event_data->scale;
             state->model_scale = scale;
-            state->bound_radius = scale * F5_PTR_GET(model_inst->model_def, ModelRes)->bound_radius;
+            state->bound_radius = scale * F5_PTR_GET(model_inst->def, BfnHobModelDef)->bound_radius;
             state->scale_extra = (state->is_animated == 0) ? event_data->extra_cfg.scale_extra : 0.0f;
-            F5_PTR_SET(model_inst->lod_info, void, event_data->lod_data);
+            F5_PTR_SET(model_inst->lod_dists, void, event_data->lod_data);
             if (g_has_heightmap_terrain != 0 || g_is_indoor_sector_level != 0) {
                 model_inst->flags |= MISSION_MODEL_FLAG_SHADOW_LOD;
             }
@@ -1136,8 +1082,8 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
                     anim_player_play_clip(state->anim_player, clip_idx, 1, spawn_def->anim_fps, 0.0f, 0.0f);
                 }
             }
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model_inst, MissionModelInst)->mtx_buf, MissionMtxBuf)->world_mtx, F5_PTR_GET(actor->pose, MissionPose), state->model_scale);
-            model_apply_lighting(F5_PTR_GET(actor->model_inst, MissionModelInst), &state->light_state, 0, 0);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor->pose, MissionPose), state->model_scale);
+            model_apply_lighting(F5_PTR_GET(actor->model, BfnHobInst), &state->light_state, 0, 0);
             state->wingman_slot = -1;
             state->is_shielded = 0;
             state->visible = 0;
@@ -1156,12 +1102,12 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
             } else if (string_compare_strlen_bound(model_name, k_str_cssphere) == 0) {
                 state->is_shielded = 1;
                 state->special_kind = 3;
-                F5_PTR_GET(F5_PTR_GET(actor->model_inst, MissionModelInst)->model_def, ModelRes)->coll_boxes = 0;
-                F5_PTR_GET(actor->model_inst, MissionModelInst)->flags &= ~MISSION_MODEL_FLAG_SHADOW_LOD;
+                F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(actor->model, BfnHobInst)->def, BfnHobModelDef)->clone_state, void, NULL);
+                F5_PTR_GET(actor->model, BfnHobInst)->flags &= ~MISSION_MODEL_FLAG_SHADOW_LOD;
             } else if (string_compare_strlen_bound(model_name, k_str_dcstracbeam) == 0) {
                 state->is_shielded = 1;
                 state->special_kind = 4;
-                F5_PTR_GET(actor->model_inst, MissionModelInst)->flags &= ~MISSION_MODEL_FLAG_SHADOW_LOD;
+                F5_PTR_GET(actor->model, BfnHobInst)->flags &= ~MISSION_MODEL_FLAG_SHADOW_LOD;
             } else if (string_compare_strlen_bound(model_name, k_str_cnvy_lod_2) == 0) {
                 state->special_kind = 1;
             } else if (string_compare_strlen_bound(model_name, k_str_comsat_main) == 0) {
@@ -1195,8 +1141,8 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
                 shadow_slot_release(F5_PTR_GET(state->shadow, ShadowObj));
             }
             actor_ai_destroy(&state->ai_ctx);
-            model_flares_detach(F5_PTR_GET(actor->model_inst, MissionModelInst));
-            hob_inst_destroy(F5_PTR_GET(actor->model_inst, MissionModelInst));
+            model_flares_detach(F5_PTR_GET(actor->model, BfnHobInst));
+            hob_inst_destroy(F5_PTR_GET(actor->model, BfnHobInst));
             return 1;
 
         case ACTOR_MSG_UPDATE:
@@ -1213,7 +1159,7 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
             ai_movement_update(F5_PTR_GET(state->ai_ctx, MissionAiCtx), *(f32 *)event_data);
             actor_mission_obj_update_sfx(state, F5_PTR_GET(actor->pose, MissionPose), (MissionSfxCamArg *)event_data);
             if (actor_mission_obj_update_state(state, (f32 *)event_data) == 0 || actor_ai_check_active(F5_PTR_GET(state->ai_ctx, MissionAiCtx)) == 0) {
-                actor_destroy(actor->actor_id);
+                actor_destroy(actor->id);
                 return 1;
             }
             if (state->shield_hit_fx != 0) {
@@ -1225,25 +1171,25 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
         case ACTOR_MSG_DRAW: {
             s32 is_visible;
             if (state->scale_extra <= 0.0f) {
-                pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model_inst, MissionModelInst)->mtx_buf, MissionMtxBuf)->world_mtx, F5_PTR_GET(actor->pose, MissionPose), state->model_scale);
-                is_visible = hob_inst_submit_visible(event_data, F5_PTR_GET(actor->model_inst, MissionModelInst), 0, state->bound_radius, 3);
+                pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor->pose, MissionPose), state->model_scale);
+                is_visible = hob_inst_submit_visible(event_data, F5_PTR_GET(actor->model, BfnHobInst), 0, state->bound_radius, 3);
             } else {
-                is_visible = hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor->model_inst, MissionModelInst), F5_PTR_GET(actor->pose, MissionPose), state->model_scale, state->model_scale + state->scale_extra, 3);
+                is_visible = hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor->model, BfnHobInst), F5_PTR_GET(actor->pose, MissionPose), state->model_scale, state->model_scale + state->scale_extra, 3);
             }
             if (F5_PTR_GET(state->shadow, ShadowObj) != NULL && (is_visible != 0 || g_is_indoor_sector_level == 0)) {
-                shadow_slot_submit(event_data, F5_PTR_GET(actor->pose, MissionPose), F5_PTR_GET(state->shadow, ShadowObj), F5_PTR_GET(actor->model_inst, MissionModelInst)->sector_id);
+                shadow_slot_submit(event_data, F5_PTR_GET(actor->pose, MissionPose), F5_PTR_GET(state->shadow, ShadowObj), F5_PTR_GET(actor->model, BfnHobInst)->sector_id);
             }
             if (is_visible != 0) {
-                model_update_dynamic_lighting(F5_PTR_GET(actor->model_inst, MissionModelInst), model_update_ambient_tint(F5_PTR_GET(actor->model_inst, MissionModelInst), event_data->dt, &state->light_state, 0, 0));
-                if (F5_PTR_GET(actor->model_inst, MissionModelInst)->has_shadow != 0) {
-                    model_flares_submit(event_data, F5_PTR_GET(actor->model_inst, MissionModelInst));
+                model_update_dynamic_lighting(F5_PTR_GET(actor->model, BfnHobInst), model_update_ambient_tint(F5_PTR_GET(actor->model, BfnHobInst), event_data->dt, &state->light_state, 0, 0));
+                if (F5_PTR_GET(actor->model, BfnHobInst)->sub_state != 0) {
+                    model_flares_submit(event_data, F5_PTR_GET(actor->model, BfnHobInst));
                 }
                 if (state->shield_hit_fx != 0) {
                     dsphere_hit_ripples_submit(&state->shield_hit_fx, F5_PTR_GET(actor->pose, MissionPose), event_data);
                 }
                 state->visible = 1;
                 if (state->is_animated != 0) {
-                    anim_player_apply(state->anim_player, F5_PTR_GET(actor->model_inst, MissionModelInst));
+                    anim_player_apply(state->anim_player, F5_PTR_GET(actor->model, BfnHobInst));
                     return 1;
                 }
             }
@@ -1291,7 +1237,7 @@ s32 actor_mission_obj_handler(MissionObjActor *actor, u16 msg_id, MissionEventAr
     return 1;
 }
 
-s32 actor_mission_obj_fire_laser(MissionObjActor *actor) {
+s32 actor_mission_obj_fire_laser(BfnActorEntry *actor) {
 
     MissionFirePose fire_pose;
     MissionProjMsg proj_msg;
@@ -1348,7 +1294,7 @@ s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time) {
 
     MissionAiCtx *ai_ctx = F5_PTR_GET(state->ai_ctx, MissionAiCtx);
     MissionPose *pose = &ai_ctx->pose;
-    MissionObjActor *actor = actor_get_entry(ai_ctx->ent_id);
+    BfnActorEntry *actor = actor_get_entry(ai_ctx->ent_id);
 
     switch (state->mode) {
     case MISSION_MODE_ACTIVE:
@@ -1377,7 +1323,7 @@ s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time) {
                 Vec3f arc_origin, arc_axis_a, arc_axis_b;
                 f32 rand_u, rand_v;
                 state->smoke_timer = 0.033333335f;
-                spark_arc_spawn_between(actor->actor_id, &arc_origin, &arc_axis_a, &arc_axis_b, 0.8f);
+                spark_arc_spawn_between(actor->id, &arc_origin, &arc_axis_a, &arc_axis_b, 0.8f);
                 rand_u = fx_rand_float();
                 rand_v = fx_rand_float();
                 arc_origin.x = arc_origin.x + rand_u * arc_axis_a.x + rand_v * arc_axis_b.x;
@@ -1436,7 +1382,7 @@ s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time) {
         ground_y = ground_follow_height_default(actor, 0);
         if (ground_y <= pose->pos.y) {
             pose->pos.y = ground_y;
-            actor_destroy(actor->actor_id);
+            actor_destroy(actor->id);
         }
         return 1;
     }
@@ -1449,7 +1395,7 @@ s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time) {
         pose->pos.x += pose->vel.x * *delta_time;
         pose->pos.z += pose->vel.z * *delta_time;
         pose->pos.y += *delta_time * 20.0f;
-        bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model_inst, void));
+        bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model, void));
         center_pos = bounds->pos;
         rad_sq = bounds->rad2;
         state->death_timer -= *delta_time;
@@ -1486,9 +1432,9 @@ s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time) {
 
             cam = camera_get_active(0);
             state->extra.s.phase_timer.f = 0.05f;
-            bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model_inst, void));
+            bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model, void));
             center_pos = bounds->pos;
-            spark_arc_spawn_simple(actor->actor_id, &fx_vec, 0.7f);
+            spark_arc_spawn_simple(actor->id, &fx_vec, 0.7f);
             explosion_spawn(&fx_vec, 0.2f, (state->extra.s.phase_state.count & 3) == 0, 0.0f, -1);
             if (--state->extra.s.phase_state.count == 0) {
                 return 0;
@@ -1533,7 +1479,7 @@ s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time) {
             if (explode_sfx != -1) {
                 sound_play_3d_weapon_sfx(pose, explode_sfx);
             }
-            actor_destroy(actor->actor_id);
+            actor_destroy(actor->id);
             return 1;
         }
         return 1;
@@ -1649,7 +1595,7 @@ s32 actor_mission_obj_update_state(MissionObjState *state, f32 *delta_time) {
         if (state->extra.s.phase_timer.f <= 0.0f) {
             Vec3f arc_pos;
             state->extra.s.phase_timer.f = 0.02f;
-            spark_arc_spawn_simple(actor->actor_id, &arc_pos, 0.75f);
+            spark_arc_spawn_simple(actor->id, &arc_pos, 0.75f);
             explosion_spawn(&arc_pos, 0.1f, 1, 0.0f, -1);
         }
         basis_orthonormalize(pose);
@@ -1714,14 +1660,14 @@ void actor_mission_obj_update_sfx(MissionObjState *sfx_state, MissionPose *pose,
     }
 }
 
-void actor_mission_obj_ai_init(MissionObjActor *actor) {
-    MissionAiCtx *ai_ctx = (MissionAiCtx *)F5_PTR_GET(actor->ai_ctx, void);
+void actor_mission_obj_ai_init(BfnActorEntry *actor) {
+    MissionAiCtx *ai_ctx = (MissionAiCtx *)F5_PTR_GET(actor->ai_sub, void);
     MissionObjState *state;
 
     ai_ctx->flags |= MISSION_AI_FLAG_ALERTABLE;
     state = F5_PTR_GET(actor->state, MissionObjState);
     ai_weapon_init_from_script(ai_ctx, &actor_mission_obj_fire_laser, 0, 100.0f, 450.0f, 0);
-    switch (ai_get_faction(F5_PTR_GET(actor->ai_ctx, void))) {
+    switch (ai_get_faction(F5_PTR_GET(actor->ai_sub, void))) {
     case AI_FACTION_ALLY:
         actor_list_add(g_entity_type_lists.list_ally_a, actor);
         actor_list_add(g_entity_type_lists.list_ally_b, actor);

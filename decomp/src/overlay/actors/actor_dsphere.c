@@ -1,7 +1,7 @@
 /* Merged Pure-C TU: overlay/game/actor_dsphere (12 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
-#include "ovl_types.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 #include "f5_main_types.h"
 #include "actor_messages.h"
@@ -31,11 +31,6 @@ typedef struct {
     /* 0x0C */ Vec3f fwd;
     /* 0x18 */ Vec3f up;
 } Transform24;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x8];
-    /* 0x08 */ u16 flags;
-} TargetSub;
 
 typedef struct {
     /* 0x00 */ u8 pad00[0x10];
@@ -107,15 +102,6 @@ typedef struct {
 } DsphereHobGeom;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x18];
-    /* 0x18 */ F5_PTR_CELL(DsphereHobGeom) geom;
-    /* 0x1C */ u8 pad1C[0x20];
-    /* 0x3C */ f32 scale;
-    /* 0x40 */ u8 pad40[0x24];
-    /* 0x64 */ s32 flags;
-} DsphereHobModel;
-
-typedef struct {
     /* 0x00 */ s32 ownerId;
     /* 0x04 */ u8 model[0x8];
     /* 0x0C */ u16 flash_flags;
@@ -143,31 +129,6 @@ typedef struct {
     /* 0xFC */ f32 flash_timer;
 } ShieldData;
 
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(void) handler;
-    /* 0x04 */ F5_PTR_CELL(ShieldData) data;
-    /* 0x08 */ F5_PTR_CELL(Transform24) pose_ptr;
-    /* 0x0C */ F5_PTR_CELL(TargetSub) model_inst;
-    /* 0x10 */ u8 pad10[0x4];
-    /* 0x14 */ s32 objId;
-    /* 0x18 */ u8 pad18[0x5];
-    /* 0x1D */ u8 priority;
-} ShieldObj;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x28];
-    /* 0x28 */ s32 listA;
-    /* 0x2C */ u8 pad2C[0x18];
-    /* 0x44 */ s32 listB;
-} GlobalLists;
-
-typedef struct {
-    /* 0x00 */ Vec3f r0;
-    /* 0x0C */ Vec3f r1;
-    /* 0x18 */ Vec3f r2;
-    /* 0x24 */ u8 pad24[0x40 - 0x24];
-} Mtx3x3Pad;
-
 typedef struct DsphereHitSlot {
     /* 0x00 */ F5_PTR_CELL(struct DsphereHitSlot) next;
     /* 0x04 */ u8 pad04[0x08];
@@ -189,12 +150,7 @@ typedef struct {
     /* 0x24 */ u8 pad24[0x40 - 0x24];
 } DsphereSpawnArg;
 
-typedef struct {
-    /* 0x00 */ u8 pad00[0x14];
-    /* 0x14 */ F5_PTR_CELL(DsphereHitSlot) head;
-} DsphereHitRenderList;
-
-extern GlobalLists g_entity_type_lists;
+extern BfnEntityLists g_entity_type_lists;
 extern u8 g_current_level_id;
 extern u8 k_str_feds_dsphere;
 extern u8 k_str_dsphere;
@@ -209,8 +165,8 @@ extern f32 math_cos(f32);
 extern f32 sinf(f32);
 extern void hob_inst_destroy(void *);
 extern s32 hob_inst_submit_visible(void *, void *, s32, f32, s32);
-extern void *hob_inst_create_simple(DsphereHobModel *, void *);
-extern s32 actor_list_add(s32, ShieldObj *);
+extern void *hob_inst_create_simple(BfnHobModelDef *, void *);
+extern s32 actor_list_add(s32, BfnActorEntry *);
 extern void actor_destroy(s32);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern s32 level_obj_check_spawn_cond(void *);
@@ -222,11 +178,11 @@ extern void *heap_alloc(u32, u32);
 extern void node_pending_pair_clear(HobNode *);
 extern void mem_zero_dcache(void *, u32);
 extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
-extern DsphereHobModel *hob_model_find_simple(void *);
+extern BfnHobModelDef *hob_model_find_simple(void *);
 extern s32 actor_create(void *, void *, s32, u8);
 s32 dsphere_hit_ripple_spawn(u8 *slot_indices, Vec3f *center, f32 radius, HitMsg *hit_event);
 s32 dsphere_hit_ripples_update(u8 *slot_indices, f32 *dt_ptr);
-void dsphere_hit_ripples_submit(u8 *slot_indices, Vec3f *center, DsphereHitRenderList *render_list);
+void dsphere_hit_ripples_submit(u8 *slot_indices, Vec3f *center, BfnRenderDrawCtx *render_list);
 
 extern void *actor_get_entry();
 extern void pose_to_mtx34_scaled(void *, void *, f32);
@@ -237,7 +193,7 @@ static inline s32 has_valid_link(InitMsg27 *cfg) {
     return cfg->link.word != 0 && (cfg->link.word & INVALID_IDX_U16) != INVALID_IDX_U16;
 }
 
-static inline s32 check_ready(InitMsg27 *cfg, ShieldObj **outTarget) {
+static inline s32 check_ready(InitMsg27 *cfg, BfnActorEntry **outTarget) {
 
     if (has_valid_link(cfg)) {
         SpawnNode *node = level_obj_get_by_index(cfg->link.s.idx);
@@ -252,10 +208,10 @@ static inline s32 check_ready(InitMsg27 *cfg, ShieldObj **outTarget) {
     return 1;
 }
 
-s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
+s32 actor_dsphere_handler(BfnActorEntry *obj, u16 msg, void *event_data) {
 
-    ShieldObj *target = NULL;
-    ShieldData *data = F5_PTR_GET(obj->data, ShieldData);
+    BfnActorEntry *target = NULL;
+    ShieldData *data = F5_PTR_GET(obj->state, ShieldData);
     Vec3f cross;
     f32 c;
 
@@ -274,7 +230,7 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
             data->pulse_phase = zero;
             data->wobble_t = zero;
             data->flash_timer = zero;
-            F5_PTR_SET(obj->model_inst, TargetSub, (TargetSub *)hob_inst_create_simple(((DsphereHobModel *)F5_PTR_GET(g_dsphere_model, void)), data->model));
+            F5_PTR_SET(obj->model, BfnHobInst, (BfnHobInst *)hob_inst_create_simple(((BfnHobModelDef *)F5_PTR_GET(g_dsphere_model, void)), data->model));
             data->color.b = 0xFF;
             data->color.g = 0xFF;
             data->color.r = 0xFF;
@@ -283,7 +239,7 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
             data->vel.z = zero;
             data->vel.y = zero;
             data->vel.x = zero;
-            F5_PTR_SET(obj->pose_ptr, Transform24, (Transform24 *)&data->pos);
+            F5_PTR_SET(obj->pose, Transform24, (Transform24 *)&data->pos);
             data->baseAlpha = 0xC0;
             for (i = 3, p = &data->slots[3]; i >= 0; i--, p--) {
                 *p = 0;
@@ -315,20 +271,20 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
             }
             if (data->ownerId != INVALID_IDX_U16) {
                 target = actor_get_entry(data->ownerId);
-                if (target != NULL && F5_PTR_GET(target->pose_ptr, Transform24) != NULL) {
-                    data->pos = F5_PTR_GET(target->pose_ptr, Transform24)->pos;
+                if (target != NULL && F5_PTR_GET(target->pose, Transform24) != NULL) {
+                    data->pos = F5_PTR_GET(target->pose, Transform24)->pos;
                 }
             }
             pose_to_mtx34_scaled(data->mtx, &data->pos, 1.0f);
-            actor_list_add(g_entity_type_lists.listA, obj);
-            actor_list_add(g_entity_type_lists.listB, obj);
+            actor_list_add(g_entity_type_lists.list_prop, obj);
+            actor_list_add(g_entity_type_lists.list_collidable, obj);
             break;
         }
         case ACTOR_MSG_FREE:
             hob_inst_destroy(data->model);
             target = actor_get_entry(data->ownerId);
-            if (target != NULL && F5_PTR_GET(target->model_inst, TargetSub) != NULL) {
-                F5_PTR_GET(target->model_inst, TargetSub)->flags &= ~DSPHERE_OWNER_FLAG_SHIELDED;
+            if (target != NULL && F5_PTR_GET(target->model, BfnHobInst) != NULL) {
+                F5_PTR_GET(target->model, BfnHobInst)->flags &= ~DSPHERE_OWNER_FLAG_SHIELDED;
             }
             break;
         case ACTOR_MSG_UPDATE: {
@@ -342,7 +298,7 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
                 } else if (data->flags & DSPHERE_FLAG_LINKED_OWNER) {
                     SpawnNode *node = level_obj_get_by_index(F5_PTR_GET(data->cfg, InitMsg27)->link.s.idx);
                     if (node != NULL && node->objId != INVALID_IDX_U16 && (target = actor_get_entry(node->objId)) != NULL) {
-                        Transform24 *xf = F5_PTR_GET(target->pose_ptr, Transform24);
+                        Transform24 *xf = F5_PTR_GET(target->pose, Transform24);
                         vec3_cross(&cross, &xf->up, &xf->fwd);
                         {
                             f32 ox = data->offset.x;
@@ -363,8 +319,8 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
                 }
             } else {
                 target = actor_get_entry(data->ownerId);
-                if (target == NULL || F5_PTR_GET(target->model_inst, TargetSub) == NULL) {
-                    actor_destroy(obj->objId);
+                if (target == NULL || F5_PTR_GET(target->model, BfnHobInst) == NULL) {
+                    actor_destroy(obj->id);
                     return 1;
                 }
             }
@@ -382,12 +338,12 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
                         data->state = DSPHERE_STATE_ACTIVE;
                         data->deploy_t = 1.0f;
                         if (target != NULL) {
-                            F5_PTR_GET(target->model_inst, TargetSub)->flags |= DSPHERE_OWNER_FLAG_SHIELDED;
+                            F5_PTR_GET(target->model, BfnHobInst)->flags |= DSPHERE_OWNER_FLAG_SHIELDED;
                         }
                     }
                     c = (math_cos(data->deploy_t * TWO_PI_F) + 1.0f) * 0.5f;
                     c *= 1.0f - data->deploy_t;
-                    data->cur_scale = (data->radius - c * data->radius) * 0.0033333332f * ((DsphereHobModel *)F5_PTR_GET(g_dsphere_model, void))->scale;
+                    data->cur_scale = (data->radius - c * data->radius) * 0.0033333332f * ((BfnHobModelDef *)F5_PTR_GET(g_dsphere_model, void))->model_scale;
                     break;
                 }
                 case DSPHERE_STATE_ACTIVE:
@@ -408,12 +364,12 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
                         data->state = DSPHERE_STATE_INACTIVE;
                         data->deploy_t = 0.0f;
                         if (target != NULL) {
-                            F5_PTR_GET(target->model_inst, TargetSub)->flags &= ~DSPHERE_OWNER_FLAG_SHIELDED;
+                            F5_PTR_GET(target->model, BfnHobInst)->flags &= ~DSPHERE_OWNER_FLAG_SHIELDED;
                         }
                     }
                     c = (math_cos(data->deploy_t * TWO_PI_F) + 1.0f) * 0.5f;
                     c *= 1.0f - data->deploy_t;
-                    data->cur_scale = (data->radius - c * data->radius) * 0.0033333332f * ((DsphereHobModel *)F5_PTR_GET(g_dsphere_model, void))->scale;
+                    data->cur_scale = (data->radius - c * data->radius) * 0.0033333332f * ((BfnHobModelDef *)F5_PTR_GET(g_dsphere_model, void))->model_scale;
                     break;
                 }
                 case DSPHERE_STATE_FADING_OUT: {
@@ -422,7 +378,7 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
                     data->baseAlpha = (u8)(u32)alpha;
                     data->pulse_phase += *(f32 *)event_data * 1.0103981f;
                     if (data->pulse_phase >= HALF_PI_F) {
-                        actor_destroy(obj->objId);
+                        actor_destroy(obj->id);
                     }
                     break;
                 }
@@ -443,15 +399,15 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
         }
         case ACTOR_MSG_DRAW:
             if (data->cur_scale < 0.001f) {
-                F5_PTR_SET(obj->model_inst, TargetSub, NULL);
+                F5_PTR_SET(obj->model, BfnHobInst, NULL);
             } else {
-                F5_PTR_SET(obj->model_inst, TargetSub, (TargetSub *)data->model);
+                F5_PTR_SET(obj->model, BfnHobInst, (BfnHobInst *)data->model);
                 data->color.a = data->baseAlpha + (u8)(u32)(math_cos(data->pulse_phase) * 63.0f);
                 matrix_scale_init(data->mtx, data->cur_scale, data->cur_scale, data->cur_scale);
                 rot_matrix_angle_neg_call(data->mtx, sinf(data->wobble_t * 4.141593f) * 5.0f);
                 sincos_rotate_buffer_scaled(data->mtx, math_cos(data->wobble_t * PI_F) * 5.0f);
                 vec3_add_inplace(data->mtx, data->pos.x, data->pos.y, data->pos.z);
-                if (hob_inst_submit_visible(event_data, F5_PTR_GET(obj->model_inst, void), 0, data->radius, 3) != 0) {
+                if (hob_inst_submit_visible(event_data, F5_PTR_GET(obj->model, void), 0, data->radius, 3) != 0) {
                     if (data->flags & DSPHERE_FLAG_HAS_RIPPLES) {
                         dsphere_hit_ripples_submit(data->slots, &data->pos, event_data);
                     }
@@ -485,7 +441,7 @@ s32 actor_dsphere_handler(ShieldObj *obj, u16 msg, void *event_data) {
 
 s32 dsphere_hit_ripple_spawn(u8 *slot_indices, Vec3f *center, f32 radius, HitMsg *hit_event) {
 
-    Mtx3x3Pad basis;
+    F5Mtx3x3Padded basis;
     s32 rem;
     DsphereHitSlot *entry;
     u8 *slot;
@@ -506,32 +462,32 @@ s32 dsphere_hit_ripple_spawn(u8 *slot_indices, Vec3f *center, f32 radius, HitMsg
         return 0;
     }
     *slot = 5 - rem;
-    basis.r1.x = F5_PTR_GET(hit_event->impact, DsphereHitImpact)->pos.x - center->x;
-    basis.r1.y = F5_PTR_GET(hit_event->impact, DsphereHitImpact)->pos.y - center->y;
-    basis.r1.z = F5_PTR_GET(hit_event->impact, DsphereHitImpact)->pos.z - center->z;
-    vec3_normalize(&basis.r1);
+    basis.m[1][0] = F5_PTR_GET(hit_event->impact, DsphereHitImpact)->pos.x - center->x;
+    basis.m[1][1] = F5_PTR_GET(hit_event->impact, DsphereHitImpact)->pos.y - center->y;
+    basis.m[1][2] = F5_PTR_GET(hit_event->impact, DsphereHitImpact)->pos.z - center->z;
+    vec3_normalize((Vec3f *)basis.m[1]);
     {
-        f32 abs_y = fabsf(basis.r1.y);
+        f32 abs_y = fabsf(basis.m[1][1]);
         f32 zero = 0.0f;
-        basis.r2.z = zero;
-        basis.r2.x = zero;
-        basis.r2.y = 1.0f;
+        basis.m[2][2] = zero;
+        basis.m[2][0] = zero;
+        basis.m[2][1] = 1.0f;
         if (abs_y > 0.9f) {
-            basis.r2.x = 1.0f;
-            basis.r2.y = zero;
+            basis.m[2][0] = 1.0f;
+            basis.m[2][1] = zero;
         }
     }
     basis_orthonormalize(&basis);
-    basis.r0 = *center;
+    *(Vec3f *)basis.m[0] = *center;
     if (g_current_level_id == LEVEL_DISRUPTION_OF_COMM_4) {
-        pose_to_mtx34_scaled(entry->mtx_rot, &basis.r0, 13.333333f);
+        pose_to_mtx34_scaled(entry->mtx_rot, basis.m[0], 13.333333f);
     } else {
-        pose_to_mtx34_scaled(entry->mtx_rot, &basis.r0, 1.33333325f);
+        pose_to_mtx34_scaled(entry->mtx_rot, basis.m[0], 1.33333325f);
     }
     radius *= 0.5f;
-    entry->local_off.x = basis.r1.x * radius;
-    entry->local_off.y = basis.r1.y * radius;
-    entry->local_off.z = basis.r1.z * radius;
+    entry->local_off.x = basis.m[1][0] * radius;
+    entry->local_off.y = basis.m[1][1] * radius;
+    entry->local_off.z = basis.m[1][2] * radius;
     entry->active = 1;
     entry->life = 1.0f;
     return 1;
@@ -539,13 +495,13 @@ s32 dsphere_hit_ripple_spawn(u8 *slot_indices, Vec3f *center, f32 radius, HitMsg
 
 void dsphere_assets_init(void) {
 
-    DsphereHobModel *hit_model;
+    BfnHobModelDef *hit_model;
     DsphereHitSlot *entry;
     s32 count;
 
     hob_model_load(&k_str_feds_dsphere, 0, 1, 0x100000, 0, 0, 0);
     F5_PTR_SET(g_dsphere_model, void, (void *)(hob_model_find_simple(&k_str_dsphere)));
-    ((DsphereHobModel *)F5_PTR_GET(g_dsphere_model, void))->flags = 0;
+    F5_PTR_SET(((BfnHobModelDef *)F5_PTR_GET(g_dsphere_model, void))->clone_state, void, NULL);
     hit_model = hob_model_find_simple(&k_str_dsphit);
     F5_PTR_SET(g_dsphere_hit_pool, void, (void *)(heap_alloc(0x270, 0)));
     count = 4;
@@ -556,7 +512,7 @@ void dsphere_assets_init(void) {
         F5_PTR_SET(entry->xform_ptr, void, &entry->render_node);
         entry->node.flags = 4;
         entry->node.render_flags = 1;
-        F5_PTR_SET(entry->node.target, HobNode, F5_PTR_GET(F5_PTR_GET(hit_model->geom, DsphereHobGeom)->root_node, HobNode));
+        F5_PTR_SET(entry->node.target, HobNode, F5_PTR_GET(F5_PTR_LOAD(&hit_model->lods[0], DsphereHobGeom)->root_node, HobNode));
         node_pending_pair_clear(&entry->node);
         entry++;
     } while (--count > 0);
@@ -565,7 +521,7 @@ void dsphere_assets_init(void) {
 s32 dsphere_spawn_for_actor(s32 actor_id, f32 radius) {
 
     DsphereSpawnArg init_data;
-    ShieldObj *owner = actor_get_entry(actor_id);
+    BfnActorEntry *owner = actor_get_entry(actor_id);
 
     if (owner == NULL) {
         return INVALID_IDX_U16;
@@ -582,11 +538,11 @@ s32 dsphere_spawn_for_actor(s32 actor_id, f32 radius) {
 void dsphere_set_pos(s32 actor_id, Vec3f *pos) {
 
     ShieldData *data;
-    ShieldObj *actor_entry;
+    BfnActorEntry *actor_entry;
 
     if ((actor_id != INVALID_IDX_U16) && (actor_entry = actor_get_entry(actor_id), (actor_entry != NULL))) {
-        if (F5_PTR_GET(actor_entry->handler, void) == (void *)&actor_dsphere_handler) {
-            data = F5_PTR_GET(actor_entry->data, ShieldData);
+        if ((void *)F5_FPTR_GET(actor_entry->fn, BfnActorHandlerFn) == (void *)&actor_dsphere_handler) {
+            data = F5_PTR_GET(actor_entry->state, ShieldData);
             data->pos = *pos;
         }
     }
@@ -594,12 +550,12 @@ void dsphere_set_pos(s32 actor_id, Vec3f *pos) {
 
 void dsphere_activate(s32 actor_id) {
 
-    ShieldObj *actor_entry;
+    BfnActorEntry *actor_entry;
     ShieldData *data;
 
     if ((actor_id != INVALID_IDX_U16) && (actor_entry = actor_get_entry(actor_id), (actor_entry != NULL))) {
-        if (F5_PTR_GET(actor_entry->handler, void) == (void *)&actor_dsphere_handler) {
-            data = F5_PTR_GET(actor_entry->data, ShieldData);
+        if ((void *)F5_FPTR_GET(actor_entry->fn, BfnActorHandlerFn) == (void *)&actor_dsphere_handler) {
+            data = F5_PTR_GET(actor_entry->state, ShieldData);
             data->flags = (u8)((data->flags & ~DSPHERE_FLAG_DEACTIVATE_REQ) | DSPHERE_FLAG_ACTIVATE_REQ);
         }
     }
@@ -607,12 +563,12 @@ void dsphere_activate(s32 actor_id) {
 
 void dsphere_deactivate(s32 actor_id) {
 
-    ShieldObj *actor_entry;
+    BfnActorEntry *actor_entry;
     ShieldData *data;
 
     if ((actor_id != INVALID_IDX_U16) && (actor_entry = actor_get_entry(actor_id), (actor_entry != NULL))) {
-        if (F5_PTR_GET(actor_entry->handler, void) == (void *)&actor_dsphere_handler) {
-            data = F5_PTR_GET(actor_entry->data, ShieldData);
+        if ((void *)F5_FPTR_GET(actor_entry->fn, BfnActorHandlerFn) == (void *)&actor_dsphere_handler) {
+            data = F5_PTR_GET(actor_entry->state, ShieldData);
             data->flags = (u8)((data->flags & ~DSPHERE_FLAG_ACTIVATE_REQ) | DSPHERE_FLAG_DEACTIVATE_REQ);
         }
     }
@@ -620,37 +576,37 @@ void dsphere_deactivate(s32 actor_id) {
 
 void dsphere_set_hp(s32 actor_id, s32 hp) {
 
-    ShieldObj *actor_entry;
+    BfnActorEntry *actor_entry;
 
     if ((actor_id != INVALID_IDX_U16) && (actor_entry = actor_get_entry(actor_id), actor_entry != NULL)) {
-        if (F5_PTR_GET(actor_entry->handler, void) == &actor_dsphere_handler) {
-            F5_PTR_GET(actor_entry->data, ShieldData)->hp = hp;
+        if ((void *)F5_FPTR_GET(actor_entry->fn, BfnActorHandlerFn) == (void *)&actor_dsphere_handler) {
+            F5_PTR_GET(actor_entry->state, ShieldData)->hp = hp;
         }
     }
 }
 
 s32 dsphere_is_active(s32 actor_id) {
 
-    ShieldObj *obj;
+    BfnActorEntry *obj;
 
     if (actor_id == INVALID_IDX_U16) {
         return 0;
     }
     obj = actor_get_entry(actor_id);
-    if (obj == NULL || F5_PTR_GET(obj->handler, void) != (void *)actor_dsphere_handler) {
+    if (obj == NULL || (void *)F5_FPTR_GET(obj->fn, BfnActorHandlerFn) != (void *)actor_dsphere_handler) {
         return 0;
     }
-    return (u32)(F5_PTR_GET(obj->data, ShieldData)->state - 2) < 2U;
+    return (u32)(F5_PTR_GET(obj->state, ShieldData)->state - 2) < 2U;
 }
 
 void dsphere_flash_hit(s32 actor_id, f32 duration) {
 
-    ShieldObj *actor_entry;
+    BfnActorEntry *actor_entry;
     ShieldData *data;
 
     if ((actor_id != INVALID_IDX_U16) && (actor_entry = actor_get_entry(actor_id), (actor_entry != NULL))) {
-        if (F5_PTR_GET(actor_entry->handler, void) == (void *)&actor_dsphere_handler) {
-            data = F5_PTR_GET(actor_entry->data, ShieldData);
+        if ((void *)F5_FPTR_GET(actor_entry->fn, BfnActorHandlerFn) == (void *)&actor_dsphere_handler) {
+            data = F5_PTR_GET(actor_entry->state, ShieldData);
             data->flash_timer = duration;
             data->flash_flags = (u16)(data->flash_flags | DSPHERE_MODEL_FLAG_FLASH);
         }
@@ -688,7 +644,7 @@ s32 dsphere_hit_ripples_update(u8 *slot_indices, f32 *dt_ptr) {
     return any_active;
 }
 
-void dsphere_hit_ripples_submit(u8 *slot_indices, Vec3f *center, DsphereHitRenderList *render_list) {
+void dsphere_hit_ripples_submit(u8 *slot_indices, Vec3f *center, BfnRenderDrawCtx *render_list) {
 
     s32 i;
 
@@ -698,8 +654,8 @@ void dsphere_hit_ripples_submit(u8 *slot_indices, Vec3f *center, DsphereHitRende
             node->world_pos.x = center->x + node->local_off.x;
             node->world_pos.y = center->y + node->local_off.y;
             node->world_pos.z = center->z + node->local_off.z;
-            F5_PTR_SET(node->next, struct DsphereHitSlot, F5_PTR_GET(render_list->head, DsphereHitSlot));
-            F5_PTR_SET(render_list->head, DsphereHitSlot, node);
+            F5_PTR_SET(node->next, struct DsphereHitSlot, F5_PTR_GET(render_list->render_list, DsphereHitSlot));
+            F5_PTR_SET(render_list->render_list, DsphereHitSlot, node);
         }
     }
 }

@@ -3,6 +3,7 @@
 #include "ovl_enums.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef union {
     u16 ids[1];
@@ -61,13 +62,6 @@ typedef struct {
 } FxExplParticle;
 
 typedef struct {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ F5_PTR_CELL(FxExplParticle) state;
-    /* 0x08 */ u8 pad08[0xC];
-    /* 0x14 */ u32 actor_id;
-} FxExplActor;
-
-typedef struct {
     /* 0x00 */ f32 dt;
     /* 0x04 */ F5_PTR_CELL(Vec3f) cam_pos;
     /* 0x08 */ u8 pad08[0xA8];
@@ -117,22 +111,15 @@ typedef struct {
     /* 0x0C */ f32 delay;
 } SmokePuffInitArg;
 
-typedef struct {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} ExplPaletteRgba;
-
 extern u8 g_current_level_id;
 extern u8 g_is_low_ram_4mb;
 extern u16 g_smoke_exp_texmat_id;
 extern u8 g_is_indoor_sector_level;
 extern u8 g_is_cutscene_active;
 extern s32 g_explosion_spawn_count;
-extern ExplPaletteRgba g_dust_ramp_primary[16];
-extern ExplPaletteRgba g_dust_ramp_blend[16];
-extern ExplPaletteRgba g_dust_ramp_secondary[16];
+extern F5ColorRGBA g_dust_ramp_primary[16];
+extern F5ColorRGBA g_dust_ramp_blend[16];
+extern F5ColorRGBA g_dust_ramp_secondary[16];
 
 extern s32 fx_rand_int(void);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
@@ -140,7 +127,7 @@ extern void billboard_explo_spawn(Vec3f *, f32, f32, s32);
 extern void billboard_explo_spawn_alt(Vec3f *, f32, f32, s32);
 extern void heap_free(void *);
 extern s32 heap_largest_free_cell_size(void);
-extern ExplPaletteRgba *asset_load_file(const char *, s32);
+extern F5ColorRGBA *asset_load_file(const char *, s32);
 extern u16 *tex_load_pack(const char *, const char *, void *, u32, s32);
 extern void billboard_explo_init(void);
 
@@ -154,7 +141,7 @@ extern s32 actor_create(s32, s32, s32, u8);
 extern void *camera_get_active(s32);
 extern s32 dyn_light_spawn_flash(void *, f32, f32, s32, f32);
 
-s32 explosion_sprite_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data) {
+s32 explosion_sprite_actor_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     FxExplParticle *expl = F5_PTR_GET(actor_obj->state, FxExplParticle);
 
@@ -189,7 +176,7 @@ s32 explosion_sprite_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *eve
         }
         expl->frame += *(f32 *)event_data * 20.0f;
         if ((s32)expl->frame >= 20) {
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id);
         }
         return 1;
     }
@@ -230,7 +217,7 @@ s32 explosion_sprite_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *eve
     return 1;
 }
 
-s32 ion_spark_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data) {
+s32 ion_spark_actor_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     FxExplParticle *p = F5_PTR_GET(actor_obj->state, FxExplParticle);
 
@@ -290,7 +277,7 @@ s32 ion_spark_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data
                     p->a = (u8)(u32)p->alpha;
                     return 1;
                 }
-                actor_destroy(actor_obj->actor_id);
+                actor_destroy(actor_obj->id);
                 return 1;
             }
             return 1;
@@ -304,7 +291,7 @@ s32 ion_spark_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data
                 p->a = (u8)(u32)p->alpha;
                 return 1;
             }
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id);
             return 1;
         }
     }
@@ -335,7 +322,7 @@ s32 ion_spark_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data
     return 1;
 }
 
-s32 smoke_puff_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_data) {
+s32 smoke_puff_actor_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     FxExplParticle *p = F5_PTR_GET(actor_obj->state, FxExplParticle);
 
@@ -376,7 +363,7 @@ s32 smoke_puff_actor_handler(FxExplActor *actor_obj, u16 msg_id, void *event_dat
             if (p->alpha > 0.0f) {
                 p->a = (u8)(u32)p->alpha;
             } else {
-                actor_destroy(actor_obj->actor_id);
+                actor_destroy(actor_obj->id);
             }
         }
         return 1;
@@ -489,7 +476,7 @@ static inline f32 clamp_u8(f32 v) {
 
 void explosions_init(void) {
 
-    ExplPaletteRgba *pal;
+    F5ColorRGBA *pal;
     s32 i;
 
     g_explosion_spawn_count = 0;

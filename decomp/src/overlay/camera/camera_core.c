@@ -4,15 +4,12 @@
 #include "f5_shared_types.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 
 typedef struct {
     Vec3f v;
     u8 pad[0x34];
 } Vec3Pad;
-typedef struct {
-    Quat q;
-    u8 pad[0x30];
-} QuatPad;
 typedef struct {
     Vec3f r0;
     Vec3f r1;
@@ -41,10 +38,6 @@ typedef struct {
     u8 pad[0x10];
 } Mtx43iPad;
 typedef struct {
-    f32 m[3][3];
-    u8 pad[0x1C];
-} Mat3x3Pad;
-typedef struct {
     f32 m[4][4];
 } Mtx44;
 typedef struct {
@@ -71,23 +64,9 @@ typedef struct {
     Vec3f dir;
 } TargetObj;
 typedef struct {
-    u8 pad00[8];
-    F5_PTR_CELL(Mtx34) mtx;
-    s32 vp_y1;
-} EntObj;
-typedef struct {
     Vec3f pos;
     f32 rad_sq;
 } BoundSph;
-typedef struct {
-    u16 type;
-    u8 pad02[6];
-    f32 y;
-    u8 pad0C[4];
-    Vec3f normal;
-    f32 dist;
-    u8 pad20[0x20];
-} HitInfo;
 typedef struct {
     s32 vp_x0;
     s32 vp_y0;
@@ -109,15 +88,6 @@ typedef struct {
     u8 pad0C[0x32];
     u16 letterbox_h;
 } CamDisplayCfg;
-typedef struct CamSectorOrigin {
-    u8 pad_0[0x34];
-    f32 origin_x;
-    f32 origin_y;
-    f32 origin_z;
-} CamSectorOrigin;
-typedef struct {
-    F5_PTR_CELL(CamSectorOrigin) hdr;
-} CamSectorOriginRef;
 typedef struct {
     s32 preset_flags;
     Vec3f base_offset;
@@ -142,19 +112,6 @@ typedef struct {
     u8 pad_378[0x3D8 - 0x378];
     F5_PTR_CELL(void) custom_cam_ptr;
 } CamPlayerSub;
-typedef struct {
-    u8 pad_00[0x6C];
-    F5_PTR_CELL(CamPlayerSub) sub;
-    u8 pad_70[0x118 - 0x70];
-    s32 craft_type;
-    u8 pad_11c[0x120 - 0x11C];
-    u32 craft_flags;
-} CamPlayer;
-typedef struct {
-    u8 pad_00[0x1B0];
-    F5_PTR_CELL(CamPlayer) players[2];
-    s32 player_ids[2];
-} CamPlayerMgr;
 typedef struct {
     u8 data[0x1C0];
 } CamModeInitBuf;
@@ -247,7 +204,7 @@ extern f32 g_view_far_clip;
 extern Vec3f g_world_shift_offset;
 extern Vec3f g_world_shift_alt_offset;
 extern u8 g_world_shift_enabled;
-extern F5_PTR_CELL(CamPlayer) g_player_ship;
+extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern s32 g_player_actor_id;
 extern s32 g_cam_orbit_target_pose;
 extern CamDisplayCfg g_display_cfg;
@@ -270,7 +227,7 @@ extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern f32 sinf(f32);
 extern f32 __cosf(f32);
 extern void mtx34_transform_point(Mtx34 *, Vec3f *, Vec3f *);
-extern f32 world_get_ground_height(Vec3f *, s32, HitInfo *);
+extern f32 world_get_ground_height(Vec3f *, s32, BfnRayHit *);
 extern void coll_clip_velocity(void *, Vec3f *, Vec3f *, f32);
 extern f32 terrain_get_height_raw(f32, f32, s32);
 extern s32 sphere_coll_slide_move(Mtx34Pad *, u16 *, f32, f32, f32);
@@ -287,19 +244,19 @@ extern f32 math_atan2_pos(f32, f32);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern void rot_matrix_angle_fill(void *, f32);
-extern void quat_rotate_vector(QuatPad *, Vec3f *, Vec3f *);
+extern void quat_rotate_vector(void *, Vec3f *, Vec3f *);
 extern f32 math_acos_via_asin_complement(f32);
-extern void drive_trig_pair_step(QuatPad *, Vec3f *, f32);
-extern void mtx34_mul(Mat3x3Pad *, Mat3x3Pad *, Mat3x3Pad *);
+extern void drive_trig_pair_step(void *, Vec3f *, f32);
+extern void mtx34_mul(F5Mtx3x3Padded *, F5Mtx3x3Padded *, F5Mtx3x3Padded *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern s32 sector_coll_sphere_sweep(u16, CamObj *, Vec3f *, f32, HitInfo *, s32);
+extern s32 sector_coll_sphere_sweep(u16, CamObj *, Vec3f *, f32, BfnRayHit *, s32);
 
 extern CamBlendTimer g_cam_blend_timers[2];
 
 extern u8 g_player_craft_mgr[];
 extern CamObj g_active_cameras[];
 extern CamSlotPair g_camera_slots[];
-extern EntObj *actor_get_entry(s32);
+extern BfnActorEntry *actor_get_entry(s32);
 extern void quat_to_matrix_convert(void *, void *);
 extern f32 vec3_normalize(void *);
 extern F5_PTR_CELL(void) g_world_sector;
@@ -416,34 +373,34 @@ void camera_apply_craft_preset(CamObj *cam, s32 craft_type) {
     cam->preset_state = 0;
 }
 
-static inline s32 is_player_id_v137(CamPlayerMgr *mgr, s32 id) {
+static inline s32 is_player_id_v137(BfnPlayerCraftMgr *mgr, s32 id) {
     s32 i;
     for (i = 0; i < 2; i++) {
-        if (id == mgr->player_ids[i]) {
+        if (id == mgr->actor_ids[i]) {
             return 1;
         }
     }
     return 0;
 }
 
-static inline s32 find_player_idx_v122(CamPlayerMgr *mgr, s32 id) {
+static inline s32 find_player_idx_v122(BfnPlayerCraftMgr *mgr, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0x45;
     }
     for (i = 0; i < 2; i++) {
-        if (id == mgr->player_ids[i]) {
+        if (id == mgr->actor_ids[i]) {
             return i;
         }
     }
     return 0x45;
 }
 
-static inline CamPlayer *get_player_v125(CamPlayerMgr *mgr, u32 idx) {
+static inline BfnPlayerCraftSlot *get_player_v125(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], CamPlayer);
+    return F5_PTR_GET(mgr->slots[idx], BfnPlayerCraftSlot);
 }
 
 void camera_init_mode(CamObj *cam, u8 mode, s32 target_id) {
@@ -494,8 +451,8 @@ void camera_init_mode(CamObj *cam, u8 mode, s32 target_id) {
     F5_FPTR_GET(cam->init_fn, CamInitFn)(cam);
     cam->target_id = target_id;
     if (target_id != INVALID_IDX_U16) {
-        if (cam->mode != 11 && cam->mode != 12 && cam->mode != 8 && is_player_id_v137(((CamPlayerMgr *)g_player_craft_mgr), target_id)) {
-            camera_apply_craft_preset(cam, get_player_v125(((CamPlayerMgr *)g_player_craft_mgr), find_player_idx_v122(((CamPlayerMgr *)g_player_craft_mgr), target_id))->craft_type);
+        if (cam->mode != 11 && cam->mode != 12 && cam->mode != 8 && is_player_id_v137(((BfnPlayerCraftMgr *)g_player_craft_mgr), target_id)) {
+            camera_apply_craft_preset(cam, get_player_v125(((BfnPlayerCraftMgr *)g_player_craft_mgr), find_player_idx_v122(((BfnPlayerCraftMgr *)g_player_craft_mgr), target_id))->craft_type);
         }
         F5_FPTR_GET(cam->update_fn, CamUpdateFn)(cam, 1.0f, 1);
     }
@@ -543,11 +500,11 @@ void camera_transition_to(s32 pair_idx, CamObj *cam, f32 blend_dur) {
     if (blend_dur > 0.0f) {
         if (get_cam_slot_direct(pair_idx, 1)->flags & 1) {
             CamObj *cur_slot = get_cam_slot(pair_idx, 0);
-            EntObj *obj = actor_get_entry(cur_slot->target_id);
+            BfnActorEntry *obj = actor_get_entry(cur_slot->target_id);
             if (obj != NULL) {
                 CamObj *active_cam = get_dbc_slot(pair_idx);
                 *(Vec3f *)&rel_offset = active_cam->pos;
-                vec_sub_v147(&rel_offset, &F5_PTR_GET(obj->mtx, Mtx34)->r0);
+                vec_sub_v147(&rel_offset, &F5_PTR_GET(obj->pose, Mtx34)->r0);
                 cur_slot->base_offset = *(Vec3f *)&rel_offset;
                 *(Mtx43 *)&cur_slot->pos = *(Mtx43 *)&active_cam->pos;
                 F5_FPTR_SET(get_cam_slot(pair_idx, 0)->update_fn, CamUpdateFn, NULL);
@@ -607,8 +564,8 @@ void camera_blend_step(s32 cam_idx, f32 dt) {
     Vec3Pad d;
     Vec3Pad pad1;
     Vec3Pad pad2;
-    QuatPad q0;
-    QuatPad q1;
+    F5Vec4fPadded q0;
+    F5Vec4fPadded q1;
     Mtx43Pad mtx;
     f32 t;
     CamObj *cur;
@@ -646,9 +603,9 @@ void camera_blend_step(s32 cam_idx, f32 dt) {
     cur = &g_active_cameras[cam_idx];
     cur->pos = a.v;
 
-    q0.q = src->quat;
-    q1.q = dst->quat;
-    quat_slerp_step(&q0.q, &q1.q, t, &cur->quat);
+    *(Quat *)&q0 = src->quat;
+    *(Quat *)&q1 = dst->quat;
+    quat_slerp_step(&q0, &q1, t, &cur->quat);
     quat_to_matrix_convert(&cur->quat, &mtx);
 
     cur->fwd.x = mtx.m.m[0][2];
@@ -665,11 +622,11 @@ void camera_blend_step(s32 cam_idx, f32 dt) {
     cur->roll_blend = lerpf(src->roll_blend, dst->roll_blend, t);
 }
 
-static inline CamPlayer *get_player_v126(CamPlayerMgr *mgr, u32 idx) {
+static inline BfnPlayerCraftSlot *get_player_v126(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], CamPlayer);
+    return F5_PTR_GET(mgr->slots[idx], BfnPlayerCraftSlot);
 }
 
 static inline CamObj *get_cam_slot_v13(u32 pair_idx, s32 slot_idx) {
@@ -704,21 +661,21 @@ void camera_cycle_player_view(u32 player_idx) {
             if ((u32)next_mode >= 0xDU) {
                 next_mode = 1;
             }
-            F5_PTR_SET(F5_PTR_GET(get_player_v126(((CamPlayerMgr *)g_player_craft_mgr), player_idx)->sub, CamPlayerSub)->custom_cam_ptr, void, NULL);
-            camera_init_mode(&next_cam, (u8)next_mode, ((CamPlayerMgr *)g_player_craft_mgr)->player_ids[player_idx]);
+            F5_PTR_SET(F5_PTR_GET(get_player_v126(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx)->state, CamPlayerSub)->custom_cam_ptr, void, NULL);
+            camera_init_mode(&next_cam, (u8)next_mode, ((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[player_idx]);
             camera_transition_to(0, &next_cam, 1.0f);
-            F5_PTR_GET(get_player_v126(((CamPlayerMgr *)g_player_craft_mgr), player_idx)->sub, CamPlayerSub)->saved_cam_mode = next_mode;
+            F5_PTR_GET(get_player_v126(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx)->state, CamPlayerSub)->saved_cam_mode = next_mode;
         }
     }
 }
 
-static inline CamPlayer *get_player_v127(u32 idx) {
+static inline BfnPlayerCraftSlot *get_player_v127(u32 idx) {
 
-    CamPlayerMgr *base = ((CamPlayerMgr *)g_player_craft_mgr);
+    BfnPlayerCraftMgr *base = ((BfnPlayerCraftMgr *)g_player_craft_mgr);
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(base->players[idx], CamPlayer);
+    return F5_PTR_GET(base->slots[idx], BfnPlayerCraftSlot);
 }
 
 void camera_switch_player_mode(u32 player_idx, s32 mode) {
@@ -726,44 +683,44 @@ void camera_switch_player_mode(u32 player_idx, s32 mode) {
     CamModeInitBuf next_cam;
 
     if (g_cam_free_mode_flag == 0 && ((g_cam_blend_active_flags ^ 1) & 1)) {
-        CamPlayer *player = get_player_v127(player_idx);
+        BfnPlayerCraftSlot *player = get_player_v127(player_idx);
         s32 target_id;
-        F5_PTR_SET(F5_PTR_GET(player->sub, CamPlayerSub)->custom_cam_ptr, void, NULL);
-        target_id = ((CamPlayerMgr *)g_player_craft_mgr)->player_ids[player_idx];
+        F5_PTR_SET(F5_PTR_GET(player->state, CamPlayerSub)->custom_cam_ptr, void, NULL);
+        target_id = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[player_idx];
         camera_init_mode(&next_cam, (u8)mode, target_id);
         camera_transition_to(0, &next_cam, 2.0f);
-        F5_PTR_GET(get_player_v127(player_idx)->sub, CamPlayerSub)->saved_cam_mode = mode;
+        F5_PTR_GET(get_player_v127(player_idx)->state, CamPlayerSub)->saved_cam_mode = mode;
     }
 }
 
-static inline s32 is_player_id_v138(CamPlayerMgr *mgr, s32 id) {
+static inline s32 is_player_id_v138(BfnPlayerCraftMgr *mgr, s32 id) {
     s32 i;
     for (i = 0; i < 2; i++) {
-        if (id == mgr->player_ids[i]) {
+        if (id == mgr->actor_ids[i]) {
             return 1;
         }
     }
     return 0;
 }
 
-static inline s32 find_player_idx_v123(CamPlayerMgr *mgr, s32 id) {
+static inline s32 find_player_idx_v123(BfnPlayerCraftMgr *mgr, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0x45;
     }
     for (i = 0; i < 2; i++) {
-        if (id == mgr->player_ids[i]) {
+        if (id == mgr->actor_ids[i]) {
             return i;
         }
     }
     return 0x45;
 }
 
-static inline CamPlayer *get_player_v128(CamPlayerMgr *mgr, u32 idx) {
+static inline BfnPlayerCraftSlot *get_player_v128(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], CamPlayer);
+    return F5_PTR_GET(mgr->slots[idx], BfnPlayerCraftSlot);
 }
 
 static inline CamObj *get_cam_slot_v124(s32 pair_idx, s32 slot_idx) {
@@ -777,15 +734,15 @@ void camera_set_target_actor(s32 pair_idx, s32 slot_idx, s32 target_id) {
 
     get_cam_slot_v124(pair_idx, slot_idx)->target_id = target_id;
     if (target_id != INVALID_IDX_U16) {
-        if (g_is_cutscene_active == 0 && is_player_id_v138(((CamPlayerMgr *)g_player_craft_mgr), target_id)) {
+        if (g_is_cutscene_active == 0 && is_player_id_v138(((BfnPlayerCraftMgr *)g_player_craft_mgr), target_id)) {
             CamObj *slot;
-            CamPlayer *player = get_player_v128(((CamPlayerMgr *)g_player_craft_mgr), find_player_idx_v123(((CamPlayerMgr *)g_player_craft_mgr), target_id));
+            BfnPlayerCraftSlot *player = get_player_v128(((BfnPlayerCraftMgr *)g_player_craft_mgr), find_player_idx_v123(((BfnPlayerCraftMgr *)g_player_craft_mgr), target_id));
             slot = get_cam_slot_v124(pair_idx, slot_idx);
             camera_apply_craft_preset(slot, player->craft_type);
             if (g_is_indoor_sector_level != 0) {
-                sector_pos.x = slot->pos.x / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, CamSectorOriginRef)->hdr, CamSectorOrigin)->origin_x;
-                sector_pos.y = slot->pos.z / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, CamSectorOriginRef)->hdr, CamSectorOrigin)->origin_y;
-                sector_pos.z = -slot->pos.y / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, CamSectorOriginRef)->hdr, CamSectorOrigin)->origin_z;
+                sector_pos.x = slot->pos.x / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.x;
+                sector_pos.y = slot->pos.z / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.y;
+                sector_pos.z = -slot->pos.y / 10.0f + F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader)->offset.z;
                 slot->sector_id = world_find_sector(&sector_pos, 0xFFFF);
             }
         }
@@ -866,7 +823,7 @@ static __inline__ s32 split_off(s32 a, s32 live) {
 
 void camera_avoid_terrain_vel(s32 viewport_idx, CamObj *cam, f32 dt) {
 
-    HitInfo hit;
+    BfnRayHit hit;
     Vec3Pad frustum_ray;
     Vec3f corners[4];
     Mtx34Pad mtx;
@@ -885,7 +842,7 @@ void camera_avoid_terrain_vel(s32 viewport_idx, CamObj *cam, f32 dt) {
         if (g_is_indoor_sector_level == 0 && g_has_heightmap_terrain != 0) {
             vc = &((CamViewportCfg *)g_viewports)[viewport_idx];
             if (vc->fov != 0.0f) {
-                HitInfo *hp;
+                BfnRayHit *hp;
                 Vec3f *rp;
                 frustum_ray.v.x = (f32)(((f32)(-vc->rect_w) * 0.5) * (240.0 / (f64)vc->rect_h));
                 frustum_ray.v.y = (f32)(((f32)(-vc->rect_h) * 0.5) * (240.0 / (f64)vc->rect_h));
@@ -919,7 +876,7 @@ void camera_avoid_terrain_vel(s32 viewport_idx, CamObj *cam, f32 dt) {
                     if (g_is_indoor_sector_level != 0) {
                         if (sector_coll_raycast(cam->sector_id, &cam->pos, &frustum_ray.v, hp, 0xFF) != 0) {
                             v3_norm(&frustum_ray.v);
-                            v3_scale(&frustum_ray.v, -hit.dist);
+                            v3_scale(&frustum_ray.v, -hit.t);
                             v3_add(&cam->pos, &frustum_ray.v);
                         }
                     } else {
@@ -927,8 +884,8 @@ void camera_avoid_terrain_vel(s32 viewport_idx, CamObj *cam, f32 dt) {
                         rp->y = 10.0f;
                         ray.v.z = 0.0f;
                         if (terrain_raycast(corner_ptr, rp, hp, 0xFF) != 0) {
-                            h = hit.y;
-                            if (hit.type == 2) {
+                            h = hit.pos.y;
+                            if ((u16)hit.type == 2) {
                                 h -= 2.0f;
                                 v3_neg(&hit.normal);
                             }
@@ -948,9 +905,9 @@ void camera_avoid_terrain_vel(s32 viewport_idx, CamObj *cam, f32 dt) {
                                 cam->vel = clipped_vel.v;
                             }
                             cam->pos.y -= (corners[i].y - h) * dt;
-                        } else if (terrain_raycast(&cam->pos, &frustum_ray.v, &hit, 0xFF) != 0 && hit.type == 1) {
+                        } else if (terrain_raycast(&cam->pos, &frustum_ray.v, &hit, 0xFF) != 0 && (u16)hit.type == 1) {
                             frustum_ray.v = hit.normal;
-                            v3_scale(&frustum_ray.v, corners[i].y - (hit.y - half_fov_tan));
+                            v3_scale(&frustum_ray.v, corners[i].y - (hit.pos.y - half_fov_tan));
                             ray_clipped_vel.v = cam->vel;
                             v3_neg(&hit.normal);
                             if (v3_dot(&cam->vel, &hit.normal) < 0.001f) {
@@ -979,7 +936,7 @@ static __inline__ void vec3_sub_v144(Vec3f *a, Vec3f *b) {
 void camera_clamp_above_terrain(s32 viewport_idx, CamObj *cam) {
 
     CornerPad corners;
-    HitInfo hit;
+    BfnRayHit hit;
     Vec3Pad ray;
     Mtx44 mtx;
     CamViewportCfg *vp;
@@ -1036,12 +993,12 @@ void camera_clamp_above_terrain(s32 viewport_idx, CamObj *cam) {
             f32 t;
             f32 orig_y;
             f32 diff;
-            if (hit.dist > 1.0f) {
-                hit.dist = 1.0f;
-            } else if (hit.dist < 0.0f) {
-                hit.dist = 0.0f;
+            if (hit.t > 1.0f) {
+                hit.t = 1.0f;
+            } else if (hit.t < 0.0f) {
+                hit.t = 0.0f;
             }
-            t = hit.dist;
+            t = hit.t;
             orig_y = ray.v.y;
             ray.v.x *= t;
             ray.v.y *= t;
@@ -1098,15 +1055,15 @@ s32 camera_try_move(CamObj *cam, Vec3f *delta, s32 apply_move) {
     }
 }
 
-static inline CamPlayer *get_player_v129(CamPlayerMgr *mgr, u32 idx) {
+static inline BfnPlayerCraftSlot *get_player_v129(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], CamPlayer);
+    return F5_PTR_GET(mgr->slots[idx], BfnPlayerCraftSlot);
 }
 
-static inline s32 has_flag_v136(CamPlayer *p, u32 mask) {
-    return (p->craft_flags & mask) == mask;
+static inline s32 has_flag_v136(BfnPlayerCraftSlot *p, u32 mask) {
+    return (p->flags & mask) == mask;
 }
 
 static inline CamObj *get_cam_slot_v15(u32 pair_idx, s32 slot_idx) {
@@ -1121,15 +1078,15 @@ s32 camera_should_draw_player_craft(u32 player_idx) {
     if (g_is_cutscene_active != 0) {
         return 0;
     }
-    if (get_player_v129(((CamPlayerMgr *)g_player_craft_mgr), player_idx) != NULL) {
-        if (has_flag_v136(get_player_v129(((CamPlayerMgr *)g_player_craft_mgr), player_idx), 0x100000) ||
-            has_flag_v136(get_player_v129(((CamPlayerMgr *)g_player_craft_mgr), player_idx), 0x80000)) {
+    if (get_player_v129(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx) != NULL) {
+        if (has_flag_v136(get_player_v129(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx), 0x100000) ||
+            has_flag_v136(get_player_v129(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx), 0x80000)) {
             return 0;
         }
     }
-    if (get_player_v129(((CamPlayerMgr *)g_player_craft_mgr), player_idx) != NULL) {
-        if (F5_PTR_GET(get_player_v129(((CamPlayerMgr *)g_player_craft_mgr), player_idx)->sub, CamPlayerSub)->is_visible == 0 ||
-            has_flag_v136(F5_PTR_GET(((CamPlayerMgr *)g_player_craft_mgr)->players[0], CamPlayer), 0x800000)) {
+    if (get_player_v129(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx) != NULL) {
+        if (F5_PTR_GET(get_player_v129(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx)->state, CamPlayerSub)->is_visible == 0 ||
+            has_flag_v136(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot), 0x800000)) {
             return 0;
         }
     }
@@ -1267,7 +1224,7 @@ void camera_update_all(f32 dt) {
     } else {
         if (g_camera_slots[0].slots[0].mode == 0) {
             if (g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR) {
-                camera_enter_orbit_mode(0, F5_PTR_GET(F5_PTR_GET(g_player_ship, CamPlayer)->sub, CamPlayerSub)->orbit_craft_id, &g_cam_orbit_target_pose);
+                camera_enter_orbit_mode(0, F5_PTR_GET(F5_PTR_GET(g_player_ship, BfnPlayerCraftSlot)->state, CamPlayerSub)->orbit_craft_id, &g_cam_orbit_target_pose);
             } else {
                 camera_init_mode(&g_camera_slots[0].slots[0], CAM_MODE_CHASE, g_player_actor_id);
             }
@@ -1286,9 +1243,9 @@ void camera_update_all(f32 dt) {
         if (F5_FPTR_GET(prev->update_fn, CamUpdateFn) != NULL) {
             F5_FPTR_GET(prev->update_fn, CamUpdateFn)(prev, dt, 0);
         } else {
-            EntObj *target = actor_get_entry(prev->target_id);
+            BfnActorEntry *target = actor_get_entry(prev->target_id);
             if (target != NULL) {
-                prev->pos = F5_PTR_GET(target->mtx, Mtx34)->r0;
+                prev->pos = F5_PTR_GET(target->pose, Mtx34)->r0;
                 vec3_add_inplace(&prev->pos, &g_camera_slots[0].slots[1].base_offset);
             }
         }
@@ -1378,8 +1335,8 @@ CamViewportCfg *camera_setup_viewport(s32 cam_idx, s32 viewport_idx, s32 rect_x,
 #ifdef PC_PORT
                 /* PC_PORT: Cutscene target_id can become stale if the actor was destroyed or
                  * failed to spawn; fall back to default viewport setup instead of NULL-deref. */
-                EntObj *t_ent = actor_get_entry(cam->target_id);
-                Mtx34 *t_mtx = (t_ent != NULL) ? F5_PTR_GET(t_ent->mtx, Mtx34) : NULL;
+                BfnActorEntry *t_ent = actor_get_entry(cam->target_id);
+                Mtx34 *t_mtx = (t_ent != NULL) ? F5_PTR_GET(t_ent->pose, Mtx34) : NULL;
                 if (t_mtx == NULL) {
                     pose_to_mtx34_scaled(&cam_mtx.m, cam, g_target_fps);
                     vc->near_z = 0.04f;
@@ -1388,7 +1345,7 @@ CamViewportCfg *camera_setup_viewport(s32 cam_idx, s32 viewport_idx, s32 rect_x,
                 }
                 target_mtx.m = *t_mtx;
 #else
-                target_mtx.m = *F5_PTR_GET(actor_get_entry(cam->target_id)->mtx, Mtx34);
+                target_mtx.m = *F5_PTR_GET(actor_get_entry(cam->target_id)->pose, Mtx34);
 #endif
             }
             v3_add(&target_mtx.m.r0, &cam->look_offset);
@@ -1426,11 +1383,11 @@ cutscene_vp_done:
     } else if (g_is_indoor_sector_level == 0) {
         Vec3f *tp;
         if (cam->target_id != INVALID_IDX_U16 && (tp = actor_get_pose(cam->target_id)) != NULL) {
-            EntObj *ent;
+            BfnActorEntry *ent;
             dist = v3_dist(&cam->pos, tp);
             ent = actor_get_entry(cam->target_id);
-            if (ent != NULL && ent->vp_y1 != 0) {
-                BoundSph *bs = hob_inst_get_bounds(F5_PTR(void, ent->vp_y1));
+            if (ent != NULL && ent->model != 0) {
+                BoundSph *bs = hob_inst_get_bounds(F5_PTR_GET(ent->model, void));
                 bounds_center.v = bs->pos;
                 dist -= sqrtf(bs->rad_sq);
                 if (dist < 0.0f) {
@@ -1802,9 +1759,9 @@ void camera_align_to_pose_quat(CamPose *cam, CamPose *target, void *out_quat) {
 
     Vec3Pad axis;
     Vec3Pad dir;
-    QuatPad q;
-    Mat3x3Pad m0;
-    Mat3x3Pad m1;
+    F5Vec4fPadded q;
+    F5Mtx3x3Padded m0;
+    F5Mtx3x3Padded m1;
     Vec3Pad fwd;
     Vec3Pad up;
     Vec3Pad src_up;
@@ -1870,15 +1827,15 @@ void camera_align_to_pose_quat(CamPose *cam, CamPose *target, void *out_quat) {
 
 void camera_slerp_look_at_pose(CamPosePad *cam, CamPosePad *target, f32 slerp_t, Quat *out_quat) {
 
-    Mat3x3Pad m0;
-    QuatPad q0;
+    F5Mtx3x3Padded m0;
+    F5Vec4fPadded q0;
     Vec3Pad right;
     Vec3Pad fwd;
     CamPosePad xf;
-    Mat3x3Pad m1;
-    QuatPad q1;
-    QuatPad q_out;
-    Mat3x3Pad m_out;
+    F5Mtx3x3Padded m1;
+    F5Vec4fPadded q1;
+    F5Vec4fPadded q_out;
+    F5Mtx3x3Padded m_out;
 
     pose_to_mtx34_scaled(&m0, cam, 1.0f);
     fwd.v.x = target->pos.x - cam->pos.x;
@@ -1903,7 +1860,7 @@ void camera_slerp_look_at_pose(CamPosePad *cam, CamPosePad *target, f32 slerp_t,
     cam->up.z = m_out.m[2][1];
     vec3_normalize(&cam->up);
     if (out_quat != NULL) {
-        *out_quat = q_out.q;
+        *out_quat = *(Quat *)&q_out;
     }
 }
 
@@ -1916,17 +1873,17 @@ static __inline__ s32 vec3_near_v141(Vec3f *a, Vec3f *b) {
 
 void camera_slerp_look_at_leveled(CamObj *cam, CamPosePad *src_pose, CamPosePad *target_pose, f32 slerp_t, f32 bank_weight, Quat *out_quat) {
 
-    Mat3x3Pad m0;
-    QuatPad q0;
+    F5Mtx3x3Padded m0;
+    F5Vec4fPadded q0;
     Vec3Pad right;
     Vec3Pad dir;
-    Mat3x3Pad m_alt;
+    F5Mtx3x3Padded m_alt;
     CamPosePad xf;
-    Mat3x3Pad m1;
-    QuatPad q1;
-    QuatPad q_out;
+    F5Mtx3x3Padded m1;
+    F5Vec4fPadded q1;
+    F5Vec4fPadded q_out;
     Vec3Pad right_bak;
-    Mat3x3Pad m_out;
+    F5Mtx3x3Padded m_out;
 
     if (vec3_near_v141(&src_pose->pos, &target_pose->pos)) {
         src_pose->fwd = target_pose->fwd;
@@ -1957,9 +1914,9 @@ void camera_slerp_look_at_leveled(CamObj *cam, CamPosePad *src_pose, CamPosePad 
     vec3_normalize(&right.v);
     vec3_cross(&xf.up, &dir.v, &right.v);
     pose_to_mtx34_scaled(&m1, &xf, 1.0f);
-    matrix_to_quat(&m0, &q0.q);
-    matrix_to_quat(&m1, &q1.q);
-    quat_slerp_step(&q0.q, &q1.q, slerp_t, &q_out.q);
+    matrix_to_quat(&m0, &q0);
+    matrix_to_quat(&m1, &q1);
+    quat_slerp_step(&q0, &q1, slerp_t, &q_out);
     if (bank_weight != 0.0f) {
         f32 angle;
 
@@ -1968,12 +1925,12 @@ void camera_slerp_look_at_leveled(CamObj *cam, CamPosePad *src_pose, CamPosePad 
         angle = math_acos_via_asin_complement(three_component_dot_product(&right.v, &right_bak.v)) * RAD2DEG_F;
         vec3_cross(&xf.up, &dir.v, &right.v);
         pose_to_mtx34_scaled(&m1, &xf, 1.0f);
-        q0.q = q_out.q;
-        matrix_to_quat(&m1, &q1.q);
+        *(Quat *)&q0 = *(Quat *)&q_out;
+        matrix_to_quat(&m1, &q1);
         cam->bank_angle = angle;
-        quat_slerp_step(&q0.q, &q1.q, cam->bank_blend, &q_out.q);
+        quat_slerp_step(&q0, &q1, cam->bank_blend, &q_out);
     }
-    quat_to_matrix_convert(&q_out.q, &m_out);
+    quat_to_matrix_convert(&q_out, &m_out);
     src_pose->fwd.x = m_out.m[0][2];
     src_pose->fwd.y = m_out.m[1][2];
     src_pose->fwd.z = m_out.m[2][2];
@@ -1983,7 +1940,7 @@ void camera_slerp_look_at_leveled(CamObj *cam, CamPosePad *src_pose, CamPosePad 
     src_pose->up.z = m_out.m[2][1];
     vec3_normalize(&src_pose->up);
     if (out_quat != NULL) {
-        *out_quat = q_out.q;
+        *out_quat = *(Quat *)&q_out;
     }
 }
 
@@ -2011,11 +1968,11 @@ void camera_track_pose_roll_damped(CamObj *cam, CamObj *target, s32 damp_roll) {
     Vec3Pad cur_vec;
     Vec3Pad look_vec;
     Vec3Pad axis_vec;
-    QuatPad step_q;
+    F5Vec4fPadded step_q;
     Mtx43iPad rot_mtx;
-    QuatPad slerp_q;
-    QuatPad pre_roll_q;
-    QuatPad post_roll_q;
+    F5Vec4fPadded slerp_q;
+    F5Vec4fPadded pre_roll_q;
+    F5Vec4fPadded post_roll_q;
     f32 ang;
 
     if (v3_eq_bug(&cam->pos, &target->pos)) {
@@ -2041,8 +1998,8 @@ void camera_track_pose_roll_damped(CamObj *cam, CamObj *target, s32 damp_roll) {
     if (fabsf(ang) > 0.01f) {
         vec3_cross(&axis_vec.v, &cur_vec.v, &look_vec.v);
         v3_norm(&axis_vec.v);
-        drive_trig_pair_step(&step_q.q, &axis_vec.v, ang);
-        quat_to_matrix_convert(&step_q.q, (Mtx43 *)&rot_mtx.m);
+        drive_trig_pair_step(&step_q, &axis_vec.v, ang);
+        quat_to_matrix_convert(&step_q, (Mtx43 *)&rot_mtx.m);
         rot_mtx.m.tx = 0;
         rot_mtx.m.ty = 0;
         rot_mtx.m.tz = 0;
@@ -2051,9 +2008,9 @@ void camera_track_pose_roll_damped(CamObj *cam, CamObj *target, s32 damp_roll) {
         cam_mtx.m.m[3][0] = cur_vec.v.x;
         cam_mtx.m.m[3][1] = cur_vec.v.y;
         cam_mtx.m.m[3][2] = cur_vec.v.z;
-        matrix_to_quat(&cam_mtx.m, &step_q.q);
-        quat_slerp_step(&cam->quat, &step_q.q, 0.99f, &slerp_q.q);
-        quat_to_matrix_convert(&slerp_q.q, &cam_mtx.m);
+        matrix_to_quat(&cam_mtx.m, &step_q);
+        quat_slerp_step(&cam->quat, &step_q, 0.99f, &slerp_q);
+        quat_to_matrix_convert(&slerp_q, &cam_mtx.m);
     }
 
     mtx_col2(&cam_mtx.m, &cur_vec.v);
@@ -2064,10 +2021,10 @@ void camera_track_pose_roll_damped(CamObj *cam, CamObj *target, s32 damp_roll) {
     if (!(fabsf(ang) < 0.01f)) {
         vec3_cross(&axis_vec.v, &look_vec.v, &cur_vec.v);
         v3_norm(&axis_vec.v);
-        drive_trig_pair_step(&step_q.q, &axis_vec.v, -ang);
+        drive_trig_pair_step(&step_q, &axis_vec.v, -ang);
         mtx_col1(&cam_mtx.m, &look_vec.v);
         v3_norm(&look_vec.v);
-        quat_rotate_vector(&step_q.q, &look_vec.v, &cur_vec.v);
+        quat_rotate_vector(&step_q, &look_vec.v, &cur_vec.v);
         v3_norm(&cur_vec.v);
         mtx_col1(&target_mtx.m, &look_vec.v);
         v3_norm(&look_vec.v);
@@ -2085,19 +2042,19 @@ void camera_track_pose_roll_damped(CamObj *cam, CamObj *target, s32 damp_roll) {
             if (fabsf(ang) > 0.01f) {
                 mtx_col2(&cam_mtx.m, &axis_vec.v);
                 v3_norm(&axis_vec.v);
-                drive_trig_pair_step(&step_q.q, &axis_vec.v, ang);
-                quat_to_matrix_convert(&step_q.q, &target_mtx.m);
+                drive_trig_pair_step(&step_q, &axis_vec.v, ang);
+                quat_to_matrix_convert(&step_q, &target_mtx.m);
                 target_mtx.m.m[3][0] = 0.0f;
                 target_mtx.m.m[3][1] = 0.0f;
                 target_mtx.m.m[3][2] = 0.0f;
                 cur_vec.v.x = cam_mtx.m.m[3][0];
                 cur_vec.v.y = cam_mtx.m.m[3][1];
                 cur_vec.v.z = cam_mtx.m.m[3][2];
-                matrix_to_quat(&cam_mtx.m, &pre_roll_q.q);
+                matrix_to_quat(&cam_mtx.m, &pre_roll_q);
                 mtx34_mul(&target_mtx.m, &cam_mtx.m, &cam_mtx.m);
-                matrix_to_quat(&cam_mtx.m, &post_roll_q.q);
-                quat_slerp_step(&pre_roll_q.q, &post_roll_q.q, 0.99f, &step_q.q);
-                quat_to_matrix_convert(&step_q.q, &cam_mtx.m);
+                matrix_to_quat(&cam_mtx.m, &post_roll_q);
+                quat_slerp_step(&pre_roll_q, &post_roll_q, 0.99f, &step_q);
+                quat_to_matrix_convert(&step_q, &cam_mtx.m);
                 cam_mtx.m.m[3][0] = cur_vec.v.x;
                 cam_mtx.m.m[3][1] = cur_vec.v.y;
                 cam_mtx.m.m[3][2] = cur_vec.v.z;
@@ -2184,23 +2141,23 @@ void camera_update_sector(CamObj *cam)
 
     f32 pos_x;
     f32 sector_pos[3];
-    CamSectorOrigin *origin;
+    BfnWorldHeader *origin;
     if (g_is_indoor_sector_level != 0)
     {
         pos_x = cam->pos.x;
-        origin = F5_PTR_GET(F5_PTR_GET(g_world_sector, CamSectorOriginRef)->hdr, CamSectorOrigin);
-        sector_pos[0] = (pos_x / 10.0f) + origin->origin_x;
-        sector_pos[1] = (cam->pos.z / 10.0f) + origin->origin_y;
-        sector_pos[2] = ((-cam->pos.y) / 10.0f) + origin->origin_z;
+        origin = F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader);
+        sector_pos[0] = (pos_x / 10.0f) + origin->offset.x;
+        sector_pos[1] = (cam->pos.z / 10.0f) + origin->offset.y;
+        sector_pos[2] = ((-cam->pos.y) / 10.0f) + origin->offset.z;
         cam->sector_id = world_find_sector(sector_pos, 0xFFFF);
     }
 }
 
-static inline CamPlayer *get_player_v130(CamPlayerMgr *mgr, u32 idx) {
+static inline BfnPlayerCraftSlot *get_player_v130(BfnPlayerCraftMgr *mgr, u32 idx) {
     if (idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[idx], CamPlayer);
+    return F5_PTR_GET(mgr->slots[idx], BfnPlayerCraftSlot);
 }
 
 void camera_force_player_mode(u32 pair_idx, u8 mode, s32 target_id) {
@@ -2214,7 +2171,7 @@ void camera_force_player_mode(u32 pair_idx, u8 mode, s32 target_id) {
     dst = &g_active_cameras[pair_idx];
     src = &g_camera_slots[pair_idx];
     *dst = src->slots[0];
-    F5_PTR_GET(get_player_v130(((CamPlayerMgr *)g_player_craft_mgr), pair_idx)->sub, CamPlayerSub)->saved_cam_mode = mode;
+    F5_PTR_GET(get_player_v130(((BfnPlayerCraftMgr *)g_player_craft_mgr), pair_idx)->state, CamPlayerSub)->saved_cam_mode = mode;
     if (g_has_heightmap_terrain != 0) {
         heightmap_alloc_vtx_buffers(&g_active_cameras[pair_idx]);
     }
@@ -2228,7 +2185,7 @@ void camera_slot_invoke_update(s32 pair_idx, s32 slot_idx, s32 dt_bits, s32 init
 }
 
 s32 camera_indoor_ray_clear(CamObj *cam, Vec3f *delta) {
-    HitInfo hit_info;
+    BfnRayHit hit_info;
     s32 hit;
 
     if (delta->x * delta->x + delta->y * delta->y + delta->z * delta->z < 0.00001f) {
@@ -2238,7 +2195,7 @@ s32 camera_indoor_ray_clear(CamObj *cam, Vec3f *delta) {
         return 1;
     }
     hit = sector_coll_sphere_sweep(cam->sector_id, cam, delta, cam->coll_flags, &hit_info, 0xFF);
-    if (hit != 0 && hit_info.dist > 0.99f) {
+    if (hit != 0 && hit_info.t > 0.99f) {
         hit = 0;
     }
     return hit ^ 1;
@@ -2256,9 +2213,9 @@ s32 camera_has_los_to_target(CamObj *cam) {
 
     if (g_is_indoor_sector_level != 0) {
         Vec3Pad buf;
-        EntObj *res = actor_get_entry(cam->target_id);
+        BfnActorEntry *res = actor_get_entry(cam->target_id);
 
-        buf.v = F5_PTR_GET(res->mtx, Mtx34)->r0;
+        buf.v = F5_PTR_GET(res->pose, Mtx34)->r0;
         vec3_sub_v146(&buf.v, &buf.v, &cam->pos);
         ret = sector_coll_raycast(cam->sector_id, cam, &buf.v, 0, 0xFF) ^ 1;
     } else {

@@ -2,23 +2,12 @@
 #include "types.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
-
-typedef struct {
-    u8 pad0[0xE];
-    u8 speech_volume;
-    u8 padF[0x26];
-    u8 selected_level;
-} GameCtxMain;
-typedef struct {
-    s32 succeeded;
-    u8 pad4[0x10];
-    s8 lives_remaining;
-} MissionOutcomeMain;
+#include "bfn_engine_structs.h"
 
 extern s32 g_entity_type_lists[21];
 extern F5_PTR_CELL(void) g_boot_arg_ptr;
 extern s32 g_data_drive;
-extern GameCtxMain g_game_ctx;
+extern BfnGameCtx g_game_ctx;
 extern u16 g_pad_slots;
 extern f32 g_target_fps;
 extern s32 g_script_vars[128];
@@ -28,7 +17,7 @@ extern s32 g_level_timer_b;
 extern u8 g_current_level_id;
 extern u8 g_is_low_ram_4mb;
 extern u32 g_mission_flags;
-extern MissionOutcomeMain g_mission_outcome;
+extern BfnMissionOutcome g_mission_outcome;
 extern u16 g_envmap_chrome_tex;
 extern u16 g_envmap_level_tex;
 extern s32 g_player_craft_mgr;
@@ -106,7 +95,7 @@ void overlay_main(void **ctx) {
         g_mission_outcome.lives_remaining = 3;
         player_craft_mgr_init(&g_player_craft_mgr);
         sound_bank_init();
-        speech_init(0, g_game_ctx.speech_volume);
+        speech_init(0, g_game_ctx.gain_b[2]);
         anim_stub_ret0();
 
         for (i = 0; i < 21; i++) {

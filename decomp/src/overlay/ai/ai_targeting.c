@@ -39,11 +39,8 @@ enum {
 };
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} VecBuf;
 typedef struct {
     Vec3f pos;          /* 0x00 */
     Vec3f fwd;          /* 0x0C */
@@ -124,24 +121,6 @@ typedef struct {
     u8 alert_state;              /* 0x271 */
 } ActorTarget;
 typedef struct {
-    s32 class_id;
-    s32 slot_flags;
-    F5_PTR_CELL(AiPose) pose;
-    F5_PTR_CELL(void) model_inst;
-    F5_PTR_CELL(ActorTarget) ai_ctx;
-    s32 actor_id;
-    u16 flags;
-} AiActorEntry;
-typedef struct {
-    u8 pad0[0x1B8];
-    s32 playerId;       /* 0x1B8 */
-} AiPlayerCraftMgr;
-typedef struct {
-    u8 pad0[0x1C];
-    f32 dist;
-    u8 pad20[0x20];
-} HitInfo;
-typedef struct {
     s16 count;
     s32 handles[8];
     f32 range;
@@ -169,10 +148,6 @@ typedef struct {
     f32 dist;
     u8 pad38[0x50];
 } AiLineOfFireRayRes;
-typedef struct {
-    u8 pad0[0x10];
-    u16 kills;
-} AiMissionOutcome;
 typedef struct {
     s32 forced_target_word;
     f32 cone_deg;
@@ -209,11 +184,11 @@ extern s32 g_entity_type_lists[];
 extern s32 g_ai_aggression_level;
 extern s32 k_ai_player_target_chance[];
 extern s32 k_ai_player_override_chance[];
-extern AiPlayerCraftMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern AiPose g_ai_target_pose_scratch;
 extern s32 g_entity_list_shields;
 extern s32 g_player_actor_id;
-extern AiMissionOutcome g_mission_outcome;
+extern BfnMissionOutcome g_mission_outcome;
 extern f32 g_ai_aim_jitter_pitch;
 extern f32 g_ai_aim_jitter_yaw;
 
@@ -223,7 +198,7 @@ extern s32 fx_rand_int(void);
 extern void pose_set_euler(void *, f32, f32, f32);
 extern f32 fx_rand_float(void);
 extern f32 math_acos_via_asin_complement(f32);
-extern s32 coll_ray_vs_model(void *, Vec3f *, Vec3f *, HitInfo *, f32);
+extern s32 coll_ray_vs_model(void *, Vec3f *, Vec3f *, BfnRayHit *, f32);
 extern f32 __cosf(f32);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern void ai_path_trigger_evade(void *, void *);
@@ -241,7 +216,7 @@ void ai_predict_target_pos(Vec3f *origin, AiPose *target_state, f32 proj_speed, 
 
 extern f32 vec3_length(void *);
 extern u32 actor_get_pose(u32);
-extern AiActorEntry *actor_get_entry();
+extern BfnActorEntry *actor_get_entry();
 extern s32 actor_list_iter_begin(u32, void *);
 extern s32 actor_list_iter_next(void *);
 extern u32 static_obj_get_def_by_id(s32);
@@ -255,17 +230,17 @@ extern void ai_get_dist_to_target_unused(s32, s32, s32, s32, s32);
 
 static __inline__ s32 check_target(Vec3f *selfPos, ActorTarget *actor, Vec3f *tgtPos, f32 maxDist, f32 minCos, f32 *outDist) {
 
-    VecBuf diff;
+    F5Vec3fPadded diff;
     f32 dist;
 
-    diff.v.x = tgtPos->x - selfPos->x;
-    diff.v.y = tgtPos->y - selfPos->y;
-    diff.v.z = tgtPos->z - selfPos->z;
-    dist = vec3_length(&diff.v);
+    diff.x = tgtPos->x - selfPos->x;
+    diff.y = tgtPos->y - selfPos->y;
+    diff.z = tgtPos->z - selfPos->z;
+    dist = vec3_length(&diff);
     if (dist > maxDist || dist < 0.001f) {
         return 0;
     }
-    if (three_component_dot_product(&actor->pose.fwd, &diff.v) / (vec3_length(&actor->pose.fwd) * dist) < minCos) {
+    if (three_component_dot_product(&actor->pose.fwd, (Vec3f *)&diff) / (vec3_length(&actor->pose.fwd) * dist) < minCos) {
         return 0;
     }
     *outDist = dist;
@@ -328,7 +303,7 @@ static __inline__ s32 is_valid_id(u16 id) {
 
 static __inline__ s32 check_cone(ActorTarget *self, s32 cand, f32 *maxDistPtr, f32 *minCosPtr, f32 *outDist) {
 
-    VecBuf diff;
+    F5Vec3fPadded diff;
     AiPose *selfTr = actor_get_pose(self->id);
     AiPose *candTr = actor_get_pose(cand);
     f32 maxDist;
@@ -341,12 +316,12 @@ static __inline__ s32 check_cone(ActorTarget *self, s32 cand, f32 *maxDistPtr, f
         return 0;
     }
 #endif
-    diff.v.x = candTr->pos.x - selfTr->pos.x;
-    diff.v.y = candTr->pos.y - selfTr->pos.y;
-    diff.v.z = candTr->pos.z - selfTr->pos.z;
+    diff.x = candTr->pos.x - selfTr->pos.x;
+    diff.y = candTr->pos.y - selfTr->pos.y;
+    diff.z = candTr->pos.z - selfTr->pos.z;
     maxDist = *maxDistPtr;
     minCos = *minCosPtr;
-    dist = vec3_length(&diff.v);
+    dist = vec3_length(&diff);
     if (dist > maxDist) {
         return 0;
     }
@@ -354,7 +329,7 @@ static __inline__ s32 check_cone(ActorTarget *self, s32 cand, f32 *maxDistPtr, f
         return 0;
     }
     {
-        f32 dot = three_component_dot_product(&selfTr->fwd, &diff.v);
+        f32 dot = three_component_dot_product(&selfTr->fwd, (Vec3f *)&diff);
         f32 cosAng = dot / (vec3_length(&selfTr->fwd) * dist);
         if (cosAng < minCos) {
             return 0;
@@ -527,7 +502,7 @@ retry:
                 }
             }
 
-            if (best == g_player_craft_mgr.playerId || sys->playerTargetToggle == 1) {
+            if (best == g_player_craft_mgr.actor_ids[0] || sys->playerTargetToggle == 1) {
                 sys->playerTargetToggle = (sys->playerTargetToggle == 0);
                 sys->timer = 5.0f;
             }
@@ -556,7 +531,7 @@ static inline u8 check_lock(AiTargetSys *lock) {
                     }
                 }
             } else {
-                AiActorEntry *t = actor_get_entry(lock->target);
+                BfnActorEntry *t = actor_get_entry(lock->target);
                 if (t != NULL && !(t->flags & ACTOR_ENTRY_FLAG_DEAD)) {
                     goto ok;
                 }
@@ -650,7 +625,7 @@ static inline u8 check_lock_u2(AiTargetSys *lock) {
                     }
                 }
             } else {
-                AiActorEntry *t = actor_get_entry(lock->target);
+                BfnActorEntry *t = actor_get_entry(lock->target);
                 if (t != NULL && !(t->flags & ACTOR_ENTRY_FLAG_DEAD)) {
                     goto ok;
                 }
@@ -750,16 +725,16 @@ void *ai_get_target_pose(ActorTarget *actor, AiPose *pose) {
                 }
             }
         } else {
-            AiActorEntry *entry = actor_get_entry(id);
+            BfnActorEntry *entry = actor_get_entry(id);
             if (entry != NULL) {
                 if (pose == NULL) {
                     return F5_PTR_GET(entry->pose, void);
                 }
-                if (entry->model_inst == 0) {
+                if (entry->model == 0) {
                     return F5_PTR_GET(entry->pose, void);
                 }
                 c_memcpy(pose, F5_PTR_GET(entry->pose, void), 0x30);
-                pose->pos = *hob_inst_get_bounds(F5_PTR_GET(entry->model_inst, void));
+                pose->pos = *hob_inst_get_bounds(F5_PTR_GET(entry->model, void));
                 return pose;
             }
             return NULL;
@@ -825,7 +800,7 @@ static inline u8 check_lock_u5(AiTargetSys *lock) {
                     }
                 }
             } else {
-                AiActorEntry *t = actor_get_entry(lock->target);
+                BfnActorEntry *t = actor_get_entry(lock->target);
                 if (t != NULL && !(t->flags & ACTOR_ENTRY_FLAG_DEAD)) {
                     goto ok;
                 }
@@ -922,11 +897,11 @@ static inline s32 next_hit_start(RayQuery *q, s32 list_handle) {
 
     s32 handle = actor_list_iter_begin(list_handle, &q->iter);
     while (handle != INVALID_IDX_U16) {
-        AiActorEntry *h = actor_get_entry(handle);
-        if (h != NULL && F5_PTR_GET(h->model_inst, void) != NULL) {
-            HitInfo hit;
-            if (coll_ray_vs_model(F5_PTR_GET(h->model_inst, void), &q->origin, &q->scaled_dir, &hit, 1.0f) != 0) {
-                q->cur_dist = hit.dist;
+        BfnActorEntry *h = actor_get_entry(handle);
+        if (h != NULL && F5_PTR_GET(h->model, void) != NULL) {
+            BfnRayHit hit;
+            if (coll_ray_vs_model(F5_PTR_GET(h->model, void), &q->origin, &q->scaled_dir, &hit, 1.0f) != 0) {
+                q->cur_dist = hit.t;
                 return handle;
             }
         }
@@ -941,11 +916,11 @@ static inline s32 next_hit_step(RayQuery *q) {
     if (q->done == 0) {
         s32 handle = actor_list_iter_next(&q->iter);
         while (handle != INVALID_IDX_U16) {
-            AiActorEntry *h = actor_get_entry(handle);
-            if (h != NULL && F5_PTR_GET(h->model_inst, void) != NULL) {
-                HitInfo hit;
-                if (coll_ray_vs_model(F5_PTR_GET(h->model_inst, void), &q->origin, &q->scaled_dir, &hit, 1.0f) != 0) {
-                    q->cur_dist = hit.dist;
+            BfnActorEntry *h = actor_get_entry(handle);
+            if (h != NULL && F5_PTR_GET(h->model, void) != NULL) {
+                BfnRayHit hit;
+                if (coll_ray_vs_model(F5_PTR_GET(h->model, void), &q->origin, &q->scaled_dir, &hit, 1.0f) != 0) {
+                    q->cur_dist = hit.t;
                     return handle;
                 }
             }
@@ -1008,11 +983,11 @@ s32 spatial_cone_query_entities(ConeQuery *query) {
              handle = actor_list_iter_next(&iter)) {
             Vec3f *pdiff = &diff;
             if (handle != query->ignore_handle) {
-                AiActorEntry *h = actor_get_entry(handle);
+                BfnActorEntry *h = actor_get_entry(handle);
                 if (query->skip_flag == 0 || !(h->flags & ACTOR_ENTRY_FLAG_CONE_SKIP)) {
                     Vec3f *pos;
-                    if (F5_PTR_GET(h->model_inst, void) != NULL) {
-                        *pdiff = *hob_inst_get_bounds(F5_PTR_GET(h->model_inst, void));
+                    if (F5_PTR_GET(h->model, void) != NULL) {
+                        *pdiff = *hob_inst_get_bounds(F5_PTR_GET(h->model, void));
                         pos = pdiff;
                     } else {
                         pos = F5_PTR_GET(h->pose, Vec3f);
@@ -1120,8 +1095,8 @@ s32 ai_check_line_of_fire(ActorTarget *actor, void *ray, u32 slot_sel, f32 *out_
                         return 1;
                     }
                 } else {
-                    AiActorEntry *obj = actor_get_entry(res.hits[i]);
-                    s32 team = (F5_PTR_GET(obj->ai_ctx, ActorTarget) != NULL) ? F5_PTR_GET(obj->ai_ctx, ActorTarget)->team : (3 - ((obj->flags & ACTOR_ENTRY_FACTION_MASK) >> ACTOR_ENTRY_FACTION_SHIFT));
+                    BfnActorEntry *obj = actor_get_entry(res.hits[i]);
+                    s32 team = (F5_PTR_GET(obj->ai_sub, ActorTarget) != NULL) ? F5_PTR_GET(obj->ai_sub, ActorTarget)->team : (3 - ((obj->flags & ACTOR_ENTRY_FACTION_MASK) >> ACTOR_ENTRY_FACTION_SHIFT));
                     if (team != 1) {
                         return 1;
                     }
@@ -1135,8 +1110,8 @@ s32 ai_check_line_of_fire(ActorTarget *actor, void *ray, u32 slot_sel, f32 *out_
                         return 1;
                     }
                 } else {
-                    AiActorEntry *obj = actor_get_entry(res.hits[i]);
-                    s32 team = (F5_PTR_GET(obj->ai_ctx, ActorTarget) != NULL) ? F5_PTR_GET(obj->ai_ctx, ActorTarget)->team : (3 - ((obj->flags & ACTOR_ENTRY_FACTION_MASK) >> ACTOR_ENTRY_FACTION_SHIFT));
+                    BfnActorEntry *obj = actor_get_entry(res.hits[i]);
+                    s32 team = (F5_PTR_GET(obj->ai_sub, ActorTarget) != NULL) ? F5_PTR_GET(obj->ai_sub, ActorTarget)->team : (3 - ((obj->flags & ACTOR_ENTRY_FACTION_MASK) >> ACTOR_ENTRY_FACTION_SHIFT));
                     if (team == 0) {
                         return 1;
                     }
@@ -1151,8 +1126,8 @@ s32 ai_check_line_of_fire(ActorTarget *actor, void *ray, u32 slot_sel, f32 *out_
                     return 1;
                 }
             } else {
-                AiActorEntry *obj = actor_get_entry(res.hits[i]);
-                s32 team = (F5_PTR_GET(obj->ai_ctx, ActorTarget) != NULL) ? F5_PTR_GET(obj->ai_ctx, ActorTarget)->team : (3 - ((obj->flags & ACTOR_ENTRY_FACTION_MASK) >> ACTOR_ENTRY_FACTION_SHIFT));
+                BfnActorEntry *obj = actor_get_entry(res.hits[i]);
+                s32 team = (F5_PTR_GET(obj->ai_sub, ActorTarget) != NULL) ? F5_PTR_GET(obj->ai_sub, ActorTarget)->team : (3 - ((obj->flags & ACTOR_ENTRY_FACTION_MASK) >> ACTOR_ENTRY_FACTION_SHIFT));
                 if (team == 1) {
                     return 1;
                 }
@@ -1165,7 +1140,7 @@ s32 ai_check_line_of_fire(ActorTarget *actor, void *ray, u32 slot_sel, f32 *out_
 
 static inline AiPose *get_target(u32 handle, AiPose *buf, Vec3f *offset_dir) {
 
-    AiActorEntry *h;
+    BfnActorEntry *h;
 
     if (handle == INVALID_IDX_U16) {
         return NULL;
@@ -1174,11 +1149,11 @@ static inline AiPose *get_target(u32 handle, AiPose *buf, Vec3f *offset_dir) {
     if (h == NULL || F5_PTR_GET(h->pose, AiPose) == NULL) {
         return NULL;
     }
-    if (F5_PTR_GET(h->model_inst, void) != NULL) {
+    if (F5_PTR_GET(h->model, void) != NULL) {
         AiSphere *sp;
         f32 r2;
         c_memcpy(buf, F5_PTR_GET(h->pose, AiPose), 0x30);
-        sp = hob_inst_get_bounds(F5_PTR_GET(h->model_inst, void));
+        sp = hob_inst_get_bounds(F5_PTR_GET(h->model, void));
         buf->pos = sp->pos;
         r2 = sp->radius_sq;
         if (offset_dir != NULL) {
@@ -1228,13 +1203,13 @@ s32 ai_compute_lead_aim_dir(ActorTarget *actor, Vec3f *origin, Vec3f *out_dir, f
 
 s32 ai_aim_weapon_at_target(ActorTarget *actor, AiPose *pose, f32 max_angle, f32 jitter_scale, f32 proj_speed) {
 
-    VecBuf aim_dir;
-    VecBuf aim_vec;
-    VecBuf rot_quat;
-    VecBuf target_pose_buf;
-    VecBuf lead_pos;
-    VecBuf to_target;
-    VecBuf bounds_center;
+    F5Vec3fPadded aim_dir;
+    F5Vec3fPadded aim_vec;
+    F5Vec3fPadded rot_quat;
+    F5Vec3fPadded target_pose_buf;
+    F5Vec3fPadded lead_pos;
+    F5Vec3fPadded to_target;
+    F5Vec3fPadded bounds_center;
     AiPose *tgt;
 
     tgt = ai_get_target_pose(actor, &target_pose_buf);
@@ -1247,26 +1222,26 @@ s32 ai_aim_weapon_at_target(ActorTarget *actor, AiPose *pose, f32 max_angle, f32
         f32 leadTime;
         f32 angle;
 
-        to_target.v.x = tgt->pos.x - pose->pos.x;
-        to_target.v.y = tgt->pos.y - pose->pos.y;
-        to_target.v.z = tgt->pos.z - pose->pos.z;
-        dist = vec3_length(&to_target.v);
+        to_target.x = tgt->pos.x - pose->pos.x;
+        to_target.y = tgt->pos.y - pose->pos.y;
+        to_target.z = tgt->pos.z - pose->pos.z;
+        dist = vec3_length(&to_target);
         if (proj_speed > 0.0f) {
             leadTime = (dist / proj_speed) * 0.75f;
         } else {
             leadTime = 0.0f;
         }
 
-        lead_pos.v.x = tgt->pos.x + tgt->vel.x * leadTime;
-        lead_pos.v.y = tgt->pos.y + tgt->vel.y * leadTime;
-        lead_pos.v.z = tgt->pos.z + tgt->vel.z * leadTime;
+        lead_pos.x = tgt->pos.x + tgt->vel.x * leadTime;
+        lead_pos.y = tgt->pos.y + tgt->vel.y * leadTime;
+        lead_pos.z = tgt->pos.z + tgt->vel.z * leadTime;
 
-        aim_dir.v.x = lead_pos.v.x - pose->pos.x;
-        aim_dir.v.y = lead_pos.v.y - pose->pos.y;
-        aim_dir.v.z = lead_pos.v.z - pose->pos.z;
-        vec3_normalize(&aim_dir.v);
+        aim_dir.x = lead_pos.x - pose->pos.x;
+        aim_dir.y = lead_pos.y - pose->pos.y;
+        aim_dir.z = lead_pos.z - pose->pos.z;
+        vec3_normalize(&aim_dir);
 
-        angle = math_acos_via_asin_complement(three_component_dot_product(&pose->fwd, &aim_dir.v)) * RAD2DEG_F;
+        angle = math_acos_via_asin_complement(three_component_dot_product(&pose->fwd, (Vec3f *)&aim_dir)) * RAD2DEG_F;
         if (max_angle < 0.0f) {
             max_angle = -max_angle;
             if (angle > max_angle) {
@@ -1279,38 +1254,38 @@ s32 ai_aim_weapon_at_target(ActorTarget *actor, AiPose *pose, f32 max_angle, f32
         }
 
         if (jitter_scale > 0.0f) {
-            aim_vec.v.x = 0.5f - (f32)fx_rand_int() * FX_INV_32768;
-            aim_vec.v.y = -1.0f;
-            aim_vec.v.z = 0.5f - (f32)fx_rand_int() * FX_INV_32768;
-            angle = jitter_scale / vec3_length(&aim_vec.v);
-            aim_vec.v.x *= angle;
-            aim_vec.v.y *= angle;
-            aim_vec.v.z *= angle;
+            aim_vec.x = 0.5f - (f32)fx_rand_int() * FX_INV_32768;
+            aim_vec.y = -1.0f;
+            aim_vec.z = 0.5f - (f32)fx_rand_int() * FX_INV_32768;
+            angle = jitter_scale / vec3_length(&aim_vec);
+            aim_vec.x *= angle;
+            aim_vec.y *= angle;
+            aim_vec.z *= angle;
             if (actor->sys.target >= 0) {
-                AiActorEntry *obj = actor_get_entry(actor->sys.target);
-                if (obj != NULL && obj->model_inst != 0) {
-                    AiSphere *sph = hob_inst_get_bounds(F5_PTR_GET(obj->model_inst, void));
+                BfnActorEntry *obj = actor_get_entry(actor->sys.target);
+                if (obj != NULL && obj->model != 0) {
+                    AiSphere *sph = hob_inst_get_bounds(F5_PTR_GET(obj->model, void));
                     f32 r;
-                    bounds_center.v = sph->pos;
+                    *(Vec3f *)&bounds_center = sph->pos;
                     r = sqrtf(sph->radius_sq);
-                    lead_pos.v.x += aim_vec.v.x * r;
-                    lead_pos.v.y += aim_vec.v.y * r;
-                    lead_pos.v.z += aim_vec.v.z * r;
+                    lead_pos.x += aim_vec.x * r;
+                    lead_pos.y += aim_vec.y * r;
+                    lead_pos.z += aim_vec.z * r;
                 }
             }
-            aim_dir.v.x = lead_pos.v.x - pose->pos.x;
-            aim_dir.v.y = lead_pos.v.y - pose->pos.y;
-            aim_dir.v.z = lead_pos.v.z - pose->pos.z;
-            vec3_normalize(&aim_dir.v);
-            angle = math_acos_via_asin_complement(three_component_dot_product(&pose->fwd, &aim_dir.v)) * RAD2DEG_F;
+            aim_dir.x = lead_pos.x - pose->pos.x;
+            aim_dir.y = lead_pos.y - pose->pos.y;
+            aim_dir.z = lead_pos.z - pose->pos.z;
+            vec3_normalize(&aim_dir);
+            angle = math_acos_via_asin_complement(three_component_dot_product(&pose->fwd, (Vec3f *)&aim_dir)) * RAD2DEG_F;
             if (angle > max_angle) {
                 angle = max_angle;
             }
         }
 
-        vec3_cross(&aim_vec.v, &pose->fwd, &aim_dir.v);
-        vec3_normalize(&aim_vec.v);
-        drive_trig_pair_step(&rot_quat, &aim_vec.v, angle);
+        vec3_cross(&aim_vec, &pose->fwd, &aim_dir);
+        vec3_normalize(&aim_vec);
+        drive_trig_pair_step(&rot_quat, &aim_vec, angle);
         quat_rotate_vector(&rot_quat, &pose->fwd, &pose->fwd);
         quat_rotate_vector(&rot_quat, &pose->up, &pose->up);
         return 1;
@@ -1532,7 +1507,7 @@ f32 pose_angle_axis_dist_to_point(AiPose *pose, Vec3f *point, Vec3f *out_axis, f
     return ang;
 }
 
-s32 spatial_find_nearby_same_class(s32 *out_ids, s32 max_results, AiActorEntry *actor, f32 radius, s32 list_handle) {
+s32 spatial_find_nearby_same_class(s32 *out_ids, s32 max_results, BfnActorEntry *actor, f32 radius, s32 list_handle) {
 
     s32 iter;
     f32 x;
@@ -1555,8 +1530,8 @@ s32 spatial_find_nearby_same_class(s32 *out_ids, s32 max_results, AiActorEntry *
     count = 0;
     if (cur != INVALID_IDX_U16) {
         do {
-            AiActorEntry *obj = actor_get_entry(cur);
-            if (obj != NULL && obj->class_id == actor->class_id && obj != actor) {
+            BfnActorEntry *obj = actor_get_entry(cur);
+            if (obj != NULL && obj->fn == actor->fn && obj != actor) {
                 Vec3f *pos = actor_get_pose(cur);
                 if (pos != NULL) {
                     f32 dx = x - pos->x;
@@ -1579,7 +1554,7 @@ s32 spatial_find_nearby_same_class(s32 *out_ids, s32 max_results, AiActorEntry *
 void ai_set_faction(ActorTarget *actor, s32 faction) {
 
     s32 clamped_faction;
-    AiActorEntry *actor_entry;
+    BfnActorEntry *actor_entry;
 
     clamped_faction = faction;
     if (clamped_faction >= 4) {
@@ -1590,7 +1565,7 @@ void ai_set_faction(ActorTarget *actor, s32 faction) {
     actor_entry->flags = (u16)((actor_entry->flags & ACTOR_ENTRY_FACTION_CLEAR) | ((3 - clamped_faction) << ACTOR_ENTRY_FACTION_SHIFT));
 }
 
-void actor_entry_set_faction(AiActorEntry *actor, s32 faction) {
+void actor_entry_set_faction(BfnActorEntry *actor, s32 faction) {
     s32 clamped_faction;
 
     clamped_faction = faction;
@@ -1675,7 +1650,7 @@ s32 ai_has_valid_target(ActorTarget *actor) {
                         goto target_valid;
                     }
                 } else {
-                    AiActorEntry *p = actor_get_entry(sub->target);
+                    BfnActorEntry *p = actor_get_entry(sub->target);
                     if (p != NULL && !(p->flags & ACTOR_ENTRY_FLAG_DEAD)) {
                         goto target_valid;
                     }
@@ -1706,11 +1681,11 @@ void ai_clear_target(ActorTarget *actor) {
     }
 }
 
-void actor_entry_mark_dead(AiActorEntry *actor) {
+void actor_entry_mark_dead(BfnActorEntry *actor) {
     actor->flags |= ACTOR_ENTRY_FLAG_DEAD;
 }
 
-void actor_entry_clear_dead(AiActorEntry *actor) {
+void actor_entry_clear_dead(BfnActorEntry *actor) {
     actor->flags &= ~ACTOR_ENTRY_FLAG_DEAD;
 }
 
@@ -1835,7 +1810,7 @@ void ai_apply_aim_spread(ActorTarget *actor, AiPose *pose, u8 reuse_jitter) {
 
 s16 actor_get_faction(s32 actor_id) {
 
-    AiActorEntry *actor_entry;
+    BfnActorEntry *actor_entry;
     ActorTarget *ai_ctx;
 
 #ifdef PC_PORT
@@ -1848,7 +1823,7 @@ s16 actor_get_faction(s32 actor_id) {
 #else
     actor_entry = actor_get_entry();
 #endif
-    ai_ctx = F5_PTR_GET(actor_entry->ai_ctx, ActorTarget);
+    ai_ctx = F5_PTR_GET(actor_entry->ai_sub, ActorTarget);
     if (ai_ctx != NULL) {
         return ai_ctx->team;
     }
@@ -1902,7 +1877,7 @@ s32 ai_difficulty_to_index(s32 difficulty) {
 
 AiPose *ai_get_target_pose_offset(ActorTarget *actor, AiPose *pose, Vec3f *offset_dir) {
 
-    AiActorEntry *obj;
+    BfnActorEntry *obj;
     AiPose *out;
 
     if (actor->sys.target == INVALID_IDX_U16) {
@@ -1916,12 +1891,12 @@ AiPose *ai_get_target_pose_offset(ActorTarget *actor, AiPose *pose, Vec3f *offse
     if (out == NULL) {
         return NULL;
     }
-    if (pose != NULL && F5_PTR_GET(obj->model_inst, void) != NULL) {
+    if (pose != NULL && F5_PTR_GET(obj->model, void) != NULL) {
         AiSphere *sph;
         f32 radSq;
 
         c_memcpy(pose, out, 0x30);
-        sph = hob_inst_get_bounds(F5_PTR_GET(obj->model_inst, void));
+        sph = hob_inst_get_bounds(F5_PTR_GET(obj->model, void));
         pose->pos = sph->pos;
         radSq = sph->radius_sq;
         if (offset_dir != NULL) {
@@ -1937,7 +1912,7 @@ AiPose *ai_get_target_pose_offset(ActorTarget *actor, AiPose *pose, Vec3f *offse
 
 void ai_offset_pos_by_actor_radius(Vec3f *pos, s32 actor_id, Vec3f *offset_dir) {
 
-    AiActorEntry *obj;
+    BfnActorEntry *obj;
     AiSphere *sph;
     Vec3f bounds_pos;
     Vec3f *p;
@@ -1950,11 +1925,11 @@ void ai_offset_pos_by_actor_radius(Vec3f *pos, s32 actor_id, Vec3f *offset_dir) 
     if (obj == NULL) {
         return;
     }
-    if (F5_PTR_GET(obj->model_inst, void) == NULL) {
+    if (F5_PTR_GET(obj->model, void) == NULL) {
         return;
     }
     p = &bounds_pos;
-    sph = hob_inst_get_bounds(F5_PTR_GET(obj->model_inst, void));
+    sph = hob_inst_get_bounds(F5_PTR_GET(obj->model, void));
     *p = sph->pos;
     r = sqrtf(sph->radius_sq);
     pos->x += offset_dir->x * r;

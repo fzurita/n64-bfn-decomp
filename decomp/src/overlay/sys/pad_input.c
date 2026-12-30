@@ -3,17 +3,11 @@
 
 #include "bfn_constants.h"
 #include "n64_pad.h"
+#include "ovl_types.h"
 
 #define PAD_MAX_CONTROLLERS         4U
 #define PAD_STATUS_CONNECTED        1
 #define PAD_STICK_DIGITAL_THRESHOLD 0.45f
-
-typedef struct BfPadSlotRec {
-    /* 0x00 */ u16 btns;
-    /* 0x02 */ s8 stick_x;
-    /* 0x03 */ s8 stick_y;
-    /* 0x04 */ u8 status;
-} BfPadSlotRec;
 
 extern u8 g_game_paused;
 extern s32 g_pad_prev_buttons;
@@ -59,7 +53,7 @@ void pad_button_states_reset(void) {
 }
 
 s32 pad_is_connected(u8 pad_idx) {
-    return ((BfPadSlotRec *)&g_pad_slots)[pad_idx].status == PAD_STATUS_CONNECTED;
+    return ((PadSlotRec *)&g_pad_slots)[pad_idx].status == PAD_STATUS_CONNECTED;
 }
 
 s32 input_pressed_buttons(u8 pad_idx) {
@@ -100,8 +94,8 @@ f32 pad_stick_y_read(u8 pad_idx) {
 u32 pad_buttons_and_sticks_read(u8 pad_idx) {
     u32 buttons = 0;
 
-    if (((BfPadSlotRec *)(&g_pad_slots))[pad_idx].status == PAD_STATUS_CONNECTED) {
-        buttons = ((BfPadSlotRec *)(&g_pad_slots))[pad_idx].btns;
+    if (((PadSlotRec *)(&g_pad_slots))[pad_idx].status == PAD_STATUS_CONNECTED) {
+        buttons = ((PadSlotRec *)(&g_pad_slots))[pad_idx].btns;
     }
     if (pad_stick_x_normalized(pad_idx) < -PAD_STICK_DIGITAL_THRESHOLD) {
         buttons |= F5_STICK_LEFT;
@@ -119,9 +113,9 @@ u32 pad_buttons_and_sticks_read(u8 pad_idx) {
 }
 
 f32 pad_stick_x_normalized(u8 pad_idx) {
-    return (f32) (s32) ((BfPadSlotRec *)&g_pad_slots)[pad_idx].stick_x * FX_INV_128;
+    return (f32) (s32) ((PadSlotRec *)&g_pad_slots)[pad_idx].stick_x * FX_INV_128;
 }
 
 f32 pad_stick_y_normalized(u8 pad_idx) {
-    return (f32) (s32) ((BfPadSlotRec *)&g_pad_slots)[pad_idx].stick_y * FX_INV_128;
+    return (f32) (s32) ((PadSlotRec *)&g_pad_slots)[pad_idx].stick_y * FX_INV_128;
 }

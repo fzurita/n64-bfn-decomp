@@ -2,6 +2,7 @@
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 #define OBB_SCRIPT_FLAG_WORD_MASK 3
 #define OBB_SCRIPT_FLAG_BIT_MASK  0x1F
@@ -20,89 +21,24 @@
 #define OBB_RAY_FLAG_HIT_DIST     0x08
 
 typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} Vec3Pad;
-typedef struct {
-    f32 f[3];
-    u8 pad[0x34];
-} Float3Pad;
-typedef struct {
     Vec3f pos;
-    f32 radSq;
-    u8 pad10[0x06];
+    f32 rad_sq;
+    u8 pad_10[0x06];
     u8 flags;
     u8 cond_flag;
-    u8 pad18[0x04];
-} ObjEntry;
+    u8 pad_18[0x04];
+} ObbActorEntry;
+
 typedef struct {
     Vec3f center;
-    f32 halfExt[3];
+    f32 half_ext[3];
     Vec3f axis[3];
-} Obb;
-typedef struct {
-    s16 hit_type;
-    s16 actor_id;
-    Vec3f hitPos;
-    Vec3f normal;
-    f32 t;
-    f32 dist;
-} HitInfo;
-typedef struct {
-    f32 x, y, z;
-} ObbVec3f;
-typedef struct {
-    u32 hdr_ptr;
-    F5_PTR_CELL(u16) list;
-} ObbCellGrid;
-typedef struct {
-    u8 pad0[0x16];
-    u8 flags;   /* 0x16 */
-    u8 cond;    /* 0x17 */
-    u8 pad18[4];
-} ObbActorEntry;
-typedef struct {
-    ObbVec3f center;   /* 0x00 */
-    f32 half[3];    /* 0x0C */
-    ObbVec3f axis[3];  /* 0x18 */
 } ObbBox;
-typedef struct {
-    s16 type;       /* 0x00 */
-    s16 obj_id;     /* 0x02 */
-    ObbVec3f pos;      /* 0x04 */
-    ObbVec3f norm;     /* 0x10 */
-    f32 t;          /* 0x1C */
-    f32 dist;       /* 0x20 */
-} ObbHitResult;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} GridVec3f;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 padC[0x34];
-} GridVec3Pad;
+
 typedef struct {
     u16 list_off;
-    u8 pad2[0x12];
+    u8 pad_02[0x12];
 } GridCellHead;
-typedef struct {
-    u16 list_off;
-    u16 grid_h_pad;
-    u16 w;
-    u16 h;
-    u8 pad8[0x4C];
-    F5_PTR_CELL(GridCellHead) cells;
-} GridTerrainHdr;
-typedef struct {
-    F5_PTR_CELL(GridTerrainHdr) hdr;
-    u32 flags;
-    GridVec3f scale;
-    GridVec3f offset;
-} GridTerrainCfg;
 
 extern f32 vec3_length(Vec3f *);
 extern s32 ai_difficulty_to_index(s32);
@@ -353,7 +289,7 @@ static inline f32 vec3_dot_x(Vec3f *a, f32 bx, Vec3f *b) {
     return a->x * bx + a->y * b->y + a->z * b->z;
 }
 
-s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 max_t, HitInfo *out_hit, u16 flags) {
+s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 max_t, BfnRayHit *out_hit, u16 flags) {
 
     f32 half_ext[3];
     f32 hit_pt[3];
@@ -361,10 +297,10 @@ s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 
     f32 local_dir[3];
     Vec3f rel_pos;
     Vec3f diff;
-    Obb *obbs;
+    ObbBox *obbs;
     f32 tmin;
     s32 face;
-    ObjEntry *entry = &F5_PTR(ObjEntry, g_actor_entries)[object_id];
+    ObbActorEntry *entry = &F5_PTR(ObbActorEntry, g_actor_entries)[object_id];
     s32 hit_idx;
     s32 hit_face;
     s32 hit;
@@ -372,7 +308,7 @@ s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 
     s32 num_obbs;
     s32 i;
     s32 j;
-    Obb *obb;
+    ObbBox *obb;
 
     if (!((entry->flags ^ OBB_OBJ_FLAG_ACTIVE) & OBB_OBJ_FLAG_ACTIVE)) {
         if (entry->cond_flag != 0 && check_vis(entry->cond_flag) != 0) {
@@ -384,7 +320,7 @@ s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 
             f32 dz = origin->z - entry->pos.z;
             tmin = sqrtf(dx * dx + dy * dy + dz * dz);
         }
-        if (vec3_length(dir) + radius + sqrtf(entry->radSq) < tmin) {
+        if (vec3_length(dir) + radius + sqrtf(entry->rad_sq) < tmin) {
             return 0;
         }
     } else {
@@ -408,7 +344,7 @@ s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 
         {
             f32 dir_x = dir->x;
             for (j = 0, cur_tmin = tmin; j < 3; j++) {
-                f32 *ext = &obb->halfExt[j];
+                f32 *ext = &obb->half_ext[j];
                 local_pos[j] = vec3_dot(&obb->axis[j], &rel_pos);
                 local_dir[j] = vec3_dot_x(&obb->axis[j], dir_x, dir);
                 half_ext[j] = *ext;
@@ -432,14 +368,14 @@ s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 
     if (hit != 0) {
         out_hit->t = best_t;
         if (flags & OBB_RAY_FLAG_HIT_POS) {
-            vec3_madd_out(&out_hit->hitPos, origin, dir, best_t);
+            vec3_madd_out(&out_hit->pos, origin, dir, best_t);
         }
         if (flags & OBB_RAY_FLAG_HIT_DIST) {
-            vec3_sub_out(&diff, &out_hit->hitPos, origin);
+            vec3_sub_out(&diff, &out_hit->pos, origin);
             out_hit->dist = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
         }
-        out_hit->hit_type = 2;
-        out_hit->actor_id = object_id;
+        out_hit->type = 2;
+        out_hit->sub_id = object_id;
         if (flags & OBB_RAY_FLAG_HIT_NORMAL) {
             obb = &obbs[hit_idx];
             if (hit_face == 0 || hit_face == 4) {
@@ -452,9 +388,9 @@ s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 
                     local_pos[0] += obb->center.x;
                     local_pos[1] += obb->center.y;
                     local_pos[2] += obb->center.z;
-                    out_hit->normal.x = out_hit->hitPos.x - local_pos[0];
-                    out_hit->normal.y = out_hit->hitPos.y - local_pos[1];
-                    out_hit->normal.z = out_hit->hitPos.z - local_pos[2];
+                    out_hit->normal.x = out_hit->pos.x - local_pos[0];
+                    out_hit->normal.y = out_hit->pos.y - local_pos[1];
+                    out_hit->normal.z = out_hit->pos.z - local_pos[2];
                 }
                 if (flags & OBB_RAY_FLAG_NORM_UNIT) {
                     vec3_norm_inline(&out_hit->normal);
@@ -471,46 +407,46 @@ s32 obb_raycast_actor(s32 object_id, Vec3f *origin, Vec3f *dir, f32 radius, f32 
     return hit;
 }
 
-static inline void obb_vec3_copy(ObbVec3f *dst, ObbVec3f *src) {
+static inline void obb_vec3_copy(Vec3f *dst, Vec3f *src) {
     dst->x = src->x;
     dst->y = src->y;
     dst->z = src->z;
 }
 
-static inline void obb_vec3_neg(ObbVec3f *dst, ObbVec3f *src) {
+static inline void obb_vec3_neg(Vec3f *dst, Vec3f *src) {
     dst->x = -src->x;
     dst->y = -src->y;
     dst->z = -src->z;
 }
 
-static inline void obb_vec3_madd(ObbVec3f *dst, ObbVec3f *a, ObbVec3f *b, f32 s) {
+static inline void obb_vec3_madd(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {
     dst->x = a->x + s * b->x;
     dst->y = a->y + s * b->y;
     dst->z = a->z + s * b->z;
 }
 
-static inline void obb_vec3_sub(ObbVec3f *dst, ObbVec3f *a, ObbVec3f *b) {
+static inline void obb_vec3_sub(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
     dst->z = a->z - b->z;
 }
 
-static inline f32 obb_vec3_len(ObbVec3f *v) {
+static inline f32 obb_vec3_len(Vec3f *v) {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 }
 
-static inline void obb_vec3_norm(ObbVec3f *v) {
+static inline void obb_vec3_norm(Vec3f *v) {
     f32 inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
     v->x *= inv;
     v->y *= inv;
     v->z *= inv;
 }
 
-static inline f32 obb_vec3_dot(ObbVec3f *a, ObbVec3f *b) {
+static inline f32 obb_vec3_dot(Vec3f *a, Vec3f *b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-static inline f32 obb_vec3_dot_dir(ObbVec3f *a, f32 bx, ObbVec3f *b) {
+static inline f32 obb_vec3_dot_dir(Vec3f *a, f32 bx, Vec3f *b) {
     return a->x * bx + a->y * b->y + a->z * b->z;
 }
 
@@ -567,14 +503,14 @@ static inline s32 obb_check_cond(u8 cond) {
     return ai_difficulty_to_index(cond - OBB_SCRIPT_DIFF_BASE);
 }
 
-s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_count, u16 *cell_list, u16 *cell_masks, ObbHitResult *out_hit, u16 flags) {
+s32 obb_raycast_cell_list(Vec3f *origin, Vec3f *dir, f32 radius, s32 cell_count, u16 *cell_list, u16 *cell_masks, BfnRayHit *out_hit, u16 flags) {
 
     f32 half_ext[3];
-    ObbVec3f hit_local;
+    Vec3f hit_local;
     f32 orig_local[3];
     f32 dir_local[3];
-    ObbVec3f delta;
-    ObbVec3f diff;
+    Vec3f delta;
+    Vec3f diff;
     ObbBox *obbs;
     f32 t_min;
     s32 hit_face;
@@ -593,11 +529,11 @@ s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_
     for (i = 0; i < cell_count; i++) {
         cell = cell_list[i];
         if (cell != 0) {
-            for (j = 1; j <= F5_PTR_GET(((ObbCellGrid *)g_terrain_state)->list, u16)[cell]; j++) {
-                u16 entry_raw = F5_PTR_GET(((ObbCellGrid *)g_terrain_state)->list, u16)[cell + j];
+            for (j = 1; j <= F5_PTR(u16, ((BfnTerrainState *)g_terrain_state)->flags)[cell]; j++) {
+                u16 entry_raw = F5_PTR(u16, ((BfnTerrainState *)g_terrain_state)->flags)[cell + j];
                 ObbActorEntry *ent = &F5_PTR(ObbActorEntry, g_actor_entries)[entry_raw & OBB_CELL_OBJ_ID_MASK];
                 if (!(entry_raw & mask) && !((ent->flags ^ OBB_OBJ_FLAG_ACTIVE) & OBB_OBJ_FLAG_ACTIVE)) {
-                    if (ent->cond == 0 || !obb_check_cond(ent->cond)) {
+                    if (ent->cond_flag == 0 || !obb_check_cond(ent->cond_flag)) {
                         s32 obb_cnt;
                         ObbBox *obb;
 
@@ -615,7 +551,7 @@ s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_
                             dir_x = dir->x;
 
                             for (m = 0, cur_tmin = t_min; m < 3; m++) {
-                                f32 *ext = &obb->half[m];
+                                f32 *ext = &obb->half_ext[m];
                                 orig_local[m] = obb_vec3_dot(&obb->axis[m], &delta);
                                 dir_local[m] = obb_vec3_dot_dir(&obb->axis[m], dir_x, dir);
                                 half_ext[m] = *ext;
@@ -629,10 +565,10 @@ s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_
                                         if (p <= e && -e <= p) {
                                             u32 reg_guard = (u32)&orig_local[m] ^ 3U;
                                             if ((reg_guard << 1) & 1U) {
-                                                ((ObbHitResult *)reg_guard)->type = (s16)(u32)&orig_local[m];
-                                                ((ObbHitResult *)reg_guard)->obj_id = (s16)(u32)&orig_local[m];
-                                                ((ObbHitResult *)reg_guard + 1)->type = (s16)(u32)&orig_local[m];
-                                                ((ObbHitResult *)reg_guard + 1)->obj_id = (s16)(u32)&orig_local[m];
+                                                ((BfnRayHit *)reg_guard)->type = (s16)(u32)&orig_local[m];
+                                                ((BfnRayHit *)reg_guard)->sub_id = (s16)(u32)&orig_local[m];
+                                                ((BfnRayHit *)reg_guard + 1)->type = (s16)(u32)&orig_local[m];
+                                                ((BfnRayHit *)reg_guard + 1)->sub_id = (s16)(u32)&orig_local[m];
                                             }
                                             ok = 1;
                                         } else {
@@ -685,7 +621,7 @@ s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_
                             }
 
                             t_min = cur_tmin;
-                            if (m == 3 && obb_sweep_sphere_edges((ObbVec3f *)orig_local, (ObbVec3f *)dir_local, radius, half_ext, &hit_local, &t_min, &hit_face) != 0) {
+                            if (m == 3 && obb_sweep_sphere_edges(orig_local, dir_local, radius, half_ext, (f32 *)&hit_local, &t_min, &hit_face) != 0) {
                                 best_t = t_min;
                                 found = 1;
                                 best_obb_idx = k;
@@ -718,12 +654,12 @@ s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_
             out_hit->dist = obb_vec3_len(&diff);
         }
         out_hit->type = 2;
-        out_hit->obj_id = best_obj_id;
+        out_hit->sub_id = best_obj_id;
 
         if (flags & OBB_RAY_FLAG_HIT_NORMAL) {
             if (best_face == 0 || best_face == 4) {
                 if (best_face == 0) {
-                    obb_vec3_copy(&out_hit->norm, dir);
+                    obb_vec3_copy(&out_hit->normal, dir);
                 } else {
                     orig_local[0] = obb->axis[0].x * hit_local.x + obb->axis[1].x * hit_local.y + obb->axis[2].x * hit_local.z;
                     orig_local[1] = obb->axis[0].y * hit_local.x + obb->axis[1].y * hit_local.y + obb->axis[2].y * hit_local.z;
@@ -731,19 +667,19 @@ s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_
                     orig_local[0] += obb->center.x;
                     orig_local[1] += obb->center.y;
                     orig_local[2] += obb->center.z;
-                    out_hit->norm.x = out_hit->pos.x - orig_local[0];
-                    out_hit->norm.y = out_hit->pos.y - orig_local[1];
-                    out_hit->norm.z = out_hit->pos.z - orig_local[2];
+                    out_hit->normal.x = out_hit->pos.x - orig_local[0];
+                    out_hit->normal.y = out_hit->pos.y - orig_local[1];
+                    out_hit->normal.z = out_hit->pos.z - orig_local[2];
                 }
                 if (flags & OBB_RAY_FLAG_NORM_UNIT) {
-                    obb_vec3_norm(&out_hit->norm);
+                    obb_vec3_norm(&out_hit->normal);
                 }
             } else if (best_face > 0) {
                 m = best_face - 1;
-                obb_vec3_copy(&out_hit->norm, &obb->axis[m]);
+                obb_vec3_copy(&out_hit->normal, &obb->axis[m]);
             } else {
                 m = -best_face - 1;
-                obb_vec3_neg(&out_hit->norm, &obb->axis[m]);
+                obb_vec3_neg(&out_hit->normal, &obb->axis[m]);
             }
         }
     } else {
@@ -753,28 +689,28 @@ s32 obb_raycast_cell_list(ObbVec3f *origin, ObbVec3f *dir, f32 radius, s32 cell_
     return found;
 }
 
-static inline void vec3_add(GridVec3f *dst, GridVec3f *a, GridVec3f *b) {
+static inline void vec3_add(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->x = a->x + b->x;
     dst->y = a->y + b->y;
     dst->z = a->z + b->z;
 }
 
-static inline void vec3_mul_inplace(GridVec3f *a, GridVec3f *b) {
+static inline void vec3_mul_inplace(Vec3f *a, Vec3f *b) {
     a->x *= b->x;
     a->y *= b->y;
     a->z *= b->z;
 }
 
-static inline void vec3_mul(GridVec3f *dst, GridVec3f *a, GridVec3f *b) {
+static inline void vec3_mul(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->x = a->x * b->x;
     dst->y = a->y * b->y;
     dst->z = a->z * b->z;
 }
 
-s32 obb_raycast_terrain_grid(GridVec3f *origin, GridVec3f *dir, f32 radius, void *out_hit, u16 flags) {
+s32 obb_raycast_terrain_grid(Vec3f *origin, Vec3f *dir, f32 radius, void *out_hit, u16 flags) {
 
-    GridVec3Pad p;
-    GridVec3Pad d;
+    F5Vec3fPadded p;
+    F5Vec3fPadded d;
     u16 cells[128];
     u16 cell_masks[128];
     s32 step_x;
@@ -788,11 +724,11 @@ s32 obb_raycast_terrain_grid(GridVec3f *origin, GridVec3f *dir, f32 radius, void
     f32 t_z;
     s32 cur_step_x;
 
-    vec3_add((GridVec3f *)&p, origin, &((GridTerrainCfg *)g_terrain_state)->offset);
-    vec3_mul_inplace((GridVec3f *)&p, &((GridTerrainCfg *)g_terrain_state)->scale);
+    vec3_add((Vec3f *)&p, origin, &((BfnTerrainState *)g_terrain_state)->neg_origin);
+    vec3_mul_inplace((Vec3f *)&p, &((BfnTerrainState *)g_terrain_state)->inv_scale);
 
     p.x *= 0.0625f;
-    vec3_mul((GridVec3f *)&d, dir, &((GridTerrainCfg *)g_terrain_state)->scale);
+    vec3_mul((Vec3f *)&d, dir, &((BfnTerrainState *)g_terrain_state)->inv_scale);
     d.x *= 0.0625f;
     d.z *= 0.0625f;
     p.z *= 0.0625f;
@@ -810,7 +746,7 @@ s32 obb_raycast_terrain_grid(GridVec3f *origin, GridVec3f *dir, f32 radius, void
 
     while (1) {
         while (t_x <= t_z) {
-            cells[count] = F5_PTR_GET(F5_PTR_GET(((GridTerrainCfg *)g_terrain_state)->hdr, GridTerrainHdr)->cells, GridCellHead)[ix + iz * F5_PTR_GET(((GridTerrainCfg *)g_terrain_state)->hdr, GridTerrainHdr)->w].list_off;
+            cells[count] = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles, GridCellHead)[ix + iz * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x].list_off;
             cell_masks[count++] = step_x ? OBB_CELL_MASK_POS_X : OBB_CELL_MASK_NEG_X;
             cur_step_x = step_x;
             if (t_x > 1.0f) {
@@ -823,12 +759,12 @@ s32 obb_raycast_terrain_grid(GridVec3f *origin, GridVec3f *dir, f32 radius, void
                 ix--;
                 t_x -= dt_x;
             }
-            if (ix < 0 || ix >= F5_PTR_GET(((GridTerrainCfg *)g_terrain_state)->hdr, GridTerrainHdr)->w) {
+            if (ix < 0 || ix >= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x) {
                 goto done;
             }
         }
         while (t_z <= t_x) {
-            cells[count] = F5_PTR_GET(F5_PTR_GET(((GridTerrainCfg *)g_terrain_state)->hdr, GridTerrainHdr)->cells, GridCellHead)[ix + iz * F5_PTR_GET(((GridTerrainCfg *)g_terrain_state)->hdr, GridTerrainHdr)->w].list_off;
+            cells[count] = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles, GridCellHead)[ix + iz * F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_x].list_off;
             cell_masks[count++] = step_z ? OBB_CELL_MASK_POS_Z : OBB_CELL_MASK_NEG_Z;
             if (t_z > 1.0f) {
                 goto done;
@@ -840,7 +776,7 @@ s32 obb_raycast_terrain_grid(GridVec3f *origin, GridVec3f *dir, f32 radius, void
                 iz--;
                 t_z -= dt_z;
             }
-            if (iz < 0 || iz >= F5_PTR_GET(((GridTerrainCfg *)g_terrain_state)->hdr, GridTerrainHdr)->h) {
+            if (iz < 0 || iz >= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader)->tiles_z) {
                 goto done;
             }
         }

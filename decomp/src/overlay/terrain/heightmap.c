@@ -2,123 +2,36 @@
 #include "f5_fpu_intrinsics.h"
 #include "types.h"
 #include "bfn_vec3f.h"
-
-typedef struct {
-    F5_PTR_CELL(void) hdr;
-} TerrainState;
-
-typedef struct {
-    u16 width;
-    u8 pad2[0x1A];
-    f32 sx;
-    f32 sy;
-    f32 sz;
-    u8 pad28[0x28];
-    F5_PTR_CELL(s8) heights;
-} HmapNormalData;
-
-
-typedef struct {
-    u8 r, g, b;
-    s8 a;
-} TerrCol;
-
-typedef struct {
-    u16 width;
-    u16 height;
-    u16 maxX;
-    u16 maxZ;
-    u8 pad8[0x48];
-    F5_PTR_CELL(u8) heights;
-} HmapBakeData;
+#include "bfn_engine_structs.h"
 
 typedef struct {
     f32 x;
-    f32 y;
+    f32 z;
 } Vec2f;
 
 typedef struct {
-    u8 r, g, b, a;
-} Color4;
+    u8 pad_00[0x14];
+    u32 row_offs;
+    u32 spans_off;
+} HmapWaterHdr;
 
 typedef struct {
     u16 width;
     u16 height;
     u16 tiles_x;
     u16 tiles_z;
-    u8 pad8[0x48];
-    F5_PTR_CELL(u8) heights;
-} HmapLodHdr;
-
-typedef struct {
-    u8 pad0[8];
-    f32 inv_scale_x;
-    f32 padC;
-    f32 inv_scale_z;
-    f32 offset_x;
-    f32 pad18;
-    f32 offset_z;
-} HmapRingUpdateState;
-
-typedef struct {
-    u8 pad0[0x80];
-    f32 cam_x;
-    u8 pad84[4];
-    f32 cam_z;
-} HmapRingCamera;
-
-typedef struct {
-    u8 pad0[0x44C];
-    f32 light_color;
-    u8 light_r;
-    u8 light_g;
-    u8 light_b;
-} EnvLightingState;
-
-typedef struct {
-    f32 x, y, z;
-} HmapRingVec3f;
-
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(void) camera;
-    HmapRingVec3f inv_scale;
-    HmapRingVec3f offset;
-} HmapRingUpdateView;
-
-typedef struct {
-    f32 x;
-    f32 z;
-} HmapVec2f;
-
-typedef struct {
-    HmapVec2f pos;
-    u8 pad8[0x38];
-} HmapPosPad;
-
-typedef struct {
-    f32 x, y, z;
-} HmapLoadVec3f;
-
-typedef struct {
-    u8 pad0[0x14];
-    u32 row_offs;
-    u32 spans_off;
-} HmapWaterHdr;
-
-typedef struct {
-    u8 pad0[0xA];
+    u8 pad_08[2];
     u16 water_count;
-    u8 padC[4];
-    HmapLoadVec3f origin;
-    HmapLoadVec3f scale;
-    HmapLoadVec3f offset2;
-    HmapLoadVec3f ambient;
-    HmapLoadVec3f light;
-    Color4 color;
+    u8 pad_0c[4];
+    Vec3f origin;
+    Vec3f scale;
+    Vec3f offset2;
+    Vec3f ambient;
+    Vec3f light;
+    ColorRGBA color;
     F5_PTR_CELL(void) heights;
     F5_PTR_CELL(void) tiles;
-    u8 pad58[8];
+    u8 pad_58[8];
     F5_PTR_CELL(HmapWaterHdr) water;
     F5_PTR_CELL(void) palettes;
     F5_PTR_CELL(void) lights;
@@ -127,28 +40,17 @@ typedef struct {
 } HmapFileHdr;
 
 typedef struct {
-    F5_PTR_CELL(HmapFileHdr) hdr;
-    u32 pad4;
-    HmapLoadVec3f inv_scale;
-    HmapLoadVec3f offset;
-} HmapLoadState;
+    u8 pad_00[0x80];
+    Vec3f cam_pos;
+} HmapRingCamera;
 
 typedef struct {
-    F5_PTR_CELL(u16) dims;
-    u32 pad4;
-    f32 inv_scale_x;
-    f32 padC;
-    f32 inv_scale_z;
-    f32 offset_x;
-    f32 pad18;
-    f32 offset_z;
-} HmapAllocState;
-
-typedef struct {
-    f32 x;
-    f32 z;
-    u8 pad8[0x38];
-} HmapAllocPosPad;
+    u8 pad_00[0x44C];
+    f32 light_color;
+    u8 light_r;
+    u8 light_g;
+    u8 light_b;
+} EnvLightingState;
 
 extern s32 g_hmap_vtx_plane_size;
 extern s32 g_hmap_ring_width;
@@ -174,9 +76,9 @@ extern s32 g_hmap_water_buf_a;
 extern s32 g_hmap_water_buf_b;
 extern s32 g_hmap_vtx_rows[2];
 
-extern void terrain_light_tile_bake(TerrCol *, s32, s32, s32, s32, void *);
+extern void terrain_light_tile_bake(ColorRGBA *, s32, s32, s32, s32, void *);
 extern void terrain_dynlight_clear_prev(void);
-extern Color4 *heap_alloc(u32, s32);
+extern ColorRGBA *heap_alloc(u32, s32);
 extern void heap_free(void *);
 extern void mem_zero_dcache();
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
@@ -200,12 +102,12 @@ void heightmap_calc_tile_normals(s32 tile_x, s32 tile_z, s32 lod_shift) {
     s32 cur_z;
     f32 dz_f;
     s32 step = 1 << lod_shift;
-    HmapNormalData *hm = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapNormalData);
+    HmapFileHdr *hm = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr);
     s32 x0 = step * (tile_x << 2);
-    HmapNormalData *hm_cur;
-    f32 sxy = (double)(hm->sx * hm->sy);
-    f32 syz = hm->sy * hm->sz;
-    f32 ny = (((f32)(step * 8)) * hm->sx) * hm->sz;
+    HmapFileHdr *hm_cur;
+    f32 sxy = (double)(hm->scale.x * hm->scale.y);
+    f32 syz = hm->scale.y * hm->scale.z;
+    f32 ny = (((f32)(step * 8)) * hm->scale.x) * hm->scale.z;
     int zero;
     s32 z = step * (tile_z << 2);
     Vec3f *base = F5_PTR(Vec3f, g_hmap_normal_scratch);
@@ -253,21 +155,21 @@ void heightmap_calc_tile_normals(s32 tile_x, s32 tile_z, s32 lod_shift) {
     }
 }
 
-void heightmap_bake_tile(TerrCol *dst_vtx, s32 lod_level, s32 wrap_row, s32 row_stride, s32 tile_x, s32 tile_z, s32 lod_shift) {
+void heightmap_bake_tile(ColorRGBA *dst_vtx, s32 lod_level, s32 wrap_row, s32 row_stride, s32 tile_x, s32 tile_z, s32 lod_shift) {
 
-    TerrCol tmp_lit[16];
-    TerrCol tmp_unlit[16];
+    ColorRGBA tmp_lit[16];
+    ColorRGBA tmp_unlit[16];
     s32 i;
     s32 off;
 
-    if (tile_x >= 0 && tile_x <= F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->maxX && tile_z >= 0 && tile_z <= F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->maxZ) {
-        if (tile_x < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->maxX && tile_z < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->maxZ) {
+    if (tile_x >= 0 && tile_x <= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_x && tile_z >= 0 && tile_z <= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_z) {
+        if (tile_x < F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_x && tile_z < F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_z) {
             heightmap_calc_tile_normals(tile_x, tile_z, lod_shift);
             terrain_light_tile_bake(dst_vtx, lod_level, row_stride, tile_x, tile_z, F5_PTR(void, g_hmap_normal_scratch));
-        } else if (tile_x == F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->maxX) {
-            TerrCol *src = dst_vtx - 1;
-            for (i = 0; i < (tile_z < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->maxZ ? 4 : 1); i++) {
-                s32 raw_h = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->heights, u8)[tile_x * 4 + (tile_z * 4 + i) * (F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->width + 1)];
+        } else if (tile_x == F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_x) {
+            ColorRGBA *src = dst_vtx - 1;
+            for (i = 0; i < (tile_z < F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_z ? 4 : 1); i++) {
+                s32 raw_h = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, u8)[tile_x * 4 + (tile_z * 4 + i) * (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 1)];
                 s8 h_bias = (s8)(raw_h - 128);
                 off = (3 - i) * row_stride;
                 tmp_lit[0] = src[off];
@@ -285,14 +187,14 @@ void heightmap_bake_tile(TerrCol *dst_vtx, s32 lod_level, s32 wrap_row, s32 row_
                 da ^= db;
             }
         } else {
-            TerrCol *src;
+            ColorRGBA *src;
             dst_vtx += row_stride * 3;
             src = dst_vtx + row_stride;
             if (wrap_row != 0) {
                 src -= g_hmap_ring_width * g_hmap_ring_width;
             }
             for (i = 0; i < 4; i++) {
-                s32 raw_h = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->heights, u8)[tile_x * 4 + i + tile_z * 4 * (F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapBakeData)->width + 1)];
+                s32 raw_h = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, u8)[tile_x * 4 + i + tile_z * 4 * (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 1)];
                 s8 h_bias = (s8)(raw_h - 128);
                 tmp_lit[0] = src[i];
                 tmp_lit[0].a = h_bias;
@@ -326,14 +228,14 @@ void heightmap_ring_init(Vec2f *cam_grid_pos) {
     s32 ns_mask;
 
     terrain_dynlight_clear_prev();
-    F5_PTR_SET(g_hmap_ring_ptr[0], void, F5_PTR_GET(g_hmap_vtx_buf[0], u32) + *F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, u16));
+    F5_PTR_SET(g_hmap_ring_ptr[0], void, F5_PTR_GET(g_hmap_vtx_buf[0], u32) + F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width);
     half = g_hmap_ring_tiles / 2;
     g_hmap_ring_origin_x = half;
     g_hmap_ring_origin_z = half;
     g_hmap_ring_wrap_row[0] = half;
 
     cam_tile_x = floor_f32(cam_grid_pos->x) / 4;
-    cam_tile_z = floor_f32(cam_grid_pos->y) / 4;
+    cam_tile_z = floor_f32(cam_grid_pos->z) / 4;
     (*(s32 *)g_hmap_cam_tile_x) = cam_tile_x;
     (*(s32 *)g_hmap_cam_tile_z) = cam_tile_z;
 
@@ -469,53 +371,53 @@ void heightmap_bake_full_lod(s32 lod_level) {
     s32 tx, tz;
 
     if (lod_level == 1) {
-        Color4 *tile_buf = heap_alloc(0x40, 0);
+        ColorRGBA *tile_buf = heap_alloc(0x40, 0);
 
-        for (tz = 0; tz < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->tiles_z; tz++) {
-            for (tx = 0; tx < F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->tiles_x; tx++) {
+        for (tz = 0; tz < F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_z; tz++) {
+            for (tx = 0; tx < F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_x; tx++) {
                 s32 tz2;
                 heightmap_bake_tile(tile_buf, 1, 0, 4, tx, tz, 0);
-                F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + (((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - (tz2 = tz * 2 + 2)) + 2) * g_hmap_vtx_stride[1]] = tile_buf[12];
-                F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + (((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz2) + 2) * g_hmap_vtx_stride[1] + 1] = tile_buf[14];
-                F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + (((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz2) + 1) * g_hmap_vtx_stride[1]] = tile_buf[4];
-                F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + (((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz2) + 1) * g_hmap_vtx_stride[1] + 1] = tile_buf[6];
+                F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + (((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - (tz2 = tz * 2 + 2)) + 2) * g_hmap_vtx_stride[1]] = tile_buf[12];
+                F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + (((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz2) + 2) * g_hmap_vtx_stride[1] + 1] = tile_buf[14];
+                F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + (((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz2) + 1) * g_hmap_vtx_stride[1]] = tile_buf[4];
+                F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + (((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz2) + 1) * g_hmap_vtx_stride[1] + 1] = tile_buf[6];
 
                 {
-                    s32 tiles_z = F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->tiles_z;
+                    s32 tiles_z = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_z;
                     if (tz == tiles_z - 1) {
-                        s32 h_bl = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->heights, u8)[tx * 4 + tiles_z * ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->width + 1) << 2)] - 0x80;
+                        s32 h_bl = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, u8)[tx * 4 + tiles_z * ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 1) << 2)] - 0x80;
                         s32 h_bm;
                         tile_buf[0].a = h_bl;
-                        h_bm = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->heights, u8)[tx * 4 + tiles_z * ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->width + 1) << 2) + 2] - 0x80;
+                        h_bm = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, u8)[tx * 4 + tiles_z * ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 1) << 2) + 2] - 0x80;
                         tile_buf[2].a = h_bm;
-                        F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz2) * g_hmap_vtx_stride[1]] = tile_buf[0];
-                        F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz2) * g_hmap_vtx_stride[1] + 1] = tile_buf[2];
+                        F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz2) * g_hmap_vtx_stride[1]] = tile_buf[0];
+                        F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz2) * g_hmap_vtx_stride[1] + 1] = tile_buf[2];
                     }
                 }
 
-                if (tx == F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->tiles_x - 1) {
-                    s32 h_tr = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->heights, u8)[tx * 4 + tz * ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->width + 1) << 2) + 4] - 0x80;
+                if (tx == F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_x - 1) {
+                    s32 h_tr = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, u8)[tx * 4 + tz * ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 1) << 2) + 4] - 0x80;
                     s32 h_mr;
                     tile_buf[15].a = h_tr;
-                    h_mr = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->heights, u8)[tx * 4 + (tz * 4 + 2) * (F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->width + 1) + 4] - 0x80;
+                    h_mr = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, u8)[tx * 4 + (tz * 4 + 2) * (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 1) + 4] - 0x80;
                     tile_buf[7].a = h_mr;
-                    F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + (((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz2) + 2) * g_hmap_vtx_stride[1] + 2] = tile_buf[15];
-                    F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + (((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz2) + 1) * g_hmap_vtx_stride[1] + 2] = tile_buf[7];
+                    F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + (((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz2) + 2) * g_hmap_vtx_stride[1] + 2] = tile_buf[15];
+                    F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + (((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz2) + 1) * g_hmap_vtx_stride[1] + 2] = tile_buf[7];
                 }
             }
         }
 
         {
-            s32 h_corner = F5_PTR_GET(F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->heights, u8)[tx * 4 + tz * ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->width + 1) << 2)] - 0x80;
+            s32 h_corner = F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, u8)[tx * 4 + tz * ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 1) << 2)] - 0x80;
             tile_buf[3].a = h_corner;
         }
-        F5_PTR_GET(g_hmap_vtx_buf[1], Color4)[tx * 2 + ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->height >> 1) - tz * 2) * g_hmap_vtx_stride[1]] = tile_buf[3];
+        F5_PTR_GET(g_hmap_vtx_buf[1], ColorRGBA)[tx * 2 + ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) - tz * 2) * g_hmap_vtx_stride[1]] = tile_buf[3];
         heap_free(tile_buf);
     } else {
-        for (tz = 0; tz <= F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->tiles_z; tz++) {
-            for (tx = 0; tx <= F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->tiles_x; tx++) {
+        for (tz = 0; tz <= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_z; tz++) {
+            for (tx = 0; tx <= F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_x; tx++) {
                 s32 tz_next = tz + 1;
-                heightmap_bake_tile(F5_PTR_GET(g_hmap_vtx_buf[0], Color4) + tx * 4 + ((F5_PTR_GET(((TerrainState *)g_terrain_state)->hdr, HmapLodHdr)->tiles_z - tz_next) * 4 + 1) * g_hmap_vtx_stride[0], 0, 0, g_hmap_vtx_stride[0], tx, tz, 0);
+                heightmap_bake_tile(F5_PTR_GET(g_hmap_vtx_buf[0], ColorRGBA) + tx * 4 + ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles_z - tz_next) * 4 + 1) * g_hmap_vtx_stride[0], 0, 0, g_hmap_vtx_stride[0], tx, tz, 0);
             }
         }
     }
@@ -578,11 +480,11 @@ void heightmap_ring_scroll(s32 new_tx, s32 new_tz, s32 move_east, s32 move_north
     g_hmap_ring_wrap_row[0] = g_hmap_ring_origin_z;
 }
 
-void heightmap_ring_update(HmapRingUpdateView *view) {
+void heightmap_ring_update(BfnRenderDrawCtx *view) {
 
-    HmapPosPad cam_grid;
-    HmapRingCamera *cam = (HmapRingCamera *)F5_PTR_GET(view->camera, void);
-    f32 grid_x = (cam->cam_x + ((HmapRingUpdateState *)g_terrain_state)->offset_x) * ((HmapRingUpdateState *)g_terrain_state)->inv_scale_x * 0.25f;
+    F5Vec2fPadded cam_grid;
+    HmapRingCamera *cam = (HmapRingCamera *)F5_PTR_GET(view->cam, void);
+    f32 grid_x = (cam->cam_pos.x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
     f32 grid_z;
     s32 move_east;
     s32 move_north;
@@ -594,15 +496,15 @@ void heightmap_ring_update(HmapRingUpdateView *view) {
     s32 prev_tx;
     s32 prev_tz;
 
-    cam_grid.pos.x = grid_x;
-    grid_z = (cam->cam_z + ((HmapRingUpdateState *)g_terrain_state)->offset_z) * ((HmapRingUpdateState *)g_terrain_state)->inv_scale_z * 0.25f;
+    cam_grid.x = grid_x;
+    grid_z = (cam->cam_pos.z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
     move_east = 1;
-    cam_grid.pos.z = grid_z;
-    if (!(((HmapVec2f *)g_hmap_prev_cam_xz)->x < grid_x)) {
+    cam_grid.y = grid_z;
+    if (!(((Vec2f *)g_hmap_prev_cam_xz)->x < grid_x)) {
         move_east = 0;
     }
     move_north = 1;
-    if (!(((HmapVec2f *)g_hmap_prev_cam_xz)->z < grid_z)) {
+    if (!(((Vec2f *)g_hmap_prev_cam_xz)->z < grid_z)) {
         move_north = 0;
     }
     neg = 0;
@@ -632,14 +534,14 @@ void heightmap_ring_update(HmapRingUpdateView *view) {
     ((s32 *)g_hmap_cam_tile_z)[0] = tile_z;
     ((s32 *)g_hmap_cam_tile_x)[1] = prev_tx;
     ((s32 *)g_hmap_cam_tile_z)[1] = prev_tz;
-    (*(HmapVec2f *)g_hmap_prev_cam_xz) = cam_grid.pos;
+    (*(Vec2f *)g_hmap_prev_cam_xz) = *(Vec2f *)&cam_grid;
     if (g_is_low_ram_4mb != 0) {
         heightmap_ring_stream_edges(tile_x, tile_z, move_east, move_north);
         heightmap_ring_stream_edges(tile_x, tile_z, move_east, move_north);
     }
 }
 
-static __inline__ void vec_set(HmapLoadVec3f *v, f32 x, f32 y, f32 z) {
+static __inline__ void vec_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
@@ -656,7 +558,7 @@ void heightmap_init_default(void) {
     mem_zero_dcache(dummy_hdr, 0x74);
     F5_PTR_SET(dummy_hdr->tiles, void, &g_hmap_dummy_data);
     F5_PTR_SET(dummy_hdr->heights, void, &g_hmap_dummy_data);
-    inv_scale_ptr = (f32 *)&((HmapLoadState *)g_terrain_state)->inv_scale;
+    inv_scale_ptr = (f32 *)&((BfnTerrainState *)g_terrain_state)->inv_scale;
     F5_PTR_STORE(inv_scale_ptr - 2, HmapFileHdr, dummy_hdr);
     g_has_water = 0;
 
@@ -683,15 +585,15 @@ void heightmap_init_default(void) {
 
     vec_set(&dummy_hdr->ambient, zero, 1.0f, zero);
 
-    vec_set(&((HmapLoadState *)g_terrain_state)->inv_scale, 1.0f, 1.0f, 1.0f);
-    vec_set(&((HmapLoadState *)g_terrain_state)->offset, zero, zero, zero);
+    vec_set(&((BfnTerrainState *)g_terrain_state)->inv_scale, 1.0f, 1.0f, 1.0f);
+    vec_set(&((BfnTerrainState *)g_terrain_state)->neg_origin, zero, zero, zero);
     ((EnvLightingState *)g_env_lighting_state)->light_color = zero;
 }
 
 const char k_str_level_lv_w_hmp[16] = "level/lv_w/hmp";
 const char k_str_level_ld2_hmp[16] = "level/l%02d/hmp";
 
-static __inline__ void vec_set_u9(HmapLoadVec3f *v, f32 x, f32 y, f32 z) {
+static __inline__ void vec_set_u9(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;
     v->y = y;
     v->z = z;
@@ -707,53 +609,53 @@ void heightmap_load_level(void) {
 
     sprintf(path_buf, (g_current_level_id == 0) ? k_str_level_lv_w_hmp : k_str_level_ld2_hmp, g_current_level_id);
     file_size = drive_entry_stored_size(g_data_drive, path_buf);
-    F5_PTR_SET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr, heap_alloc(file_size, 0));
+    F5_PTR_SET(((BfnTerrainState *)g_terrain_state)->hdr, BfnTerrainHeader, (BfnTerrainHeader *)heap_alloc(file_size, 0));
     file_handle = drive_ring_post_open(0, g_data_drive, path_buf, 0);
-    drive_ring_post_read(0, file_handle, 0, file_size, F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr));
+    drive_ring_post_read(0, file_handle, 0, file_size, F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr));
     drive_ring_post_close(file_handle);
 
-    hdr_base = (u32)F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr);
-    vec_set_u9(&((HmapLoadState *)g_terrain_state)->inv_scale,
-            1.0f / F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->scale.x,
-            1.0f / F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->scale.y,
-            1.0f / F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->scale.z);
-    vec_set_u9(&((HmapLoadState *)g_terrain_state)->offset,
-            -F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->origin.x,
-            -F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->origin.y,
-            -F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->origin.z);
+    hdr_base = (u32)F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr);
+    vec_set_u9(&((BfnTerrainState *)g_terrain_state)->inv_scale,
+            1.0f / F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->scale.x,
+            1.0f / F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->scale.y,
+            1.0f / F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->scale.z);
+    vec_set_u9(&((BfnTerrainState *)g_terrain_state)->neg_origin,
+            -F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->origin.x,
+            -F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->origin.y,
+            -F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->origin.z);
 
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) != NULL) {
-        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->heights, void) + hdr_base));
     }
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) != NULL) {
-        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->tiles, void) + hdr_base));
     }
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) != NULL) {
-        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->palettes, void) + hdr_base));
     }
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) != NULL) {
-        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->lights, void) + hdr_base));
     }
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) != NULL) {
-        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->light_cell_offs, void) + hdr_base));
     }
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) != NULL) {
-        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void, (void *)((u32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->light_lists, void) + hdr_base));
     }
 
-    g_has_water = (F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water_count != 0);
-    if (F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->scale.x > 10.0f) {
+    g_has_water = (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water_count != 0);
+    if (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->scale.x > 10.0f) {
         g_has_water = 0;
     }
-    if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr) != NULL) {
-        F5_PTR_SET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr, (HmapWaterHdr *)((u32)F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr) + hdr_base));
+    if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr) != NULL) {
+        F5_PTR_SET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr, (HmapWaterHdr *)((u32)F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr) + hdr_base));
     }
-    for (i = 0; i < F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water_count; i++) {
-        if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].row_offs != 0) {
-            F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].row_offs += hdr_base;
+    for (i = 0; i < F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water_count; i++) {
+        if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].row_offs != 0) {
+            F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].row_offs += hdr_base;
         }
-        if (F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].spans_off != 0) {
-            F5_PTR_GET(F5_PTR_GET(((HmapLoadState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].spans_off += hdr_base;
+        if (F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].spans_off != 0) {
+            F5_PTR_GET(F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->water, HmapWaterHdr)[i].spans_off += hdr_base;
         }
     }
     terrain_tex_cache_init();
@@ -763,15 +665,15 @@ void heightmap_load_level(void) {
 void heightmap_alloc_vtx_buffers(f32 *cam_pos) {
     extern s32 g_hmap_vtx_stride[2];
 
-    HmapAllocPosPad grid_pos;
+    F5Vec2fPadded grid_pos;
 
     if (g_hmap_vtx_initialized == 0) {
         s32 lod1_stride;
         s32 lod1_rows;
         s32 normal_buf = heap_alloc(0xC0, 0);
         g_hmap_normal_scratch = normal_buf;
-        lod1_stride = ((F5_PTR_GET(((HmapAllocState *)g_terrain_state)->dims, u16)[0] >> 1) + 2) & ~1;
-        lod1_rows = (F5_PTR_GET(((HmapAllocState *)g_terrain_state)->dims, u16)[1] >> 1) + 1;
+        lod1_stride = ((F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width >> 1) + 2) & ~1;
+        lod1_rows = (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height >> 1) + 1;
         g_hmap_vtx_stride[1] = lod1_stride;
         g_hmap_vtx_rows[1] = lod1_rows;
         F5_PTR_SET(g_hmap_vtx_buf[1], void, (void *)heap_alloc(lod1_stride * (lod1_rows << 2), 0));
@@ -783,7 +685,7 @@ void heightmap_alloc_vtx_buffers(f32 *cam_pos) {
             g_hmap_ring_width = 0x4C;
             g_hmap_vtx_stride[0] = 0x4C;
             g_hmap_ring_tiles = 0x13;
-            g_hmap_vtx_plane_size = (F5_PTR_GET(((HmapAllocState *)g_terrain_state)->dims, u16)[0] * 2) + 0x1690;
+            g_hmap_vtx_plane_size = (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width * 2) + 0x1690;
             plane_size = g_hmap_vtx_plane_size;
             if (g_has_water != 0) {
                 alloc_bytes = plane_size * 0x10;
@@ -795,8 +697,8 @@ void heightmap_alloc_vtx_buffers(f32 *cam_pos) {
             g_hmap_water_buf_a = ring_buf + (g_hmap_vtx_plane_size * 8);
             g_hmap_water_buf_b = ring_buf + (g_hmap_vtx_plane_size * 0xC);
         } else {
-            s32 lod0_stride = (F5_PTR_GET(((HmapAllocState *)g_terrain_state)->dims, u16)[0] + 2) & ~1;
-            s32 lod0_rows = F5_PTR_GET(((HmapAllocState *)g_terrain_state)->dims, u16)[1] + 1;
+            s32 lod0_stride = (F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->width + 2) & ~1;
+            s32 lod0_rows = F5_PTR_GET(((BfnTerrainState *)g_terrain_state)->hdr, HmapFileHdr)->height + 1;
             s32 lod0_plane = lod0_stride * lod0_rows;
             s32 lod0_buf;
             g_hmap_vtx_stride[0] = lod0_stride;
@@ -815,9 +717,9 @@ void heightmap_alloc_vtx_buffers(f32 *cam_pos) {
         g_hmap_vtx_initialized = 1;
     }
     if (g_is_low_ram_4mb != 0) {
-        grid_pos.x = (cam_pos[0] + ((HmapAllocState *)g_terrain_state)->offset_x) * ((HmapAllocState *)g_terrain_state)->inv_scale_x * 0.25f;
-        grid_pos.z = (cam_pos[2] + ((HmapAllocState *)g_terrain_state)->offset_z) * ((HmapAllocState *)g_terrain_state)->inv_scale_z * 0.25f;
-        heightmap_ring_init(&grid_pos);
+        grid_pos.x = (cam_pos[0] + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
+        grid_pos.y = (cam_pos[2] + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
+        heightmap_ring_init((Vec2f *)&grid_pos);
     }
 }
 

@@ -23,20 +23,9 @@ typedef enum TpoolTexFmt {
 } TpoolTexFmt;
 
 typedef struct {
-    u16 tex_id;
-    u8 pad[0xE];
-} TpoolEntryInit;
-typedef struct {
     F5_PTR_CELL(void) cb;
     s32 mutex;
 } NotifyCtx;
-typedef struct {
-    u16 tex_id;
-    u16 texmat_id;
-    s32 rom_off;
-    s32 pal_data;
-    u8 is_translucent;
-} TpoolEntryPending;
 typedef struct {
     u16 flags;
     u16 inst_idx;
@@ -46,13 +35,13 @@ typedef struct {
 } Bytes4;
 typedef struct {
     u16 tex_id;
-    s16 texmat_id;
+    u16 texmat_id;
     s32 rom_off;
     Bytes4 pal_data;
-    s8 is_translucent;
-} TpoolEntryReg;
+    u8 is_translucent;
+} TpoolEntry;
 typedef struct {
-    u8 pad0[5];
+    u8 pad_00[5];
     u8 page_count;
     u16 page_slot;
     u16 entry_idx;
@@ -76,14 +65,13 @@ typedef struct {
     char name[16];
 } TexDescHdr;
 typedef struct {
-    u8 pad0[0x20];
+    u8 pad_00[0x20];
     F5_PTR_CELL(u8) data_ptr;
     F5_PTR_CELL(char) name_ptr;
     s16 tex_w;
     s16 tex_h;
     s8 mip_levels;
     s8 zero_flag;
-    u8 pad2E[2];
     u32 tex_flags;
     union {
         u8 pal[4];
@@ -91,59 +79,16 @@ typedef struct {
     } color;
 } TexDescBody;
 typedef struct {
-    u8 tex_id[5];
-    u8 pages;
-    u16 slot;
-    u16 idx;
-    u32 dl;
-} PageReq;
-typedef struct {
-    u16 tex_id;
-    u16 rom_idx;
-    s32 rom_off;
-} TexAssetDesc;
-typedef struct {
     u16 prev;
     u16 next;
     u16 size;
     u16 flags;
-} BlockNode;
+} TpoolBlockNode;
 typedef struct {
-    u16 prev;
-    u16 next;
-    u16 size;
-    u16 flags;
-} TpoolInitBlockNode;
-typedef struct {
-    u8 pad0[5];
-    u8 page_count;
-    u16 page_slot;
-    u16 entry_idx;
-} TpoolNotifyMeta;
-typedef struct {
-    u8 pad0[0x18];
-    TpoolNotifyMeta tpool_meta;
-    u8 pad22[6];
-} TpoolNotifyInst;
-typedef struct {
-    u8 pad0[8];
+    u8 pad_00[8];
     u16 notify_tag;
     u16 inst_idx;
 } TpoolNotifyArg;
-typedef struct {
-    u8 pad0[0x10];
-} TpoolNotifyEntry;
-typedef struct {
-    u16 tex_id;
-    u16 texmat_id;
-    u32 size_flags;
-} TpoolBlockLink;
-typedef struct {
-    u32 header_word;
-    s32 tex_flags;
-    u8 pad8[0x0C];
-    u8 payload[1];
-} TpoolTexChunkHdr;
 
 extern s32 g_data_drive;
 extern s32 k_str_tpool;
@@ -170,7 +115,7 @@ extern u32 dl_timg_texture_load_commands_emit(u32, InstRec *, s32, u32, u8, u16 
 extern u8 fx_rand_int(void);
 extern s32 osRecvMesg(s32, s32, s32);
 extern s32 osSendMesg(s32, s32, s32);
-s32 tpool_load_texture_pages(PageReq *req, TexAssetDesc *tex);
+s32 tpool_load_texture_pages(TpoolInstMeta *req, TpoolEntry *tex);
 s32 tpool_page_alloc(s32 num_pages);
 void tpool_allocator_init(s32 total_pages);
 void tpool_io_lock(void);
@@ -196,7 +141,7 @@ void tpool_init(void) {
     mem_zero_dcache(g_tpool_pending_mask, 0x40);
     g_tpool_entry_count = 0;
     for (i = 0; i < TPOOL_MAX_ENTRIES; i++) {
-        ((TpoolEntryInit *)F5_PTR_GET(g_tpool_entries, void))[i].tex_id = 0;
+        ((TpoolEntry *)F5_PTR_GET(g_tpool_entries, void))[i].tex_id = 0;
     }
     g_tpool_notify_mutex = engine_mutex_create();
     g_tpool_io_mutex = engine_mutex_create();
@@ -225,14 +170,14 @@ void tpool_update_pending_loads(void) {
                 }
             }
             if (bits & 1) {
-                TpoolEntryPending *ent;
+                TpoolEntry *ent;
                 InstRec *rec;
                 cnt++;
                 tpool_io_lock();
                 g_tpool_pending_mask[i >> 5] &= ~(1 << (i & TPOOL_PENDING_BIT_MASK));
-                ent = &((TpoolEntryPending *)F5_PTR_GET(g_tpool_entries, void))[i];
+                ent = &((TpoolEntry *)F5_PTR_GET(g_tpool_entries, void))[i];
                 rec = &((InstRec *)inst_rec_tbl)[((TexMatEntry2 *)texmat_table)[ent->texmat_id].inst_idx];
-                tpool_load_texture_pages(rec->u_name.name, ent);
+                tpool_load_texture_pages((TpoolInstMeta *)rec->u_name.name, ent);
                 tpool_io_unlock();
                 if (cnt >= 2) {
                     break;
@@ -250,7 +195,7 @@ u16 tpool_register_texture(TpoolTexRegArg *tex) {
     TexDescHdr texRecordKindWord;
     s32 i = 0;
     u16 free_idx = TPOOL_MAX_ENTRIES;
-    TpoolEntryReg *ent = ((TpoolEntryReg *)F5_PTR_GET(g_tpool_entries, void));
+    TpoolEntry *ent = ((TpoolEntry *)F5_PTR_GET(g_tpool_entries, void));
     u32 val;
     s32 res;
     InstRec *rec;
@@ -292,7 +237,7 @@ u16 tpool_register_texture(TpoolTexRegArg *tex) {
         texDescWord.color.rgb[2] = tex->color_b;
     }
     res = tex_desc_relay(&texRecordKindWord, &texDescWord);
-    ent = &((TpoolEntryReg *)F5_PTR_GET(g_tpool_entries, void))[free_idx];
+    ent = &((TpoolEntry *)F5_PTR_GET(g_tpool_entries, void))[free_idx];
     ent->tex_id = tex->tex_id;
     ent->texmat_id = res;
     ent->rom_off = tex->rom_off;
@@ -309,7 +254,7 @@ u16 tpool_register_texture(TpoolTexRegArg *tex) {
     return free_idx;
 }
 
-s32 tpool_load_texture_pages(PageReq *req, TexAssetDesc *tex) {
+s32 tpool_load_texture_pages(TpoolInstMeta *req, TpoolEntry *tex) {
 
     u16 tmem;
     u32 tex_off;
@@ -318,23 +263,23 @@ s32 tpool_load_texture_pages(PageReq *req, TexAssetDesc *tex) {
     InstRec *rec;
     s32 pal;
 
-    page = tpool_page_alloc((req->pages + 1) >> 1);
+    page = tpool_page_alloc((req->page_count + 1) >> 1);
     if (page == 0) {
-        req->slot = TPOOL_SLOT_PENDING;
+        req->page_slot = TPOOL_SLOT_PENDING;
         tex_off = (F5_PTR_ADDR(F5_PTR_GET(g_tpool_ram_base, void)));
-        g_tpool_pending_mask[req->idx >> 5] |= 1 << (req->idx & TPOOL_PENDING_BIT_MASK);
+        g_tpool_pending_mask[req->entry_idx >> 5] |= 1 << (req->entry_idx & TPOOL_PENDING_BIT_MASK);
     } else {
-        req->slot = page;
+        req->page_slot = page;
         g_io_activity_flags |= IO_ACTIVITY_TPOOL_READ;
         tex_off = (F5_PTR_ADDR(F5_PTR_GET(g_tpool_ram_offset_base, void))) + (page << 9);
-        drive_ring_post_read(0, g_tpool_drive_handle, tex->rom_off, req->pages << 8, tex_off);
+        drive_ring_post_read(0, g_tpool_drive_handle, tex->rom_off, req->page_count << 8, tex_off);
         g_io_activity_flags &= ~IO_ACTIVITY_TPOOL_READ;
     }
     {
-        u32 dl = req->dl;
+        u32 dl = req->dl_ptr;
         if (dl != 0) {
             u32 dl2;
-            rec = &((InstRec *)inst_rec_tbl)[((TexMatEntry2 *)texmat_table)[tex->rom_idx].inst_idx];
+            rec = &((InstRec *)inst_rec_tbl)[((TexMatEntry2 *)texmat_table)[tex->texmat_id].inst_idx];
             dl_end = dl + 0xF8;
             tmem = 0;
             if (rec->pal_id != INVALID_IDX_U16) {
@@ -353,8 +298,8 @@ s32 tpool_load_texture_pages(PageReq *req, TexAssetDesc *tex) {
 
 s32 tpool_page_alloc(s32 num_pages) {
 
-    BlockNode *node;
-    BlockNode *adj;
+    TpoolBlockNode *node;
+    TpoolBlockNode *adj;
     u16 next_idx;
     u16 cur;
     u16 blk;
@@ -362,19 +307,19 @@ s32 tpool_page_alloc(s32 num_pages) {
 
     bin = (num_pages < 4) ? (num_pages + 1) : 5;
     for (; bin < 6; bin++) {
-        blk = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[bin].next;
+        blk = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[bin].next;
         while (blk != INVALID_IDX_U16) {
-            node = &((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[blk];
+            node = &((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[blk];
             if (node->size >= num_pages) {
                 next_idx = node->next;
                 if (next_idx != INVALID_IDX_U16) {
-                    ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[next_idx].prev = node->prev;
+                    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[next_idx].prev = node->prev;
                 }
-                ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->prev].next = next_idx;
+                ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->prev].next = next_idx;
 
                 if (num_pages < node->size) {
                     next_idx = blk + num_pages;
-                    adj = &((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[next_idx];
+                    adj = &((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[next_idx];
                     if ((adj->size = node->size - num_pages) >= 2) {
                         adj[adj->size - 1].prev = next_idx;
                     }
@@ -382,17 +327,17 @@ s32 tpool_page_alloc(s32 num_pages) {
                         cur = adj->size + 1;
                     } else {
                         cur = node->prev;
-                        if (cur != INVALID_IDX_U16 && adj->size < ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size) {
+                        if (cur != INVALID_IDX_U16 && adj->size < ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size) {
                             do {
-                                cur = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].prev;
-                            } while (cur != INVALID_IDX_U16 && adj->size < ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size);
+                                cur = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].prev;
+                            } while (cur != INVALID_IDX_U16 && adj->size < ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size);
                         }
                     }
-                    if ((adj->next = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next) != INVALID_IDX_U16) {
-                        ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->next].prev = next_idx;
+                    if ((adj->next = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next) != INVALID_IDX_U16) {
+                        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->next].prev = next_idx;
                     }
                     adj->prev = cur;
-                    ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next = next_idx;
+                    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next = next_idx;
                     adj->flags = (num_pages == 1) ? TPOOL_BLK_FLAG_TAIL : 0;
                 }
 
@@ -407,11 +352,11 @@ s32 tpool_page_alloc(s32 num_pages) {
                     node->flags = TPOOL_BLK_FLAG_TAIL | TPOOL_BLK_FLAG_USED;
                 }
                 node->size = num_pages;
-                if ((node->next = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[0].next) != INVALID_IDX_U16) {
-                    ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = blk;
+                if ((node->next = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[0].next) != INVALID_IDX_U16) {
+                    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = blk;
                 }
                 node->prev = 0;
-                ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[0].next = blk;
+                ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[0].next = blk;
                 g_tpool_free_pages -= num_pages;
                 return blk;
             }
@@ -423,22 +368,22 @@ s32 tpool_page_alloc(s32 num_pages) {
 
 void tpool_page_free(s32 idx, s32 size) {
 
-    BlockNode *node = &((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[idx];
-    BlockNode *adj;
+    TpoolBlockNode *node = &((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[idx];
+    TpoolBlockNode *adj;
     u16 next_idx;
     u16 cur;
 
     g_tpool_free_pages += size;
-    if ((((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->prev].next = node->next) != INVALID_IDX_U16) {
-        ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = node->prev;
+    if ((((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->prev].next = node->next) != INVALID_IDX_U16) {
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = node->prev;
     }
 
     next_idx = node->size + idx;
     if (next_idx < g_tpool_total_pages + 7) {
-        adj = &((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[next_idx];
+        adj = &((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[next_idx];
         if (!(adj->flags & TPOOL_BLK_FLAG_USED)) {
-            if ((((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->prev].next = adj->next) != INVALID_IDX_U16) {
-                ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->next].prev = adj->prev;
+            if ((((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->prev].next = adj->next) != INVALID_IDX_U16) {
+                ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->next].prev = adj->prev;
             }
             size += adj->size;
         }
@@ -446,14 +391,14 @@ void tpool_page_free(s32 idx, s32 size) {
 
     if (idx >= 8) {
         cur = (node[-1].size >= 2) ? node[-1].prev : (u16)(idx - 1);
-        adj = &((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur];
+        adj = &((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur];
         if (!(adj->flags & TPOOL_BLK_FLAG_USED)) {
-            if ((((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->prev].next = adj->next) != INVALID_IDX_U16) {
-                ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->next].prev = adj->prev;
+            if ((((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->prev].next = adj->next) != INVALID_IDX_U16) {
+                ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[adj->next].prev = adj->prev;
             }
             idx = cur;
             size += adj->size;
-            node = &((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur];
+            node = &((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur];
         }
     }
 
@@ -471,22 +416,22 @@ void tpool_page_free(s32 idx, s32 size) {
 
     if (size < 5) {
         cur = size + 1;
-        if ((node->next = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next) != INVALID_IDX_U16) {
-            ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = idx;
+        if ((node->next = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next) != INVALID_IDX_U16) {
+            ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = idx;
         }
         node->prev = cur;
-        ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next = idx;
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next = idx;
     } else {
-        cur = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[6].prev;
-        if (size < ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size) {
+        cur = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[6].prev;
+        if (size < ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size) {
             do {
-                cur = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].prev;
-            } while (size < ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size);
+                cur = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].prev;
+            } while (size < ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].size);
         }
-        node->next = ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next;
-        ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = idx;
+        node->next = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next;
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[node->next].prev = idx;
         node->prev = cur;
-        ((BlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next = idx;
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[cur].next = idx;
     }
 }
 
@@ -494,7 +439,7 @@ void tpool_allocator_init(s32 total_pages) {
 
     s32 i = 0;
     u16 end;
-    TpoolInitBlockNode *n;
+    TpoolBlockNode *n;
 
     g_tpool_total_pages = total_pages;
     F5_PTR_SET(g_tpool_blocks, void, (void *)(heap_alloc((g_tpool_total_pages + 7) * 8, 0)));
@@ -504,23 +449,23 @@ void tpool_allocator_init(s32 total_pages) {
         F5_PTR_GET(g_tpool_ram_base, u8)[i] = fx_rand_int();
     }
     for (i = 0; i < 7; i++) {
-        ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].next = INVALID_IDX_U16;
-        ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].prev = INVALID_IDX_U16;
-        ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].size = 0;
-        ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].flags = 0;
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].next = INVALID_IDX_U16;
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].prev = INVALID_IDX_U16;
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].size = 0;
+        ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].flags = 0;
     }
     end = g_tpool_total_pages + 7;
-    n = &((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[7];
-    ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[7].prev = 5;
+    n = &((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[7];
+    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[7].prev = 5;
     n->next = 6;
     n->size = end - 7;
     n->flags = 0;
-    ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].prev = 7;
-    ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].next = INVALID_IDX_U16;
-    ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].size = end - 7;
-    ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].flags = TPOOL_BLK_FLAG_TAIL;
-    ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[5].next = 7;
-    ((TpoolInitBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[6].prev = 7;
+    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].prev = 7;
+    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].next = INVALID_IDX_U16;
+    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].size = end - 7;
+    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[end - 1].flags = TPOOL_BLK_FLAG_TAIL;
+    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[5].next = 7;
+    ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[6].prev = 7;
     g_tpool_free_pages = g_tpool_total_pages;
 }
 
@@ -529,7 +474,7 @@ void tpool_shutdown(void) {
     instance_notify_ctx_ptr_store(0);
 }
 
-void *tpool_tex_data_ptr(TpoolTexChunkHdr *tex_hdr) {
+void *tpool_tex_data_ptr(TpoolTexRegArg *tex_hdr) {
     s32 size;
 
     switch (tex_hdr->tex_flags & F5_TEX_FMT_MASK) {
@@ -540,24 +485,24 @@ void *tpool_tex_data_ptr(TpoolTexChunkHdr *tex_hdr) {
             size = 0x100;
             break;
         default:
-            return tex_hdr->payload;
+            return &tex_hdr->pixel_data;
     }
-    if (tex_hdr->tex_flags < 0) {
+    if ((s32)tex_hdr->tex_flags < 0) {
         size *= 4;
     } else {
         size *= 3;
     }
-    return tex_hdr->payload + size;
+    return &tex_hdr->pixel_data + size;
 }
 
 u16 tpool_get_texmat_id(u16 entry_idx) {
 
-    return F5_PTR_GET(g_tpool_entries, TpoolEntryPending)[entry_idx].texmat_id;
+    return F5_PTR_GET(g_tpool_entries, TpoolEntry)[entry_idx].texmat_id;
 }
 
 s32 tpool_is_translucent(u16 entry_idx) {
 
-    return F5_PTR_GET(g_tpool_entries, TpoolEntryPending)[entry_idx].is_translucent != 0;
+    return F5_PTR_GET(g_tpool_entries, TpoolEntry)[entry_idx].is_translucent != 0;
 }
 
 void tpool_io_lock(void) {
@@ -578,8 +523,8 @@ void tpool_aux_unlock(void) {
 
 void tpool_instance_notify_cb(TpoolNotifyArg *arg, s32 event_type) {
 
-    TpoolNotifyMeta *sub = &F5_PTR(TpoolNotifyInst, inst_rec_tbl)[arg->inst_idx].tpool_meta;
-    TpoolNotifyEntry *tbl = &((TpoolNotifyEntry *)F5_PTR_GET(g_tpool_entries, void))[sub->entry_idx];
+    TpoolInstMeta *sub = (TpoolInstMeta *)F5_PTR(InstRec, inst_rec_tbl)[arg->inst_idx].u_name.name;
+    TpoolEntry *tbl = &((TpoolEntry *)F5_PTR_GET(g_tpool_entries, void))[sub->entry_idx];
 
     if (event_type == 0) {
         if (sub->page_slot == 0) {
@@ -601,9 +546,9 @@ void tpool_validate_free_lists(void) {
     s32 i;
 
     for (i = 0; i < 7; i++) {
-        u16 idx = ((TpoolBlockLink *)F5_PTR_GET(g_tpool_blocks, void))[i].texmat_id;
+        u16 idx = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[i].next;
         while (idx != INVALID_IDX_U16) {
-            idx = ((TpoolBlockLink *)F5_PTR_GET(g_tpool_blocks, void))[idx].texmat_id;
+            idx = ((TpoolBlockNode *)F5_PTR_GET(g_tpool_blocks, void))[idx].next;
         }
     }
 }

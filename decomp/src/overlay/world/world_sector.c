@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "ovl_types.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_engine_structs.h"
 
 /* World sector & render-node bitflags */
 enum {
@@ -68,18 +69,6 @@ enum {
 #define WORLD_STREAM_COLDTBL_MIN     0xF000
 
 typedef struct {
-    u8 pad0[0x4];
-    s32 vert_count;     /* 0x04 */
-    u32 face_count;     /* 0x08 */
-    s32 vert_off;       /* 0x0C */
-    u16 pad10;          /* 0x10 */
-    u16 sector_count;   /* 0x12 */
-    u16 tmat_count;     /* 0x14 */
-    u8 pad16[0x1A];     /* 0x16..0x2F */
-    f32 fog_far;        /* 0x30 */
-    Vec3f offset;       /* 0x34 */
-} WrldHeader;
-typedef struct {
     u16 x;
     u16 y;
     u16 z;
@@ -127,10 +116,6 @@ typedef struct {
     s8 c[3];
     u8 pad[0x3D];
 } PaddedS8_3;
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3f;
 typedef struct {
     Vec3s v;
     s16 pad[29];
@@ -224,7 +209,7 @@ typedef struct {
     u8 ready_flag;                  /* 0x145C */
 } WorldStream;
 typedef struct {
-    F5_PTR_CELL(WrldHeader) wrld;               /* 0x0000 */
+    F5_PTR_CELL(BfnWorldHeader) wrld;               /* 0x0000 */
     F5_PTR_CELL(Vec3s) verts;                   /* 0x0004 */
     F5_PTR_CELL(Vec3s) norms;                   /* 0x0008 */
     F5_PTR_CELL(WorldFaceRec) esrf;             /* 0x000C */
@@ -280,12 +265,6 @@ typedef struct {
     f32 upZ;        /* 0x20 */
 } WorldCamPose;
 typedef struct {
-    F5_PTR_CELL(WorldCamInfo) info; /* 0x00 */
-    F5_PTR_CELL(WorldCamPose) pose; /* 0x04 */
-    u8 pad08[0x258];
-    f32 delta_time;                 /* 0x260 */
-} WorldCamArg;
-typedef struct {
     u8 pad00[0x3E];
     u16 crop_top;
     u16 crop_bottom;
@@ -295,26 +274,10 @@ typedef struct {
     s32 frameId;
 } WorldFrameState;
 typedef struct {
-    u8 pad_0[4];
-    s16 scale_x;
-    s16 scale_y;
-    F5_PTR_CELL(void) parent;
-    u8 pad_1[4];
-    s32 tex_handle;
-    u8 pad_2[8];
-    f32 depth;
-    u8 pad_3[8];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    u8 pad_2C[0x10];
-} WorldBgLayerItem;
-typedef struct {
     s16 hob_handle;
     u8 pad_0[1];
     u8 count;
-    F5_PTR_CELL(WorldBgLayerItem) items;
+    F5_PTR_CELL(BfnUiLayer) items;
 } WorldBgLayerHdr;
 typedef struct {
     u8 pad0[0x10];
@@ -359,18 +322,6 @@ typedef struct {
     u8 pad24[0x3C];
     F5_PTR_CELL(u16) face_first_vert;
 } WorldCollState;
-typedef struct {
-    u8 pad0[0x58];
-    Vec3f center;
-} WorldCullHobModel;
-typedef struct {
-    F5_PTR_CELL(WorldCullHobModel) model;
-    u8 pad04[0xA];
-    u16 sector;
-    u8 pad10[0x14];
-    f32 rot[3][3];
-    Vec3f pos;
-} WorldCullObj;
 typedef struct {
     u8 pad0[0x450];
     u8 r;
@@ -541,15 +492,15 @@ void world_sector_load(s32 level_id) {
     lvl->free_draw_nodes = g_world_max_draw_nodes;
 
     sprintf(path, "level/m%02d/wrld", level_id);
-    F5_PTR_SET(lvl->wrld, WrldHeader, asset_load_file(path, 0));
+    F5_PTR_SET(lvl->wrld, BfnWorldHeader, asset_load_file(path, 0));
     {
         f32 clamped;
-        ratio = 120.0f / F5_PTR_GET(lvl->wrld, WrldHeader)->fog_far;
+        ratio = 120.0f / F5_PTR_GET(lvl->wrld, BfnWorldHeader)->fog_far;
         clamped = (ratio < 1.0f) ? 1.0f : ((ratio > 8.0f) ? 8.0f : ratio);
         lvl->fog_scale = clamped;
     }
 
-    F5_PTR_SET(lvl->tmat_table, void, heap_alloc(F5_PTR_GET(lvl->wrld, WrldHeader)->tmat_count * 0xC, 0));
+    F5_PTR_SET(lvl->tmat_table, void, heap_alloc(F5_PTR_GET(lvl->wrld, BfnWorldHeader)->tmat_count * 0xC, 0));
 
     sprintf(path, "level/m%02d/tmat", level_id);
     tmat = asset_load_file(path, 0);
@@ -618,8 +569,8 @@ void world_sector_load(s32 level_id) {
 
     mem_fill_byte_fast(lvl->node_idx, 0xFF, 0x1200);
 
-    F5_PTR_SET(lvl->vert_remap, void, heap_alloc(F5_PTR_GET(lvl->wrld, WrldHeader)->vert_count * 2, 0));
-    mem_zero_dcache(F5_PTR_GET(lvl->vert_remap, void), F5_PTR_GET(lvl->wrld, WrldHeader)->vert_count * 2);
+    F5_PTR_SET(lvl->vert_remap, void, heap_alloc(F5_PTR_GET(lvl->wrld, BfnWorldHeader)->vert_count * 2, 0));
+    mem_zero_dcache(F5_PTR_GET(lvl->vert_remap, void), F5_PTR_GET(lvl->wrld, BfnWorldHeader)->vert_count * 2);
 
     F5_PTR_SET(lvl->vis_entries, void, heap_alloc(g_world_max_vis_sectors * 8, 0));
     F5_PTR_SET(lvl->pvs_cache, void, world_pvs_cache_init((WorldState *)lvl, (u8)level_id, 0x14));
@@ -664,7 +615,7 @@ void world_sector_stream_load(WorldState *world, u16 sector_idx) {
     u32 slab;
     u32 slab2;
     u32 slot;
-    WrldHeader *hdr;
+    BfnWorldHeader *hdr;
     u32 p0;
 
     if (vCount == 0 || (u32)sec->face_count == 0) {
@@ -708,7 +659,7 @@ void world_sector_stream_load(WorldState *world, u16 sector_idx) {
         vIdx = u12 | ((u14 & WORLD_SECTOR_VIDX_HI_BIT) << 1);
     }
     drive_ring_post_read(0, F5_PTR_GET(world->stream, WorldStream)->fileA, vIdx * 2, vIdxBytes, ((void *)F5_PTR_GET(g_world_pnts_idx_buf, void)));
-    drive_ring_post_read(0, F5_PTR_GET(world->stream, WorldStream)->fileA, ((hdr = F5_PTR_GET(world->wrld, WrldHeader), p0 = (u32)hdr ^ ((u32)hdr << 2), hdr)->vert_off + vIdx * 3) * 2, vBytes, ((void *)F5_PTR_GET(g_world_pnts_vert_buf, void)));
+    drive_ring_post_read(0, F5_PTR_GET(world->stream, WorldStream)->fileA, ((hdr = F5_PTR_GET(world->wrld, BfnWorldHeader), p0 = (u32)hdr ^ ((u32)hdr << 2), hdr)->vert_off + vIdx * 3) * 2, vBytes, ((void *)F5_PTR_GET(g_world_pnts_vert_buf, void)));
     drive_ring_post_read(0, F5_PTR_GET(world->stream, WorldStream)->fileB, sec->face_start * 4, sec->face_count * 4, F5_PTR(u32, g_world_face_read_buf));
 
     slab2 = slab;
@@ -843,16 +794,16 @@ void world_sector_build_face(WorldState *world, u32 **out_batch_ptr, u32 face_de
     (*out_face_count)++;
 }
 
-void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
+void *world_sector_traverse_portals(BfnRenderDrawCtx *cam_arg) {
     extern void mem_zero_dcache(void *, s32);
 
-    PaddedVec3f diff;
+    F5Vec3fPadded diff;
     PaddedRect4f skyRect;
     PaddedRgb3 tint;
     PaddedS8_3 amb;
     PaddedRect4f portalRect;
-    PaddedVec3f norm;
-    PaddedVec3f vert;
+    F5Vec3fPadded norm;
+    F5Vec3fPadded vert;
     WorldCamPose *pose;
     WorldCamInfo *cam;
     s32 isUnderwater;
@@ -876,7 +827,7 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
     u64 portalMask;
     s32 r, g, b;
 
-    pose = F5_PTR_GET(cam_arg->pose, WorldCamPose);
+    pose = F5_PTR_GET(cam_arg->cam, WorldCamPose);
     g_world_cam_mtx[0] = (pose->upZ * -pose->fwdY) - (-pose->upY * pose->fwdZ);
     g_world_cam_mtx[3] = (-pose->upY * pose->fwdX) - (pose->upX * -pose->fwdY);
     g_world_cam_mtx[6] = (pose->upX * pose->fwdZ) - (pose->upZ * pose->fwdX);
@@ -888,14 +839,14 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
     g_world_cam_mtx[8] = -pose->fwdY;
     g_world_unstreamed_vis_count = 0;
     sub = F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->stream, WorldStream);
-    g_world_cam_mtx[9] = (pose->posX / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.x;
-    g_world_cam_mtx[10] = (pose->posZ / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.y;
-    g_world_cam_mtx[11] = (-pose->posY / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.z;
+    g_world_cam_mtx[9] = (pose->posX / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.x;
+    g_world_cam_mtx[10] = (pose->posZ / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.y;
+    g_world_cam_mtx[11] = (-pose->posY / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.z;
     mtx_inverse_3x3(((f32 *)g_world_cam_inv_mtx), g_world_cam_mtx);
 
-    cam = F5_PTR_GET(cam_arg->info, WorldCamInfo);
+    cam = F5_PTR_GET(cam_arg->view, WorldCamInfo);
     F5_PTR_SET(g_world_cam_pos_ptr, void, (void *)((Vec3f *)&g_world_cam_mtx[9]));
-    cast_walk_rec_init_triple(((WorldState *)F5_PTR_GET(g_world_sector, void))->world_mtx, -F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.x, -F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.y, -F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.z);
+    cast_walk_rec_init_triple(((WorldState *)F5_PTR_GET(g_world_sector, void))->world_mtx, -F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.x, -F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.y, -F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.z);
     matrix_scale_mul(((WorldState *)F5_PTR_GET(g_world_sector, void))->world_mtx, 10.0f, 10.0f, 10.0f);
     sincos_rotate_buffer_scaled(((WorldState *)F5_PTR_GET(g_world_sector, void))->world_mtx, 90.0f);
 
@@ -909,12 +860,12 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
     visCount = 0;
     F5_PTR_SET(((WorldState *)F5_PTR_GET(g_world_sector, void))->head, WorldRenderNode, NULL);
     headPtr = &((WorldState *)F5_PTR_GET(g_world_sector, void))->head;
-    mem_zero_dcache(F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->vert_remap, void), F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->vert_count * 2);
+    mem_zero_dcache(F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->vert_remap, void), F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->vert_count * 2);
     queueCount = 0;
-    mem_zero_dcache(g_world_vis_sector_bits, ((F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count >> 5) + 1) * 4);
+    mem_zero_dcache(g_world_vis_sector_bits, ((F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count >> 5) + 1) * 4);
     curMinY = -1.0f;
     curMaxY = 1.0f;
-    mem_zero_dcache(g_world_sector_queue_slot, F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count);
+    mem_zero_dcache(g_world_sector_queue_slot, F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count);
 
     g_world_proj_cot_y = cam->fov * 0.008726646f;
     curMinX = -1.0f;
@@ -975,7 +926,7 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
     ((WorldState *)F5_PTR_GET(g_world_sector, void))->scaled_g = (u8)(((((WorldState *)F5_PTR_GET(g_world_sector, void))->ambient_g * g) >> 8) * ((WorldState *)F5_PTR_GET(g_world_sector, void))->ambient_scale >> 8);
     ((WorldState *)F5_PTR_GET(g_world_sector, void))->scaled_b = (u8)(((((WorldState *)F5_PTR_GET(g_world_sector, void))->ambient_b * b) >> 8) * ((WorldState *)F5_PTR_GET(g_world_sector, void))->ambient_scale >> 8);
 
-    mem_zero_dcache(((WorldState *)F5_PTR_GET(g_world_sector, void))->vis_bits, ((F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count >> 5) + 1) * 4);
+    mem_zero_dcache(((WorldState *)F5_PTR_GET(g_world_sector, void))->vis_bits, ((F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count >> 5) + 1) * 4);
     ((WorldState *)F5_PTR_GET(g_world_sector, void))->vis_bits[(u32)startSect >> 5] |= 1 << (startSect & WORLD_BITWORD_MASK);
 
     do {
@@ -1104,15 +1055,15 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
                                 if (curSect == startSect) {
                                     Vec3s *n = &F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->norms, Vec3s)[pr->normIdx];
                                     Vec3s *v = &F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->verts, Vec3s)[pr->vertIdx];
-                                    norm.v.x = (f32)n->x * 0.000061035156f;
-                                    norm.v.y = (f32)n->y * 0.000061035156f;
-                                    norm.v.z = (f32)n->z * 0.000061035156f;
-                                    vert.v.x = (f32)v->x * FX_INV_256;
-                                    vert.v.y = (f32)v->y * FX_INV_256;
-                                    vert.v.z = (f32)v->z * FX_INV_256;
-                                    if (fabsf(norm.v.x * (((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->x - vert.v.x) +
-                                              norm.v.y * (((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->y - vert.v.y) +
-                                              norm.v.z * (((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->z - vert.v.z)) < 0.002f) {
+                                    norm.x = (f32)n->x * 0.000061035156f;
+                                    norm.y = (f32)n->y * 0.000061035156f;
+                                    norm.z = (f32)n->z * 0.000061035156f;
+                                    vert.x = (f32)v->x * FX_INV_256;
+                                    vert.y = (f32)v->y * FX_INV_256;
+                                    vert.z = (f32)v->z * FX_INV_256;
+                                    if (fabsf(norm.x * (((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->x - vert.x) +
+                                              norm.y * (((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->y - vert.y) +
+                                              norm.z * (((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->z - vert.z)) < 0.002f) {
                                         pMinY = -1.0f;
                                         pMaxY = 1.0f;
                                         pMinX = -1.0f;
@@ -1170,16 +1121,16 @@ void *world_sector_traverse_portals(WorldCamArg *cam_arg) {
                                             g_world_portal_queue_keys[queueCount] = (nextSect << 16) | slot;
                                             *qSlotPtr = (u8)(slot + 1);
                                             sect = &F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->sect, WorldSector)[nextSect];
-                                            diff.v.x = (f32)sect->centerX * FX_INV_256 - ((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->x;
+                                            diff.x = (f32)sect->centerX * FX_INV_256 - ((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->x;
                                             queueCount++;
-                                            diff.v.y = (f32)sect->centerY * FX_INV_256 - ((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->y;
-                                            diff.v.z = (f32)sect->centerZ * FX_INV_256 - ((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->z;
+                                            diff.y = (f32)sect->centerY * FX_INV_256 - ((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->y;
+                                            diff.z = (f32)sect->centerZ * FX_INV_256 - ((Vec3f *)F5_PTR_GET(g_world_cam_pos_ptr, void))->z;
                                             g_world_portal_mask_a[slot] = (g_world_portal_mask_b[slot] = 0ULL);
                                             g_world_portal_queue_rects[slot].minX = pMinX;
                                             g_world_portal_queue_rects[slot].minY = pMinY;
                                             g_world_portal_queue_rects[slot].maxX = pMaxX;
                                             g_world_portal_queue_rects[slot].maxY = pMaxY;
-                                            g_world_portal_queue_dist_sq[slot] = diff.v.x * diff.v.x + diff.v.y * diff.v.y + diff.v.z * diff.v.z;
+                                            g_world_portal_queue_dist_sq[slot] = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
                                             sector_portal_chain_build(((WorldState *)F5_PTR_GET(g_world_sector, void)), sect->portal_start, pvsIdx, (nextSect << 16) | (queueCount << 8) | slot);
                                             sector_queue_link_propagate(nextSect, queueCount, slot);
                                         }
@@ -1224,21 +1175,21 @@ void *world_bg_layer_alloc(u32 item_count, s32 tex_handle) {
     WorldBgLayerHdr *hdr;
     u32 i;
 
-    sz = item_count * sizeof(WorldBgLayerItem) + 8;
+    sz = item_count * sizeof(BfnUiLayer) + 8;
     hdr = heap_alloc(sz, 0);
     mem_zero_dcache(hdr, sz);
-    F5_PTR_SET(hdr->items, WorldBgLayerItem, (WorldBgLayerItem *)(hdr + 1));
+    F5_PTR_SET(hdr->items, BfnUiLayer, (BfnUiLayer *)(hdr + 1));
     hdr->count = item_count;
     for (i = 0; i < item_count; i++) {
-        F5_PTR_SET(F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].parent, void, hdr);
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].scale_x = 1;
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].scale_y = 1;
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].depth = 126.94312f;
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].tex_handle = tex_handle;
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].r = 0xFF;
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].g = 0x80;
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].b = 0;
-        F5_PTR_GET(hdr->items, WorldBgLayerItem)[i].a = 0xFF;
+        F5_PTR_SET(F5_PTR_GET(hdr->items, BfnUiLayer)[i].tex_or_flags, u16, (u16 *)hdr);
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].w = 1;
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].h = 1;
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].z = 126.94312f;
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].user_data = tex_handle;
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].color.r = 0xFF;
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].color.g = 0x80;
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].color.b = 0;
+        F5_PTR_GET(hdr->items, BfnUiLayer)[i].color.a = 0xFF;
     }
     hdr->hob_handle = tex_load_single(&k_str_wbg, 0, 0);
     return hdr;
@@ -1352,12 +1303,12 @@ void world_sector_evict_stale(WorldState *state, u16 sector_idx) {
 
     tpool_io_unlock();
     cache->scan_cursor += WORLD_EVICT_SCAN_BATCH;
-    if (cache->scan_cursor >= (s16)F5_PTR_GET(state->wrld, WrldHeader)->sector_count) {
+    if (cache->scan_cursor >= (s16)F5_PTR_GET(state->wrld, BfnWorldHeader)->sector_count) {
         cache->scan_cursor = 0;
     }
     cache->frame_tick++;
     if (cache->frame_tick == 0) {
-        mem_zero_dcache(cache->timers, (u16)F5_PTR_GET(state->wrld, WrldHeader)->sector_count * 2);
+        mem_zero_dcache(cache->timers, (u16)F5_PTR_GET(state->wrld, BfnWorldHeader)->sector_count * 2);
     }
 }
 
@@ -1376,7 +1327,7 @@ void world_sector_stream_thread(void **sync) {
             goto done;
         }
         osRecvMesg(F5_PTR_GET(sub->mutex_mq, void), NULL, 1);
-        for (i = 0; i < F5_PTR_GET(g->wrld, WrldHeader)->sector_count; i++) {
+        for (i = 0; i < F5_PTR_GET(g->wrld, BfnWorldHeader)->sector_count; i++) {
             u32 byte_idx = i >> 3;
             u32 bit_idx = i & 7;
             u32 mask;
@@ -1416,7 +1367,7 @@ void world_sector_stream_sync_step(void) {
     u32 i;
 
     osRecvMesg(F5_PTR_GET(sub->mutex_mq, void), NULL, 1);
-    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count; i++) {
+    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count; i++) {
         u32 byte_idx = i >> 3;
         u32 bit_idx = i & 7;
         u32 mask;
@@ -1527,7 +1478,7 @@ void world_vidx_cache_init(u32 cache_bytes) {
     mem_fill_byte_fast(cache->slot_sz, INVALID_IDX_U8, 0x100);
     face_idx = 0;
     face = F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->esrf, WorldFaceRec);
-    while (face_idx < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->face_count) {
+    while (face_idx < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->face_count) {
         face->cache_slot = INVALID_IDX_U8;
         face_idx += 1;
         face += 1;
@@ -1695,7 +1646,7 @@ u16 *world_face_get_vert_indices(WorldFaceRec *entry) {
     if (entry->cache_slot == inv) {
         u32 idx = (u32)(entry - F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->esrf, WorldFaceRec));
         u32 lo = 0;
-        u32 hi = F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count - 1;
+        u32 hi = F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count - 1;
         u32 prev;
         u32 mid;
         WorldSector *e;
@@ -1722,7 +1673,7 @@ u16 *world_face_get_vert_indices(WorldFaceRec *entry) {
 
 s32 world_point_in_sector(Vec3f *point, u16 sector_idx) {
 
-    PaddedVec3f diff;
+    F5Vec3fPadded diff;
     Vec3sBuf p;
     WorldSector *sec;
     Vec3s *vert;
@@ -1762,11 +1713,11 @@ s32 world_point_in_sector(Vec3f *point, u16 sector_idx) {
                 vy = (f32)vert->y * FX_INV_256;
                 vz = (f32)vert->z * FX_INV_256;
                 intDot = norm->x * (vert->x - p.v.x) + norm->y * (vert->y - p.v.y) + norm->z * (vert->z - p.v.z);
-                diff.v.x = point->x - vx;
-                diff.v.y = point->y - vy;
-                diff.v.z = point->z - vz;
-                len = sqrtf(diff.v.x * diff.v.x + diff.v.y * diff.v.y + diff.v.z * diff.v.z);
-                rawDot = (f32)norm->x * diff.v.x + (f32)norm->y * diff.v.y + (f32)norm->z * diff.v.z;
+                diff.x = point->x - vx;
+                diff.y = point->y - vy;
+                diff.z = point->z - vz;
+                len = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+                rawDot = (f32)norm->x * diff.x + (f32)norm->y * diff.y + (f32)norm->z * diff.z;
                 inv = 0.00006103515625f / len;
                 dot = rawDot * inv;
                 if (dot < -0.002f || dot > 1.002f) {
@@ -1794,11 +1745,11 @@ s32 world_point_in_sector(Vec3f *point, u16 sector_idx) {
             f32 rawDot;
             norm = &F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->norms, Vec3s)[F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->esrf, WorldFaceRec)[i].vidx_hi & MASK_14BIT];
             vert = &F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->verts, Vec3s)[F5_PTR_GET(((WorldCollState *)F5_PTR_GET(g_world_coll_state, void))->face_first_vert, u16)[i]];
-            diff.v.x = point->x - (f32)vert->x * FX_INV_256;
-            diff.v.y = point->y - (f32)vert->y * FX_INV_256;
-            diff.v.z = point->z - (f32)vert->z * FX_INV_256;
-            len = sqrtf(diff.v.x * diff.v.x + diff.v.y * diff.v.y + diff.v.z * diff.v.z);
-            rawDot = (f32)norm->x * diff.v.x + (f32)norm->y * diff.v.y + (f32)norm->z * diff.v.z;
+            diff.x = point->x - (f32)vert->x * FX_INV_256;
+            diff.y = point->y - (f32)vert->y * FX_INV_256;
+            diff.z = point->z - (f32)vert->z * FX_INV_256;
+            len = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+            rawDot = (f32)norm->x * diff.x + (f32)norm->y * diff.y + (f32)norm->z * diff.z;
             inv = 0.00006103515625f / len;
             dot = rawDot * inv;
             if (dot < -0.002f || dot > 1.002f) {
@@ -1814,7 +1765,7 @@ static __inline__ u16 find_sector(Vec3f *vec) {
 
     u32 i;
 
-    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count; i++) {
+    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count; i++) {
         if (world_point_in_sector(vec, i) != 0) {
             return i;
         }
@@ -1829,8 +1780,8 @@ void world_sector_init_collision(Vec3f *vec) {
 
     F5_PTR_SET(g_world_coll_state, void, (void *)(heap_alloc(sizeof(WorldCollState), 0)));
     mem_zero_dcache(((WorldCollState *)F5_PTR_GET(g_world_coll_state, void)), sizeof(WorldCollState));
-    F5_PTR_SET(((WorldCollState *)F5_PTR_GET(g_world_coll_state, void))->face_first_vert, u16, heap_alloc(F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->face_count * 2, 0));
-    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->face_count; i++) {
+    F5_PTR_SET(((WorldCollState *)F5_PTR_GET(g_world_coll_state, void))->face_first_vert, u16, heap_alloc(F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->face_count * 2, 0));
+    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->face_count; i++) {
         F5_PTR_GET(((WorldCollState *)F5_PTR_GET(g_world_coll_state, void))->face_first_vert, u16)[i] = *world_face_get_vert_indices(&F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->esrf, WorldFaceRec)[i]) & WORLD_VIDX_MASK;
     }
     ((WorldCollState *)F5_PTR_GET(g_world_coll_state, void))->pos = *vec;
@@ -1851,7 +1802,7 @@ static __inline__ u16 find_sector_u15(Vec3f *pos, u16 prev) {
     if (prev != INVALID_IDX_U16 && world_point_in_sector(pos, prev) != 0) {
         return prev;
     }
-    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count; i++) {
+    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count; i++) {
         if (world_point_in_sector(pos, i) != 0) {
             return i;
         }
@@ -1859,10 +1810,10 @@ static __inline__ u16 find_sector_u15(Vec3f *pos, u16 prev) {
     return prev;
 }
 
-s32 world_sector_cull_hob(WorldCullObj *mesh, Vec3f *pos_override, f32 radius) {
+s32 world_sector_cull_hob(BfnHobInst *mesh, Vec3f *pos_override, f32 radius) {
 
-    PaddedVec3f cam_pos;
-    PaddedVec3f world_pos;
+    F5Vec3fPadded cam_pos;
+    F5Vec3fPadded world_pos;
     Rect4f *bounds;
     f32 invZ;
     f32 projR;
@@ -1870,22 +1821,22 @@ s32 world_sector_cull_hob(WorldCullObj *mesh, Vec3f *pos_override, f32 radius) {
     f32 projX;
 
     if (pos_override == NULL) {
-        mtx34_transform_point(mesh->rot, &F5_PTR_GET(mesh->model, WorldCullHobModel)->center, &cam_pos.v);
-        world_pos.v.x = (cam_pos.v.x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.x;
-        world_pos.v.y = (cam_pos.v.z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.y;
-        world_pos.v.z = (-cam_pos.v.y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.z;
+        mtx34_transform_point(mesh->world_mtx, &F5_PTR_GET(mesh->def, BfnHobModelDef)->bounds_center, (Vec3f *)&cam_pos);
+        world_pos.x = (cam_pos.x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.x;
+        world_pos.y = (cam_pos.z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.y;
+        world_pos.z = (-cam_pos.y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.z;
     } else {
-        world_pos.v.x = (pos_override->x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.x;
-        world_pos.v.y = (pos_override->z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.y;
-        world_pos.v.z = (-pos_override->y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.z;
+        world_pos.x = (pos_override->x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.x;
+        world_pos.y = (pos_override->z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.y;
+        world_pos.z = (-pos_override->y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.z;
     }
 
-    if (mesh->sector == INVALID_IDX_U16) {
-        mesh->sector = find_sector_u15(&world_pos.v, mesh->sector);
+    if (mesh->sector_id == INVALID_IDX_U16) {
+        mesh->sector_id = find_sector_u15((Vec3f *)&world_pos, mesh->sector_id);
     }
 
     {
-        s32 sec = mesh->sector;
+        s32 sec = mesh->sector_id;
         if (sec != INVALID_IDX_U16) {
             if (!(g_world_vis_sector_bits[sec >> 5] & (1 << (sec & WORLD_BITWORD_MASK)))) {
                 return 0;
@@ -1896,23 +1847,23 @@ s32 world_sector_cull_hob(WorldCullObj *mesh, Vec3f *pos_override, f32 radius) {
         }
     }
 
-    mtx34_transform_point(((f32 (*)[4])g_world_cam_inv_mtx), &world_pos.v, &cam_pos.v);
+    mtx34_transform_point(((f32 (*)[4])g_world_cam_inv_mtx), (Vec3f *)&world_pos, (Vec3f *)&cam_pos);
     radius *= 0.1f;
-    if (cam_pos.v.z + radius > 0.0f) {
-        if (cam_pos.v.z != 0.0f) {
-            invZ = g_world_proj_cot_y / cam_pos.v.z;
+    if (cam_pos.z + radius > 0.0f) {
+        if (cam_pos.z != 0.0f) {
+            invZ = g_world_proj_cot_y / cam_pos.z;
         } else {
             invZ = 100000.0f;
         }
         radius *= invZ;
-        projY = cam_pos.v.y * invZ;
+        projY = cam_pos.y * invZ;
         if (projY + radius < bounds->minY) {
             return 0;
         }
         if (projY - radius > bounds->maxY) {
             return 0;
         }
-        projX = cam_pos.v.x * invZ * g_world_proj_aspect_scale;
+        projX = cam_pos.x * invZ * g_world_proj_aspect_scale;
         if (projX + radius < bounds->minX) {
             return 0;
         }
@@ -1930,7 +1881,7 @@ static __inline__ u16 find_sector_u16(Vec3f *pos, u16 prev) {
     if (prev != INVALID_IDX_U16 && world_point_in_sector(pos, prev) != 0) {
         return prev;
     }
-    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count; i++) {
+    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count; i++) {
         if (world_point_in_sector(pos, i) != 0) {
             return i;
         }
@@ -1938,34 +1889,34 @@ static __inline__ u16 find_sector_u16(Vec3f *pos, u16 prev) {
     return prev;
 }
 
-s32 world_sector_cull_point(void *unused_ctx, WorldCullObj *actor, Vec3f *pos_override, f32 radius) {
+s32 world_sector_cull_point(void *unused_ctx, BfnHobInst *actor, Vec3f *pos_override, f32 radius) {
 
-    PaddedVec3f world_pos;
-    PaddedVec3f cam_pos;
+    F5Vec3fPadded world_pos;
+    F5Vec3fPadded cam_pos;
     u16 sector;
 
     if (pos_override == NULL) {
-        world_pos.v.x = (actor->pos.x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.x;
-        world_pos.v.y = (actor->pos.z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.y;
-        world_pos.v.z = (-actor->pos.y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.z;
+        world_pos.x = (actor->world_pos.x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.x;
+        world_pos.y = (actor->world_pos.z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.y;
+        world_pos.z = (-actor->world_pos.y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.z;
     } else {
-        world_pos.v.x = (pos_override->x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.x;
-        world_pos.v.y = (pos_override->z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.y;
-        world_pos.v.z = (-pos_override->y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->offset.z;
+        world_pos.x = (pos_override->x / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.x;
+        world_pos.y = (pos_override->z / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.y;
+        world_pos.z = (-pos_override->y / 10.0f) + F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->offset.z;
     }
 
-    sector = find_sector_u16(&world_pos.v, actor->sector);
+    sector = find_sector_u16((Vec3f *)&world_pos, actor->sector_id);
     if (sector != INVALID_IDX_U16) {
-        actor->sector = sector;
+        actor->sector_id = sector;
         if (g_world_vis_sector_bits[sector >> 5] & (1 << (sector & WORLD_BITWORD_MASK))) {
-            mtx34_transform_point(((f32 (*)[4])g_world_cam_inv_mtx), &world_pos.v, &cam_pos.v);
-            if (cam_pos.v.z + radius > 0.0f) {
-                f32 invZ = g_world_proj_cot_y / cam_pos.v.z;
+            mtx34_transform_point(((f32 (*)[4])g_world_cam_inv_mtx), (Vec3f *)&world_pos, (Vec3f *)&cam_pos);
+            if (cam_pos.z + radius > 0.0f) {
+                f32 invZ = g_world_proj_cot_y / cam_pos.z;
                 f32 projY;
                 f32 projX;
                 Rect4f *bounds;
                 radius *= (invZ / 10.0f);
-                projY = cam_pos.v.y * invZ;
+                projY = cam_pos.y * invZ;
                 bounds = &((Rect4f *)F5_PTR_GET(g_world_vis_rects, void))[g_world_sector_to_vis_idx[sector]];
                 if (projY + radius < bounds->minY) {
                     return 0;
@@ -1973,7 +1924,7 @@ s32 world_sector_cull_point(void *unused_ctx, WorldCullObj *actor, Vec3f *pos_ov
                 if (projY - radius > bounds->maxY) {
                     return 0;
                 }
-                projX = cam_pos.v.x * invZ * g_world_proj_aspect_scale;
+                projX = cam_pos.x * invZ * g_world_proj_aspect_scale;
                 if (projX + radius < bounds->minX) {
                     return 0;
                 }
@@ -1989,7 +1940,7 @@ s32 world_sector_cull_point(void *unused_ctx, WorldCullObj *actor, Vec3f *pos_ov
 
 void world_sector_get_ambient_rgb(u16 sector_idx, Color3 *out_color) {
 
-    if (g_is_indoor_sector_level == 0 || sector_idx >= F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count) {
+    if (g_is_indoor_sector_level == 0 || sector_idx >= F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count) {
         out_color->r = g_env_lighting_state.r;
         out_color->g = g_env_lighting_state.g;
         out_color->b = g_env_lighting_state.b;
@@ -2021,7 +1972,7 @@ void *world_pvs_cache_init(WorldState *world, u8 level_id, u16 slot_count) {
 
     cache = (WorldPvsCache *)heap_alloc(0x9E8, 0);
     cache->slot_count = slot_count;
-    cache->entry_stride = (F5_PTR_GET(world->wrld, WrldHeader)->sector_count + 7) >> 3;
+    cache->entry_stride = (F5_PTR_GET(world->wrld, BfnWorldHeader)->sector_count + 7) >> 3;
     cache->lru_tick = 0;
     mem_fill_byte_fast(cache->sector_to_slot, 0xFF, 0x900);
     cache->used_mask[0] = 0;
@@ -2055,7 +2006,7 @@ void world_sector_stream_init(WorldState *world, u8 level_id, s32 unused_param) 
     mem_zero_dcache(init, 0x1460);
     F5_PTR_SET(init->sync_mutex, void, engine_mutex_create());
     F5_PTR_SET(init->mutex_mq, void, engine_mutex_create());
-    init->pvs_byte_len = (F5_PTR_GET(((WorldState *)world)->wrld, WrldHeader)->sector_count + 7) >> 3;
+    init->pvs_byte_len = (F5_PTR_GET(((WorldState *)world)->wrld, BfnWorldHeader)->sector_count + 7) >> 3;
     sprintf(path, k_str_level_md2_pnts, level_id);
     init->fileA = drive_ring_post_open(0, g_data_drive, path, 0);
     sprintf(path, k_str_level_md2_gsrf, level_id);
@@ -2071,7 +2022,7 @@ void world_sector_preload_pvs(WorldStream *stream, u16 sector_idx) {
     c_memcpy(stream->wanted_bits, src, stream->pvs_byte_len);
     c_memcpy(stream->loaded_bits, src, stream->pvs_byte_len);
     stream->ready_flag = 0;
-    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count; i++) {
+    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count; i++) {
         if ((stream->wanted_bits[i >> 3] >> (i & 7)) & 1) {
             world_sector_stream_load(((WorldState *)F5_PTR_GET(g_world_sector, void)), i);
         }
@@ -2122,7 +2073,7 @@ s32 world_find_sector(Vec3f *point, u16 hint_sector) {
     if ((hint_sector != INVALID_IDX_U16) && (world_point_in_sector(point, hint_sector) != 0)) {
         return hint_sector;
     }
-    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, WrldHeader)->sector_count; i++) {
+    for (i = 0; i < F5_PTR_GET(((WorldState *)F5_PTR_GET(g_world_sector, void))->wrld, BfnWorldHeader)->sector_count; i++) {
         sector_idx = i & INVALID_IDX_U16;
         if (world_point_in_sector(point, sector_idx) != 0) {
             return sector_idx;
@@ -2131,17 +2082,17 @@ s32 world_find_sector(Vec3f *point, u16 hint_sector) {
     return hint_sector;
 }
 
-s32 world_sector_render_frame(WorldCamArg *cam_arg) {
+s32 world_sector_render_frame(BfnRenderDrawCtx *cam_arg) {
 
     s32 ret;
 
     g_world_prev_frame_counter = g_world_frame_counter;
     g_world_frame_counter += 1;
-    pose_to_mtx34_scaled(g_world_cam_mtx, (s32)(unsigned long)F5_PTR_GET(cam_arg->pose, void), 1.0f);
+    pose_to_mtx34_scaled(g_world_cam_mtx, (s32)(unsigned long)F5_PTR_GET(cam_arg->cam, void), 1.0f);
     mtx_inverse_3x3(((f32 *)g_world_cam_inv_mtx), g_world_cam_mtx);
     F5_PTR_SET(g_world_cam_pos_ptr, void, (void *)(&g_world_cam_mtx[9]));
-    dyn_light_update_all(cam_arg->delta_time);
-    ret = (s32)(unsigned long)world_sector_traverse_portals((WorldCamArg *)cam_arg);
-    F5_PTR_GET(cam_arg->info, WorldCamInfo)->visible_lights = dyn_light_collect_visible(F5_PTR(void, g_light_mgr), cam_arg);
+    dyn_light_update_all(cam_arg->dt);
+    ret = (s32)(unsigned long)world_sector_traverse_portals((BfnRenderDrawCtx *)cam_arg);
+    F5_PTR_GET(cam_arg->view, WorldCamInfo)->visible_lights = dyn_light_collect_visible(F5_PTR(void, g_light_mgr), cam_arg);
     return ret;
 }

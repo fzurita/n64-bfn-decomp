@@ -27,7 +27,7 @@
     "ovl_tus_complete": 130,
     "ovl_tus_funcs_done": 0,
     "ovl_tus_pending": 0,
-    "source_files_scanned": 285,
+    "source_files_scanned": 286,
     "source_undefined_type_tokens": 0,
     "source_generic_typedef_aliases": 0,
     "source_address_based_identifiers": 0,
@@ -1871,7 +1871,7 @@
         "pad_field_access": 4,
         "goto_block_n": 0,
         "untyped_ptr_index": 0,
-        "tbaa_field_cast": 64,
+        "tbaa_field_cast": 137,
         "midfile_externs": 164
       },
       "switches": {
@@ -1899,7 +1899,7 @@
         "tbaa_field_cast": [
           [
             "overlay/craft/craft_collision.c",
-            9
+            79
           ],
           [
             "overlay/collision/collision.c",
@@ -1943,7 +1943,7 @@
       }
     },
     "include": {
-      "files_scanned": 22,
+      "files_scanned": 23,
       "patterns": {
         "undefined_types": 0,
         "pad_field_access": 0,

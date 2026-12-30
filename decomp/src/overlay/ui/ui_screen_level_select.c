@@ -4,6 +4,7 @@
 #include "n64_pad.h"
 #include "ovl_types.h"
 #include "f5_shared_types.h"
+#include "bfn_engine_structs.h"
 
 #define LVLSEL_SAVE_SLOT_COUNT   3
 #define LVLSEL_CAROUSEL_STEP_DEG 120
@@ -51,37 +52,11 @@ typedef struct {
 } LevelCanvasCtx;
 
 typedef struct {
-    /* 0x00 */ u8 pad_00[0x34];
-    /* 0x34 */ u8 save_slot;
-} LevelGameCtx;
-
-typedef struct UiLayerRec {
-    /* 0x00 */ u8 pad_00[0x04];
-    /* 0x04 */ s16 w;
-    /* 0x08 */ F5_PTR_CELL(u16) text;
-    /* 0x0C */ u8 pad_0C[0x08];
-    /* 0x14 */ f32 x;
-    /* 0x18 */ f32 y;
-    /* 0x1C */ f32 view_scale;
-    /* 0x20 */ f32 sx;
-    /* 0x24 */ f32 sy;
-    /* 0x28 */ ColorRGBA col;
-    /* 0x2C */ u8 pad_2C[0x08];
-    /* 0x34 */ u8 alpha_alt;
-    /* 0x35 */ u8 pad_35[0x07];
-} UiLayerRec;
-
-typedef struct {
     /* 0x00 */ u8 pad_00[0x10];
     /* 0x10 */ f32 scale;
     /* 0x14 */ ColorRGBA col;
     /* 0x18 */ u8 pad_18[0x10];
 } LevelMenuSlot;
-
-typedef struct {
-    /* 0x000 */ u8 pad_00[0x808];
-    /* 0x808 */ u8 line_height;
-} LevelFontData;
 
 typedef struct {
     /* 0x0000 */ u8 pad_00[0x11F4];
@@ -195,7 +170,7 @@ extern void save_name_unpack(u16, char *);
 extern void save_medals_unpack(void *, void *, u8 *);
 extern void rot_matrix_y_deg(LevelMtx44 *, f32);
 extern void mtx34_transform_point(LevelMtx44 *, F5Vec3fPadded *, F5Vec3fPadded *);
-extern void ui_layer_list_set_priority(void *, UiLayerRec *, s32);
+extern void ui_layer_list_set_priority(void *, BfnUiLayer *, s32);
 extern void color_rgb_bytes_store(u8, u8, u8);
 extern void ui_layer_place(s32, s32, s32, u8, u16, u16, s32, void *);
 void ui_screen_level_select_menu_input(s32 *state_out);
@@ -212,7 +187,7 @@ void ui_screen_level_select_text_init(void);
 void ui_screen_level_select_layer_init(void);
 void ui_screen_level_select_alpha_update(f32 alpha_val, s32 state);
 
-extern LevelGameCtx g_game_ctx;
+extern BfnGameCtx g_game_ctx;
 extern LevelMenuSlot g_level_info[];
 extern LevelSaveSlot g_level_slots[LVLSEL_SAVE_SLOT_COUNT];
 
@@ -256,7 +231,7 @@ s32 ui_screen_level_select_run(void) {
         g_ui_canvas_ctx.head = 0;
         switch (state) {
         case LVLSEL_STATE_FRAME_SLIDE:
-            if (ui_anim_track_eval(0, &F5_PTR(UiLayerRec, g_ui_layer_pool)[1].x) != 0) {
+            if (ui_anim_track_eval(0, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].x) != 0) {
                 if (g_ui_initialized != 0) {
                     state = LVLSEL_STATE_PANEL_SLIDE;
                 } else {
@@ -265,10 +240,10 @@ s32 ui_screen_level_select_run(void) {
             }
             break;
         case LVLSEL_STATE_PANEL_SLIDE:
-            ui_anim_track_eval(3, &F5_PTR(UiLayerRec, g_ui_layer_pool)[11].x);
-            ui_anim_track_eval(4, &F5_PTR(UiLayerRec, g_ui_layer_pool)[12].x);
-            ui_anim_track_eval(1, &F5_PTR(UiLayerRec, g_ui_layer_pool)[9].x);
-            if (ui_anim_track_eval(2, &F5_PTR(UiLayerRec, g_ui_layer_pool)[10].x) != 0) {
+            ui_anim_track_eval(3, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[11].x);
+            ui_anim_track_eval(4, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[12].x);
+            ui_anim_track_eval(1, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].x);
+            if (ui_anim_track_eval(2, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[10].x) != 0) {
                 dl_ushort_table_ptr_set(((s32 *)g_level_color_cfg));
                 state = LVLSEL_STATE_ALPHA_TRANS;
             }
@@ -390,9 +365,9 @@ void ui_screen_level_select_menu_input(s32 *state_out) {
             g_level_tab = (g_level_tab + 1) % 3;
         }
         if ((*state_out != LVLSEL_STATE_MAIN_INPUT) || (g_level_tab != LVLSEL_TAB_SLOT)) {
-            F5_PTR(UiLayerRec, g_ui_layer_pool)[6].col.r = 0;
-            F5_PTR(UiLayerRec, g_ui_layer_pool)[7].col.r = 0;
-            F5_PTR(UiLayerRec, g_ui_layer_pool)[8].col.r = 0;
+            F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.r = 0;
+            F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].color.r = 0;
+            F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].color.r = 0;
         }
     }
 }
@@ -408,7 +383,7 @@ void ui_screen_level_select_tab_input(s32 *state_out) {
     ui_anim_track_eval(6, &anim_val);
     switch (g_level_tab) {
     case LVLSEL_TAB_SLOT:
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG + 7].col.r = (u32)anim_val;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG + 7].color.r = (u32)anim_val;
         if (input_pressed_buttons(0) & F5_PAD_CONFIRM) {
             ui_sfx_move();
             if (F5_PTR_GET(g_level_slots[g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG + 1].rec, LevelSaveRec) != NULL) {
@@ -437,8 +412,8 @@ void ui_screen_level_select_tab_input(s32 *state_out) {
                 ui_sfx_move();
                 ui_text_layout(5, string_table_get(0xFA), 1.0f, -1);
                 ui_text_layout(6, string_table_get(0xFB), 1.0f, -1);
-                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = 0;
-                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = 0;
+                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = 0;
+                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = 0;
                 g_level_fade_alt_t = 0.0f;
                 g_level_menu_flags = 0;
                 g_level_slot_choice = LVLSEL_CONFIRM_NO;
@@ -467,10 +442,10 @@ void ui_screen_level_select_tab_input(s32 *state_out) {
     }
     ui_text_layout(1, string_table_get(0xF0), delete_scale, -1);
     ui_text_layout(2, string_table_get(0xE5), back_scale, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->alpha_alt = delete_glow;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, UiLayerRec)->alpha_alt = back_glow;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->alpha = delete_glow;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, BfnUiLayer)->alpha = back_glow;
     if (g_level_tab != LVLSEL_TAB_SLOT) {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), g_level_tab, UiLayerRec)->y += (f32)(F5_PTR_AT(LevelFontData, g_ui_primary_font, 9)->line_height - 6) * 0.5f * g_level_info[g_level_tab].scale * 0.20000005f;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), g_level_tab, BfnUiLayer)->y += (f32)(F5_PTR_AT(BfnFontData, g_ui_primary_font, 9)->line_height - 6) * 0.5f * g_level_info[g_level_tab].scale * 0.20000005f;
     }
 }
 
@@ -492,30 +467,30 @@ void ui_screen_level_select_fade_update(f32 alpha_val) {
         is_visible = 0;
     }
     alpha_byte = (u32)alpha_val;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 14, UiLayerRec)->col.a = alpha_byte;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 15, UiLayerRec)->col.a = alpha_byte;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 14, BfnUiLayer)->color.a = alpha_byte;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 15, BfnUiLayer)->color.a = alpha_byte;
     if (g_level_submenu != 0) {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, UiLayerRec)->col.a = alpha_byte;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = alpha_byte;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = alpha_byte;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, BfnUiLayer)->color.a = alpha_byte;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = alpha_byte;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = alpha_byte;
     } else {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->col.a = alpha_byte;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, UiLayerRec)->col.a = alpha_byte;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->color.a = alpha_byte;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, BfnUiLayer)->color.a = alpha_byte;
     }
     for (medal_idx = 0; medal_idx < LVLSEL_MEDAL_TIERS; medal_idx++) {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10 + medal_idx, UiLayerRec)->col.a = alpha_byte;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10 + medal_idx, BfnUiLayer)->color.a = alpha_byte;
     }
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 7, UiLayerRec)->col.a = (alpha_byte * g_level_info[7].col.a) >> 8;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, UiLayerRec)->col.a = alpha_byte;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 9, UiLayerRec)->col.a = (alpha_byte * g_level_info[9].col.a) >> 8;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xF].col.a = alpha_byte;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[2].col.a = alpha_byte;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[3].w = is_visible * 6;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[4].w = is_visible * 6;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[5].w = is_visible * 6;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[6].w = is_visible * 3;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[7].w = is_visible * 3;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[8].w = is_visible * 3;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 7, BfnUiLayer)->color.a = (alpha_byte * g_level_info[7].col.a) >> 8;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, BfnUiLayer)->color.a = alpha_byte;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 9, BfnUiLayer)->color.a = (alpha_byte * g_level_info[9].col.a) >> 8;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xF].color.a = alpha_byte;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].color.a = alpha_byte;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].w = is_visible * 6;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].w = is_visible * 6;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].w = is_visible * 6;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].w = is_visible * 3;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].w = is_visible * 3;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].w = is_visible * 3;
 }
 
 void ui_screen_level_select_fade_alt(f32 alpha_val, s32 state) {
@@ -524,21 +499,21 @@ void ui_screen_level_select_fade_alt(f32 alpha_val, s32 state) {
 
     if (g_level_delete_mode == 0) {
         if (state == LVLSEL_STATE_ALT_FADE_IN) {
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->col.a = 0xFF - alpha;
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, UiLayerRec)->col.a = 0xFF - alpha;
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, UiLayerRec)->col.a = alpha;
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = alpha;
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->color.a = 0xFF - alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, BfnUiLayer)->color.a = 0xFF - alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, BfnUiLayer)->color.a = alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = alpha;
         } else {
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, UiLayerRec)->col.a = 0xFF - alpha;
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, UiLayerRec)->col.a = alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, BfnUiLayer)->color.a = 0xFF - alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, BfnUiLayer)->color.a = alpha;
         }
     } else {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->col.a = alpha;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, UiLayerRec)->col.a = alpha;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, UiLayerRec)->col.a = 0xFF - alpha;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = 0xFF - alpha;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = 0xFF - alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->color.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, BfnUiLayer)->color.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, BfnUiLayer)->color.a = 0xFF - alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = 0xFF - alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = 0xFF - alpha;
     }
 }
 
@@ -556,8 +531,8 @@ void ui_screen_level_select_code_input(s32 *state_out) {
             if (g_level_code_len == LVLSEL_NAME_MAX_LEN) {
                 ui_text_layout(5, string_table_get(0xFA), 1.0f, -1);
                 ui_text_layout(6, string_table_get(0xFB), 1.0f, -1);
-                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = 0;
-                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = 0;
+                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = 0;
+                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = 0;
                 g_level_fade_alt_t = 1.0f;
                 g_level_slot_choice = LVLSEL_CONFIRM_YES;
                 g_level_submenu = 1;
@@ -611,7 +586,7 @@ void ui_screen_level_select_slot_input(s32 *state_out) {
                 }
                 sndVolume(0, 0x5DC, 0xFD);
                 sndVolume(0, 0x5DC, 0xFE);
-                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->alpha_alt = 0xFF;
+                F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->alpha = 0xFF;
                 g_level_return_code = 1;
                 *state_out = LVLSEL_STATE_ALPHA_TRANS;
             } else {
@@ -620,16 +595,16 @@ void ui_screen_level_select_slot_input(s32 *state_out) {
                     save_slot_delete(g_level_slots[g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG + 1].slot_id);
                     F5_PTR_SET(g_level_slots[g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG + 1].rec, LevelSaveRec, NULL);
                     ui_text_layout(1, string_table_get(0xF0), 1.0f, -1);
-                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->col.a = 0;
-                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->alpha_alt = 0;
+                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->color.a = 0;
+                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->alpha = 0;
                     g_level_menu_flags = 0;
                     g_level_carousel_t = 0.0f;
                     *state_out = LVLSEL_STATE_SLOT_ERASE;
                 } else {
                     ui_sfx_move();
                     g_level_menu_flags = 0;
-                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, UiLayerRec)->alpha_alt = 0;
-                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->alpha_alt = 0xFF;
+                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, BfnUiLayer)->alpha = 0;
+                    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->alpha = 0xFF;
                     g_level_slot_choice = LVLSEL_CONFIRM_NO;
                     g_level_delete_mode = 0;
                     *state_out = LVLSEL_STATE_ALT_FADE_OUT;
@@ -647,7 +622,7 @@ void ui_screen_level_select_slot_input(s32 *state_out) {
 do_cancel:
             ui_sfx_select();
             g_level_menu_flags = 0;
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->alpha_alt = 0;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->alpha = 0;
             anim_val = 255.0f;
             if (g_level_submenu != 0) {
                 strcpy(g_level_slots[g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG + 1].name, "---");
@@ -666,11 +641,11 @@ do_cancel:
     }
     ui_text_layout(5, string_table_get(0xFA), yes_scale, -1);
     ui_text_layout(6, string_table_get(0xFB), no_scale, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->alpha_alt = yes_glow;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->alpha_alt = no_glow;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->alpha = yes_glow;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->alpha = no_glow;
     {
         s32 slot_idx = choice + 5;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, UiLayerRec)->y += (f32)(F5_PTR_AT(LevelFontData, g_ui_primary_font, 9)->line_height - 6) * 0.5f * g_level_info[slot_idx].scale * 0.20000005f;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), slot_idx, BfnUiLayer)->y += (f32)(F5_PTR_AT(BfnFontData, g_ui_primary_font, 9)->line_height - 6) * 0.5f * g_level_info[slot_idx].scale * 0.20000005f;
     }
 }
 
@@ -755,28 +730,28 @@ void ui_screen_level_select_carousel_update(s32 *state_out, f32 scale_factor) {
         z = out_vec.z - -3.0f;
         px = 2.0f * (out_vec.x / z);
         card_scale = 2.0f * (px - (2.0f * ((out_vec.x - 0.5f) / z))) * scale_factor;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].x = (px * 300.0f) - (card_scale * 109.44f);
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].y = (card_scale * -134.40001f) + -4.0f;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].sx = card_scale * 1.14f;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].sy = card_scale * 1.2f;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 6].x = F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].x + (card_scale * 3.0f);
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 6].y = F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].y + (card_scale * 6.0f);
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 6].sx = F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].sx;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 6].sy = F5_PTR(UiLayerRec, g_ui_layer_pool)[card_idx + 3].sy;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].x = (px * 300.0f) - (card_scale * 109.44f);
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].y = (card_scale * -134.40001f) + -4.0f;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].sx = card_scale * 1.14f;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].sy = card_scale * 1.2f;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 6].x = F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].x + (card_scale * 3.0f);
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 6].y = F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].y + (card_scale * 6.0f);
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 6].sx = F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].sx;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 6].sy = F5_PTR(BfnUiLayer, g_ui_layer_pool)[card_idx + 3].sy;
     }
     cur = g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG;
     next = ((cur + 3) % 3) - 1;
     prev = ((cur + 2) % 3) - 1;
     alpha = (u8)(255 - (u8)(ease * 127.0f));
     incoming_bright = (u8)(ease * 127.0f) + 128;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[cur + 4].col)->r = alpha;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[cur + 4].col)->g = alpha;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[cur + 4].col)->b = alpha;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[cur + 4].col)->a = 0xFF;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].col)->r = incoming_bright;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].col)->g = incoming_bright;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].col)->b = incoming_bright;
-    (&F5_PTR(UiLayerRec, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].col)->a = 0xFF;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[cur + 4].color)->r = alpha;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[cur + 4].color)->g = alpha;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[cur + 4].color)->b = alpha;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[cur + 4].color)->a = 0xFF;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].color)->r = incoming_bright;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].color)->g = incoming_bright;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].color)->b = incoming_bright;
+    (&F5_PTR(BfnUiLayer, g_ui_layer_pool)[(*state_out == LVLSEL_STATE_CAROUSEL_CW ? prev : next) + 4].color)->a = 0xFF;
     if (g_level_carousel_t < 0.4f) {
         g_level_carousel_advance = 1;
         alpha = (u8)(((0.4f - g_level_carousel_t) * 255.0f) / 0.4f);
@@ -796,24 +771,24 @@ void ui_screen_level_select_carousel_update(s32 *state_out, f32 scale_factor) {
             ui_text_layout(7, g_level_row_text[next], 1.0f, -1);
             ui_text_layout(8, g_level_row_text[cur], 1.0f, -1);
             ui_text_layout(9, g_level_row_text[prev], 1.0f, -1);
-            ui_layer_list_set_priority(F5_PTR(void, g_ui_fade_handle), &F5_PTR(UiLayerRec, g_ui_layer_pool)[next + 4], 0x14);
-            ui_layer_list_set_priority(F5_PTR(void, g_ui_fade_handle), &F5_PTR(UiLayerRec, g_ui_layer_pool)[cur + 4], 0x1E);
-            ui_layer_list_set_priority(F5_PTR(void, g_ui_fade_handle), &F5_PTR(UiLayerRec, g_ui_layer_pool)[prev + 4], 0x14);
+            ui_layer_list_set_priority(F5_PTR(void, g_ui_fade_handle), &F5_PTR(BfnUiLayer, g_ui_layer_pool)[next + 4], 0x14);
+            ui_layer_list_set_priority(F5_PTR(void, g_ui_fade_handle), &F5_PTR(BfnUiLayer, g_ui_layer_pool)[cur + 4], 0x1E);
+            ui_layer_list_set_priority(F5_PTR(void, g_ui_fade_handle), &F5_PTR(BfnUiLayer, g_ui_layer_pool)[prev + 4], 0x14);
             ui_screen_level_select_score_text(cur);
         }
         alpha = (g_level_carousel_t >= 0.8f) ? 0xFF : (u8)(255.0f - (((0.8f - g_level_carousel_t) * 255.0f) / 0.4f));
     }
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 7, UiLayerRec)->col.a = (alpha * g_level_info[7].col.a) >> 8;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, UiLayerRec)->col.a = alpha;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 9, UiLayerRec)->col.a = (alpha * g_level_info[9].col.a) >> 8;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 7, BfnUiLayer)->color.a = (alpha * g_level_info[7].col.a) >> 8;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, BfnUiLayer)->color.a = alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 9, BfnUiLayer)->color.a = (alpha * g_level_info[9].col.a) >> 8;
     for (card_idx = 0; card_idx < LVLSEL_MEDAL_TIERS; card_idx++) {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), card_idx + 10, UiLayerRec)->col.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), card_idx + 10, BfnUiLayer)->color.a = alpha;
     }
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[2].col.a = alpha;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].color.a = alpha;
     if (*state_out == LVLSEL_STATE_CAROUSEL_CW) {
-        F5_PTR_SET(F5_PTR(UiLayerRec, g_ui_layer_pool)[13].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[13].string_index]);
+        F5_PTR_SET(F5_PTR(BfnUiLayer, g_ui_layer_pool)[13].tex_or_flags, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[13].string_index]);
     } else {
-        F5_PTR_SET(F5_PTR(UiLayerRec, g_ui_layer_pool)[14].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[13].string_index]);
+        F5_PTR_SET(F5_PTR(BfnUiLayer, g_ui_layer_pool)[14].tex_or_flags, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[13].string_index]);
     }
     if (g_level_carousel_t > 0.8f) {
         g_level_carousel_angle += (s32)ang;
@@ -823,8 +798,8 @@ void ui_screen_level_select_carousel_update(s32 *state_out, f32 scale_factor) {
         if (g_level_carousel_angle < -120) {
             g_level_carousel_angle += 360;
         }
-        F5_PTR_SET(F5_PTR(UiLayerRec, g_ui_layer_pool)[13].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[12].string_index]);
-        F5_PTR_SET(F5_PTR(UiLayerRec, g_ui_layer_pool)[14].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[12].string_index]);
+        F5_PTR_SET(F5_PTR(BfnUiLayer, g_ui_layer_pool)[13].tex_or_flags, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[12].string_index]);
+        F5_PTR_SET(F5_PTR(BfnUiLayer, g_ui_layer_pool)[14].tex_or_flags, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_icon_cfg[12].string_index]);
         *state_out = LVLSEL_STATE_MAIN_INPUT;
     }
 }
@@ -850,9 +825,9 @@ void ui_screen_level_select_slot_update(s32 *state_out) {
         ease = 1.0f - math_ease_in_out_quad(clamp_max1(g_level_carousel_t / 0.4f));
         card_alpha = (u8)(u32)(clamp_min0(1.0f - g_level_carousel_t / 0.4f) * 255.0f);
         g_level_slot_fade = 1;
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[2].col.a = card_alpha;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].color.a = card_alpha;
         for (text_idx = 10; text_idx < 14; text_idx++) {
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), text_idx, UiLayerRec)->col.a = card_alpha;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), text_idx, BfnUiLayer)->color.a = card_alpha;
         }
     } else {
         ease = math_ease_in_out_quad(clamp_max1((g_level_carousel_t - 0.4f) / 0.4f));
@@ -861,33 +836,33 @@ void ui_screen_level_select_slot_update(s32 *state_out) {
             g_level_slot_fade = 0;
             ui_text_layout(8, ((LevelStr4 *)g_level_default_name)->s, 1.0f, -1);
             *(LevelStr4 *)g_level_row_text[g_level_carousel_angle / LVLSEL_CAROUSEL_STEP_DEG] = (*(LevelStr4 *)g_level_default_name);
-            F5_PTR_SET(F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_string_index]);
+            F5_PTR_SET(F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].tex_or_flags, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_level_string_index]);
         }
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[2].w = 0;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].w = 0;
         for (text_idx = 10; text_idx < 14; text_idx++) {
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), text_idx, UiLayerRec)->w = 0;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), text_idx, BfnUiLayer)->w = 0;
         }
     }
 
     scale = !(ease > 0.01f) ? 0.01f : ease;
     prompt_alpha = (u8)(u32)(clamp_min0(1.0f - g_level_carousel_t / 0.8f) * 255.0f);
 
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, UiLayerRec)->col.a = card_alpha;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = prompt_alpha;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = prompt_alpha;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, UiLayerRec)->col.a = prompt_alpha;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->col.a = 0xFF - prompt_alpha;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, UiLayerRec)->col.a = 0xFF - prompt_alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, BfnUiLayer)->color.a = card_alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = prompt_alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = prompt_alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, BfnUiLayer)->color.a = prompt_alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->color.a = 0xFF - prompt_alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, BfnUiLayer)->color.a = 0xFF - prompt_alpha;
 
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].x = scale * -109.44f;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].y = scale * -134.40001f + -4.0f;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].sx = scale * 1.14f;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].sy = scale * 1.2f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].x = scale * -109.44f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].y = scale * -134.40001f + -4.0f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].sx = scale * 1.14f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].sy = scale * 1.2f;
 
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx + 3].x = F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].x + scale * 3.0f;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx + 3].y = F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].y + scale * 6.0f;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx + 3].sx = F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].sx;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx + 3].sy = F5_PTR(UiLayerRec, g_ui_layer_pool)[slot_idx].sy;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx + 3].x = F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].x + scale * 3.0f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx + 3].y = F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].y + scale * 6.0f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx + 3].sx = F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].sx;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx + 3].sy = F5_PTR(BfnUiLayer, g_ui_layer_pool)[slot_idx].sy;
 
     if (g_level_carousel_t > 0.8f) {
         g_level_tab = LVLSEL_TAB_SLOT;
@@ -899,20 +874,20 @@ void ui_screen_level_select_score_text(s8 slot_offset) {
 
     u32 medal_idx;
 
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[2].w = LVLSEL_MEDAL_TIERS;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].w = LVLSEL_MEDAL_TIERS;
     ui_text_layout(0xA, g_level_slots[slot_offset + 1].strs[0], 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10, BfnUiLayer)->color.a = 0;
     for (medal_idx = 1; medal_idx < LVLSEL_MEDAL_TIERS; medal_idx++) {
         ui_text_layout(medal_idx + 0xA, g_level_slots[slot_offset + 1].strs[medal_idx], 1.0f, 0xA);
     }
     if (F5_PTR_GET(g_level_slots[slot_offset + 1].rec, LevelSaveRec) != NULL) {
         if (g_level_slots[slot_offset + 1].strs[3][0] == '0') {
-            F5_PTR(UiLayerRec, g_ui_layer_pool)[2].w = 3;
-            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10, UiLayerRec)->w -= 1;
+            F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].w = 3;
+            F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10, BfnUiLayer)->w -= 1;
         }
     } else {
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[2].w = 0;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10, UiLayerRec)->w = 0;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].w = 0;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 10, BfnUiLayer)->w = 0;
     }
 }
 
@@ -920,101 +895,101 @@ void ui_screen_level_select_text_init(void) {
 
     ui_text_layout(0, string_table_get(0xEF), 1.0f, -1);
     ui_text_layout(1, string_table_get(0xF0), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->color.a = 0;
     ui_text_layout(2, string_table_get(0xE5), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, BfnUiLayer)->color.a = 0;
     ui_text_layout(3, string_table_get(0xF8), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, BfnUiLayer)->color.a = 0;
     ui_text_layout(4, string_table_get(0xF9), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 4, BfnUiLayer)->color.a = 0;
     ui_text_layout(5, string_table_get(0xFA), 1.0f, -1);
     ui_text_layout(6, string_table_get(0xFB), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = 0;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = 0;
     ui_text_layout(7, g_level_header_text[0], 1.0f, -1);
     ui_text_layout(8, g_level_header_text[1], 1.0f, -1);
     ui_text_layout(9, g_level_header_text[2], 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 7, UiLayerRec)->col.a = 0;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, UiLayerRec)->col.a = 0;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 9, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 7, BfnUiLayer)->color.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 8, BfnUiLayer)->color.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 9, BfnUiLayer)->color.a = 0;
     ui_screen_level_select_score_text(0);
     ui_text_layout(0xE, string_table_get(0xEB), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 14, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 14, BfnUiLayer)->color.a = 0;
     ui_text_layout(0xF, string_table_get(0xE9), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 15, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 15, BfnUiLayer)->color.a = 0;
     ui_text_layout(0x10, string_table_get(0xEA), 1.0f, -1);
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 16, UiLayerRec)->col.a = 0;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 16, BfnUiLayer)->color.a = 0;
 }
 
 void ui_screen_level_select_layer_init(void) {
 
     color_rgb_bytes_store(((LevelHudColor *)g_level_color_cfg)->r, ((LevelHudColor *)g_level_color_cfg)->g, ((LevelHudColor *)g_level_color_cfg)->b);
     ui_layer_place(1, 1, 1, 0xFF, 1, 1, 0x02400003, NULL);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[1].col.r = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[1].col.g = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[1].col.b = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[1].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.a = 0xFF;
     ui_layer_place(3, 3, 0, 0x14, 0, 7, 0x02401003, NULL);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[3].col.r = 0x80;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[3].col.g = 0x80;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[3].col.b = 0x80;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[3].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.r = 0x80;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.g = 0x80;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.b = 0x80;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].color.a = 0xFF;
     ui_layer_place(2, 9, 2, 0, 4, 1, 0x02401003, NULL);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[2].col.r = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[2].col.g = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[2].col.b = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[2].col.a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].color.a = 0;
     if (F5_PTR_GET(g_level_slots[1].rec, LevelSaveRec) != NULL) {
         if (g_level_slots[1].strs[3][0] == '0') {
-            F5_PTR(UiLayerRec, g_ui_layer_pool)[2].w = 3;
+            F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].w = 3;
         }
     } else {
-        F5_PTR(UiLayerRec, g_ui_layer_pool)[2].w = 0;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].w = 0;
     }
     ui_layer_place(4, 4, 0, 0x1E, 0, 7, 0x02401003, NULL);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[4].col.r = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[4].col.g = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[4].col.b = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[4].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].color.a = 0xFF;
     ui_layer_place(5, 5, 0, 0x14, 0, 7, 0x02401003, NULL);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[5].col.r = 0x80;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[5].col.g = 0x80;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[5].col.b = 0x80;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[5].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.r = 0x80;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.g = 0x80;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.b = 0x80;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].color.a = 0xFF;
     ui_layer_place(6, 6, 0, 0x13, 0, 1, 0x02401013, &g_level_layer_cfg_b);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[6].col.r = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[6].col.g = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[6].col.b = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[6].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.a = 0xFF;
     ui_layer_place(7, 6, 0, 0x13, 0, 1, 0x02401013, &g_level_layer_cfg_b);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[7].col.r = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[7].col.g = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[7].col.b = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[7].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].color.a = 0xFF;
     ui_layer_place(8, 6, 0, 0x13, 0, 1, 0x02401013, &g_level_layer_cfg_b);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[8].col.r = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[8].col.g = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[8].col.b = 0;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[8].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].color.a = 0xFF;
     ui_layer_place(9, 0xA, 3, 0x28, 1, 7, 0x02400000, NULL);
     ui_layer_place(0xA, 0xA, 4, 0x28, 1, 7, 0x02402000, NULL);
     ui_layer_place(0xB, 0xB, 5, 0x28, 4, 1, 0x02402000, NULL);
     ui_layer_place(0xC, 0xB, 6, 0x28, 4, 1, 0x02404000, NULL);
     ui_layer_place(0xD, 0xC, 7, 0x19, 1, 4, 0x02401003, NULL);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xD].col.r = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xD].col.g = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xD].col.b = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xD].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.a = 0xFF;
     ui_layer_place(0xE, 0xC, 8, 0x19, 1, 4, 0x02403003, NULL);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xE].col.r = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xE].col.g = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xE].col.b = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xE].col.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.a = 0xFF;
     ui_layer_place(0xF, 0xE, 9, 0xA, 2, 1, 0x02401013, &g_level_layer_cfg_a);
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xF].col.r = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xF].col.g = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xF].col.b = 0xFF;
-    F5_PTR(UiLayerRec, g_ui_layer_pool)[0xF].col.a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xF].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xF].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xF].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xF].color.a = 0;
 }
 
 void ui_screen_level_select_alpha_update(f32 alpha_val, s32 state) {
@@ -1024,13 +999,13 @@ void ui_screen_level_select_alpha_update(f32 alpha_val, s32 state) {
     ui_passcode_wheel_update(math_ease_in_out_quad(alpha_val / 255.0f), 0, 0);
     alpha = (u32)(255.0f - alpha_val);
     if (state == LVLSEL_STATE_NAME_FADE_OUT) {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, UiLayerRec)->col.a = alpha;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, UiLayerRec)->col.a = alpha;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, UiLayerRec)->col.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 3, BfnUiLayer)->color.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 5, BfnUiLayer)->color.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 6, BfnUiLayer)->color.a = alpha;
     } else {
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, UiLayerRec)->col.a = alpha;
-        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, UiLayerRec)->col.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 1, BfnUiLayer)->color.a = alpha;
+        F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 2, BfnUiLayer)->color.a = alpha;
     }
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 15, UiLayerRec)->col.a = alpha;
-    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 16, UiLayerRec)->col.a = 0xFF - alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 15, BfnUiLayer)->color.a = alpha;
+    F5_PTR_IDX_LOAD(F5_PTR_GET(g_ui_text_slots, void), 16, BfnUiLayer)->color.a = 0xFF - alpha;
 }

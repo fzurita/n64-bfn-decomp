@@ -3,16 +3,13 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef struct {
     u8 pad0[9];
     u8 obj_flag_a;
     u8 obj_flag_b;
 } MissionObjFlags;
-typedef struct {
-    u8 pad0[0x14];
-    s8 lives_remaining;
-} MissionOutcomeInit;
 typedef struct {
     u8 pad_00[0x10];
     Vec3f start_pos;
@@ -22,54 +19,8 @@ typedef struct {
     s32 script_offset;
 } LevelStartObj;
 typedef struct {
-    u8 pad_00[0x1B8];
-    s32 player_actor_id;
-} PlayerCraftMgrInit;
-typedef struct {
-    s32 words[12];
-} Mat4x3;
-typedef struct {
-    u16 btns;
-    s8 stick_x;
-    s8 stick_y;
-    u8 status;
-} BfPadSlotRec;
-typedef struct {
-    u16 w;
-    u16 h;
-} ScreenDim;
-typedef struct {
-    s32 list_player;
-    s32 list_units;
-    s32 list_slot2;
-    s32 list_slot3;
-    s32 list_slot4;
-    s32 list_slot5;
-    s32 list_slot6;
-    s32 list_slot7;
-    s32 list_slot8;
-    s32 list_slot9;
-    s32 list_targetable;
-    s32 list_slot11;
-    s32 list_slot12;
-    s32 list_hud_always;
-} GlobalLists;
-typedef struct {
-    s32 outcome_code;
-    u32 time;
-    s32 shots_fired;
-    s32 shots_hit;
-    u8 objectives_done;
-    u8 enemies_killed;
-    u8 friendlies_saved;
-    u8 bonuses_collected;
-    s8 lives_remaining;
-    u8 pad_15;
-    u8 pad_16;
-} MissionStats;
-typedef struct {
     F5_PTR_CELL(void) next;
-    Mat4x3 mat;
+    F5Mtx4x3 mat;
 } MatNode;
 typedef struct ListHead {
     F5_PTR_CELL(struct ListHead) next;
@@ -78,21 +29,25 @@ typedef struct ListHead {
     F5_PTR_CELL(MatNode) xform_node;
 } ListHead;
 typedef struct {
-    F5_PTR_CELL(void) render_list;
-    s32 light_list;
-} RenderCtx;
+    F5_PTR_CELL(void) draw_list;         /* 0x00 */
+    s32 light_list;                      /* 0x04 */
+    F5_PTR_CELL(void *) overlay_list;    /* 0x08 */
+    s32 overlay_count;                   /* 0x0C */
+    u8 pad10[0x14];
+    F5Mtx4x3 mat;                          /* 0x24..0x54 */
+} SceneRenderCtx;
 typedef struct {
     F5_PTR_CELL(void) next;
     u32 prev_flags;
     u32 draw_flags;
     u32 render_flags;
-    F5_PTR_CELL(RenderCtx) sub_ctx;
+    F5_PTR_CELL(SceneRenderCtx) sub_ctx;
     u8 pad14[0xC];
     u32 aux_flags;
     u8 pad24[0x20];
 } DrawNode;
 typedef struct {
-    F5_PTR_CELL(RenderCtx) ctx;      /* 0x00 */
+    F5_PTR_CELL(SceneRenderCtx) ctx; /* 0x00 */
     F5_PTR_CELL(Vec3f) cam_pos;      /* 0x04 */
     F5_PTR_CELL(void) lists[6];      /* 0x08..0x1F */
     ListHead head0;      /* 0x20..0x2F */
@@ -105,18 +60,6 @@ typedef struct {
     ViewportScene vp[2]; /* 0x000..0x25F */
     f32 dt;              /* 0x260 */
 } MainScene;
-typedef struct {
-    u8 pad0[0x6C];
-    s32 craft_state_ptr;
-    u8 pad70[0xB0];
-    s32 craft_flags;
-} PlayerObj;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(PlayerObj) player;   /* 0x1B0 */
-    u8 pad1B4[0xC];
-    s32 lives_count;          /* 0x1C0 */
-} PlayerCraftMgrLoop;
 typedef struct {
     u8 pad0[2];
     u8 obj_inactive;
@@ -150,27 +93,6 @@ typedef struct {
 typedef struct {
     F5_PTR_CELL(void) next;
 } ScenePassNode;
-typedef struct {
-    s32 dummy;
-} ScenePassList;
-typedef struct {
-    F5_PTR_CELL(void) draw_list;         /* 0x00 */
-    u8 pad4[4];
-    F5_PTR_CELL(void *) overlay_list;    /* 0x08 */
-    s32 overlay_count;                   /* 0x0C */
-    u8 pad10[0x14];
-    Mat4x3 mat;                          /* 0x24..0x54 */
-} SceneRenderCtx;
-typedef struct {
-    F5_PTR_CELL(SceneRenderCtx) ctx; /* 0x00 */
-    u8 pad4[4];
-    F5_PTR_CELL(ScenePassList) pass_sky; /* 0x08 */
-    F5_PTR_CELL(ScenePassList) pass_space_bg; /* 0x0C */
-    F5_PTR_CELL(WaterPassNode) pass_water; /* 0x10 */
-    F5_PTR_CELL(ScenePassList) pass_main; /* 0x14 */
-    u8 pad18[4];
-    F5_PTR_CELL(ScenePassList) pass_hud; /* 0x1C */
-} SceneSubmitArgs;
 
 extern s32 g_game_state_flags;
 extern s32 g_water_draw_node;
@@ -198,10 +120,10 @@ extern s32 g_light_mgr;
 extern s32 g_level_stream_handle;
 extern u32 g_level_start_script_ptr;
 extern s32 g_level_sky_actor_id;
-extern GlobalLists g_entity_type_lists;
+extern BfnEntityLists g_entity_type_lists;
 extern s32 g_frame_count;
 extern f32 g_frame_dt;
-extern BfPadSlotRec g_pad_slots;
+extern PadSlotRec g_pad_slots;
 extern f32 g_level_timer_values[32];
 extern u32 g_level_timer_a;
 extern u32 g_level_timer_b;
@@ -215,7 +137,7 @@ extern F5_PTR_CELL(ObjTable) g_level_data;
 extern f32 g_letterbox_cur;
 extern f32 g_letterbox_target;
 extern MainScene g_main_scene;
-extern MissionStats g_mission_stats;
+extern BfnMissionOutcome g_mission_stats;
 extern f32 g_level_exit_fade_timer;
 extern u8 g_is_low_ram_4mb;
 extern u8 g_is_low_res_mode;
@@ -253,7 +175,7 @@ extern void level_objects_load(char *);
 extern LevelStartObj *level_obj_find_by_name(const char *);
 extern void player_craft_mgr_init(void *);
 extern void player_craft_spawn(void *, s32, u8);
-extern void player_craft_sync_option_flags(PlayerCraftMgrInit *, s32);
+extern void player_craft_sync_option_flags(BfnPlayerCraftMgr *, s32);
 extern void weapons_init(void);
 extern void laser_flyby_reset(void);
 extern void explosions_init(void);
@@ -278,8 +200,8 @@ extern s32 pad_records_pump(void);
 extern void dc0_retry_wait(void);
 extern void ring_cursor_zeroer(void);
 extern void logo_float_table_fill(f32 *, f32);
-extern void matrix_scale_init(Mat4x3 *, f32, f32, f32);
-extern void vec3_add_inplace(Mat4x3 *, f32, f32, f32);
+extern void matrix_scale_init(F5Mtx4x3 *, f32, f32, f32);
+extern void vec3_add_inplace(F5Mtx4x3 *, f32, f32, f32);
 extern void node_pending_pair_clear(DrawNode *);
 extern void dl_frame_seal(void);
 extern void frame_post_seal_gc(s32);
@@ -299,7 +221,7 @@ extern void actor_send_msg(s32, s32, void *);
 extern void actor_update_new_spawns(UpdateCtx *);
 extern void actor_ai_update_reticle_fade(UpdateCtx *);
 extern void camera_update_all(f32);
-extern RenderCtx *camera_setup_viewport(s32, s32, s32, s32, s32, s32);
+extern SceneRenderCtx *camera_setup_viewport(s32, s32, s32, s32, s32, s32);
 extern Vec3f *camera_get_active(s32);
 extern void sound_listener_update(f32);
 extern void sound_reverb_update(f32);
@@ -312,7 +234,7 @@ extern void heightmap_ring_update(MainScene *);
 extern void water_update_scroll(f32);
 extern void spawn_grid_update(void);
 extern void trigger_volume_update(s32, s32);
-extern void craft_get_aim_hardpoint_xform(PlayerObj *, void *);
+extern void craft_get_aim_hardpoint_xform(BfnPlayerCraftSlot *, void *);
 extern void hud_craft_actor_message(void);
 extern void hud_craft_color_set(u8 *, f32);
 extern void fireworks_update(UpdateCtx *);
@@ -334,7 +256,7 @@ extern void dl_append_rect_arg_b_set(s32);
 extern void dl_append_rect_arg_a_set(s32);
 extern void frame_counter_reset(void);
 extern void ui_boot_logo_render_pass(s32, SceneRenderCtx *);
-extern void matrix_identity_init(Mat4x3 *);
+extern void matrix_identity_init(F5Mtx4x3 *);
 extern s32 pad_controllers_reset_all();
 extern s32 speech_pause();
 extern s32 hud_target_visibility();
@@ -365,7 +287,7 @@ extern void shadow_pool_free(void);
 extern void dyn_light_mgr_destroy(void);
 extern void speech_resume(void);
 extern s32 pad_record_flags_clear_by_channel(s32);
-void level_render_scene(SceneSubmitArgs *args);
+void level_render_scene(MainScene *scene);
 void level_pause_enter(void);
 void level_bonus_stream_update(void);
 void level_scene_seal_cb(void);
@@ -421,8 +343,8 @@ void level_load_init(void) {
     cutscene_letterbox_reset();
     coll_mesh_list_init();
     death_cam_reset();
-    mem_zero_dcache(((MissionOutcomeInit *)g_mission_outcome), 0x18);
-    ((MissionOutcomeInit *)g_mission_outcome)->lives_remaining = 3;
+    mem_zero_dcache(((BfnMissionOutcome *)g_mission_outcome), 0x18);
+    ((BfnMissionOutcome *)g_mission_outcome)->lives_remaining = 3;
     laser_flyby_reset();
     flyby_sfx_pool_reset(&g_flyby_sfx_pool);
     static_obj_emitters_reset_slots();
@@ -480,7 +402,7 @@ void level_load_init(void) {
     music_init();
     camera_system_init();
     {
-        void *p = ((PlayerCraftMgrInit *)g_player_craft_mgr);
+        void *p = ((BfnPlayerCraftMgr *)g_player_craft_mgr);
         player_craft_mgr_init(p);
         if (g_current_level_id < 0x14U) {
             default_craft = k_level_default_craft[g_current_level_id];
@@ -489,7 +411,7 @@ void level_load_init(void) {
         }
         player_craft_spawn(p, 0, default_craft);
     }
-    player_actor_id = ((PlayerCraftMgrInit *)g_player_craft_mgr)->player_actor_id;
+    player_actor_id = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[0];
     level_obj_find_by_name("player_StartPosition")->start_actor_id = player_actor_id;
     camera_force_player_mode(0, 1, player_actor_id);
     sound_listener_init();
@@ -502,7 +424,7 @@ void level_load_init(void) {
     hud_radar_models_load();
     g_level_exit_flags = 0;
     level_config_spawn_level16_turrets();
-    player_craft_sync_option_flags(((PlayerCraftMgrInit *)g_player_craft_mgr), 0);
+    player_craft_sync_option_flags(((BfnPlayerCraftMgr *)g_player_craft_mgr), 0);
     F5_PTR_SET(scene_seal_handle_p, void, (void *)(level_scene_seal_cb));
     eeprom_async_task_start();
     if (g_current_level_id == LEVEL_SPECIAL_DARK) {
@@ -537,15 +459,15 @@ static inline s32 cutscene_ready_for_fade(void) {
     return 1;
 }
 
-static inline PlayerObj *get_player_craft_slot(PlayerCraftMgrLoop *craft_mgr, s32 idx) {
+static inline BfnPlayerCraftSlot *get_player_craft_slot(BfnPlayerCraftMgr *craft_mgr, s32 idx) {
     if ((u32)idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET((&craft_mgr->player)[idx], PlayerObj);
+    return F5_PTR_GET(craft_mgr->slots[idx], BfnPlayerCraftSlot);
 }
 
-static inline s32 has_flag(PlayerObj *p, u32 mask) {
-    return (p->craft_flags & mask) == mask;
+static inline s32 has_flag(BfnPlayerCraftSlot *p, u32 mask) {
+    return (p->flags & mask) == mask;
 }
 
 static inline s32 camera_fov_changed(void) {
@@ -559,12 +481,12 @@ void level_run_main_loop(void) {
     UpdateCtx update_ctx;
     u8 fade_color[4];
     f32 logo_vec[3];
-    Mat4x3 tmp_mat;
+    F5Mtx4x3 tmp_mat;
     u32 prev_btns;
     ScenePassNode *sector_sky_node;
     s32 started_flag;
     s32 first_frame;
-    PlayerCraftMgrLoop *craft_mgr = ((PlayerCraftMgrLoop *)g_player_craft_mgr);
+    BfnPlayerCraftMgr *craft_mgr = ((BfnPlayerCraftMgr *)g_player_craft_mgr);
     F5_PTR_CELL(ObjEntry) *obj_p;
     ObjEntry *obj;
     f32 logo_scale;
@@ -580,8 +502,8 @@ void level_run_main_loop(void) {
     g_frame_dt = 0.0f;
     if (g_current_level_id == LEVEL_QUEENS_GAMBIT && g_carry_stats_to_next_level != 0) {
         g_frame_dt = 0.0f;
-        (*(MissionStats *)g_mission_outcome) = g_mission_stats;
-        ((MissionStats *)g_mission_outcome)->outcome_code = 0;
+        (*(BfnMissionOutcome *)g_mission_outcome) = g_mission_stats;
+        ((BfnMissionOutcome *)g_mission_outcome)->succeeded = 0;
         g_carry_stats_to_next_level = 0;
     } else {
         g_carry_stats_to_next_level = 0;
@@ -589,9 +511,9 @@ void level_run_main_loop(void) {
 
     first_frame = 1;
     logo_scale = 0.0625f;
-    obj_p = (F5_PTR_CELL(ObjEntry) *)((MissionStats *)g_mission_outcome);
-    obj = (ObjEntry *)(s32)((MissionStats *)obj_p)->lives_remaining;
-    craft_mgr->lives_count = (s32)obj;
+    obj_p = (F5_PTR_CELL(ObjEntry) *)((BfnMissionOutcome *)g_mission_outcome);
+    obj = (ObjEntry *)(s32)((BfnMissionOutcome *)obj_p)->lives_remaining;
+    craft_mgr->lives[0] = (s32)obj;
     hud_craft_actor_message();
     if (g_mission_flags & MISSION_FLAG_END_TRIGGERED) {
         started_flag = 1;
@@ -760,12 +682,12 @@ void level_run_main_loop(void) {
             if (g_is_cutscene_active == 0 && !(g_mission_flags & MISSION_FLAG_END_TRIGGERED)) {
                 actor_send_msg(g_entity_type_lists.list_player, ACTOR_MSG_UPDATE, &update_ctx);
             }
-            actor_send_msg(g_entity_type_lists.list_units, ACTOR_MSG_UPDATE, &update_ctx);
-            actor_send_msg(g_entity_type_lists.list_slot4, ACTOR_MSG_UPDATE, &update_ctx);
-            actor_send_msg(g_entity_type_lists.list_slot7, ACTOR_MSG_UPDATE, &update_ctx);
-            actor_send_msg(g_entity_type_lists.list_targetable, ACTOR_MSG_UPDATE, &update_ctx);
-            actor_send_msg(g_entity_type_lists.list_slot11, ACTOR_MSG_UPDATE, &update_ctx);
-            actor_send_msg(g_entity_type_lists.list_slot12, ACTOR_MSG_UPDATE, &update_ctx);
+            actor_send_msg(g_entity_type_lists.list_enemy_a, ACTOR_MSG_UPDATE, &update_ctx);
+            actor_send_msg(g_entity_type_lists.list_ally_a, ACTOR_MSG_UPDATE, &update_ctx);
+            actor_send_msg(g_entity_type_lists.list_neutral_a, ACTOR_MSG_UPDATE, &update_ctx);
+            actor_send_msg(g_entity_type_lists.list_prop, ACTOR_MSG_UPDATE, &update_ctx);
+            actor_send_msg(g_entity_type_lists.list_player_proj, ACTOR_MSG_UPDATE, &update_ctx);
+            actor_send_msg(g_entity_type_lists.list_enemy_proj, ACTOR_MSG_UPDATE, &update_ctx);
             actor_ai_update_reticle_fade(&update_ctx);
             tex_anim_update_all(update_ctx.dt);
             if (g_current_level_id == LEVEL_ATTRACT_THEED) {
@@ -773,7 +695,7 @@ void level_run_main_loop(void) {
             }
             sound_reverb_update(update_ctx.dt);
             sound_loop_sfx_update();
-            trigger_volume_update(F5_PTR_ADDR(F5_PTR_GET(g_level_start_obj, void)), F5_PTR_GET(craft_mgr->player, PlayerObj)->craft_state_ptr);
+            trigger_volume_update(F5_PTR_ADDR(F5_PTR_GET(g_level_start_obj, void)), F5_PTR_ADDR(F5_PTR_GET(F5_PTR_GET(craft_mgr->slots[0], BfnPlayerCraftSlot)->state, void)));
             if (g_is_cutscene_active == 0) {
                 spawn_grid_update();
             }
@@ -827,12 +749,12 @@ void level_run_main_loop(void) {
 
         {
             u16 w = g_screen_dim.w;
-            F5_PTR_SET(g_main_scene.vp[0].ctx, RenderCtx, camera_setup_viewport(0, 0, w >> 1, g_screen_dim.h >> 1, w, g_screen_dim.h));
+            F5_PTR_SET(g_main_scene.vp[0].ctx, SceneRenderCtx, camera_setup_viewport(0, 0, w >> 1, g_screen_dim.h >> 1, w, g_screen_dim.h));
         }
-        F5_PTR_SET(g_main_scene.vp[1].ctx, RenderCtx, NULL);
+        F5_PTR_SET(g_main_scene.vp[1].ctx, SceneRenderCtx, NULL);
 
         for (i = 0; i < 2; i++) {
-            if (F5_PTR_GET(g_main_scene.vp[i].ctx, RenderCtx) != NULL) {
+            if (F5_PTR_GET(g_main_scene.vp[i].ctx, SceneRenderCtx) != NULL) {
                 s32 j;
                 for (j = 5; j >= 0; j--) {
                     F5_PTR_SET(g_main_scene.vp[i].lists[j], void, NULL);
@@ -891,12 +813,12 @@ void level_run_main_loop(void) {
                 if (g_has_heightmap_terrain != 0) {
                     heightmap_ring_update(&g_main_scene);
                 }
-                F5_PTR_GET(g_main_scene.vp[0].ctx, RenderCtx)->light_list = dyn_light_collect_visible(g_light_mgr, &g_main_scene);
+                F5_PTR_GET(g_main_scene.vp[0].ctx, SceneRenderCtx)->light_list = dyn_light_collect_visible(g_light_mgr, &g_main_scene);
             }
         }
 
         if (g_is_cutscene_active == 0 && !(g_mission_flags & MISSION_FLAG_HANGAR_ACTIVE)) {
-            PlayerObj *player = F5_PTR_GET(craft_mgr->player, PlayerObj);
+            BfnPlayerCraftSlot *player = F5_PTR_GET(craft_mgr->slots[0], BfnPlayerCraftSlot);
             if (!has_flag(player, 0x100000)) {
                 craft_get_aim_hardpoint_xform(player, &tmp_mat);
                 hud_target_reticle_update(0, &g_main_scene, &tmp_mat);
@@ -907,12 +829,12 @@ void level_run_main_loop(void) {
             if (g_is_cutscene_active == 0 && !(g_mission_flags & (MISSION_FLAG_END_TRIGGERED | MISSION_FLAG_HANGAR_ACTIVE))) {
                 actor_send_msg(g_entity_type_lists.list_player, ACTOR_MSG_DRAW, &g_main_scene);
             }
-            actor_send_msg(g_entity_type_lists.list_units, ACTOR_MSG_DRAW, &g_main_scene);
-            actor_send_msg(g_entity_type_lists.list_slot4, ACTOR_MSG_DRAW, &g_main_scene);
-            actor_send_msg(g_entity_type_lists.list_slot7, ACTOR_MSG_DRAW, &g_main_scene);
-            actor_send_msg(g_entity_type_lists.list_targetable, ACTOR_MSG_DRAW, &g_main_scene);
-            actor_send_msg(g_entity_type_lists.list_slot11, ACTOR_MSG_DRAW, &g_main_scene);
-            actor_send_msg(g_entity_type_lists.list_slot12, ACTOR_MSG_DRAW, &g_main_scene);
+            actor_send_msg(g_entity_type_lists.list_enemy_a, ACTOR_MSG_DRAW, &g_main_scene);
+            actor_send_msg(g_entity_type_lists.list_ally_a, ACTOR_MSG_DRAW, &g_main_scene);
+            actor_send_msg(g_entity_type_lists.list_neutral_a, ACTOR_MSG_DRAW, &g_main_scene);
+            actor_send_msg(g_entity_type_lists.list_prop, ACTOR_MSG_DRAW, &g_main_scene);
+            actor_send_msg(g_entity_type_lists.list_player_proj, ACTOR_MSG_DRAW, &g_main_scene);
+            actor_send_msg(g_entity_type_lists.list_enemy_proj, ACTOR_MSG_DRAW, &g_main_scene);
             static_obj_render_visible(&g_main_scene, dt);
         }
 
@@ -952,9 +874,9 @@ void level_run_main_loop(void) {
     }
 
     if (g_current_level_id != LEVEL_QUEENS_GAMBIT) {
-        ((MissionStats *)g_mission_outcome)->friendlies_saved = 0;
+        ((BfnMissionOutcome *)g_mission_outcome)->accuracy = 0;
     }
-    ((MissionStats *)g_mission_outcome)->time = (u32)(g_frame_dt + 3.45f);
+    ((BfnMissionOutcome *)g_mission_outcome)->time = (u32)(g_frame_dt + 3.45f);
 
     {
         s32 count;
@@ -969,7 +891,7 @@ void level_run_main_loop(void) {
                             do {
                                 do {
                                     do {
-                                        ((MissionStats *)g_mission_outcome)->friendlies_saved++;
+                                        ((BfnMissionOutcome *)g_mission_outcome)->accuracy++;
                                     } while (0);
                                 } while (0);
                             } while (0);
@@ -998,19 +920,20 @@ void level_run_main_loop(void) {
 
     if (g_current_level_id == LEVEL_LIBERATION_OF_CAMP_4) {
         g_carry_stats_to_next_level = 1;
-        g_mission_stats = (*(MissionStats *)g_mission_outcome);
+        g_mission_stats = (*(BfnMissionOutcome *)g_mission_outcome);
         g_carried_level_time = g_frame_dt;
         return;
     }
     g_carry_stats_to_next_level = 0;
 }
 
-void level_render_scene(SceneSubmitArgs *args) {
+void level_render_scene(MainScene *scene) {
     extern u8 g_sky_fade_to_rgb[4];
     extern u8 g_sky_fade_from_rgb[4];
 
-    Mat4x3 saved_mat;
+    F5Mtx4x3 saved_mat;
     u8 rgb[4];
+    ViewportScene *args = &scene->vp[0];
     SceneRenderCtx *ctx = F5_PTR_GET(args->ctx, SceneRenderCtx);
     s32 saved_overlay_count;
     void **saved_overlay_list;
@@ -1086,27 +1009,27 @@ void level_render_scene(SceneSubmitArgs *args) {
     saved_overlay_count = ctx->overlay_count;
     ctx->overlay_count = 0;
     F5_PTR_SET(ctx->overlay_list, void *, NULL);
-    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->pass_sky, ScenePassList));
+    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->lists[0], void));
     dl_segment_begin(ctx);
     frame_counter_reset();
     dl_clear_pass_enable_set(0);
 
     ctx->overlay_count = 0;
     F5_PTR_SET(ctx->overlay_list, void *, NULL);
-    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->pass_space_bg, ScenePassList));
+    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->lists[1], void));
     dl_segment_begin(ctx);
     frame_counter_reset();
     dl_clear_pass_enable_set(0);
 
     if (g_has_water != 0 && !(g_mission_flags & MISSION_FLAG_HANGAR_INTERIOR)) {
-        WaterPassNode *water_node = F5_PTR_GET(args->pass_water, WaterPassNode);
+        WaterPassNode *water_node = F5_PTR_GET(args->lists[2], WaterPassNode);
         WaterDrawSub *water_sub = F5_PTR_GET(F5_PTR_GET(water_node->sub_ref, WaterSubRef)->sub, WaterDrawSub);
         F5_PTR_SET(ctx->draw_list, void, water_node);
         F5_PTR_SET(water_node->next, void, NULL);
         water_sub->cur_dl_ptr = water_sub->base_dl_ptr;
     }
 
-    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->pass_main, ScenePassList));
+    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->lists[3], void));
     dl_segment_begin(ctx);
     dl_clear_pass_enable_set(0);
 
@@ -1129,7 +1052,7 @@ void level_render_scene(SceneSubmitArgs *args) {
     }
 
     ctx->overlay_count = saved_overlay_count;
-    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->pass_hud, ScenePassList));
+    F5_PTR_SET(ctx->draw_list, void, F5_PTR_GET(args->lists[5], void));
     saved_mat = ctx->mat;
     matrix_identity_init(&ctx->mat);
     dl_segment_begin(ctx);
@@ -1222,7 +1145,7 @@ void level_unload_cleanup(void) {
 
 void level_request_exit(s32 outcome_code) {
 
-    ((MissionStats *)g_mission_outcome)->outcome_code = outcome_code;
+    ((BfnMissionOutcome *)g_mission_outcome)->succeeded = outcome_code;
     if (!(g_level_exit_flags & 3)) {
         g_level_exit_flags |= 1;
     }

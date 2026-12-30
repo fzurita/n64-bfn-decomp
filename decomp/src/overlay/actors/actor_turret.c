@@ -1,10 +1,8 @@
 /* Merged Pure-C TU: overlay/actors/actor_turret (8 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
-#include "f5_shared_types.h"
-#include "ovl_enums.h"
-#include "bfn_vec3f.h"
 
 typedef enum TurretCombatState {
     TURRET_STATE_IDLE      = 1,
@@ -12,11 +10,6 @@ typedef enum TurretCombatState {
     TURRET_STATE_DYING     = 3,
     TURRET_STATE_DESTROYED = 4
 } TurretCombatState;
-
-typedef struct {
-    f32 m[9];
-    Vec3f pos;
-} Mtx3x4;
 
 typedef struct {
     Vec3f pos;
@@ -28,7 +21,7 @@ typedef struct HobDagNode {
     /* 0x00 */ s32 flags;
     /* 0x04 */ F5_PTR_CELL(struct HobDagNode) parent;
     /* 0x08 */ u8 pad08[0x0C];
-    /* 0x14 */ Mtx3x4 mtx;
+    /* 0x14 */ F5Mtx4x3 mtx;
 } HobDagNode;
 
 typedef struct {
@@ -69,28 +62,6 @@ typedef struct {
 } TurretAiCtx;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x3C];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x10];
-    /* 0x50 */ f32 bound_radius;
-} TurretModelDef;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x04];
-    /* 0x04 */ u8 world_mtx[0x30];
-} TurretMtxBuf;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(TurretModelDef) model_def;
-    /* 0x04 */ F5_PTR_CELL(void) lod_info;
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 pad0A[0x04];
-    /* 0x0E */ u16 sector_id;
-    /* 0x10 */ u8 pad10[0x0C];
-    /* 0x1C */ F5_PTR_CELL(TurretMtxBuf) mtx_buf;
-} TurretModelInst;
-
-typedef struct {
     s32 proj_id;
 } TurretDamageMsg;
 
@@ -129,18 +100,6 @@ typedef struct {
 } TurretState;
 
 typedef struct {
-    /* 0x00 */ s32 actor_flags;
-    /* 0x04 */ F5_PTR_CELL(TurretState) state;
-    /* 0x08 */ F5_PTR_CELL(Vec3f) pose;
-    /* 0x0C */ F5_PTR_CELL(TurretModelInst) model_inst;
-    /* 0x10 */ F5_PTR_CELL(TurretAiCtx) ai_ctx;
-    /* 0x14 */ s32 actor_id;
-    /* 0x18 */ u8 pad18[7];
-    /* 0x1F */ u8 list_count;
-    /* 0x20 */ s32 list_ids[4];
-} TurretActor;
-
-typedef struct {
     s16 msg_type;
     s32 target_id;
     f32 accel;
@@ -155,22 +114,6 @@ typedef union {
     u8 raw[0x40];
     TurretMissileMsg b;
 } TurretHomingMsg;
-
-typedef struct {
-    s32 list_0;
-    s32 list_enemy_a;
-    u8 pad08[8];
-    s32 list_ally_a;
-    u8 pad14[8];
-    s32 list_neutral_a;
-    u8 pad20[8];
-    s32 list_prop;
-    u8 pad2C[0x18];
-    s32 list_collidable;
-    s32 list_enemy_b;
-    s32 list_ally_b;
-    s32 list_neutral_b;
-} TurretEntityLists;
 
 typedef struct {
     s32 sfx_hdr;
@@ -209,10 +152,10 @@ extern void mtx34_mul(void *, void *, void *);
 extern void mtx34_transform_point(void *, void *, void *);
 extern f32 actor_turret_calc_pitch_to_target(TargetFrame *, TargetFrame *);
 extern void model_asset_load_by_name(const char *);
-extern TurretModelInst *hob_inst_create(const char *, s32);
+extern BfnHobInst *hob_inst_create(const char *, s32);
 extern s32 hob_inst_get_hardpoint_count(void *, const char *, s32 *);
 extern HobDagNode *hob_inst_find_node_by_name(void *, const char *, F5_PTR_CELL(TurretDagNode) *);
-extern void actor_ai_create(F5_PTR_CELL(TurretAiCtx) *, TurretActor *, void *, s32, void (*)(void), s32);
+extern void actor_ai_create(F5_PTR_CELL(TurretAiCtx) *, BfnActorEntry *, void *, s32, void (*)(void), s32);
 extern void actor_ai_update_sector(TurretAiCtx *);
 extern void model_apply_lighting(void *, u8 *, void *, void *);
 extern void sndRemoveEmitter(u8 *);
@@ -243,13 +186,13 @@ extern void ai_update_weapon(void *, f32, f32, s32);
 extern f32 fx_rand_float(void);
 extern void spark_arc_spawn_simple(s32, Vec3f *, f32);
 extern void explosion_spawn(Vec3f *, f32, s32, f32, s32);
-extern Sphere *hob_inst_get_bounds(TurretModelInst *);
+extern Sphere *hob_inst_get_bounds(BfnHobInst *);
 extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
-void actor_turret_ai_init(TurretActor *actor);
-s32 actor_turret_update_state(TurretState *state, TurretActor *actor, f32 *delta_time);
+void actor_turret_ai_init(BfnActorEntry *actor);
+s32 actor_turret_update_state(TurretState *state, BfnActorEntry *actor, f32 *delta_time);
 
-extern u8 g_entity_type_lists[];
+extern BfnEntityLists g_entity_type_lists;
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void matrix_scale_mul(void *, f32, f32, f32);
@@ -298,17 +241,17 @@ f32 actor_turret_calc_pitch_to_target(TargetFrame *current_pose, TargetFrame *ta
     return pitch_deg;
 }
 
-static inline void get_node_mtx(HobDagNode *node, Mtx3x4 *outMtx) {
-    Mtx3x4 work_mtx[2];
+static inline void get_node_mtx(HobDagNode *node, F5Mtx4x3 *outMtx) {
+    F5Mtx4x3 work_mtx[2];
     s32 idx = 0;
 
     if (F5_PTR_GET(node->parent, struct HobDagNode) == NULL) {
-        c_memcpy(outMtx, &node->mtx, sizeof(Mtx3x4));
+        c_memcpy(outMtx, &node->mtx, sizeof(F5Mtx4x3));
     } else {
-        Mtx3x4 *src = &node->mtx;
+        F5Mtx4x3 *src = &node->mtx;
         node = F5_PTR_GET(node->parent, struct HobDagNode);
         do {
-            Mtx3x4 *dst = outMtx;
+            F5Mtx4x3 *dst = outMtx;
             if (F5_PTR_GET(node->parent, struct HobDagNode) != NULL) {
                 idx++;
                 dst = &work_mtx[idx & 1];
@@ -321,7 +264,7 @@ static inline void get_node_mtx(HobDagNode *node, Mtx3x4 *outMtx) {
 }
 
 static inline void compute_bone_pos(HobDagNode *node, TurretDagNode *attach, Vec3f *outPos) {
-    Mtx3x4 mtx;
+    F5Mtx4x3 mtx;
 
     get_node_mtx(node, &mtx);
     if (attach->flags & 1) {
@@ -359,7 +302,7 @@ static inline f32 calc_yaw(TargetFrame *frame, Vec3f *targetPos) {
     return yaw;
 }
 
-void actor_turret_aim_at_target(TurretState *turret, TurretActor *target_info) {
+void actor_turret_aim_at_target(TurretState *turret, BfnActorEntry *target_info) {
     TargetFrame frame;
     Vec3f target_vel;
     Vec3f predicted_pos;
@@ -367,7 +310,7 @@ void actor_turret_aim_at_target(TurretState *turret, TurretActor *target_info) {
     if (turret->variant == 4) {
         c_memcpy(&frame, F5_PTR_GET(target_info->pose, void), sizeof(TargetFrame));
     } else {
-        hob_inst_get_hardpoint_indexed(F5_PTR_GET(target_info->model_inst, void), 0, 0, turret->hardpoints, &frame, 0, 0);
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(target_info->model, void), 0, 0, turret->hardpoints, &frame, 0, 0);
     }
 
     if (ai_is_target_in_cone(F5_PTR_GET(turret->ai_ctx, void), &frame) != 0) {
@@ -425,9 +368,9 @@ void actor_turret_aim_at_target(TurretState *turret, TurretActor *target_info) {
     }
 }
 
-s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
+s32 actor_turret_handler(BfnActorEntry *actor, u16 msg_id, void *event_data) {
     extern void matrix_identity_init(void *);
-    extern void actor_entry_mark_dead(TurretActor *);
+    extern void actor_entry_mark_dead(BfnActorEntry *);
 
     TurretState *state = F5_PTR_GET(actor->state, TurretState);
 
@@ -455,8 +398,8 @@ s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
         }
         return 1;
     case ACTOR_MSG_INIT: {
-        TurretModelInst *model_inst;
-        TurretModelDef *model_def;
+        BfnHobInst *model_inst;
+        BfnHobModelDef *model_def;
         f32 scale;
         TurretSpawnDef *spawn_def = (TurretSpawnDef *)event_data;
 
@@ -465,58 +408,58 @@ s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
         case LEVEL_OBJ_TURRET_LASER:
             state->variant = 0;
             state->is_missile = 0;
-            F5_PTR_SET(actor->model_inst, TurretModelInst, hob_inst_create("mtlaser", 0));
+            F5_PTR_SET(actor->model, BfnHobInst, hob_inst_create("mtlaser", 0));
             break;
         case LEVEL_OBJ_TURRET_LASER_WALL:
             state->variant = 1;
             state->is_missile = 0;
-            F5_PTR_SET(actor->model_inst, TurretModelInst, hob_inst_create("mtlaserw", 0));
+            F5_PTR_SET(actor->model, BfnHobInst, hob_inst_create("mtlaserw", 0));
             break;
         case LEVEL_OBJ_TURRET_LASER_SPACE:
             state->variant = 0;
             state->is_missile = 0;
-            F5_PTR_SET(actor->model_inst, TurretModelInst, hob_inst_create("mtlasers", 0));
+            F5_PTR_SET(actor->model, BfnHobInst, hob_inst_create("mtlasers", 0));
             break;
         case LEVEL_OBJ_TURRET_MISSILE:
             state->variant = 2;
             state->is_missile = 1;
-            F5_PTR_SET(actor->model_inst, TurretModelInst, hob_inst_create("mtmissl", 0));
+            F5_PTR_SET(actor->model, BfnHobInst, hob_inst_create("mtmissl", 0));
             break;
         case LEVEL_OBJ_TURRET_MISSILE_WALL:
             state->variant = 3;
             state->is_missile = 1;
-            F5_PTR_SET(actor->model_inst, TurretModelInst, hob_inst_create("mtmisslw", 0));
+            F5_PTR_SET(actor->model, BfnHobInst, hob_inst_create("mtmisslw", 0));
             break;
         case LEVEL_OBJ_TURRET_QUAD_LASER:
             state->variant = 4;
             state->is_missile = 0;
-            F5_PTR_SET(actor->model_inst, TurretModelInst, hob_inst_create("quadlsr01", 0));
+            F5_PTR_SET(actor->model, BfnHobInst, hob_inst_create("quadlsr01", 0));
             break;
         default:
-            F5_PTR_SET(actor->model_inst, TurretModelInst, NULL);
+            F5_PTR_SET(actor->model, BfnHobInst, NULL);
             break;
         }
-        model_inst = F5_PTR_GET(actor->model_inst, TurretModelInst);
-        model_def = F5_PTR_GET(model_inst->model_def, TurretModelDef);
+        model_inst = F5_PTR_GET(actor->model, BfnHobInst);
+        model_def = F5_PTR_GET(model_inst->def, BfnHobModelDef);
         scale = model_def->model_scale * spawn_def->scale_x;
         state->model_scale = scale;
-        F5_PTR_SET(model_inst->lod_info, void, spawn_def->lod_data);
+        F5_PTR_SET(model_inst->lod_dists, void, spawn_def->lod_data);
         model_inst->flags |= 8;
         state->bound_radius = scale * model_def->bound_radius;
         hob_inst_get_hardpoint_count(model_inst, "gn1", &state->hardpoints[0]);
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor->model_inst, TurretModelInst), "gn2", &state->hardpoints[1]);
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor->model_inst, TurretModelInst), "gn3", &state->hardpoints[2]);
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor->model_inst, TurretModelInst), "gn4", &state->hardpoints[3]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor->model, BfnHobInst), "gn2", &state->hardpoints[1]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor->model, BfnHobInst), "gn3", &state->hardpoints[2]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor->model, BfnHobInst), "gn4", &state->hardpoints[3]);
         if (state->is_missile != 0) {
-            F5_PTR_SET(state->yaw_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model_inst, TurretModelInst), "Turret", &state->yaw_node));
+            F5_PTR_SET(state->yaw_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model, BfnHobInst), "Turret", &state->yaw_node));
             F5_PTR_SET(state->barrel_bone, HobDagNode, NULL);
             F5_PTR_SET(state->pitch_bone, HobDagNode, NULL);
             F5_PTR_SET(state->barrel_node, TurretDagNode, NULL);
             F5_PTR_SET(state->pitch_node, TurretDagNode, NULL);
         } else if (state->variant != 4) {
-            F5_PTR_SET(state->yaw_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model_inst, TurretModelInst), "Turret2", &state->yaw_node));
-            F5_PTR_SET(state->pitch_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model_inst, TurretModelInst), "Turret1", &state->pitch_node));
-            F5_PTR_SET(state->barrel_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model_inst, TurretModelInst), "Barrel", &state->barrel_node));
+            F5_PTR_SET(state->yaw_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model, BfnHobInst), "Turret2", &state->yaw_node));
+            F5_PTR_SET(state->pitch_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model, BfnHobInst), "Turret1", &state->pitch_node));
+            F5_PTR_SET(state->barrel_bone, HobDagNode, hob_inst_find_node_by_name(F5_PTR_GET(actor->model, BfnHobInst), "Barrel", &state->barrel_node));
         } else {
             F5_PTR_SET(state->barrel_bone, HobDagNode, NULL);
             F5_PTR_SET(state->pitch_bone, HobDagNode, NULL);
@@ -530,8 +473,8 @@ s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
         if (g_current_level_id == LEVEL_SEARCH_FOR_KAEL) {
             F5_PTR_GET(state->ai_ctx, TurretAiCtx)->flags &= ~0x20;
         }
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model_inst, TurretModelInst)->mtx_buf, TurretMtxBuf)->world_mtx, F5_PTR_GET(actor->pose, void), state->model_scale);
-        model_apply_lighting(F5_PTR_GET(actor->model_inst, TurretModelInst), state->light_state, F5_PTR_GET(actor->pose, void), F5_PTR_GET(F5_PTR_GET(state->ai_ctx, TurretAiCtx)->spawn_def, void));
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor->pose, void), state->model_scale);
+        model_apply_lighting(F5_PTR_GET(actor->model, BfnHobInst), state->light_state, F5_PTR_GET(actor->pose, void), F5_PTR_GET(F5_PTR_GET(state->ai_ctx, TurretAiCtx)->spawn_def, void));
         return 1;
     }
     case ACTOR_MSG_FREE:
@@ -539,16 +482,16 @@ s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
             sndRemoveEmitter(state->sfx_emitter);
         }
         actor_ai_destroy(&state->ai_ctx);
-        hob_inst_destroy(F5_PTR_GET(actor->model_inst, TurretModelInst));
+        hob_inst_destroy(F5_PTR_GET(actor->model, BfnHobInst));
         return 1;
     case ACTOR_MSG_UPDATE:
         if (actor_turret_update_state(state, actor, event_data) == 0 || actor_ai_check_active(F5_PTR_GET(state->ai_ctx, TurretAiCtx)) == 0) {
-            actor_destroy(actor->actor_id);
+            actor_destroy(actor->id);
         }
         break;
     case ACTOR_MSG_DRAW:
-        if (hob_inst_submit_visible(event_data, F5_PTR_GET(actor->model_inst, TurretModelInst), 0, state->bound_radius, 3) != 0) {
-            model_update_dynamic_lighting(F5_PTR_GET(actor->model_inst, TurretModelInst), 0);
+        if (hob_inst_submit_visible(event_data, F5_PTR_GET(actor->model, BfnHobInst), 0, state->bound_radius, 3) != 0) {
+            model_update_dynamic_lighting(F5_PTR_GET(actor->model, BfnHobInst), 0);
             if (state->is_missile == 0 && state->variant != 4) {
                 Vec3f recoil_ofs;
                 Vec3f *ofs_ptr = &recoil_ofs;
@@ -605,10 +548,10 @@ s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
                     sndRemoveEmitter(state->sfx_emitter);
                 }
                 if (state->variant != 4) {
-                    while (actor->list_count >= 3) {
-                        actor_list_remove(actor->list_ids[actor->list_count - 1], actor);
+                    while (actor->num_handles >= 3) {
+                        actor_list_remove(actor->handles[actor->num_handles - 1], actor);
                     }
-                    actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_prop, actor);
+                    actor_list_add(g_entity_type_lists.list_prop, actor);
                     actor_entry_mark_dead(actor);
                     F5_PTR_GET(state->ai_ctx, TurretAiCtx)->flags |= 2;
                 }
@@ -625,7 +568,7 @@ s32 actor_turret_handler(TurretActor *actor, u16 msg_id, void *event_data) {
     return 1;
 }
 
-s32 actor_turret_fire_weapon(TurretActor *actor) {
+s32 actor_turret_fire_weapon(BfnActorEntry *actor) {
 
     u8 hardpoint_pose[0x40];
     TurretMissileMsg missile_msg;
@@ -637,7 +580,7 @@ s32 actor_turret_fire_weapon(TurretActor *actor) {
 
     if (state->is_missile != 0) {
         s32 proj_id;
-        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model_inst, void), 0, 0, &state->hardpoints[0], hardpoint_pose, 0, 0);
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model, void), 0, 0, &state->hardpoints[0], hardpoint_pose, 0, 0);
         lead_factor = F5_PTR_GET(F5_PTR_GET(state->ai_ctx, TurretAiCtx)->spawn_def, TurretSpawnDef)->lead_factor;
         if (lead_factor > 0.0f) {
             ai_turn_toward_lead_target(F5_PTR_GET(state->ai_ctx, TurretAiCtx), hardpoint_pose, 60.0f, lead_factor);
@@ -645,7 +588,7 @@ s32 actor_turret_fire_weapon(TurretActor *actor) {
         ai_apply_aim_spread(F5_PTR_GET(state->ai_ctx, TurretAiCtx), hardpoint_pose, 0);
         proj_id = ai_fire_projectile(F5_PTR_GET(state->ai_ctx, TurretAiCtx), 0xA, hardpoint_pose, &k_turret_missile_scale, 1, 60.0f, range_dist);
         missile_msg.msg_type = 0;
-        missile_msg.target_id = ai_get_target_id(F5_PTR_GET(actor->ai_ctx, TurretAiCtx));
+        missile_msg.target_id = ai_get_target_id(F5_PTR_GET(actor->ai_sub, TurretAiCtx));
         missile_msg.accel = 1.0f / 15.0f;
         missile_msg.delay = 0.0f;
         missile_msg.turn_rate = 0.0f;
@@ -657,9 +600,9 @@ s32 actor_turret_fire_weapon(TurretActor *actor) {
         sound_play_3d_weapon_sfx(F5_PTR_GET(actor->pose, void), k_turret_fire_sfx_ids[state->variant]);
     } else {
         if (state->variant == 4) {
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model_inst, void), 0, 0, &state->hardpoints[state->barrel_idx++ & 3], hardpoint_pose, 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model, void), 0, 0, &state->hardpoints[state->barrel_idx++ & 3], hardpoint_pose, 0, 0);
         } else {
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model_inst, void), 0, 0, &state->hardpoints[0], hardpoint_pose, 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model, void), 0, 0, &state->hardpoints[0], hardpoint_pose, 0, 0);
         }
         lead_factor = F5_PTR_GET(F5_PTR_GET(state->ai_ctx, TurretAiCtx)->spawn_def, TurretSpawnDef)->lead_factor;
         if (lead_factor > 0.0f) {
@@ -695,7 +638,7 @@ s32 actor_turret_fire_weapon(TurretActor *actor) {
     return 0;
 }
 
-void actor_turret_ai_init(TurretActor *actor) {
+void actor_turret_ai_init(BfnActorEntry *actor) {
     extern void actor_entry_mark_dead();
 
     TurretState *init_state = F5_PTR_GET(actor->state, TurretState);
@@ -708,29 +651,29 @@ void actor_turret_ai_init(TurretActor *actor) {
     init_state->recoil = zero;
     init_state->prev_yaw = zero;
     init_state->stop_timer = zero;
-    if (ai_get_hp(F5_PTR_GET(actor->ai_ctx, TurretAiCtx)) <= 0) {
+    if (ai_get_hp(F5_PTR_GET(actor->ai_sub, TurretAiCtx)) <= 0) {
         init_state->state = 4;
-        hob_inst_set_destroyed_lod(F5_PTR_GET(actor->model_inst, void));
+        hob_inst_set_destroyed_lod(F5_PTR_GET(actor->model, void));
         actor_list_add(g_entity_list_targetable, actor);
         actor_entry_mark_dead(actor);
         return;
     }
-    ai_weapon_init_from_script(F5_PTR_GET(actor->ai_ctx, TurretAiCtx), &actor_turret_fire_weapon, 0, 350.0f, 450.0f, zero);
-    switch (ai_get_faction(F5_PTR_GET(actor->ai_ctx, TurretAiCtx))) {
+    ai_weapon_init_from_script(F5_PTR_GET(actor->ai_sub, TurretAiCtx), &actor_turret_fire_weapon, 0, 350.0f, 450.0f, zero);
+    switch (ai_get_faction(F5_PTR_GET(actor->ai_sub, TurretAiCtx))) {
     case AI_FACTION_ALLY:
-        actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_ally_a, actor);
-        actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_ally_b, actor);
+        actor_list_add(g_entity_type_lists.list_ally_a, actor);
+        actor_list_add(g_entity_type_lists.list_ally_b, actor);
         break;
     case AI_FACTION_ENEMY:
-        actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_enemy_a, actor);
-        actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_enemy_b, actor);
+        actor_list_add(g_entity_type_lists.list_enemy_a, actor);
+        actor_list_add(g_entity_type_lists.list_enemy_b, actor);
         break;
     default:
-        actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_ally_a, actor);
-        actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_neutral_b, actor);
+        actor_list_add(g_entity_type_lists.list_ally_a, actor);
+        actor_list_add(g_entity_type_lists.list_neutral_b, actor);
         break;
     }
-    actor_list_add(((TurretEntityLists *)g_entity_type_lists)->list_collidable, actor);
+    actor_list_add(g_entity_type_lists.list_collidable, actor);
     init_state->state = 1;
     init_state->barrel_idx = 0;
 }
@@ -813,7 +756,7 @@ static inline void build_dag_mtx(TurretDagNode *node, void *mtx, f32 rx, f32 ry,
     }
 }
 
-s32 actor_turret_update_state(TurretState *state, TurretActor *actor, f32 *delta_time) {
+s32 actor_turret_update_state(TurretState *state, BfnActorEntry *actor, f32 *delta_time) {
 
     TargetFrame hp_pose;
     Vec3f fx_pos;
@@ -838,7 +781,7 @@ s32 actor_turret_update_state(TurretState *state, TurretActor *actor, f32 *delta
             if (state->variant == 4) {
                 TurretSpawnDef *spawn_def = F5_PTR_GET(state->spawn_def.p, TurretSpawnDef);
                 pose_set_euler(F5_PTR_GET(actor->pose, Vec3f), spawn_def->rot_x + state->pitch, spawn_def->rot_y + state->yaw, spawn_def->rot_z);
-                pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model_inst, TurretModelInst)->mtx_buf, TurretMtxBuf)->world_mtx, F5_PTR_GET(actor->pose, Vec3f), state->model_scale);
+                pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor->pose, Vec3f), state->model_scale);
             } else {
                 if (state->is_missile != 0) {
                     build_dag_mtx(F5_PTR_GET(state->yaw_node, TurretDagNode), &F5_PTR_GET(state->yaw_bone, HobDagNode)->mtx, state->pitch, state->yaw, 0.0f);
@@ -847,7 +790,7 @@ s32 actor_turret_update_state(TurretState *state, TurretActor *actor, f32 *delta
                     build_dag_mtx(F5_PTR_GET(state->pitch_node, TurretDagNode), &F5_PTR_GET(state->pitch_bone, HobDagNode)->mtx, state->pitch, 0.0f, 0.0f);
                 }
             }
-            hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model_inst, TurretModelInst), 0, 0, &state->hardpoints[0], &hp_pose, 0, 0);
+            hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor->model, BfnHobInst), 0, 0, &state->hardpoints[0], &hp_pose, 0, 0);
             if (ai_is_target_in_alt_cone(F5_PTR_GET(state->ai_ctx, void), &hp_pose) != 0) {
                 ai_update_weapon(F5_PTR_GET(state->ai_ctx, void), *delta_time, 0, 0);
             }
@@ -861,11 +804,11 @@ s32 actor_turret_update_state(TurretState *state, TurretActor *actor, f32 *delta
                 fx_pos.x = F5_PTR_GET(actor->pose, Vec3f)->x + (fx_rand_float() - 0.5f) * 2.0f * 5.0f;
                 fx_pos.y = F5_PTR_GET(actor->pose, Vec3f)->y - fabsf((fx_rand_float() - 0.5f) * 2.0f * 5.0f);
                 fx_pos.z = F5_PTR_GET(actor->pose, Vec3f)->z + (fx_rand_float() - 0.5f) * 2.0f * 5.0f;
-                spark_arc_spawn_simple(actor->actor_id, &fx_pos, 0.7f);
+                spark_arc_spawn_simple(actor->id, &fx_pos, 0.7f);
                 explosion_spawn(&fx_pos, (state->variant != 4) ? 0.05f : 0.1f, 1, 0.0f, -1);
                 state->death_pops--;
                 if (state->death_pops == 0) {
-                    Sphere *bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model_inst, TurretModelInst));
+                    Sphere *bounds = hob_inst_get_bounds(F5_PTR_GET(actor->model, BfnHobInst));
                     f32 bound_rad;
                     fx_pos = bounds->pos;
                     bound_rad = sqrtf(bounds->radSq);
@@ -876,8 +819,8 @@ s32 actor_turret_update_state(TurretState *state, TurretActor *actor, f32 *delta
                     sound_play_3d_weapon_sfx(F5_PTR_GET(actor->pose, Vec3f), k_turret_explode_sfx_ids[state->variant]);
                     state->state = 4;
                     actor_list_remove(g_entity_list_shields, actor);
-                    debris_chunks_spawn_random(&fx_pos, bound_rad * 0.05f, 4, 7, 2.0f, 1.0f, 2.0f, 1.0f, 1.0f, 0.7f, 7.0f, 8.0f, 5, 0x23, (F5_PTR_GET(actor->model_inst, TurretModelInst) == NULL) ? 0xFFFF : F5_PTR_GET(actor->model_inst, TurretModelInst)->sector_id);
-                    hob_inst_set_destroyed_lod(F5_PTR_GET(actor->model_inst, TurretModelInst));
+                    debris_chunks_spawn_random(&fx_pos, bound_rad * 0.05f, 4, 7, 2.0f, 1.0f, 2.0f, 1.0f, 1.0f, 0.7f, 7.0f, 8.0f, 5, 0x23, (F5_PTR_GET(actor->model, BfnHobInst) == NULL) ? 0xFFFF : F5_PTR_GET(actor->model, BfnHobInst)->sector_id);
+                    hob_inst_set_destroyed_lod(F5_PTR_GET(actor->model, BfnHobInst));
                 }
             }
             return 1;
@@ -933,11 +876,11 @@ void hob_node_build_xform_mtx(void *dst_mtx, TurretDagNode *dag_node, f32 *trans
     }
 }
 
-void hob_node_eval_world_mtx(Mtx3x4 *out_mtx, HobDagNode *dag_node) {
-    Mtx3x4 work_mtx[2];
+void hob_node_eval_world_mtx(F5Mtx4x3 *out_mtx, HobDagNode *dag_node) {
+    F5Mtx4x3 work_mtx[2];
     s32 idx;
-    Mtx3x4 *src;
-    Mtx3x4 *dst;
+    F5Mtx4x3 *src;
+    F5Mtx4x3 *dst;
 
     idx = 0;
     if (F5_PTR_GET(dag_node->parent, struct HobDagNode) == NULL) {
@@ -959,17 +902,17 @@ void hob_node_eval_world_mtx(Mtx3x4 *out_mtx, HobDagNode *dag_node) {
     } while (dag_node != NULL);
 }
 
-static __inline__ void eval_chain(HobDagNode *dag_node, Mtx3x4 *out_mtx) {
-    Mtx3x4 work_mtx[2];
+static __inline__ void eval_chain(HobDagNode *dag_node, F5Mtx4x3 *out_mtx) {
+    F5Mtx4x3 work_mtx[2];
     s32 buf_idx = 0;
 
     if (F5_PTR_GET(dag_node->parent, struct HobDagNode) == NULL) {
-        c_memcpy(out_mtx, &dag_node->mtx, sizeof(Mtx3x4));
+        c_memcpy(out_mtx, &dag_node->mtx, sizeof(F5Mtx4x3));
     } else {
         void *src_mtx = &dag_node->mtx;
         dag_node = F5_PTR_GET(dag_node->parent, struct HobDagNode);
         do {
-            Mtx3x4 *dst;
+            F5Mtx4x3 *dst;
             if (F5_PTR_GET(dag_node->parent, struct HobDagNode) != NULL) {
                 buf_idx++;
                 dst = &work_mtx[buf_idx & 1];
@@ -984,7 +927,7 @@ static __inline__ void eval_chain(HobDagNode *dag_node, Mtx3x4 *out_mtx) {
 }
 
 void hob_node_compute_pivot_world_pos(f32 *out_pos, HobDagNode *dag_node, TurretDagNode *xform_node) {
-    Mtx3x4 world_mtx;
+    F5Mtx4x3 world_mtx;
 
     eval_chain(dag_node, &world_mtx);
     if (xform_node->flags & 1) {

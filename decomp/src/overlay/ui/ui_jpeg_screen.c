@@ -8,8 +8,7 @@ typedef struct BfTexStreamCfg {
     /* 0x03 */ u8 color_fmt;
     /* 0x04 */ u16 pad_04;
     /* 0x06 */ u8 flags_byte;
-    /* 0x07 */ u8 pad_07;
-    /* 0x08 */ u8 pad_08[0x18];
+    /* 0x07 */ u8 pad_07[0x19];
 } BfTexStreamCfg;
 typedef struct BfTexStreamReq {
     /* 0x00 */ u16 count;

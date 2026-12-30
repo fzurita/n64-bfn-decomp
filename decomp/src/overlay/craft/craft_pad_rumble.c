@@ -1,5 +1,6 @@
 /* Merged Pure-C TU: overlay/game/craft_pad_rumble (3 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_engine_structs.h"
 
 #include "ovl_enums.h"
 typedef struct {
@@ -9,14 +10,6 @@ typedef struct {
     u8 pad468[8];
     f32 rumble_enable_timer;
 } RumbleCraftPhys;
-typedef struct {
-    u8 pad0[0x6C];
-    F5_PTR_CELL(RumbleCraftPhys) phys;
-} RumbleCraftActor;
-typedef struct {
-    u8 pad0[0x1B0];
-    F5_PTR_CELL(RumbleCraftActor) players[2];
-} RumblePlayerMgr;
 typedef struct {
     u16 period;
     u16 steps;
@@ -42,9 +35,9 @@ extern F5_RET_ABI(u8, s32) get_pad_record_active_flag();
 
 extern RumblePattern g_rumble_patterns[13];
 
-void craft_pad_rumble_config_init(RumblePlayerMgr *player_mgr, u32 player_idx) {
+void craft_pad_rumble_config_init(BfnPlayerCraftMgr *player_mgr, u32 player_idx) {
 
-    RumbleCraftActor *craft_actor;
+    BfnPlayerCraftSlot *craft_actor;
     RumbleCraftPhys *craft_phys;
     s32 i;
     s32 j;
@@ -52,9 +45,9 @@ void craft_pad_rumble_config_init(RumblePlayerMgr *player_mgr, u32 player_idx) {
     if (player_idx >= 2U) {
         craft_actor = NULL;
     } else {
-        craft_actor = F5_PTR_GET(player_mgr->players[player_idx], RumbleCraftActor);
+        craft_actor = F5_PTR_GET(player_mgr->slots[player_idx], BfnPlayerCraftSlot);
     }
-    craft_phys = F5_PTR_GET(craft_actor->phys, RumbleCraftPhys);
+    craft_phys = F5_PTR_GET(craft_actor->state, RumbleCraftPhys);
     pad_controllers_reset_all();
     pad_record_flags_clear_by_channel((u8)player_idx);
     craft_phys->rumble_prio = 0;
@@ -79,9 +72,9 @@ void craft_pad_rumble_config_init(RumblePlayerMgr *player_mgr, u32 player_idx) {
     }
 }
 
-void craft_pad_rumble_start(RumblePlayerMgr *player_mgr, u32 player_idx, s32 pattern_idx) {
+void craft_pad_rumble_start(BfnPlayerCraftMgr *player_mgr, u32 player_idx, s32 pattern_idx) {
 
-    RumbleCraftActor *craft_actor;
+    BfnPlayerCraftSlot *craft_actor;
     RumbleCraftPhys *craft_phys;
     s32 prev_handle;
     s32 new_handle;
@@ -90,9 +83,9 @@ void craft_pad_rumble_start(RumblePlayerMgr *player_mgr, u32 player_idx, s32 pat
     if (player_idx >= 2U) {
         craft_actor = NULL;
     } else {
-        craft_actor = F5_PTR_GET(player_mgr->players[player_idx], RumbleCraftActor);
+        craft_actor = F5_PTR_GET(player_mgr->slots[player_idx], BfnPlayerCraftSlot);
     }
-    craft_phys = F5_PTR_GET(craft_actor->phys, RumbleCraftPhys);
+    craft_phys = F5_PTR_GET(craft_actor->state, RumbleCraftPhys);
     if (!(craft_phys->rumble_enable_timer < 0.5f)) {
         if (!(g_mission_flags & (MISSION_FLAG_END_TRIGGERED | MISSION_FLAG_HANGAR_ACTIVE)) &&
             g_camera_mode == CAM_MODE_FREE &&
@@ -113,17 +106,17 @@ void craft_pad_rumble_start(RumblePlayerMgr *player_mgr, u32 player_idx, s32 pat
     }
 }
 
-void craft_pad_rumble_stop(RumblePlayerMgr *player_mgr, u32 player_idx) {
-    RumbleCraftActor *craft_actor;
+void craft_pad_rumble_stop(BfnPlayerCraftMgr *player_mgr, u32 player_idx) {
+    BfnPlayerCraftSlot *craft_actor;
     RumbleCraftPhys *craft_phys;
     s32 prev_handle;
 
     if (player_idx >= 2U) {
         craft_actor = NULL;
     } else {
-        craft_actor = F5_PTR_GET(player_mgr->players[player_idx], RumbleCraftActor);
+        craft_actor = F5_PTR_GET(player_mgr->slots[player_idx], BfnPlayerCraftSlot);
     }
-    craft_phys = F5_PTR_GET(craft_actor->phys, RumbleCraftPhys);
+    craft_phys = F5_PTR_GET(craft_actor->state, RumbleCraftPhys);
     prev_handle = craft_phys->rumble_handle;
     if (prev_handle != -1) {
         sync_acquire_release_cycle(prev_handle);

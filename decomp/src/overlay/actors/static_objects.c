@@ -2,9 +2,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "ovl_enums.h"
-#include "ovl_types.h"
-#include "f5_shared_types.h"
 
 typedef enum StaticDestructKind {
     STATIC_DESTRUCT_SMALL  = 0,
@@ -93,40 +92,15 @@ typedef struct {
 } StaticSpatialIdx;
 
 typedef struct {
-    /* 0x00 */ s16 hit_type;
-    /* 0x02 */ u16 obj_id;
-    /* 0x04 */ u8 pad04[0x18];
-    /* 0x1C */ f32 hit_t;
-    /* 0x20 */ u8 pad20[0x10];
-    /* 0x30 */ s32 part_id;
-} StaticRayHit;
-
-typedef struct {
     u8 type;
     f32 min[3];
     f32 max[3];
 } ObbSrcBox;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x14];
-    /* 0x14 */ F5_PTR_CELL(s32) geom_hdr;
-    /* 0x18 */ u8 pad18[0x24];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x0E];
-    /* 0x4E */ u8 lod_count;
-    /* 0x4F */ u8 material_type;
-    /* 0x50 */ u8 pad50[0x04];
-    /* 0x54 */ f32 bound_rad_sq;
-    /* 0x58 */ Vec3f bound_center;
-    /* 0x64 */ F5_PTR_CELL(ObbSrcBox) boxes;
-    /* 0x68 */ Vec3f min;
-    /* 0x74 */ Vec3f max;
-} StaticModelDef;
-
-typedef struct {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ f32 rad_sq;
-    /* 0x10 */ F5_PTR_CELL(StaticModelDef) model_def;
+    /* 0x10 */ F5_PTR_CELL(BfnHobModelDef) model_def;
     /* 0x14 */ u16 sector_id;
     /* 0x16 */ u8 flags;
     /* 0x17 */ u8 vis_flag_id;
@@ -161,11 +135,6 @@ typedef struct {
     /* 0x88 */ s32 keep_coll;
 } StaticMapObjDef;
 
-typedef struct {
-    u32 header;
-    u8 mtx34[0x30];
-} StaticMtxBuf;
-
 typedef struct StaticHobNode {
     /* 0x00 */ F5_PTR_CELL(struct StaticHobNode) next;
     /* 0x04 */ u8 pad04[8];
@@ -175,8 +144,7 @@ typedef struct StaticHobNode {
 } StaticHobNode;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x0C];
-    /* 0x0C */ F5_PTR_CELL(StaticMtxBuf) mtx_buf;
+    /* 0x00 */ u8 pad00[0x10];
     /* 0x10 */ F5_PTR_CELL(StaticHobNode) node;
     /* 0x14 */ u8 pad14[0x30];
 } StaticHobSlot;
@@ -186,19 +154,8 @@ typedef struct {
 } StaticHobCount;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(StaticModelDef) model_def;
-    /* 0x04 */ u8 pad04[0x04];
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 has_shadow;
-    /* 0x0B */ u8 alpha;
-    /* 0x0C */ u8 cur_lod;
-    /* 0x0E */ u16 sector_id;
-    /* 0x10 */ StaticHobSlot slots[1];
-} StaticHobInst;
-
-typedef struct {
     /* 0x00 */ u16 obj_id;
-    /* 0x04 */ F5_PTR_CELL(StaticHobInst) hob_inst;
+    /* 0x04 */ F5_PTR_CELL(BfnHobInst) hob_inst;
     /* 0x08 */ f32 destroy_timer;
     /* 0x0C */ u8 pad0C[0x0C];
 } StaticLruEntry;
@@ -209,13 +166,6 @@ typedef struct {
     /* 0x700 */ u32 head;
     /* 0x704 */ u32 tail;
 } StaticLruCache;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x12];
-    /* 0x12 */ u16 numSectors;
-    /* 0x14 */ u8 pad14[0x20];
-    /* 0x34 */ Vec3f origin;
-} SectorHdr;
 
 typedef struct {
     /* 0x00 */ u8 pad00[0x05];
@@ -236,7 +186,7 @@ typedef struct {
 } Sector;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(SectorHdr) hdr;
+    /* 0x00 */ F5_PTR_CELL(BfnWorldHeader) hdr;
     /* 0x04 */ u8 pad04[0x0C];
     /* 0x10 */ F5_PTR_CELL(Sector) sectors;
 } SectorMgr;
@@ -279,17 +229,6 @@ typedef struct {
 } StaticObjObbPool;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x10];
-    /* 0x10 */ Vec3f normal;
-    /* 0x1C */ u8 pad1C[0x24];
-} StaticGroundInfo;
-
-typedef struct {
-    u32 flags;
-    F5_PTR_CELL(f32) cam_pos;
-} CamArg;
-
-typedef struct {
     f32 m[3][3];
 } Mtx3x3;
 
@@ -323,11 +262,6 @@ typedef struct {
 } DestructEventArg;
 
 typedef struct {
-    /* 0x000 */ u8 pad00[0x1B8];
-    /* 0x1B8 */ s32 player_ids[2];
-} DestructCraftMgr;
-
-typedef struct {
     u16 hit_type;
     u16 obj_id;
 } StaticCollHitRef;
@@ -357,28 +291,28 @@ extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(u16) g_world_vis_sector_ids;
 extern s32 k_actor_core_vec3_zero;
-extern DestructCraftMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
-extern s32 terrain_raycast_actor_obb(u16, void *, void *, f32, StaticRayHit *, s32);
+extern s32 terrain_raycast_actor_obb(u16, void *, void *, f32, BfnRayHit *, s32);
 extern f32 vec3_length(Vec3f *);
-extern s32 coll_sphere_sweep_model_boxes(void *, Vec3f *, Vec3f *, f32, StaticRayHit *, f32);
+extern s32 coll_sphere_sweep_model_boxes(void *, Vec3f *, Vec3f *, f32, BfnRayHit *, f32);
 extern s32 ai_difficulty_to_index(s32);
 extern s32 static_obj_quadtree_fill_nodes(s32, s32 *, f32, f32, f32, f32);
 extern void heap_free(void *);
-extern StaticHobInst *hob_inst_create(s32, void *);
-extern void hob_inst_destroy(StaticHobInst *);
-extern void model_flares_attach(StaticHobInst *);
-extern StaticModelDef *hob_model_find(const char *);
+extern BfnHobInst *hob_inst_create(s32, void *);
+extern void hob_inst_destroy(BfnHobInst *);
+extern void model_flares_attach(BfnHobInst *);
+extern BfnHobModelDef *hob_model_find(const char *);
 extern void mtx34_transform_point(f32 *, void *, StaticEnt *);
 extern StaticObjObbPool *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, u32);
-extern s32 hob_sphere_frustum_cull(CamArg *, StaticEnt *, f32);
-extern void hob_inst_set_lod(StaticHobInst *, s32);
-extern void hob_inst_enqueue_draw(CamArg *, StaticHobInst *, s32, s32);
-extern void model_flares_submit(CamArg *, StaticHobInst *);
-extern s32 model_update_dynamic_lighting(StaticHobInst *, s32);
+extern s32 hob_sphere_frustum_cull(BfnRenderDrawCtx *, StaticEnt *, f32);
+extern void hob_inst_set_lod(BfnHobInst *, s32);
+extern void hob_inst_enqueue_draw(BfnRenderDrawCtx *, BfnHobInst *, s32, s32);
+extern void model_flares_submit(BfnRenderDrawCtx *, BfnHobInst *);
+extern s32 model_update_dynamic_lighting(BfnHobInst *, s32);
 extern void rot_matrix_angle_scaled_call(Mtx3x3 *, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern f32 vec3_normalize(Vec3f *);
@@ -399,7 +333,7 @@ s32 static_obj_cache_load_model(s32 object_id);
 void static_obj_compute_lighting(StaticMapObjDef *lighting, Vec3f *position, u16 sector_id);
 void static_obj_emitter_set_active(u16 emitter_id, s32 active);
 s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg *event_data);
-void hob_inst_set_rgba_clamped(StaticHobInst *model_instance, ColorRGBA *rgba);
+void hob_inst_set_rgba_clamped(BfnHobInst *model_instance, ColorRGBA *rgba);
 void static_obj_apply_hit(u32 object_handle, void *event_data);
 
 
@@ -487,12 +421,12 @@ s32 static_obj_quadtree_raycast_node(s32 level, u16 *nodes, u16 node_index, s32 
         while (*nodes != INVALID_IDX_U16) {
             if (F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] != stamp) {
                 F5_PTR_GET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->stamps, u16)[*nodes] = stamp;
-                if (terrain_raycast_actor_obb(*nodes, F5_PTR_GET(g_quadtree_ray_origin, void), F5_PTR_GET(g_quadtree_ray_dir, void), g_quadtree_ray_max_t, F5_PTR(StaticRayHit, g_quadtree_ray_hit), 0xFF) != 0) {
+                if (terrain_raycast_actor_obb(*nodes, F5_PTR_GET(g_quadtree_ray_origin, void), F5_PTR_GET(g_quadtree_ray_dir, void), g_quadtree_ray_max_t, F5_PTR(BfnRayHit, g_quadtree_ray_hit), 0xFF) != 0) {
                     hits++;
-                    if (F5_PTR(StaticRayHit, g_quadtree_ray_hit) != NULL) {
-                        F5_PTR(StaticRayHit, g_quadtree_ray_hit)->obj_id = *nodes;
-                        F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_type = 2;
-                        g_quadtree_ray_max_t = F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_t;
+                    if (F5_PTR(BfnRayHit, g_quadtree_ray_hit) != NULL) {
+                        F5_PTR(BfnRayHit, g_quadtree_ray_hit)->sub_id = *nodes;
+                        F5_PTR(BfnRayHit, g_quadtree_ray_hit)->type = 2;
+                        g_quadtree_ray_max_t = F5_PTR(BfnRayHit, g_quadtree_ray_hit)->t;
                     }
                 }
             }
@@ -641,12 +575,12 @@ s32 static_obj_quadtree_sweep_node(s32 level, u16 *nodes, u16 node_index, s32 di
                             if (obj->cache_slot == 0) {
                                 static_obj_cache_load_model(*nodes);
                             }
-                            if (coll_sphere_sweep_model_boxes(F5_PTR_GET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[obj->cache_slot - 1].hob_inst, StaticHobInst), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void)), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_dir, void)), g_quadtree_sweep_radius, F5_PTR(StaticRayHit, g_quadtree_ray_hit), g_quadtree_ray_max_t) != 0) {
-                                if (F5_PTR(StaticRayHit, g_quadtree_ray_hit) != NULL) {
-                                    F5_PTR(StaticRayHit, g_quadtree_ray_hit)->obj_id = *nodes;
-                                    F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_type = 2;
-                                    F5_PTR(StaticRayHit, g_quadtree_ray_hit)->part_id = 0xFFFF;
-                                    g_quadtree_ray_max_t = F5_PTR(StaticRayHit, g_quadtree_ray_hit)->hit_t;
+                            if (coll_sphere_sweep_model_boxes(F5_PTR_GET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[obj->cache_slot - 1].hob_inst, BfnHobInst), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_origin, void)), ((Vec3f *)F5_PTR_GET(g_quadtree_ray_dir, void)), g_quadtree_sweep_radius, F5_PTR(BfnRayHit, g_quadtree_ray_hit), g_quadtree_ray_max_t) != 0) {
+                                if (F5_PTR(BfnRayHit, g_quadtree_ray_hit) != NULL) {
+                                    F5_PTR(BfnRayHit, g_quadtree_ray_hit)->sub_id = *nodes;
+                                    F5_PTR(BfnRayHit, g_quadtree_ray_hit)->type = 2;
+                                    F5_PTR(BfnRayHit, g_quadtree_ray_hit)->obj_id = 0xFFFF;
+                                    g_quadtree_ray_max_t = F5_PTR(BfnRayHit, g_quadtree_ray_hit)->t;
                                 }
                                 hits++;
                             }
@@ -933,7 +867,7 @@ static inline s32 aabb_dist_sq(LightSlotRef *t, Sector *sec) {
 
 void static_obj_sector_index_build(void) {
 
-    Vec3f origin = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->origin;
+    Vec3f origin = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, BfnWorldHeader)->offset;
     LightSlotRef *light_slots = heap_alloc(g_map_obj_count * sizeof(LightSlotRef), 8);
     StaticEnt *light;
     Sector *sec;
@@ -954,9 +888,9 @@ void static_obj_sector_index_build(void) {
         }
     }
 
-    offset = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors;
+    offset = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, BfnWorldHeader)->sector_count;
     sec = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->sectors, Sector);
-    for (s = 0; s < F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors; s++, sec++) {
+    for (s = 0; s < F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, BfnWorldHeader)->sector_count; s++, sec++) {
         u32 count = 0;
         LightSlotRef *cur = light_slots;
         light = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
@@ -979,9 +913,9 @@ void static_obj_sector_index_build(void) {
 
     F5_PTR_SET(((StaticSpatialIdx *)g_static_obj_spatial_idx)->sector_lists, u16, heap_alloc(offset * 2, 0));
 
-    offset = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors;
+    offset = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, BfnWorldHeader)->sector_count;
     sec = F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->sectors, Sector);
-    for (s = 0; s < F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors; s++, sec++) {
+    for (s = 0; s < F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, BfnWorldHeader)->sector_count; s++, sec++) {
         s32 count = 0;
         LightSlotRef *cur = light_slots;
         for (i = 0; i < g_map_obj_count; i++, cur++) {
@@ -1087,13 +1021,13 @@ s32 static_obj_cache_load_model(s32 object_id) {
 
     StaticMapObjDef *obj = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, object_id);
     u8 idx = F5_U32_B2(&((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->tail);
-    StaticHobInst *node;
+    BfnHobInst *node;
     f32 scale;
     s32 val;
 
     if (((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].obj_id != INVALID_IDX_U16) {
-        StaticHobInst *old = F5_PTR_GET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].hob_inst, StaticHobInst);
-        if (old->has_shadow != 0) {
+        BfnHobInst *old = F5_PTR_GET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].hob_inst, BfnHobInst);
+        if (old->sub_state != 0) {
             model_flares_detach(old);
         }
         hob_inst_destroy(old);
@@ -1102,24 +1036,24 @@ s32 static_obj_cache_load_model(s32 object_id) {
 
     ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].obj_id = object_id;
     obj->cache_slot = idx + 1;
-    node = hob_inst_create(0, F5_PTR_GET(((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, StaticModelDef));
-    F5_PTR_SET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].hob_inst, StaticHobInst, node);
+    node = hob_inst_create(0, F5_PTR_GET(((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, BfnHobModelDef));
+    F5_PTR_SET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[idx].hob_inst, BfnHobInst, node);
     val = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].sector_id;
     node->flags |= STATIC_HOB_INST_CACHED;
     node->sector_id = val;
     hob_inst_set_rgba_clamped(node, &obj->rgba);
-    scale = F5_PTR_GET(((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, StaticModelDef)->model_scale;
-    matrix_scale_init(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->scale.x * scale, obj->scale.y * scale, obj->scale.z * scale);
+    scale = F5_PTR_GET(((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[object_id].model_def, BfnHobModelDef)->model_scale;
+    matrix_scale_init(F5_PTR_GET(node->xform_data, u8) + 4, obj->scale.x * scale, obj->scale.y * scale, obj->scale.z * scale);
     if (obj->rot.x != 0.0f) {
-        sincos_rotate_buffer_scaled(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->rot.x);
+        sincos_rotate_buffer_scaled(F5_PTR_GET(node->xform_data, u8) + 4, obj->rot.x);
     }
     if (obj->rot.y != 0.0f) {
-        rot_matrix_angle_neg_call(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->rot.y);
+        rot_matrix_angle_neg_call(F5_PTR_GET(node->xform_data, u8) + 4, obj->rot.y);
     }
     if (obj->rot.z != 0.0f) {
-        rot_matrix_angle_scaled_call(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->rot.z);
+        rot_matrix_angle_scaled_call(F5_PTR_GET(node->xform_data, u8) + 4, obj->rot.z);
     }
-    vec3_add_inplace(F5_PTR_GET(node->slots[0].mtx_buf, StaticMtxBuf)->mtx34, obj->pos.x, obj->pos.y, obj->pos.z);
+    vec3_add_inplace(F5_PTR_GET(node->xform_data, u8) + 4, obj->pos.x, obj->pos.y, obj->pos.z);
     switch (obj->obj_type) {
         case LEVEL_OBJ_DESTRUCTIBLE:
             static_obj_destructible_handler(object_id, 1, (DestructEventArg *)obj);
@@ -1139,7 +1073,7 @@ static __inline__ f32 dot_vec3(Vec3f *a, Vec3f *b) {
 void static_obj_init_entries(void) {
 
     f32 mtx[16];
-    StaticGroundInfo ginfo;
+    BfnRayHit ginfo;
     StaticEnt *ent = ((StaticEnt *)F5_PTR_GET(g_actor_entries, void));
     u32 i;
 
@@ -1151,18 +1085,18 @@ void static_obj_init_entries(void) {
         ent->vis_flag_id = 0;
         ent->obb_tag = 0xFFFF0000;
         model_asset_load_by_name(F5_PTR_GET(obj_def->name, const char));
-        F5_PTR_SET(ent->model_def, StaticModelDef, hob_model_find(F5_PTR_GET(obj_def->name, const char)));
-        if (*F5_PTR_GET(F5_PTR_GET(ent->model_def, StaticModelDef)->geom_hdr, s32) == STATIC_HOB_GEOM_NO_DRAW) {
+        F5_PTR_SET(ent->model_def, BfnHobModelDef, hob_model_find(F5_PTR_GET(obj_def->name, const char)));
+        if (*F5_PTR_GET(F5_PTR_GET(ent->model_def, BfnHobModelDef)->geom, s32) == STATIC_HOB_GEOM_NO_DRAW) {
             ent->flags &= ~STATIC_ENT_FLAG_VISIBLE;
         }
-        sc = F5_PTR_GET(ent->model_def, StaticModelDef)->model_scale;
+        sc = F5_PTR_GET(ent->model_def, BfnHobModelDef)->model_scale;
         matrix_scale_init(mtx, obj_def->scale.x * sc, obj_def->scale.y * sc, obj_def->scale.z * sc);
         sincos_rotate_buffer_scaled(mtx, obj_def->rot.x);
         rot_matrix_angle_neg_call(mtx, obj_def->rot.y);
         rot_matrix_angle_scaled_call(mtx, obj_def->rot.z);
         vec3_add_inplace(mtx, obj_def->pos.x, obj_def->pos.y, obj_def->pos.z);
-        mtx34_transform_point(mtx, &F5_PTR_GET(ent->model_def, StaticModelDef)->bound_center, ent);
-        ent->rad_sq = (mtx[1] * mtx[1] + mtx[4] * mtx[4] + mtx[7] * mtx[7]) * F5_PTR_GET(ent->model_def, StaticModelDef)->bound_rad_sq;
+        mtx34_transform_point(mtx, &F5_PTR_GET(ent->model_def, BfnHobModelDef)->bounds_center, ent);
+        ent->rad_sq = (mtx[1] * mtx[1] + mtx[4] * mtx[4] + mtx[7] * mtx[7]) * F5_PTR_GET(ent->model_def, BfnHobModelDef)->scale_z;
         ent->sector_id = 0xFFFF;
         if (g_is_indoor_sector_level == 0) {
             f32 light;
@@ -1333,7 +1267,7 @@ void static_obj_system_init(void) {
         F5_PTR_SET(g_static_obj_lru_cache, void, (void *)(heap_alloc(sizeof(StaticLruCache), 0)));
         for (i = 0; i < 0x40; i++) {
             ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[i].obj_id = 0xFFFF;
-            F5_PTR_SET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[i].hob_inst, StaticHobInst, NULL);
+            F5_PTR_SET(((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->elems[i].hob_inst, BfnHobInst, NULL);
         }
         lru = ((StaticLruCache *)F5_PTR_GET(g_static_obj_lru_cache, void))->lru;
         for (j = 0; j < 0x40; j++) {
@@ -1389,7 +1323,7 @@ static __inline__ void lru_touch(StaticLruCache *pool, StaticMapObjDef *obj) {
     lru[next] = (lru[next] & STATIC_LRU_PREV_CLEAR) | (idx << 8);
 }
 
-static __inline__ void set_node_color(StaticHobInst *model_instance, ColorRGBA *rgba) {
+static __inline__ void set_node_color(BfnHobInst *model_instance, ColorRGBA *rgba) {
     s32 mask, bits, count;
     StaticHobSlot *p;
 
@@ -1406,8 +1340,8 @@ static __inline__ void set_node_color(StaticHobInst *model_instance, ColorRGBA *
     } else {
         bits = STATIC_HOB_NODE_COLOR_ALPHA;
     }
-    count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->model_def, StaticModelDef)->geom_hdr, s32))->count;
-    p = model_instance->slots;
+    count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->def, BfnHobModelDef)->geom, s32))->count;
+    p = (StaticHobSlot *)((u8 *)model_instance + 0x10);
     while (count > 0) {
         StaticHobNode *node = F5_PTR_GET(p->node, StaticHobNode);
         count--;
@@ -1420,7 +1354,7 @@ static __inline__ void set_node_color(StaticHobInst *model_instance, ColorRGBA *
     }
 }
 
-void static_obj_render_visible(CamArg *render_ctx) {
+void static_obj_render_visible(BfnRenderDrawCtx *render_ctx) {
 
     if (g_map_obj_count != 0) {
         u16 phase = ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase;
@@ -1433,11 +1367,11 @@ void static_obj_render_visible(CamArg *render_ctx) {
         s32 vis;
 
         if (phase == 4) {
-            static_obj_update_dist_buckets(2, (Vec3f *)F5_PTR_GET(render_ctx->cam_pos, f32));
+            static_obj_update_dist_buckets(2, (Vec3f *)F5_PTR_GET(render_ctx->cam, f32));
         } else if (phase & 1) {
-            static_obj_update_dist_buckets(1, (Vec3f *)F5_PTR_GET(render_ctx->cam_pos, f32));
+            static_obj_update_dist_buckets(1, (Vec3f *)F5_PTR_GET(render_ctx->cam, f32));
         } else {
-            static_obj_update_dist_buckets(0, (Vec3f *)F5_PTR_GET(render_ctx->cam_pos, f32));
+            static_obj_update_dist_buckets(0, (Vec3f *)F5_PTR_GET(render_ctx->cam, f32));
         }
         ((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase = (((StaticDistBuckets *)F5_PTR_GET(g_static_obj_dist_buckets, void))->phase + 1) % 5;
 
@@ -1468,8 +1402,8 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                             lru_touch(pool, obj);
                                             obj->rgba.a = 0xFF;
                                             elem = &pool->elems[obj->cache_slot - 1];
-                                            set_node_color(F5_PTR_GET(elem->hob_inst, StaticHobInst), &obj->rgba);
-                                            model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, StaticHobInst), 0);
+                                            set_node_color(F5_PTR_GET(elem->hob_inst, BfnHobInst), &obj->rgba);
+                                            model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, BfnHobInst), 0);
                                             if (ent->flags & 8) {
                                                 switch (obj->obj_type) {
                                                     case LEVEL_OBJ_DESTRUCTIBLE:
@@ -1480,9 +1414,9 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                                         break;
                                                 }
                                             }
-                                            hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst), vis, 3);
-                                            if (F5_PTR_GET(elem->hob_inst, StaticHobInst)->has_shadow != 0) {
-                                                model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst));
+                                            hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, BfnHobInst), vis, 3);
+                                            if (F5_PTR_GET(elem->hob_inst, BfnHobInst)->sub_state != 0) {
+                                                model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, BfnHobInst));
                                             }
                                             if (++drawn >= 0x31) {
                                                 break;
@@ -1503,7 +1437,7 @@ void static_obj_render_visible(CamArg *render_ctx) {
         } else {
             f32 nearSq = 160000.0f;
             f32 farSq = 250000.0f;
-            f32 *camPos = F5_PTR_GET(render_ctx->cam_pos, f32);
+            f32 *camPos = F5_PTR_GET(render_ctx->cam, f32);
             f32 camX = camPos[0];
             f32 camY = camPos[1];
             f32 camZ = camPos[2];
@@ -1529,14 +1463,14 @@ void static_obj_render_visible(CamArg *render_ctx) {
                             lru_touch(pool, obj);
                             elem = &pool->elems[obj->cache_slot - 1];
                             if (ent->vis_flag_id != 0 && check_flag_u14(ent->vis_flag_id)) {
-                                if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
+                                if (F5_PTR_GET(ent->model_def, BfnHobModelDef)->fx_type == 2) {
                                     static_obj_emitter_set_active(obj->emitter_id, 0);
                                 }
                                 count--;
                                 entPtr++;
                                 continue;
                             }
-                            if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
+                            if (F5_PTR_GET(ent->model_def, BfnHobModelDef)->fx_type == 2) {
                                 static_obj_emitter_set_active(obj->emitter_id, 1);
                             }
                             d = camX - ent->pos.x;
@@ -1557,9 +1491,9 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                 }
                                 if (obj->rgba.a != alpha) {
                                     obj->rgba.a = alpha;
-                                    set_node_color(F5_PTR_GET(elem->hob_inst, StaticHobInst), &obj->rgba);
+                                    set_node_color(F5_PTR_GET(elem->hob_inst, BfnHobInst), &obj->rgba);
                                 }
-                                model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, StaticHobInst), 0);
+                                model_update_dynamic_lighting(F5_PTR_GET(elem->hob_inst, BfnHobInst), 0);
                                 do {
                                     do {
                                         do {
@@ -1567,7 +1501,7 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                                 do {
                                                     do {
                                                         do {
-                                                            nLod = F5_PTR_GET(ent->model_def, StaticModelDef)->lod_count;
+                                                            nLod = F5_PTR_GET(ent->model_def, BfnHobModelDef)->lod_count;
                                                         } while (0);
                                                     } while (0);
                                                 } while (0);
@@ -1597,9 +1531,9 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                         }
                                         lodPtr++;
                                     }
-                                    if (lod != F5_PTR_GET(elem->hob_inst, StaticHobInst)->cur_lod) {
-                                        F5_PTR_GET(elem->hob_inst, StaticHobInst)->cur_lod = lod;
-                                        hob_inst_set_lod(F5_PTR_GET(elem->hob_inst, StaticHobInst), lod);
+                                    if (lod != F5_PTR_GET(elem->hob_inst, BfnHobInst)->lod) {
+                                        F5_PTR_GET(elem->hob_inst, BfnHobInst)->lod = lod;
+                                        hob_inst_set_lod(F5_PTR_GET(elem->hob_inst, BfnHobInst), lod);
                                     }
                                 }
                                 if (ent->flags & 8) {
@@ -1612,9 +1546,9 @@ void static_obj_render_visible(CamArg *render_ctx) {
                                             break;
                                     }
                                 }
-                                hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst), vis, 3);
-                                if (F5_PTR_GET(elem->hob_inst, StaticHobInst)->has_shadow != 0) {
-                                    model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, StaticHobInst));
+                                hob_inst_enqueue_draw(render_ctx, F5_PTR_GET(elem->hob_inst, BfnHobInst), vis, 3);
+                                if (F5_PTR_GET(elem->hob_inst, BfnHobInst)->sub_state != 0) {
+                                    model_flares_submit(render_ctx, F5_PTR_GET(elem->hob_inst, BfnHobInst));
                                 }
                                 if (++drawn >= 0x31) {
                                     break;
@@ -1643,7 +1577,7 @@ u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
     {
         StaticObjObb *obb;
         u32 i;
-        ObbSrcBox *box = F5_PTR_GET(F5_PTR_GET(ent->model_def, StaticModelDef)->boxes, ObbSrcBox);
+        ObbSrcBox *box = F5_PTR_GET(F5_PTR_GET(ent->model_def, BfnHobModelDef)->clone_state, ObbSrcBox);
         u32 count = 0;
         StaticObjObbPool *pool;
         s32 slot;
@@ -1663,7 +1597,7 @@ u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
         }
 
         *out_obbs = &F5_PTR_GET(pool->obbs, StaticObjObb)[slot];
-        scale = F5_PTR_GET(ent->model_def, StaticModelDef)->model_scale;
+        scale = F5_PTR_GET(ent->model_def, BfnHobModelDef)->model_scale;
         inst = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, object_id);
         gen = F5_PTR_GET(pool->gen, u16)[slot];
         pool->cur += count;
@@ -1683,7 +1617,7 @@ u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
 
         i = 0;
         obb = &F5_PTR_GET(((StaticObjObbPool *)F5_PTR_GET(g_static_obj_obb_pool, void))->obbs, StaticObjObb)[slot];
-        box = F5_PTR_GET(F5_PTR_GET(ent->model_def, StaticModelDef)->boxes, ObbSrcBox);
+        box = F5_PTR_GET(F5_PTR_GET(ent->model_def, BfnHobModelDef)->clone_state, ObbSrcBox);
         while (box->type != INVALID_IDX_U8) {
             s32 k;
             f32 *boxf = (f32 *)box;
@@ -1734,12 +1668,12 @@ u32 static_obj_get_cached_obbs(s32 object_id, StaticObjObb **out_obbs) {
 
 void static_obj_compute_lighting(StaticMapObjDef *lighting, Vec3f *position, u16 sector_id) {
 
-    StaticGroundInfo ginfo;
+    BfnRayHit ginfo;
     f32 light;
     s32 c;
 
     if (g_is_indoor_sector_level != 0) {
-        if (sector_id >= F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, SectorHdr)->numSectors) {
+        if (sector_id >= F5_PTR_GET(F5_PTR(SectorMgr, g_world_sector)->hdr, BfnWorldHeader)->sector_count) {
             lighting->rgba.r = ((StaticEnvLighting *)g_env_lighting_state)->amb_r;
             lighting->rgba.g = ((StaticEnvLighting *)g_env_lighting_state)->amb_g;
             lighting->rgba.b = ((StaticEnvLighting *)g_env_lighting_state)->amb_b;
@@ -1915,13 +1849,13 @@ static inline s32 test_flag(u8 id) {
     return ai_difficulty_to_index(id - STATIC_SCRIPT_FLAG_COUNT);
 }
 
-static inline s32 is_player_id(DestructCraftMgr *g, s32 id) {
+static inline s32 is_player_id(BfnPlayerCraftMgr *g, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->player_ids[i]) {
+        if (id == g->actor_ids[i]) {
             return 1;
         }
     }
@@ -1959,16 +1893,16 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
                 ent->flags &= STATIC_ENT_FLAG_UPPER_MASK;
                 if (obj_def->cache_slot != 0) {
                     lru_entry = &((StaticLruEntry *)F5_PTR_GET(g_static_obj_lru_cache, void))[obj_def->cache_slot - 1];
-                    if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst)) != 0) {
+                    if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, BfnHobInst)) != 0) {
                         ent->flags |= STATIC_ENT_FLAG_VISIBLE;
                         if (obj_def->keep_coll != 0) {
                             ent->flags |= STATIC_ENT_FLAG_COLLIDABLE;
                         }
-                        model_flares_detach(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst));
+                        model_flares_detach(F5_PTR_GET(lru_entry->hob_inst, BfnHobInst));
                     }
                 }
             }
-            if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
+            if (F5_PTR_GET(ent->model_def, BfnHobModelDef)->fx_type == 2) {
                 if (ent->vis_flag_id != 0) {
                     s32 state;
                     StaticEmitterSlot *em;
@@ -2006,34 +1940,34 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
             lru_entry->destroy_timer -= event_data->dt;
             if (lru_entry->destroy_timer <= 0.0f) {
                 ent->flags &= STATIC_ENT_FLAG_UPPER_MASK;
-                if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst)) != 0) {
+                if (hob_inst_set_destroyed_lod(F5_PTR_GET(lru_entry->hob_inst, BfnHobInst)) != 0) {
                     ent->flags |= STATIC_ENT_FLAG_VISIBLE;
                     if (obj_def->keep_coll != 0) {
                         ent->flags |= STATIC_ENT_FLAG_COLLIDABLE;
                     }
-                    model_flares_detach(F5_PTR_GET(lru_entry->hob_inst, StaticHobInst));
+                    model_flares_detach(F5_PTR_GET(lru_entry->hob_inst, BfnHobInst));
                 }
             }
             break;
 
         case ACTOR_MSG_DAMAGE:
             if (obj_def->health > 0) {
-                f32 scale = F5_PTR_GET(ent->model_def, StaticModelDef)->model_scale;
+                f32 scale = F5_PTR_GET(ent->model_def, BfnHobModelDef)->model_scale;
                 f32 vol;
-                box_dims.x = obj_def->scale.x * fabsf(F5_PTR_GET(ent->model_def, StaticModelDef)->max.x - F5_PTR_GET(ent->model_def, StaticModelDef)->min.x) * scale;
+                box_dims.x = obj_def->scale.x * fabsf(F5_PTR_GET(ent->model_def, BfnHobModelDef)->bbox_max.x - F5_PTR_GET(ent->model_def, BfnHobModelDef)->bbox_min.x) * scale;
                 if (box_dims.x < 0.00001f) {
                     box_dims.x = 0.00001f;
                 }
-                box_dims.y = obj_def->scale.y * fabsf(F5_PTR_GET(ent->model_def, StaticModelDef)->max.y - F5_PTR_GET(ent->model_def, StaticModelDef)->min.y) * scale;
+                box_dims.y = obj_def->scale.y * fabsf(F5_PTR_GET(ent->model_def, BfnHobModelDef)->bbox_max.y - F5_PTR_GET(ent->model_def, BfnHobModelDef)->bbox_min.y) * scale;
                 if (box_dims.y < 0.00001f) {
                     box_dims.y = 0.00001f;
                 }
-                box_dims.z = obj_def->scale.z * fabsf(F5_PTR_GET(ent->model_def, StaticModelDef)->max.z - F5_PTR_GET(ent->model_def, StaticModelDef)->min.z) * scale;
+                box_dims.z = obj_def->scale.z * fabsf(F5_PTR_GET(ent->model_def, BfnHobModelDef)->bbox_max.z - F5_PTR_GET(ent->model_def, BfnHobModelDef)->bbox_min.z) * scale;
                 if (box_dims.z < 0.00001f) {
                     box_dims.z = 0.00001f;
                 }
                 vol = (box_dims.x * box_dims.y * box_dims.z) / 1000.0f;
-                weapon_hit_fx_spawn(event_data, F5_PTR_GET(ent->model_def, StaticModelDef)->material_type);
+                weapon_hit_fx_spawn(event_data, F5_PTR_GET(ent->model_def, BfnHobModelDef)->fx_type);
                 obj_def->health -= event_data->damage;
                 if (obj_def->health <= 0) {
                     ent->flags &= ~STATIC_ENT_FLAG_DAMAGEABLE;
@@ -2072,7 +2006,7 @@ s32 static_obj_destructible_handler(s32 actor_obj, u16 msg_id, DestructEventArg 
                         cutscene_start_death_cam(obj_def);
                     }
                 }
-                if (F5_PTR_GET(ent->model_def, StaticModelDef)->material_type == 2) {
+                if (F5_PTR_GET(ent->model_def, BfnHobModelDef)->fx_type == 2) {
                     event_data->hit_sfx = 0x72;
                 }
             }
@@ -2097,7 +2031,7 @@ StaticLruEntry *static_obj_get_cache_entry(s32 object_id) {
 void static_obj_noop(void) {
 }
 
-void hob_inst_set_alpha_clamped(StaticHobInst *model_instance, u8 alpha_value) {
+void hob_inst_set_alpha_clamped(BfnHobInst *model_instance, u8 alpha_value) {
     if (alpha_value != model_instance->alpha) {
         s32 mask, bits, count;
         StaticHobSlot *p;
@@ -2114,8 +2048,8 @@ void hob_inst_set_alpha_clamped(StaticHobInst *model_instance, u8 alpha_value) {
         } else {
             bits = STATIC_HOB_NODE_COLOR_ALPHA;
         }
-        count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->model_def, StaticModelDef)->geom_hdr, s32))->count;
-        p = model_instance->slots;
+        count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->def, BfnHobModelDef)->geom, s32))->count;
+        p = (StaticHobSlot *)((u8 *)model_instance + 0x10);
         while (count > 0) {
             StaticHobNode *node = F5_PTR_GET(p->node, StaticHobNode);
             count--;
@@ -2129,7 +2063,7 @@ void hob_inst_set_alpha_clamped(StaticHobInst *model_instance, u8 alpha_value) {
     }
 }
 
-void hob_inst_set_rgba_clamped(StaticHobInst *model_instance, ColorRGBA *rgba) {
+void hob_inst_set_rgba_clamped(BfnHobInst *model_instance, ColorRGBA *rgba) {
     s32 mask, bits, count;
     StaticHobSlot *p;
 
@@ -2146,8 +2080,8 @@ void hob_inst_set_rgba_clamped(StaticHobInst *model_instance, ColorRGBA *rgba) {
     } else {
         bits = STATIC_HOB_NODE_COLOR_ALPHA;
     }
-    count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->model_def, StaticModelDef)->geom_hdr, s32))->count;
-    p = model_instance->slots;
+    count = ((StaticHobCount *)F5_PTR_GET(F5_PTR_GET(model_instance->def, BfnHobModelDef)->geom, s32))->count;
+    p = (StaticHobSlot *)((u8 *)model_instance + 0x10);
     while (count > 0) {
         StaticHobNode *node = F5_PTR_GET(p->node, StaticHobNode);
         count--;
@@ -2221,7 +2155,7 @@ void static_obj_get_pose(u32 object_id, s32 out_matrix) {
 
     entry = &((StaticEnt *)F5_PTR_GET(g_actor_entries, void))[(u16)object_id];
     obj_idx = (u16)object_id;
-    model_scale = F5_PTR_GET(entry->model_def, StaticModelDef)->model_scale;
+    model_scale = F5_PTR_GET(entry->model_def, BfnHobModelDef)->model_scale;
     obj_def = F5_PTR_AT(StaticMapObjDef, g_map_obj_defs, obj_idx);
     matrix_scale_init(mtx, obj_def->scale.x * model_scale, obj_def->scale.y * model_scale, obj_def->scale.z * model_scale);
     rot_x = obj_def->rot.x;

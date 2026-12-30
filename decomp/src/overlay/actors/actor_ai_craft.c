@@ -1,9 +1,9 @@
 /* Merged Pure-C TU: overlay/actors/actor_ai_craft (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
-#include "ovl_types.h"
 
 typedef union WingmanVoiceRefCounts {
     u8 counts[6];
@@ -46,31 +46,9 @@ typedef struct {
 } AiCraftBounds;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x3C];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x10];
-    /* 0x50 */ f32 bound_radius;
-} AiCraftModelDef;
-
-typedef struct {
     /* 0x00 */ u8 pad00[0x10];
     /* 0x10 */ f32 shadow_max_dist_sq;
 } AiCraftLodInfo;
-
-typedef struct {
-    /* 0x00 */ u32 header;
-    /* 0x04 */ u8 mtx34[0x30];
-} AiCraftMtxBuf;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(AiCraftModelDef) model_def;
-    /* 0x04 */ F5_PTR_CELL(AiCraftLodInfo) lod_info;
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 pad0A[4];
-    /* 0x0E */ u16 sector_id;
-    /* 0x10 */ u8 pad10[0xC];
-    /* 0x1C */ F5_PTR_CELL(AiCraftMtxBuf) mtx_buf;
-} AiCraftModelInst;
 
 typedef struct {
     /* 0x00 */ u8 pad00[0x14];
@@ -163,37 +141,9 @@ typedef struct {
 } AiCraftState;
 
 typedef struct {
-    /* 0x00 */ s32 actor_flags;
-    /* 0x04 */ F5_PTR_CELL(AiCraftState) state;
-    /* 0x08 */ F5_PTR_CELL(AiCraftPose) pose;
-    /* 0x0C */ F5_PTR_CELL(void) model_inst;
-    /* 0x10 */ F5_PTR_CELL(AiCraftAiCtx) ai_ctx;
-    /* 0x14 */ s32 actor_id;
-} AiCraftActor;
-
-typedef struct {
-    /* 0x000 */ u8 pad00[0x1B8];
-    /* 0x1B8 */ s32 player_ids[2];
-} AiCraftPlayerMgr;
-
-typedef struct {
     /* 0x00 */ s32 sfx_hdr;
     /* 0x04 */ f32 max_dist;
 } AiCraftSfxEntry;
-
-typedef struct {
-    /* 0x00 */ s32 list_0;
-    /* 0x04 */ s32 list_enemy_a;
-    /* 0x08 */ u8 pad08[8];
-    /* 0x10 */ s32 list_ally_a;
-    /* 0x14 */ u8 pad14[8];
-    /* 0x1C */ s32 list_neutral_a;
-    /* 0x20 */ u8 pad20[0x24];
-    /* 0x44 */ s32 list_collidable;
-    /* 0x48 */ s32 list_enemy_b;
-    /* 0x4C */ s32 list_ally_b;
-    /* 0x50 */ s32 list_neutral_b;
-} AiCraftEntityLists;
 
 extern u8 g_has_heightmap_terrain;
 extern u8 g_is_indoor_sector_level;
@@ -206,12 +156,12 @@ extern s32 g_flyby_sfx_pool;
 extern f32 g_wingman_hit_alert_timer;
 extern F5_PTR_CELL(const char) k_craft_model_names[];
 extern AiCraftShadowCfg k_ai_craft_shadow_cfgs[];
-extern AiCraftPlayerMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 k_ai_craft_fire_sfx_ids[];
 extern const s32 k_ai_craft_engine_sfx_ids[];
 extern AiCraftSfxEntry k_sfx_ai_craft_engine;
 extern F5_PTR_CELL(s32) k_wingman_voice_line_tables[];
-extern AiCraftEntityLists g_entity_type_lists;
+extern BfnEntityLists g_entity_type_lists;
 
 extern s32 hob_inst_get_hardpoint(void *, char *, s32, AiCraftWakeSample *, void *, s32);
 extern f32 fx_rand_float(void);
@@ -224,9 +174,9 @@ extern void water_spray_spawn_at_actor(s32, void *);
 extern void explosion_cluster_spawn(void *, f32, s32, s32, f32, f32);
 extern s32 model_asset_load_by_name(const char *);
 extern f32 sound_level_dist_scale_get(void);
-extern AiCraftModelInst *hob_inst_create(const char *, s32);
+extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void hob_inst_get_hardpoint_count(void *, const char *, s32 *);
-extern void actor_ai_create(AiCraftAiCtx **, AiCraftActor *, void *, s32, void (*)(void), s32);
+extern void actor_ai_create(AiCraftAiCtx **, BfnActorEntry *, void *, s32, void (*)(void), s32);
 extern s32 ai_path_init_from_script(AiCraftAiCtx *, void *);
 extern void actor_ai_update_sector(AiCraftAiCtx *);
 extern void pose_to_mtx34_scaled(void *, AiCraftPose *, f32);
@@ -256,8 +206,8 @@ extern void ai_apply_aim_spread(void *, void *, s32);
 extern void pose_rotate_axis_angle(AiCraftPose *, Vec3f *, f32, s32);
 extern void spark_arc_spawn_between(s32, Vec3f *, Vec3f *, Vec3f *, f32);
 extern void smoke_puff_spawn_at_pos(Vec3f *);
-extern void actor_integrate_vel(AiCraftActor *, f32);
-extern f32 ground_follow_height_default(AiCraftActor *, s32);
+extern void actor_integrate_vel(BfnActorEntry *, f32);
+extern f32 ground_follow_height_default(BfnActorEntry *, s32);
 extern void actor_local_to_world_pos(s32, Vec3f *, F5_RET_ABI(void *, s32));
 extern void shockwave_spawn_raw(s32, AiCraftPose *, s32, f32, f32, f32);
 extern void debris_chunks_spawn_random(void *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
@@ -283,7 +233,7 @@ extern void mem_zero_dcache(void *, s32);
 s32 actor_ai_craft_update_state(AiCraftState *state_obj, f32 *event_data);
 void actor_ai_craft_update_sfx(AiCraftState *sfx_state, AiCraftPose *pose, AiCraftEventArg *event_data);
 void wingman_speech_on_friendly_fire(WingmanSpeechSlot *slot);
-void actor_ai_craft_ai_init(AiCraftActor *ai_state);
+void actor_ai_craft_ai_init(BfnActorEntry *ai_state);
 void wingman_speech_release_voice(s8 *voice_slot);
 void wingman_speech_init_slot(WingmanSpeechSlot *init, s32 craft_kind);
 
@@ -296,7 +246,7 @@ extern void flyby_sfx_pool_release(void *, s32);
 extern s32 sound_play_3d_weapon_sfx(s32, s32);
 extern u8 k_wingman_voice_line_counts[];
 
-void actor_ai_craft_update_wake(AiCraftActor *actor_obj, AiCraftState *state_obj, f32 delta_time) {
+void actor_ai_craft_update_wake(BfnActorEntry *actor_obj, AiCraftState *state_obj, f32 delta_time) {
     AiCraftWakeSample wake_sample;
     f32 scale;
     s32 i;
@@ -324,7 +274,7 @@ void actor_ai_craft_update_wake(AiCraftActor *actor_obj, AiCraftState *state_obj
 #endif
             for (i = 0; i < 2; i++) {
                 ((char *)s_wk)[2] = '1' + i;
-                hob_inst_get_hardpoint(F5_PTR_GET(actor_obj->model_inst, void), (char *)s_wk, 0, &wake_sample, 0, 0);
+                hob_inst_get_hardpoint(F5_PTR_GET(actor_obj->model, void), (char *)s_wk, 0, &wake_sample, 0, 0);
                 wake_sample.pose.dir.x = -wake_sample.pose.dir.x;
                 wake_sample.pose.dir.y = -wake_sample.pose.dir.y;
                 wake_sample.pose.dir.z = -wake_sample.pose.dir.z;
@@ -332,13 +282,13 @@ void actor_ai_craft_update_wake(AiCraftActor *actor_obj, AiCraftState *state_obj
                 wake_sample.pose.pos.y += wake_sample.pose.dir.y * 0.1f;
                 wake_sample.pose.pos.z += wake_sample.pose.dir.z * 0.1f;
                 wake_sample.pose.vel = F5_PTR_GET(actor_obj->pose, AiCraftPose)->vel;
-                craft_wake_spawn(actor_obj->actor_id, &wake_sample, -0.1f, 4.0f, 100.0f, scale * (fx_rand_float() * 0.4f + 1.6f), 0.2f, 0, 1.0f);
+                craft_wake_spawn(actor_obj->id, &wake_sample, -0.1f, 4.0f, 100.0f, scale * (fx_rand_float() * 0.4f + 1.6f), 0.2f, 0, 1.0f);
             }
         }
     }
 }
 
-void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftState *state_obj) {
+void actor_ai_craft_start_death(BfnActorEntry *actor_obj, AiCraftState *state_obj) {
 
     s32 buf[0x10];
     Vec3f cross;
@@ -363,7 +313,7 @@ void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftState *state_obj
         pose->vel.y = -28.0f;
         scale = 1.0f;
     spawn_death_explosion: {
-        AiCraftBounds *bounds = (AiCraftBounds *)hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, void));
+        AiCraftBounds *bounds = (AiCraftBounds *)hob_inst_get_bounds(F5_PTR_GET(actor_obj->model, void));
         cross = bounds->pos;
         explosion_spawn(&cross, scale * (blast_param = bounds->rad) * 0.01f, 1, 0, -1);
         break;
@@ -376,11 +326,11 @@ void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftState *state_obj
         quat_from_unit_axis_angle(buf, &pose->up, (f32)((s16)(fx_rand_int() % 24) - 0xC) * 10.0f);
         quat_rotate_vector(buf, &cross, &state_obj->tumble_axis);
         explosion_cluster_spawn(pose, scale * 6.0f, 7, 0xC, scale * 0.03f, scale * 0.06f);
-        dust_cloud_emitter_spawn(pose, actor_obj->actor_id, scale * 10.0f, scale * 5.0f, 2.0f, 1.0f);
+        dust_cloud_emitter_spawn(pose, actor_obj->id, scale * 10.0f, scale * 5.0f, 2.0f, 1.0f);
         cross.x = scale;
         cross.z = scale;
         cross.y = scale * 40.0f;
-        water_spray_spawn_at_actor(actor_obj->actor_id, &cross);
+        water_spray_spawn_at_actor(actor_obj->id, &cross);
         break;
     case AI_CRAFT_N1_STARFIGHTER:
     case AI_CRAFT_POLICE_CRUISER:
@@ -388,9 +338,9 @@ void actor_ai_craft_start_death(AiCraftActor *actor_obj, AiCraftState *state_obj
     case AI_CRAFT_SITH_INFILTRATOR_ALT:
         *(s32 *)&state_obj->space_crash_timer = 0;
         if (g_is_indoor_sector_level + g_has_heightmap_terrain != 0) {
-            debris_trail_emitter_create(actor_obj->actor_id, pose, 1.2f, 12.0f, 5.0f);
+            debris_trail_emitter_create(actor_obj->id, pose, 1.2f, 12.0f, 5.0f);
         } else {
-            smoke_trail_emitter_spawn(pose, actor_obj->actor_id, 6.0f, 4.0f, 1.0f, 3.0f);
+            smoke_trail_emitter_spawn(pose, actor_obj->id, 6.0f, 4.0f, 1.0f, 3.0f);
         }
         break;
     }
@@ -400,20 +350,20 @@ const char k_str_gn1[4] = "gn1";
 const char k_str_gn2[4] = "gn2";
 const u32 k_ro_player_craft_zero_pad[1] = { 0x00000000U };
 
-static __inline__ s32 ai_craft_is_player(AiCraftPlayerMgr *g, s32 id) {
+static __inline__ s32 ai_craft_is_player(BfnPlayerCraftMgr *g, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->player_ids[i]) {
+        if (id == g->actor_ids[i]) {
             return 1;
         }
     }
     return 0;
 }
 
-s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_ai_craft_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     AiCraftState *state = F5_PTR_GET(actor_obj->state, AiCraftState);
 
@@ -423,7 +373,7 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
         return 0;
     case ACTOR_MSG_INIT: {
         f32 dist_scale;
-        AiCraftModelInst *model_inst;
+        BfnHobInst *model_inst;
         AiCraftEventArg *spawn_arg = (AiCraftEventArg *)event_data;
         s32 res;
 
@@ -448,24 +398,24 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
             }
         }
         model_inst = hob_inst_create(F5_PTR_GET(k_craft_model_names[spawn_arg->craft_kind], const char), 0);
-        F5_PTR_SET(actor_obj->model_inst, void, model_inst);
+        F5_PTR_SET(actor_obj->model, BfnHobInst, model_inst);
         if (g_has_heightmap_terrain != 0) {
             model_inst->flags |= AI_CRAFT_MODEL_SHADOW_LOD;
         }
-        state->model_scale = F5_PTR_GET(((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->model_def, AiCraftModelDef)->model_scale * spawn_arg->scale_x;
+        state->model_scale = F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->def, BfnHobModelDef)->model_scale * spawn_arg->scale_x;
         if (spawn_arg->craft_kind == 10) {
             state->model_scale *= 0.3f;
         }
-        model_inst = F5_PTR_GET(actor_obj->model_inst, void);
-        state->bound_radius = state->model_scale * F5_PTR_GET(model_inst->model_def, AiCraftModelDef)->bound_radius;
-        F5_PTR_SET(model_inst->lod_info, AiCraftLodInfo, (AiCraftLodInfo *)spawn_arg->lod_data);
+        model_inst = F5_PTR_GET(actor_obj->model, BfnHobInst);
+        state->bound_radius = state->model_scale * F5_PTR_GET(model_inst->def, BfnHobModelDef)->bound_radius;
+        F5_PTR_SET(model_inst->lod_dists, void, spawn_arg->lod_data);
         state->scale_extra = spawn_arg->scale_extra;
         if (g_has_heightmap_terrain != 0 || g_is_indoor_sector_level != 0) {
             model_inst->flags |= AI_CRAFT_MODEL_SHADOW_LOD;
         }
         state->sfx_active = 0;
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, void), k_str_gn1, &state->barrel_hps[0]);
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, void), k_str_gn2, &state->barrel_hps[1]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model, void), k_str_gn1, &state->barrel_hps[0]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model, void), k_str_gn2, &state->barrel_hps[1]);
         actor_ai_create(&state->ai_ctx, actor_obj, spawn_arg, 0, actor_ai_craft_ai_init, 0);
         switch (spawn_arg->craft_kind) {
         case AI_CRAFT_STAP:
@@ -487,10 +437,10 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
             }
         }
         actor_ai_update_sector(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx));
-        pose_to_mtx34_scaled(F5_PTR_GET(((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->mtx_buf, AiCraftMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale);
-        model_apply_lighting(F5_PTR_GET(actor_obj->model_inst, void), state->light_state, &F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->pose, F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg));
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale);
+        model_apply_lighting(F5_PTR_GET(actor_obj->model, void), state->light_state, &F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->pose, F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg));
         if (k_ai_craft_shadow_cfgs[spawn_arg->craft_kind].max_height == 0.0f ||
-            (g_is_indoor_sector_level != 0 && ((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->sector_id == INVALID_IDX_U16) ||
+            (g_is_indoor_sector_level != 0 && F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id == INVALID_IDX_U16) ||
             (g_is_indoor_sector_level + g_has_heightmap_terrain) == 0) {
             F5_PTR_SET(state->shadow, AiCraftShadow, NULL);
         } else {
@@ -524,12 +474,12 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
             sndRemoveEmitter(state->sfx_emitter);
         }
         actor_ai_destroy(&state->ai_ctx);
-        hob_inst_destroy(F5_PTR_GET(actor_obj->model_inst, void));
+        hob_inst_destroy(F5_PTR_GET(actor_obj->model, void));
         return 1;
     case ACTOR_MSG_UPDATE:
         ai_movement_update(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx), ((AiCraftEventArg *)event_data)->dt);
         if (actor_ai_craft_update_state(state, event_data) == 0 || actor_ai_check_active(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)) == 0) {
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id);
         } else {
             actor_ai_craft_update_wake(actor_obj, state, ((AiCraftEventArg *)event_data)->dt);
         }
@@ -538,22 +488,22 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
         s32 drawn;
         AiCraftShadow *sh;
         if (state->scale_extra <= 0.0f) {
-            pose_to_mtx34_scaled(F5_PTR_GET(((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->mtx_buf, AiCraftMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale);
-            drawn = hob_inst_submit_visible(event_data, F5_PTR_GET(actor_obj->model_inst, void), 0, state->bound_radius, 3);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale);
+            drawn = hob_inst_submit_visible(event_data, F5_PTR_GET(actor_obj->model, void), 0, state->bound_radius, 3);
         } else {
-            drawn = hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor_obj->model_inst, void), F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale, state->model_scale + state->scale_extra, 3);
+            drawn = hob_inst_submit_scaled_visible(event_data, F5_PTR_GET(actor_obj->model, void), F5_PTR_GET(actor_obj->pose, AiCraftPose), state->model_scale, state->model_scale + state->scale_extra, 3);
         }
         state->visible = drawn;
         sh = F5_PTR_GET(state->shadow, AiCraftShadow);
         if (sh != NULL && (drawn != 0 || g_is_indoor_sector_level == 0)) {
-            AiCraftModelInst *model_inst = F5_PTR_GET(actor_obj->model_inst, void);
+            BfnHobInst *model_inst = F5_PTR_GET(actor_obj->model, BfnHobInst);
             AiCraftPose *pos = F5_PTR_GET(actor_obj->pose, AiCraftPose);
             if (model_inst->flags & AI_CRAFT_MODEL_SHADOW_LOD) {
                 Vec3f *cam = &F5_PTR_GET(((AiCraftEventArg *)event_data)->cam_pose, AiCraftPose)->pos;
                 f32 dx = pos->pos.x - cam->x;
                 f32 dy = pos->pos.y - cam->y;
                 f32 dz = pos->pos.z - cam->z;
-                if (dx * dx + dy * dy + dz * dz < F5_PTR_GET(model_inst->lod_info, AiCraftLodInfo)->shadow_max_dist_sq) {
+                if (dx * dx + dy * dy + dz * dz < F5_PTR_GET(model_inst->lod_dists, AiCraftLodInfo)->shadow_max_dist_sq) {
                     shadow_slot_submit(event_data, pos, sh, model_inst->sector_id);
                 }
             } else {
@@ -562,14 +512,14 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
         }
         if (drawn != 0) {
             u8 saved = F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg)->color_a;
-            model_update_dynamic_lighting(F5_PTR_GET(actor_obj->model_inst, void), 0);
+            model_update_dynamic_lighting(F5_PTR_GET(actor_obj->model, void), 0);
             F5_PTR_GET(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx)->spawn_def, AiCraftEventArg)->color_a = saved;
         }
         return 1;
     }
     case ACTOR_MSG_DAMAGE: {
         AiCraftDamageMsg *msg = (AiCraftDamageMsg *)event_data;
-        if (g_is_indoor_sector_level == 0 || ((AiCraftModelInst *)F5_PTR_GET(actor_obj->model_inst, void))->sector_id != INVALID_IDX_U16) {
+        if (g_is_indoor_sector_level == 0 || F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id != INVALID_IDX_U16) {
             weapon_hit_fx_spawn(event_data, 0);
             if (state->combat_state == 1) {
                 if (ai_apply_damage(F5_PTR_GET(state->ai_ctx, AiCraftAiCtx), event_data) != 0) {
@@ -601,7 +551,7 @@ s32 actor_ai_craft_handler(AiCraftActor *actor_obj, u16 msg_id, void *event_data
     }
 }
 
-s32 actor_ai_craft_fire_laser(AiCraftActor *actor_obj) {
+s32 actor_ai_craft_fire_laser(BfnActorEntry *actor_obj) {
 
     s32 out_hardpoint[0x10];
     f32 proj_params[0x10];
@@ -648,7 +598,7 @@ s32 actor_ai_craft_fire_laser(AiCraftActor *actor_obj) {
 
     hp_idx = fire_state->barrel_hps[fire_state->shot_idx & 1];
     if (hp_idx >= 0 || (hp_idx = fire_state->barrel_hps[0]) >= 0) {
-        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_obj->model_inst, void), 0, 0, &hp_idx, out_hardpoint, 0, 0);
+        hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_obj->model, void), 0, 0, &hp_idx, out_hardpoint, 0, 0);
     } else {
         c_memcpy(out_hardpoint, F5_PTR_GET(actor_obj->pose, void), 0x30);
     }
@@ -665,7 +615,7 @@ s32 actor_ai_craft_fire_laser(AiCraftActor *actor_obj) {
     return 0;
 }
 
-s32 actor_ai_craft_update_death(AiCraftActor *actor_obj, AiCraftState *state_obj, f32 delta_time) {
+s32 actor_ai_craft_update_death(BfnActorEntry *actor_obj, AiCraftState *state_obj, f32 delta_time) {
 
     AiCraftPose impact_pose;
     Vec3f arc_origin;
@@ -693,7 +643,7 @@ s32 actor_ai_craft_update_death(AiCraftActor *actor_obj, AiCraftState *state_obj
                 f32 r1;
                 f32 r2;
                 state_obj->smoke_timer = 1.0f / 30.0f;
-                spark_arc_spawn_between(actor_obj->actor_id, &arc_origin, &arc_axis_u, &arc_axis_v, 0.8f);
+                spark_arc_spawn_between(actor_obj->id, &arc_origin, &arc_axis_u, &arc_axis_v, 0.8f);
                 r1 = fx_rand_float();
                 r2 = fx_rand_float();
                 arc_origin.x = (arc_origin.x + r1 * arc_axis_u.x) + r2 * arc_axis_v.x;
@@ -757,12 +707,12 @@ s32 actor_ai_craft_update_death(AiCraftActor *actor_obj, AiCraftState *state_obj
             f32 r4;
             pose->pos.y = gy;
             impact_pose = *pose;
-            actor_local_to_world_pos(actor_obj->actor_id, &impact_pose.vel, 0);
+            actor_local_to_world_pos(actor_obj->id, &impact_pose.vel, 0);
             impact_pose.vel.x *= 1.1f;
             impact_pose.vel.y *= 1.1f;
             impact_pose.vel.z *= 1.1f;
             shockwave_spawn_raw(0x8002, &impact_pose, 0, 0.3f, 0.7f, 1.0f);
-            b = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, void));
+            b = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model, void));
             bounds_pos = b->pos;
             rad = b->rad * scale;
             r4 = rad * 0.4f;
@@ -826,7 +776,7 @@ s32 actor_ai_craft_update_state(AiCraftState *state_obj, f32 *event_data) {
 
     switch (state_obj->combat_state) {
     case AI_CRAFT_STATE_COMBAT:
-        if (g_is_indoor_sector_level == 0 || ((AiCraftModelInst *)F5_PTR_GET(((AiCraftActor *)actor_get_entry(ai_ctx->actor_id))->model_inst, void))->sector_id != INVALID_IDX_U16) {
+        if (g_is_indoor_sector_level == 0 || F5_PTR_GET(((BfnActorEntry *)actor_get_entry(ai_ctx->actor_id))->model, BfnHobInst)->sector_id != INVALID_IDX_U16) {
             ai_acquire_target(F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx), 5, 0, *event_data);
             if (ai_is_target_in_alt_cone(F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx), 0) != 0) {
                 ai_update_weapon(F5_PTR_GET(state_obj->ai_ctx, AiCraftAiCtx), *event_data, 0, 0);
@@ -1040,14 +990,14 @@ void wingman_speech_on_friendly_fire(WingmanSpeechSlot *slot) {
     }
 }
 
-void actor_ai_craft_ai_init(AiCraftActor *ai_state) {
-    AiCraftAiCtx *ai_ctx = F5_PTR_GET(ai_state->ai_ctx, AiCraftAiCtx);
+void actor_ai_craft_ai_init(BfnActorEntry *ai_state) {
+    AiCraftAiCtx *ai_ctx = F5_PTR_GET(ai_state->ai_sub, AiCraftAiCtx);
     AiCraftState *craft_state;
 
     ai_ctx->flags |= AI_CRAFT_FLAG_ALERTABLE;
     craft_state = F5_PTR_GET(ai_state->state, AiCraftState);
     ai_weapon_init_from_script(ai_ctx, &actor_ai_craft_fire_laser, 0, 400.0f, 450.0f, 0);
-    switch (ai_get_faction(F5_PTR_GET(ai_state->ai_ctx, void))) {
+    switch (ai_get_faction(F5_PTR_GET(ai_state->ai_sub, void))) {
     case AI_FACTION_ALLY:
         actor_list_add(g_entity_type_lists.list_ally_a, ai_state);
         actor_list_add(g_entity_type_lists.list_ally_b, ai_state);

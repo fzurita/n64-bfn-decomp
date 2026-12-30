@@ -1,6 +1,7 @@
 /* Merged Pure-C TU: overlay/fx/level_config (11 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_enums.h"
+#include "ovl_types.h"
 #include "level_obj_types.h"
 
 typedef struct {
@@ -30,23 +31,12 @@ typedef struct {
     u32 render_flags;
 } LevelDisplayCfg;
 typedef struct {
-    u8 pad0[4];
+    u8 pad_00[4];
     u16 max_texmats;
     u16 dl_pool_a_kb;
     u16 dl_pool_c_kb;
-    u8 padA[2];
+    u16 tpool_pages;
     u16 dl_pool_b_kb;
-    u8 padE[0x4E];
-    u8 clear_r;
-    u8 clear_g;
-    u8 clear_b;
-} LevelDisplayEntry;
-typedef struct {
-    u16 width;
-    u16 height;
-} ScreenResPair;
-typedef struct {
-    u8 pad0[0x10];
     f32 lod0;
     f32 lod1;
     f32 lod2;
@@ -58,8 +48,20 @@ typedef struct {
     u8 sky_b;
     u8 sky_a;
     f32 sky_scale;
-    u8 pad30[0x30];
-} LevelEnvEntry;
+    u8 pad_30[8];
+    f32 sky_y_off;
+    f32 sky_y_div;
+    u8 pad_40[4];
+    u8 sky_horizon_rgb[3];
+    s16 sky_skirt_h;
+    f32 water_amp0;
+    f32 water_amp1;
+    f32 water_scroll_u;
+    f32 water_scroll_v;
+    u8 clear_r;
+    u8 clear_g;
+    u8 clear_b;
+} LevelConfigEntry;
 typedef struct {
     u8 pad0[0x88];
     f32 lod0;
@@ -78,8 +80,7 @@ typedef struct {
     u8 sky_a;
 } LevelEnvLighting;
 typedef struct {
-    u8 pad0;
-    u8 pad1;
+    u8 pad_00[2];
     u8 fog_r;
     u8 fog_g;
     f32 fog_near;
@@ -94,47 +95,12 @@ typedef struct {
     u8 smoothstep;
 } LevelFogPreset;
 typedef struct {
-    u8 pad0[0x38];
-    f32 sky_y_off;
-    u8 pad3C[0x24];
-} LevelSkyYOffEntry;
-typedef struct {
-    u8 pad0[0x3C];
-    f32 sky_y_div;
-    u8 pad40[0x20];
-} LevelSkyYDivEntry;
-typedef struct {
-    u8 bytes[4];
-} LevelRgbaBytes;
-typedef struct {
-    u8 pad0[0x48];
-    s16 sky_skirt_h;
-    f32 water_amp0;
-    u8 pad50[0x10];
-} LevelSkySkirtEntry;
-typedef struct {
     f32 base_h;
     f32 amp0;
     f32 amp1;
     f32 scroll_u;
     f32 scroll_v;
 } LevelWaterParamsDst;
-typedef struct {
-    u8 pad0[0x4C];
-    f32 water_amp0;
-    f32 water_amp1;
-    f32 water_scroll_u;
-    f32 water_scroll_v;
-    u8 pad5C[4];
-} LevelWaterEntry;
-typedef struct {
-    u8 pad0[0xA];
-    u16 tpool_pages;
-    u8 padC[0x3C];
-    s16 sky_skirt_h;
-    f32 water_amp0;
-    u8 pad50[0x10];
-} LevelTpoolEntry;
 typedef struct {
     u8 pad0[0x50];
     s32 count;
@@ -169,18 +135,7 @@ typedef enum LevelDisplayRenderFlags {
 #define DISPLAY_VI_MODE_HIRES     0x00010000
 #define DISPLAY_VI_MODE_LORES     0x00080000
 
-typedef union {
-    LevelDisplayEntry display[1];
-    LevelEnvEntry env[1];
-    LevelSkyYOffEntry sky_y_off[1];
-    LevelSkyYDivEntry sky_y_div[1];
-    u8 raw_bytes[1];
-    LevelSkySkirtEntry sky_skirt[1];
-    LevelWaterEntry water[1];
-    LevelTpoolEntry tpool[1];
-} LevelConfigTable;
-
-extern LevelConfigTable k_level_configs;
+extern LevelConfigEntry k_level_configs[];
 
 extern u8 g_screen_dim[];
 
@@ -191,10 +146,10 @@ void level_config_apply_display(s32 level_id) {
     c_memcpy(&g_display_cfg, &g_default_display_cfg, sizeof(LevelDisplayCfg));
     g_current_level_id = level_id;
     g_display_cfg.max_nodes = 0x200;
-    g_display_cfg.dl_pool_c = (&k_level_configs.display[idx])->dl_pool_c_kb << 10;
-    g_display_cfg.dl_pool_a = (&k_level_configs.display[idx])->dl_pool_a_kb << 10;
-    g_display_cfg.dl_pool_b = (&k_level_configs.display[idx])->dl_pool_b_kb << 10;
-    g_display_cfg.max_texmats = (&k_level_configs.display[idx])->max_texmats;
+    g_display_cfg.dl_pool_c = (&k_level_configs[idx])->dl_pool_c_kb << 10;
+    g_display_cfg.dl_pool_a = (&k_level_configs[idx])->dl_pool_a_kb << 10;
+    g_display_cfg.dl_pool_b = (&k_level_configs[idx])->dl_pool_b_kb << 10;
+    g_display_cfg.max_texmats = (&k_level_configs[idx])->max_texmats;
 
     if (g_is_low_ram_4mb != 0) {
         g_display_cfg.vtx_cap_b = 0x300;
@@ -232,9 +187,9 @@ void level_config_apply_display(s32 level_id) {
         }
     }
 
-    g_display_cfg.clear_r = k_level_configs.display[idx].clear_r;
-    g_display_cfg.clear_g = k_level_configs.display[idx].clear_g;
-    g_display_cfg.clear_b = k_level_configs.display[idx].clear_b;
+    g_display_cfg.clear_r = k_level_configs[idx].clear_r;
+    g_display_cfg.clear_g = k_level_configs[idx].clear_g;
+    g_display_cfg.clear_b = k_level_configs[idx].clear_b;
 
     if (level_id == LEVEL_SPECIAL_DARK) {
         g_display_cfg.mode_flag = 1;
@@ -268,8 +223,8 @@ void level_config_apply_display(s32 level_id) {
 #endif
 
     level_load_core_dispatch(&g_display_cfg);
-    ((ScreenResPair *)g_screen_dim)->width = g_display_cfg.screen_w;
-    ((ScreenResPair *)g_screen_dim)->height = g_display_cfg.screen_h;
+    ((ScreenDim *)g_screen_dim)->w = g_display_cfg.screen_w;
+    ((ScreenDim *)g_screen_dim)->h = g_display_cfg.screen_h;
     if (g_is_low_ram_4mb != 0 && g_current_level_id != LEVEL_SPECIAL_DARK) {
         render_state_operand_a_select_from_table(3);
     }
@@ -279,18 +234,18 @@ void level_config_apply_terrain_env(LevelTerrainLodDst *terrain) {
 
     LevelFogPreset local;
 
-    terrain->lod0 = k_level_configs.env[g_current_level_id - 1].lod0;
-    terrain->lod1 = k_level_configs.env[g_current_level_id - 1].lod1;
-    terrain->lod2 = k_level_configs.env[g_current_level_id - 1].lod2;
-    terrain->lod3 = k_level_configs.env[g_current_level_id - 1].lod3;
-    terrain->lod4 = k_level_configs.env[g_current_level_id - 1].lod4;
-    terrain->draw_dist = k_level_configs.env[g_current_level_id - 1].draw_dist;
+    terrain->lod0 = k_level_configs[g_current_level_id - 1].lod0;
+    terrain->lod1 = k_level_configs[g_current_level_id - 1].lod1;
+    terrain->lod2 = k_level_configs[g_current_level_id - 1].lod2;
+    terrain->lod3 = k_level_configs[g_current_level_id - 1].lod3;
+    terrain->lod4 = k_level_configs[g_current_level_id - 1].lod4;
+    terrain->draw_dist = k_level_configs[g_current_level_id - 1].draw_dist;
 
-    g_env_lighting_state.sky_r = k_level_configs.env[g_current_level_id - 1].sky_r;
-    g_env_lighting_state.sky_g = k_level_configs.env[g_current_level_id - 1].sky_g;
-    g_env_lighting_state.sky_b = k_level_configs.env[g_current_level_id - 1].sky_b;
-    g_env_lighting_state.sky_a = k_level_configs.env[g_current_level_id - 1].sky_a;
-    g_env_lighting_state.sky_scale = k_level_configs.env[g_current_level_id - 1].sky_scale;
+    g_env_lighting_state.sky_r = k_level_configs[g_current_level_id - 1].sky_r;
+    g_env_lighting_state.sky_g = k_level_configs[g_current_level_id - 1].sky_g;
+    g_env_lighting_state.sky_b = k_level_configs[g_current_level_id - 1].sky_b;
+    g_env_lighting_state.sky_a = k_level_configs[g_current_level_id - 1].sky_a;
+    g_env_lighting_state.sky_scale = k_level_configs[g_current_level_id - 1].sky_scale;
 
     local.fog_r = 0x7D;
     local.fog_g = 0x65;
@@ -318,48 +273,48 @@ s32 level_config_stub_b(void) {
 
 f32 level_config_get_sky_y_off(void) {
 
-    return k_level_configs.sky_y_off[(u32)(g_current_level_id - 1)].sky_y_off;
+    return k_level_configs[(u32)(g_current_level_id - 1)].sky_y_off;
 }
 
 f32 level_config_get_sky_y_div(void) {
 
-    return k_level_configs.sky_y_div[(u32)(g_current_level_id - 1)].sky_y_div;
+    return k_level_configs[(u32)(g_current_level_id - 1)].sky_y_div;
 }
 
 void level_config_get_sky_horizon_rgb(u8 *out_rgb) {
 
-    out_rgb[0] = k_level_configs.raw_bytes[(u32)(g_current_level_id - 1) * 0x60 + 0x44];
-    out_rgb[1] = k_level_configs.raw_bytes[(u32)(g_current_level_id - 1) * 0x60 + 0x45];
-    out_rgb[2] = k_level_configs.raw_bytes[(u32)(g_current_level_id - 1) * 0x60 + 0x46];
+    out_rgb[0] = k_level_configs[(u32)(g_current_level_id - 1)].sky_horizon_rgb[0];
+    out_rgb[1] = k_level_configs[(u32)(g_current_level_id - 1)].sky_horizon_rgb[1];
+    out_rgb[2] = k_level_configs[(u32)(g_current_level_id - 1)].sky_horizon_rgb[2];
 }
 
-void level_config_get_sky_zenith_rgba(LevelRgbaBytes *color) {
-    *color = *(LevelRgbaBytes *)(&k_level_configs_zenith_rgba[g_current_level_id * 0x60]);
+void level_config_get_sky_zenith_rgba(ColorRGBA *color) {
+    *color = *(ColorRGBA *)(&k_level_configs_zenith_rgba[g_current_level_id * 0x60]);
 }
 
 s16 level_config_get_sky_skirt_height(void) {
 
-    return k_level_configs.sky_skirt[g_current_level_id - 1].sky_skirt_h;
+    return k_level_configs[g_current_level_id - 1].sky_skirt_h;
 }
 
 f32 level_config_get_water_amp0_a(void) {
 
-    return k_level_configs.sky_skirt[g_current_level_id - 1].water_amp0;
+    return k_level_configs[g_current_level_id - 1].water_amp0;
 }
 
 f32 level_config_get_water_amp0_b(void) {
 
-    return k_level_configs.sky_skirt[g_current_level_id - 1].water_amp0;
+    return k_level_configs[g_current_level_id - 1].water_amp0;
 }
 
 f32 level_config_get_water_amp0_c(void) {
 
-    return k_level_configs.sky_skirt[g_current_level_id - 1].water_amp0;
+    return k_level_configs[g_current_level_id - 1].water_amp0;
 }
 
 f32 level_config_get_water_amp0_d(void) {
 
-    return k_level_configs.sky_skirt[g_current_level_id - 1].water_amp0;
+    return k_level_configs[g_current_level_id - 1].water_amp0;
 }
 
 void level_config_apply_water_params(LevelWaterParamsDst *dst) {
@@ -368,21 +323,21 @@ void level_config_apply_water_params(LevelWaterParamsDst *dst) {
         dst->amp0 = 3.0f;
         dst->amp1 = 2.0f;
     } else {
-        dst->amp0 = k_level_configs.water[(u32)(g_current_level_id - 1)].water_amp0;
-        dst->amp1 = k_level_configs.water[(u32)(g_current_level_id - 1)].water_amp1;
+        dst->amp0 = k_level_configs[(u32)(g_current_level_id - 1)].water_amp0;
+        dst->amp1 = k_level_configs[(u32)(g_current_level_id - 1)].water_amp1;
     }
-    dst->scroll_u = k_level_configs.water[(u32)(g_current_level_id - 1)].water_scroll_u;
-    dst->scroll_v = k_level_configs.water[(u32)(g_current_level_id - 1)].water_scroll_v;
+    dst->scroll_u = k_level_configs[(u32)(g_current_level_id - 1)].water_scroll_u;
+    dst->scroll_v = k_level_configs[(u32)(g_current_level_id - 1)].water_scroll_v;
 }
 
 s32 level_config_get_tpool_pages(void) {
 
     if (g_is_low_ram_4mb != 0) {
-        return k_level_configs.tpool[g_current_level_id - 1].tpool_pages;
+        return k_level_configs[g_current_level_id - 1].tpool_pages;
     } else if (g_current_level_id == LEVEL_PANAKAS_DIVERSION) {
-        return k_level_configs.tpool[g_current_level_id - 1].tpool_pages + 440;
+        return k_level_configs[g_current_level_id - 1].tpool_pages + 440;
     } else {
-        return k_level_configs.tpool[g_current_level_id - 1].tpool_pages + 400;
+        return k_level_configs[g_current_level_id - 1].tpool_pages + 400;
     }
 }
 

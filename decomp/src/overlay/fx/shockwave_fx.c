@@ -6,6 +6,7 @@
 #include "f5_shared_types.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 #define SFX_POLY_STRIDE_MASK         0x3F000000
 #define PARTICLE_FLAG_ANIMATED       0x08
@@ -65,45 +66,12 @@ typedef struct {
 } SfxGeomHolder;
 
 typedef struct {
-    /* 0x00 */ u8 pad0[0x18];
-    /* 0x18 */ F5_PTR_CELL(SfxGeomHolder) holder;
-    /* 0x1C */ u8 pad1C[0x20];
-    /* 0x3C */ f32 scale;
-    /* 0x40 */ u8 pad40[6];
-    /* 0x46 */ u16 flare_group_id;
-} HobModelAsset;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(HobModelAsset) model;
-    /* 0x04 */ u8 pad04[4];
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 flare_inst_id;
-    /* 0x0B */ u8 brightness;
-    /* 0x0C */ u16 pad0C;
-    /* 0x0E */ u16 room_idx;
-    /* 0x10 */ u8 pad10[0x14];
-    /* 0x24 */ u8 mtx[0x10];
-} HobModelInst;
-
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 w;
-} Quat;
-
-typedef struct {
     f32 m[12];
 } Mat3x4;
 
 typedef struct {
     f32 m[16];
 } Mat4f;
-
-typedef struct {
-    f32 m[3][3];
-    u8 pad24[0x40 - 0x24];
-} Mat3x3Pad;
 
 typedef struct {
     Vec3f pos;
@@ -133,22 +101,11 @@ typedef struct {
 } Vtx64;
 
 typedef struct {
-    /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ F5_PTR_CELL(void) data;
-    /* 0x08 */ F5_PTR_CELL(Mat3x4) pose_ptr;
-    /* 0x0C */ F5_PTR_CELL(void) model_inst;
-    /* 0x10 */ u8 pad10[4];
-    /* 0x14 */ s32 id;
-    /* 0x18 */ u8 pad18[5];
-    /* 0x1D */ u8 priority;
-} FxActor;
-
-typedef struct {
     Vec3f pos;
     Vec3f fwd;
     Vec3f up;
     Vec3f vel;
-    F5_PTR_CELL(HobModelInst) model;
+    F5_PTR_CELL(BfnHobInst) model;
     Vec3f spinAxis;
     f32 spinSpeed;
     f32 bounce_timer;
@@ -205,12 +162,6 @@ typedef struct {
     ParticleCfg base;
     u8 pad84[0xC0 - 0x84];
 } DebrisTrailCfg;
-
-typedef struct {
-    /* 0x00 */ u8 pad0[0x10];
-    /* 0x10 */ Vec3f normal;
-    /* 0x1C */ u8 pad1C[0x4];
-} HitInfo;
 
 typedef struct {
     /* 0x00 */ F5_PTR_CELL(Mat3x4) basis;
@@ -320,13 +271,6 @@ typedef struct {
     /* 0x19 */ u8 useGrad;
     /* 0x1A */ u8 pad1A[0x40 - 0x1A];
 } RibbonSpawnArg;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(void) cam;
-    /* 0x04 */ F5_PTR_CELL(Vec3f) camPos;
-    /* 0x08 */ u8 pad8[0xC];
-    /* 0x14 */ F5_PTR_CELL(void) drawList;
-} RibbonRenderArg;
 
 typedef struct {
     /* 0x00 */ u8 pad0[0x5];
@@ -533,16 +477,16 @@ extern void quat_rotate_vector(Quat *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
 extern f32 vec3_normalize_copy(Vec3f *, Vec3f *);
 extern void quat_from_unit_axis_angle(Quat *, Vec3f *, f32);
-extern HobModelInst *hob_inst_create(const char *, s32);
-extern void hob_inst_destroy(HobModelInst *);
+extern BfnHobInst *hob_inst_create(const char *, s32);
+extern void hob_inst_destroy(BfnHobInst *);
 extern void actor_destroy(s32);
 extern void basis_orthonormalize(DebrisData *);
-extern f32 terrain_get_height_raw(f32, f32, HitInfo *);
+extern f32 terrain_get_height_raw(f32, f32, BfnRayHit *);
 extern void sector_coll_slide_move(u16, DebrisData *, Vec3f *, u16 *, f32, void *, s32);
-extern s32 sector_coll_raycast(u16, DebrisData *, Vec3f *, HitInfo *, s32);
+extern s32 sector_coll_raycast(u16, DebrisData *, Vec3f *, BfnRayHit *, s32);
 extern s32 fx_rand_int(void);
-extern void rot_matrix_y_deg(Mat3x3Pad *, f32);
-extern void mtx34_mul(Mat3x4 *, Mat3x3Pad *, Mat3x4 *);
+extern void rot_matrix_y_deg(F5Mtx3x3Padded *, f32);
+extern void mtx34_mul(Mat3x4 *, F5Mtx3x3Padded *, Mat3x4 *);
 extern f32 sinf(f32);
 extern void hob_inst_create_simple(void *, ShockwaveData *);
 extern void hob_inst_set_rgba_clamped(ShockwaveData *, F5ColorRGBA *);
@@ -556,7 +500,7 @@ extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
 extern void mem_zero_dcache(void *, s32);
 extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
-extern s32 hob_hardpoint_iter_begin(HobModelInst *, FlareHardpointName *);
+extern s32 hob_hardpoint_iter_begin(BfnHobInst *, FlareHardpointName *);
 extern s32 hob_hardpoint_iter_next(FlareHardpointName *);
 extern Transform30 *camera_get_active(s32);
 extern void dyn_light_spawn_attached(Transform30 *, f32, u8 *, s32, s32, f32);
@@ -564,15 +508,15 @@ extern void matrix_identity_init(void *);
 extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
 extern void dsphere_assets_init(void);
 extern void quad_particle_palettes_init(void);
-extern void sincos_rotate_buffer_scaled(Mat3x3Pad *, f32);
-extern void matrix_scale_mul(Mat3x3Pad *, f32, f32, f32);
-extern void mtx34_rotate_vec3(Mat3x3Pad *, void *, void *);
+extern void sincos_rotate_buffer_scaled(F5Mtx3x3Padded *, f32);
+extern void matrix_scale_mul(F5Mtx3x3Padded *, f32, f32, f32);
+extern void mtx34_rotate_vec3(F5Mtx3x3Padded *, void *, void *);
 extern void mtx3_orthonormalize_up(Pose64 *);
 extern void actor_send_msg(s32, s32, s32);
 
 extern FlareAnim k_flare_anims[];
 
-extern HobModelAsset *hob_model_find_simple(void *);
+extern BfnHobModelDef *hob_model_find_simple(void *);
 extern s32 particle_emitter_create(s32);
 extern void particle_emitter_attach_actor(s32, s32, void *, f32);
 extern void particle_emitter_cfg_init(void *, void *, s32);
@@ -582,9 +526,9 @@ extern s32 hob_inst_submit_visible(void *, void *, s32, f32, s32);
 extern u32 actor_list_add(u32, void *);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern s32 g_entity_type_lists[];
-extern F5_PTR_CELL(void) g_sfx_models[];
+extern F5_PTR_CELL(BfnHobModelDef) g_sfx_models[];
 extern void pose_to_mtx34_vec_scale(void *, void *, void *);
-extern FxActor *actor_get_entry(s32);
+extern BfnActorEntry *actor_get_entry(s32);
 extern s32 hob_inst_get_hardpoint_indexed(void *, void *, s32, void *, void *, void *, s32);
 extern u32 g_ribbon_template[];
 extern u8 g_particle_tex_table[];
@@ -599,7 +543,7 @@ extern void rot_matrix_angle_neg_call(s32, f32);
 
 void sfx_model_clone_variants(F5_PTR_CELL(SfxMeshRec) *out_variants, void *model_name, u16 *tex_ids, s32 variant_count) {
 
-    SfxMeshRec *src = F5_PTR_GET(F5_PTR_GET(hob_model_find_simple(model_name)->holder, SfxGeomHolder)->rec, SfxMeshRec);
+    SfxMeshRec *src = F5_PTR_GET(F5_PTR_GET(hob_model_find_simple(model_name)->lods[0], SfxGeomHolder)->rec, SfxMeshRec);
     s32 sz = ((s32 *)src)[-1];
     SfxMeshRec *clone_buf;
     s32 i;
@@ -705,9 +649,9 @@ static inline s32 create_trail_emitter(DebrisData *data, s32 objId, f32 trail_li
     return handle;
 }
 
-s32 actor_debris_chunk_handler(FxActor *obj, u16 msg, void *event_data) {
+s32 actor_debris_chunk_handler(BfnActorEntry *obj, u16 msg, void *event_data) {
 
-    DebrisData *data = (DebrisData *)F5_PTR_GET(obj->data, void);
+    DebrisData *data = (DebrisData *)F5_PTR_GET(obj->state, void);
     Vec3f tmpVec;
 
     switch (msg) {
@@ -729,7 +673,7 @@ s32 actor_debris_chunk_handler(FxActor *obj, u16 msg, void *event_data) {
             data->up.x = 0.0f;
             data->up.y = 1.0f;
             data->up.z = 0.0f;
-            F5_PTR_SET(obj->pose_ptr, Mat3x4, (Mat3x4 *)data);
+            F5_PTR_SET(obj->pose, void, (Mat3x4 *)data);
             data->spinAxis.x = -data->vel.z;
             data->spinAxis.y = 0.0f;
             data->spinAxis.z = data->vel.x;
@@ -748,27 +692,27 @@ s32 actor_debris_chunk_handler(FxActor *obj, u16 msg, void *event_data) {
                     init->size = -init->size;
                 }
                 data->gravity = 0.0f;
-                F5_PTR_SET(data->model, HobModelInst, NULL);
+                F5_PTR_SET(data->model, BfnHobInst, NULL);
                 data->drag = 0.8f;
                 data->life *= 0.5f;
             } else {
-                HobModelInst *m = hob_inst_create("debris1", 0);
-                F5_PTR_SET(data->model, HobModelInst, m);
-                m->room_idx = init->room_idx;
-                data->scale *= F5_PTR_GET(m->model, HobModelAsset)->scale;
+                BfnHobInst *m = hob_inst_create("debris1", 0);
+                F5_PTR_SET(data->model, BfnHobInst, m);
+                m->sector_id = init->room_idx;
+                data->scale *= F5_PTR_GET(m->def, BfnHobModelDef)->model_scale;
             }
             actor_list_add(g_entity_list_targetable, obj);
-            data->emitter = create_trail_emitter((DebrisData *)F5_PTR_GET(obj->pose_ptr, Mat3x4), obj->id, (F5_PTR_GET(data->model, HobModelInst) == NULL) ? -init->trail_life : init->trail_life, init->trail_rate, init->size);
+            data->emitter = create_trail_emitter((DebrisData *)F5_PTR_GET(obj->pose, Mat3x4), obj->id, (F5_PTR_GET(data->model, BfnHobInst) == NULL) ? -init->trail_life : init->trail_life, init->trail_rate, init->size);
             break;
         }
         case ACTOR_MSG_FREE:
-            if (F5_PTR_GET(data->model, HobModelInst) != NULL) {
-                hob_inst_destroy(F5_PTR_GET(data->model, HobModelInst));
+            if (F5_PTR_GET(data->model, BfnHobInst) != NULL) {
+                hob_inst_destroy(F5_PTR_GET(data->model, BfnHobInst));
             }
             break;
         case ACTOR_MSG_UPDATE: {
             f32 dt = *(f32 *)event_data;
-            HitInfo hit;
+            BfnRayHit hit;
             Quat q;
             s32 hitFlag;
 
@@ -781,9 +725,9 @@ s32 actor_debris_chunk_handler(FxActor *obj, u16 msg, void *event_data) {
             }
             data->bounce_timer += dt;
             if (g_is_indoor_sector_level != 0) {
-                if (F5_PTR_GET(data->model, HobModelInst) != NULL && F5_PTR_GET(data->model, HobModelInst)->room_idx != INVALID_IDX_U16) {
+                if (F5_PTR_GET(data->model, BfnHobInst) != NULL && F5_PTR_GET(data->model, BfnHobInst)->sector_id != INVALID_IDX_U16) {
                     vec3_scale(&tmpVec, &data->vel, dt);
-                    hitFlag = sector_coll_raycast(F5_PTR_GET(data->model, HobModelInst)->room_idx, data, &tmpVec, &hit, 0xFF);
+                    hitFlag = sector_coll_raycast(F5_PTR_GET(data->model, BfnHobInst)->sector_id, data, &tmpVec, &hit, 0xFF);
                     if (hitFlag != 0) {
                         hit.normal.x = -hit.normal.x;
                         hit.normal.y = -hit.normal.y;
@@ -828,10 +772,10 @@ s32 actor_debris_chunk_handler(FxActor *obj, u16 msg, void *event_data) {
                 }
             }
             if (g_is_indoor_sector_level != 0) {
-                if (F5_PTR_GET(data->model, HobModelInst) != NULL && F5_PTR_GET(data->model, HobModelInst)->room_idx != INVALID_IDX_U16) {
+                if (F5_PTR_GET(data->model, BfnHobInst) != NULL && F5_PTR_GET(data->model, BfnHobInst)->sector_id != INVALID_IDX_U16) {
                     Vec3f nextPos;
                     vec3_madd(&nextPos, &data->pos, &data->vel, dt);
-                    sector_coll_slide_move(F5_PTR_GET(data->model, HobModelInst)->room_idx, data, &nextPos, &F5_PTR_GET(data->model, HobModelInst)->room_idx, 0, 0, 1);
+                    sector_coll_slide_move(F5_PTR_GET(data->model, BfnHobInst)->sector_id, data, &nextPos, &F5_PTR_GET(data->model, BfnHobInst)->sector_id, 0, 0, 1);
                 }
             }
             data->pos.x += data->vel.x * dt;
@@ -850,9 +794,9 @@ s32 actor_debris_chunk_handler(FxActor *obj, u16 msg, void *event_data) {
             break;
         }
         case ACTOR_MSG_DRAW:
-            if (F5_PTR_GET(data->model, HobModelInst) != NULL) {
-                pose_to_mtx34_scaled(&F5_PTR_GET(data->model, HobModelInst)->mtx, data, data->scale);
-                hob_inst_submit_visible(event_data, F5_PTR_GET(data->model, HobModelInst), data, 1.0f, 3);
+            if (F5_PTR_GET(data->model, BfnHobInst) != NULL) {
+                pose_to_mtx34_scaled(&F5_PTR_GET(data->model, BfnHobInst)->world_mtx, data, data->scale);
+                hob_inst_submit_visible(event_data, F5_PTR_GET(data->model, BfnHobInst), data, 1.0f, 3);
             }
             break;
     }
@@ -863,9 +807,9 @@ const char k_str_shock_sml[12] = "shock_sml";
 const char k_str_shock_big[12] = "shock_big";
 const char k_str_shock_sph[12] = "shock_sph";
 
-s32 actor_shockwave_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_shockwave_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
-    ShockwaveData *data = (ShockwaveData *)F5_PTR_GET(actor_obj->data, void);
+    ShockwaveData *data = (ShockwaveData *)F5_PTR_GET(actor_obj->state, void);
 
     switch (msg_id) {
     case ACTOR_MSG_INIT: {
@@ -874,10 +818,10 @@ s32 actor_shockwave_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
         f32 scale;
 
         data->basis = *F5_PTR_GET(init->basis, Mat3x4);
-        F5_PTR_SET(actor_obj->pose_ptr, Mat3x4, &data->basis);
+        F5_PTR_SET(actor_obj->pose, void, &data->basis);
         flags = init->type_flags;
         data->type_flags = flags;
-        hob_inst_create_simple(F5_PTR_GET(g_sfx_models[flags & SHOCKWAVE_TYPE_MASK], void), data);
+        hob_inst_create_simple(F5_PTR_GET(g_sfx_models[flags & SHOCKWAVE_TYPE_MASK], BfnHobModelDef), data);
         scale = k_shockwave_scale_by_type[data->type_flags & SHOCKWAVE_TYPE_MASK];
         data->base_scale = scale * init->start_size;
         data->scale_range = k_shockwave_scale_by_type[data->type_flags & SHOCKWAVE_TYPE_MASK] * (init->end_size - init->start_size);
@@ -910,7 +854,7 @@ s32 actor_shockwave_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
     }
     case ACTOR_MSG_DRAW: {
         F5Vec3fPadded scaled_axis;
-        Mat3x3Pad spin_mtx;
+        F5Mtx3x3Padded spin_mtx;
         f32 scale;
 
         data->color.a = (u8)(u32)(data->life * 255.0f);
@@ -942,7 +886,7 @@ s32 actor_shockwave_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
     return 1;
 }
 
-s32 actor_ribbon_trail_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_ribbon_trail_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     Pose64 hp_pose;
     Vtx64 prev_left;
@@ -951,7 +895,7 @@ s32 actor_ribbon_trail_handler(FxActor *actor_obj, u16 msg_id, void *event_data)
     F5Vec3fPadded cross;
     Mat4f owner_mtx;
 
-    RibbonState *st = (RibbonState *)F5_PTR_GET(actor_obj->data, void);
+    RibbonState *st = (RibbonState *)F5_PTR_GET(actor_obj->state, void);
     s32 i;
     s32 tailIdx;
     Vtx8 *vp;
@@ -963,7 +907,7 @@ s32 actor_ribbon_trail_handler(FxActor *actor_obj, u16 msg_id, void *event_data)
         RibbonSpawnArg *init = (RibbonSpawnArg *)event_data;
 
         st = (RibbonState *)heap_alloc(sizeof(RibbonState), 0);
-        F5_PTR_SET(actor_obj->data, void, st);
+        F5_PTR_SET(actor_obj->state, void, st);
         st->objId = init->objId;
         c_memcpy(&st->tmpl, ((u8 *)g_ribbon_template), 0x204);
         F5_PTR_SET(st->tmpl.xform_ptr, void, (void *)&st->tmpl.render_node);
@@ -1016,7 +960,7 @@ s32 actor_ribbon_trail_handler(FxActor *actor_obj, u16 msg_id, void *event_data)
         break;
     case ACTOR_MSG_UPDATE: {
         f32 *dtp = (f32 *)event_data;
-        if (st->detached != 0 || actor_get_entry(st->objId) == NULL || F5_PTR_GET(actor_get_entry(st->objId)->model_inst, void) == NULL) {
+        if (st->detached != 0 || actor_get_entry(st->objId) == NULL || F5_PTR_GET(actor_get_entry(st->objId)->model, void) == NULL) {
             if (--st->life == 0) {
 kill:
                 actor_destroy(actor_obj->id);
@@ -1044,24 +988,24 @@ kill:
         break;
     }
     case ACTOR_MSG_DRAW: {
-        RibbonRenderArg *rarg = (RibbonRenderArg *)event_data;
+        BfnRenderDrawCtx *rarg = (BfnRenderDrawCtx *)event_data;
         if (st->active != 0) {
             Transform30 *pose = actor_get_pose(st->objId);
-            if (pose != NULL && actor_get_entry(st->objId) != NULL && F5_PTR_GET(actor_get_entry(st->objId)->model_inst, void) != NULL) {
+            if (pose != NULL && actor_get_entry(st->objId) != NULL && F5_PTR_GET(actor_get_entry(st->objId)->model, void) != NULL) {
                 if (st->count == 0) {
                     st->origin = pose->pos;
                     matrix_scale_init(st->tmpl.mtx, 4.0f, 4.0f, 4.0f);
                     vec3_add_inplace(st->tmpl.mtx, st->origin.x, st->origin.y, st->origin.z);
                 }
                 if (st->attachIdx >= 0) {
-                    hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_get_entry(st->objId)->model_inst, void), 0, st->attachType, &st->attachIdx, &hp_pose, 0, 0);
+                    hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_get_entry(st->objId)->model, void), 0, st->attachType, &st->attachIdx, &hp_pose, 0, 0);
                     vec3_cross((Vec3f *)&cross, &hp_pose.right, &hp_pose.up);
                     *(Vec3f *)&rel_pos = hp_pose.pos;
                 } else {
                     Vec3f *camPos;
                     pose_to_mtx34_scaled(&owner_mtx, pose, 1.0f);
                     mtx34_transform_point(&owner_mtx, &st->offset, (Vec3f *)&rel_pos);
-                    camPos = F5_PTR_GET(rarg->camPos, Vec3f);
+                    camPos = F5_PTR_GET(rarg->cam, Vec3f);
                     cross.x = rel_pos.x - camPos->x;
                     cross.y = rel_pos.y - camPos->y;
                     cross.z = rel_pos.z - camPos->z;
@@ -1200,7 +1144,7 @@ kill:
             cross.x = (f32)vp->x * 0.015625f + st->origin.x + rel_pos.x;
             cross.y = (f32)vp->y * 0.015625f + st->origin.y + rel_pos.y;
             cross.z = (f32)vp->z * 0.015625f + st->origin.z + rel_pos.z;
-            if (frustum_sphere_test(F5_PTR_GET(rarg->cam, void), 0, (Vec3f *)&cross, sqrtf(rel_pos.x * rel_pos.x + rel_pos.y * rel_pos.y + rel_pos.z * rel_pos.z), 0) != 0) {
+            if (frustum_sphere_test(F5_PTR_GET(rarg->view, void), 0, (Vec3f *)&cross, sqrtf(rel_pos.x * rel_pos.x + rel_pos.y * rel_pos.y + rel_pos.z * rel_pos.z), 0) != 0) {
                 u16 u = 0x1000;
                 F5ColorRGBA *gc = F5_PTR_GET(st->gradCols, F5ColorRGBA);
                 u16 uStep;
@@ -1231,8 +1175,8 @@ kill:
                     q++;
                 }
                 {
-                    void *prev = F5_PTR_GET(rarg->drawList, void);
-                    F5_PTR_SET(rarg->drawList, void, &st->tmpl);
+                    void *prev = F5_PTR_GET(rarg->render_list, void);
+                    F5_PTR_SET(rarg->render_list, void, &st->tmpl);
                     F5_PTR_SET(st->tmpl.next, void, prev);
                 }
             }
@@ -1293,11 +1237,11 @@ inline static void vec3_scale_u4(Vec3f *dst, Vec3f *src, f32 s)
     dst->z = s * src->z;
 }
 
-s32 actor_smoke_column_handler(FxActor *actor_obj, u16 msg_id, SmokeArg2 *event_data)
+s32 actor_smoke_column_handler(BfnActorEntry *actor_obj, u16 msg_id, SmokeArg2 *event_data)
 {
 
     F5Vec3fPadded cur_scale;
-    SmokeObj *smoke = (SmokeObj *)F5_PTR_GET(actor_obj->data, void);
+    SmokeObj *smoke = (SmokeObj *)F5_PTR_GET(actor_obj->state, void);
     u32 flags_tmp;
     u32 alpha_max;
     s16 alpha_init;
@@ -1314,7 +1258,7 @@ s32 actor_smoke_column_handler(FxActor *actor_obj, u16 msg_id, SmokeArg2 *event_
             s16 c4;
             f32 mx;
             SmokeObj *obj = (SmokeObj *) heap_alloc(0x148, 0);
-            F5_PTR_SET(actor_obj->data, void, obj);
+            F5_PTR_SET(actor_obj->state, void, obj);
             smoke = obj;
             mem_zero_dcache(smoke, 0x148);
             F5_PTR_SET(smoke->xform_ptr, void, &smoke->render_node);
@@ -1582,11 +1526,11 @@ s32 actor_smoke_column_handler(FxActor *actor_obj, u16 msg_id, SmokeArg2 *event_
     return 1;
 }
 
-s32 model_flares_attach(HobModelInst *model_inst) {
+s32 model_flares_attach(BfnHobInst *model_inst) {
 
     FlareHardpointName name;
-    HobModelAsset *model_hdr = F5_PTR_GET(model_inst->model, HobModelAsset);
-    u16 id = model_hdr->flare_group_id;
+    BfnHobModelDef *model_hdr = F5_PTR_GET(model_inst->def, BfnHobModelDef);
+    u16 id = (u16)model_hdr->state_idx;
     FlareInst *inst;
 
     if (id == INVALID_IDX_U16 || g_flare_inst_free_count == 0) {
@@ -1598,7 +1542,7 @@ s32 model_flares_attach(HobModelInst *model_inst) {
         s32 hp_idx;
 
         if (g_flare_group_count >= FLARE_GROUP_MAX || hob_hardpoint_iter_begin(model_inst, &name) == 0) {
-            model_hdr->flare_group_id = INVALID_IDX_U16;
+            *(u16 *)&model_hdr->state_idx = INVALID_IDX_U16;
             return 0;
         }
         flare_count = 0;
@@ -1628,21 +1572,21 @@ s32 model_flares_attach(HobModelInst *model_inst) {
             }
         } while (hob_hardpoint_iter_next(&name) != 0);
         if (flare_count == 0) {
-            model_hdr->flare_group_id = INVALID_IDX_U16;
+            *(u16 *)&model_hdr->state_idx = INVALID_IDX_U16;
             return 0;
         }
         g_flare_group_count++;
         entry->count = flare_count;
-        model_hdr->flare_group_id = (u16)g_flare_group_count;
+        model_hdr->state_idx = (u16)g_flare_group_count;
     }
     inst = &((FlareInst *)g_flare_insts)[g_flare_inst_free_stack[--g_flare_inst_free_count]];
-    inst->groupIdx = (u8)model_hdr->flare_group_id - 1;
+    inst->groupIdx = (u8)model_hdr->state_idx - 1;
     mem_zero_dcache(inst->cacheSlot, 8);
-    model_inst->flare_inst_id = g_flare_inst_free_stack[g_flare_inst_free_count] + 1;
+    model_inst->sub_state = g_flare_inst_free_stack[g_flare_inst_free_count] + 1;
     return 1;
 }
 
-void model_flares_submit(FrameCtx *frame_ctx, HobModelInst *model_instance)
+void model_flares_submit(FrameCtx *frame_ctx, BfnHobInst *model_instance)
 {
 
     Transform30 hp_xform;
@@ -1650,7 +1594,7 @@ void model_flares_submit(FrameCtx *frame_ctx, HobModelInst *model_instance)
     s32 bone_idx;
     s32 i;
     FlareGroupDef *grp;
-    FlareInst *inst = &g_flare_insts_base[model_instance->flare_inst_id];
+    FlareInst *inst = &g_flare_insts_base[model_instance->sub_state];
     if (g_flare_anim_frame != g_frame_count)
     {
         FlareAnim *a;
@@ -1695,9 +1639,9 @@ void model_flares_submit(FrameCtx *frame_ctx, HobModelInst *model_instance)
     }
     if (model_instance->flags & FLARE_OBJ_FLAG_DETACH)
     {
-        if (model_instance->flare_inst_id != 0)
+        if (model_instance->sub_state != 0)
         {
-            FlareInst *in2 = &g_flare_insts_base[model_instance->flare_inst_id];
+            FlareInst *in2 = &g_flare_insts_base[model_instance->sub_state];
             FlareGroupDef *g = &((FlareGroupDef *)g_flare_groups)[in2->groupIdx];
             s32 j;
             for (j = g->count - 1; j >= 0; j--)
@@ -1708,8 +1652,8 @@ void model_flares_submit(FrameCtx *frame_ctx, HobModelInst *model_instance)
                 }
             }
 
-            g_flare_inst_free_stack[g_flare_inst_free_count++] = model_instance->flare_inst_id - 1;
-            model_instance->flare_inst_id = 0;
+            g_flare_inst_free_stack[g_flare_inst_free_count++] = model_instance->sub_state - 1;
+            model_instance->sub_state = 0;
         }
     }
     else
@@ -1776,7 +1720,7 @@ void model_flares_submit(FrameCtx *frame_ctx, HobModelInst *model_instance)
                 {
                     v = dot;
                 }
-                dot = (v * ((f32) model_instance->brightness)) * (1.0f / 255.0f);
+                dot = (v * ((f32) model_instance->alpha)) * (1.0f / 255.0f);
                 dot *= k_flare_anims[ft->animIdx].intensity;
                 spr->a = (u32) (dot * ((f32) ft->a));
                 if (spr->a < 4)
@@ -1872,7 +1816,7 @@ void sfx_assets_init(void) {
     }
 
     for (i = 0; i < 4; i++) {
-        F5_PTR_SET(g_sfx_models[i], void, (void *)hob_model_find_simple(k_sfx_model_names[i]));
+        F5_PTR_SET(g_sfx_models[i], BfnHobModelDef, hob_model_find_simple(k_sfx_model_names[i]));
     }
 
     sfx_model_clone_variants(g_shock_sph_variants, k_sfx_model_names[2], ((s32 *)g_explo_texmat_ids), 20);
@@ -2038,7 +1982,7 @@ void debris_chunk_spawn(Vec3f *origin, Vec3f *velocity, f32 trail_rate, f32 size
 
 void random_cone_dir(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitude, s32 max_cone_deg, s32 pitch_deg, s32 yaw_deg) {
 
-    Mat3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 angle;
 
     if (max_cone_deg != 0) {
@@ -2064,7 +2008,7 @@ void random_cone_dir(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitude, s32 max_c
 
 void random_cone_dir_offset(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitude, s32 cone_span_deg, s32 cone_min_deg, s32 pitch_deg, s32 yaw_deg) {
 
-    Mat3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 angle;
 
     if (cone_span_deg != 0) {
@@ -2103,7 +2047,7 @@ void vec3_scale_random_range(Vec3f *out_vec, f32 min_scale, f32 max_scale) {
 
 void random_rotated_scaled_vec(Vec3f *out_vec, Vec3f *in_vec, s32 max_angle_deg, f32 min_scale, f32 max_scale) {
 
-    Mat3x3Pad mtx;
+    F5Mtx3x3Padded mtx;
     f32 scale;
     f32 ang1;
     f32 ang2;
@@ -2261,10 +2205,10 @@ s32 shockwave_spawn_flat(Vec3f *origin, Vec3f *up_normal, void *color, f32 end_s
 s32 ribbon_trail_spawn(s32 actor_id, f32 width, s32 seg_count, void *offset, void *color, u8 fade_flag, u8 use_grad) {
 
     RibbonSpawnArg init_data;
-    FxActor *obj;
+    BfnActorEntry *obj;
 
     obj = actor_get_entry(actor_id);
-    if (obj != NULL && F5_PTR_GET(obj->model_inst, void) != NULL) {
+    if (obj != NULL && F5_PTR_GET(obj->model, void) != NULL) {
         init_data.objId = actor_id;
         init_data.fade_flag = fade_flag;
         init_data.useGrad = use_grad;
@@ -2285,11 +2229,11 @@ s32 ribbon_trail_spawn_hardpoint(s32 actor_id, f32 width, s32 seg_count, u32 tag
 
     RibbonSpawnArg init_data;
     u8 buf[0x40];
-    FxActor *obj;
+    BfnActorEntry *obj;
 
     obj = actor_get_entry(actor_id);
-    if (obj != NULL && F5_PTR_GET(obj->model_inst, void) != NULL) {
-        if (hob_inst_get_hardpoint_indexed(F5_PTR_GET(obj->model_inst, void), tag_name, attach_type, &init_data.attachIdx, buf, 0, 0) != 0) {
+    if (obj != NULL && F5_PTR_GET(obj->model, void) != NULL) {
+        if (hob_inst_get_hardpoint_indexed(F5_PTR_GET(obj->model, void), tag_name, attach_type, &init_data.attachIdx, buf, 0, 0) != 0) {
             init_data.attachType = attach_type;
             init_data.objId = actor_id;
             init_data.fade_flag = fade_flag;
@@ -2396,14 +2340,14 @@ void smoke_column_spawn_burst(void *xform, f32 life, Vec3f *scale, f32 size_mult
     actor_create(&actor_smoke_column_handler, &init_data, 4, 0xA);
 }
 
-void model_flares_detach(HobModelInst *inst) {
+void model_flares_detach(BfnHobInst *inst) {
 
     FlareInst *slot;
     FlareGroupDef *def;
     s32 i;
 
-    if (inst->flare_inst_id != 0) {
-        slot = &((FlareInst *)g_flare_insts)[inst->flare_inst_id - 1];
+    if (inst->sub_state != 0) {
+        slot = &((FlareInst *)g_flare_insts)[inst->sub_state - 1];
         def = &((FlareGroupDef *)g_flare_groups)[slot->groupIdx];
         i = def->count - 1;
         for (; i >= 0; i--) {
@@ -2411,7 +2355,7 @@ void model_flares_detach(HobModelInst *inst) {
                 F5_PTR_GET(g_flare_xform_free_stack, u16)[g_flare_xform_free_count++] = slot->cacheSlot[i] - 1;
             }
         }
-        g_flare_inst_free_stack[g_flare_inst_free_count++] = inst->flare_inst_id - 1;
-        inst->flare_inst_id = 0;
+        g_flare_inst_free_stack[g_flare_inst_free_count++] = inst->sub_state - 1;
+        inst->sub_state = 0;
     }
 }

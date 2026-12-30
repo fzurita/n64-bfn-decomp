@@ -2,16 +2,23 @@
 #include "musyx_types.h"
 #include "types.h"
 
+typedef struct GsmLarParams {
+    s16 lar_0, lar_1, lar_2, lar_3, lar_4, lar_5, lar_6, lar_7;
+} GsmLarParams;
+typedef struct GsmSynthCtx {
+    u8 pad0[0x168];
+    GsmLarParams entries[2];
+    s16 idx;
+} GsmSynthCtx;
 typedef struct AudStream {
-    u8 pad0[0x190];
+    GsmSynthCtx synth;
+    s16 frame_bits_a_s16;
+    s16 frame_bits_b_s16;
     u32 decode_submit_fn; /* fnptr: void (*)(s32, u32, s32, void *) */
     s32 src_buf_ptr_s32;
     u32 frame_buf_ptr_u32;
     u32 buf_size_u32;
-    u8 dst_buf_ptr_u8[4];
-    u32 stream_pos_packed_u32;
-    u32 stream_len_packed_u32;
-    u8 pad1AC[0xFF4];
+    u32 bit_ring_u32[1024];
     u16 stream_frames_hi_u16;
     u16 stream_bytes_lo_u16;
     u32 bytes_left_u32;
@@ -26,30 +33,6 @@ typedef struct AudStream {
     u8 stream_state_u8;
     u8 pump_frame_count_u8;
 } AudStream;
-typedef struct AudStreamGsmBits {
-    u8 pad0[0x18A];
-    s16 frame_bits_a_s16;
-    s16 frame_bits_b_s16;
-    u8 pad18E[0x12];
-    u32 bit_ring_ptr_u32[1024];
-    u8 pad11A0[0x28];
-    s32 bit_pos_s32;
-} AudStreamGsmBits;
-typedef union AudStreamU {
-    AudStream a;
-    AudStreamGsmBits g;
-} AudStreamU;
-typedef struct GsmLarParamDst {
-    s16 larp_0, larp_1, larp_2, larp_3, larp_4, larp_5, larp_6, larp_7;
-} GsmLarParamDst;
-typedef struct GsmSynthCtx {
-    u8 pad0[0x168];
-    GsmLarParamDst entries[2];
-    s16 idx;
-} GsmSynthCtx;
-typedef struct GsmLarParamSrc {
-    s16 larc_0, larc_1, larc_2, larc_3, larc_4, larc_5, larc_6, larc_7;
-} GsmLarParamSrc;
 
 extern void bzero(u8 *, s32);
 extern s32 osCreateMesgQueue(void *, void *, s32);
@@ -57,72 +40,72 @@ extern s32 osRecvMesg(void *, void *, s32);
 extern void gsm_subframe_synthesis_decode(GsmSynthCtx *, s32, s32);
 extern void gsm_lpc_weighting_filter(s16, s16, s16 *, void *);
 extern void gsm_synthesis_filter_add(void *, s16, s16, void *);
-s32 gsm_frame_bits_decode(AudStreamU *pStream, u8 *pcmOutBuf);
+s32 gsm_frame_bits_decode(AudStream *pStream, u8 *pcmOutBuf);
 
-void audio_stream_decode_pump(AudStreamU *pAudStream) {
-    s32 cnt = pAudStream->a.pump_frame_count_u8;
-    if (pAudStream->a.msg_pending_u8 != 0) {
-        if (osRecvMesg(pAudStream->a.mesg_queue_id_u8, 0, 0) >= 0) {
-            if (pAudStream->a.recv_pos_u32 == 0) {
-                pAudStream->a.bits_total_u32 = 0x60;
-                pAudStream->a.stream_frames_hi_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32) >> 16;
-                pAudStream->a.stream_bytes_lo_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32);
-                pAudStream->a.bytes_left_u32 = F5_BE32(pAudStream->a.stream_len_packed_u32) & 0x00FFFFFFU;
+void audio_stream_decode_pump(AudStream *pAudStream) {
+    s32 cnt = pAudStream->pump_frame_count_u8;
+    if (pAudStream->msg_pending_u8 != 0) {
+        if (osRecvMesg(pAudStream->mesg_queue_id_u8, 0, 0) >= 0) {
+            if (pAudStream->recv_pos_u32 == 0) {
+                pAudStream->bits_total_u32 = 0x60;
+                pAudStream->stream_frames_hi_u16 = F5_BE32(pAudStream->bit_ring_u32[1]) >> 16;
+                pAudStream->stream_bytes_lo_u16 = F5_BE32(pAudStream->bit_ring_u32[1]);
+                pAudStream->bytes_left_u32 = F5_BE32(pAudStream->bit_ring_u32[2]) & 0x00FFFFFFU;
             }
-            pAudStream->a.recv_pos_u32 += 0x400;
-            if (pAudStream->a.bytes_left_u32 > 0x100U) {
-                pAudStream->a.bytes_left_u32 -= 0x100;
+            pAudStream->recv_pos_u32 += 0x400;
+            if (pAudStream->bytes_left_u32 > 0x100U) {
+                pAudStream->bytes_left_u32 -= 0x100;
             } else {
-                pAudStream->a.bytes_left_u32 = 0;
+                pAudStream->bytes_left_u32 = 0;
             }
-            pAudStream->a.msg_pending_u8 = 0;
+            pAudStream->msg_pending_u8 = 0;
         }
     }
-    if (pAudStream->a.msg_pending_u8 == 0) {
-        if (pAudStream->a.stream_state_u8 == 1 || pAudStream->a.stream_state_u8 == 2 || pAudStream->a.stream_state_u8 == 3) {
-            if (pAudStream->a.recv_pos_u32 - pAudStream->a.decoded_bytes_u32 <= 0xC00U) {
+    if (pAudStream->msg_pending_u8 == 0) {
+        if (pAudStream->stream_state_u8 == 1 || pAudStream->stream_state_u8 == 2 || pAudStream->stream_state_u8 == 3) {
+            if (pAudStream->recv_pos_u32 - pAudStream->decoded_bytes_u32 <= 0xC00U) {
                 s32 n;
-                if (pAudStream->a.recv_pos_u32 == 0) {
+                if (pAudStream->recv_pos_u32 == 0) {
                     n = 0x400;
-                } else if (pAudStream->a.bytes_left_u32 <= 0x100U) {
-                    n = pAudStream->a.bytes_left_u32 * 4;
+                } else if (pAudStream->bytes_left_u32 <= 0x100U) {
+                    n = pAudStream->bytes_left_u32 * 4;
                 } else {
                     n = 0x400;
                 }
                 if (n > 0) {
-                    pAudStream->a.msg_pending_u8 = 1;
-                    GSM_DECODE_SUBMIT(pAudStream->a.decode_submit_fn, pAudStream->a.src_buf_ptr_s32 + pAudStream->a.recv_pos_u32, (u32)pAudStream->a.dst_buf_ptr_u8 + (pAudStream->a.recv_pos_u32 & 0xFF8), n, pAudStream->a.mesg_queue_id_u8);
+                    pAudStream->msg_pending_u8 = 1;
+                    GSM_DECODE_SUBMIT(pAudStream->decode_submit_fn, pAudStream->src_buf_ptr_s32 + pAudStream->recv_pos_u32, (u32)pAudStream->bit_ring_u32 + (pAudStream->recv_pos_u32 & 0xFF8), n, pAudStream->mesg_queue_id_u8);
                 }
             }
         }
     }
-    while (pAudStream->a.write_pos_u32 - pAudStream->a.decode_base_pos_u32 < pAudStream->a.buf_size_u32 - 0xA0) {
-        if (pAudStream->a.stream_state_u8 != 1 && pAudStream->a.stream_frames_hi_u16 == 0) {
+    while (pAudStream->write_pos_u32 - pAudStream->decode_base_pos_u32 < pAudStream->buf_size_u32 - 0xA0) {
+        if (pAudStream->stream_state_u8 != 1 && pAudStream->stream_frames_hi_u16 == 0) {
             break;
         }
-        if ((pAudStream->a.recv_pos_u32 == 0 || pAudStream->a.bytes_left_u32 != 0) && (pAudStream->a.recv_pos_u32 - pAudStream->a.decoded_bytes_u32 < 0x25U)) {
+        if ((pAudStream->recv_pos_u32 == 0 || pAudStream->bytes_left_u32 != 0) && (pAudStream->recv_pos_u32 - pAudStream->decoded_bytes_u32 < 0x25U)) {
             break;
         }
         if (cnt <= 0) {
             break;
         }
-        gsm_frame_bits_decode(pAudStream, (u8 *)(pAudStream->a.frame_buf_ptr_u32 + ((pAudStream->a.write_pos_u32 % pAudStream->a.buf_size_u32) >> 2) * 8));
-        pAudStream->a.decoded_bytes_u32 = (pAudStream->a.bits_total_u32 >> 3) & ~3;
-        pAudStream->a.write_pos_u32 += 0xA0;
-        if (--pAudStream->a.stream_frames_hi_u16 == 0) {
-            pAudStream->a.reload_size_u32 = pAudStream->a.buf_size_u32;
+        gsm_frame_bits_decode(pAudStream, (u8 *)(pAudStream->frame_buf_ptr_u32 + ((pAudStream->write_pos_u32 % pAudStream->buf_size_u32) >> 2) * 8));
+        pAudStream->decoded_bytes_u32 = (pAudStream->bits_total_u32 >> 3) & ~3;
+        pAudStream->write_pos_u32 += 0xA0;
+        if (--pAudStream->stream_frames_hi_u16 == 0) {
+            pAudStream->reload_size_u32 = pAudStream->buf_size_u32;
         }
         cnt--;
     }
-    if ((pAudStream->a.stream_state_u8 == 3 || pAudStream->a.stream_state_u8 == 4) && (pAudStream->a.stream_frames_hi_u16 == 0)) {
-        while (pAudStream->a.write_pos_u32 - pAudStream->a.decode_base_pos_u32 < pAudStream->a.buf_size_u32 - 0xA0 && cnt > 0) {
-            bzero((u8 *)(pAudStream->a.frame_buf_ptr_u32 + ((pAudStream->a.write_pos_u32 % pAudStream->a.buf_size_u32) >> 2) * 8), 0x140);
-            pAudStream->a.write_pos_u32 += 0xA0;
+    if ((pAudStream->stream_state_u8 == 3 || pAudStream->stream_state_u8 == 4) && (pAudStream->stream_frames_hi_u16 == 0)) {
+        while (pAudStream->write_pos_u32 - pAudStream->decode_base_pos_u32 < pAudStream->buf_size_u32 - 0xA0 && cnt > 0) {
+            bzero((u8 *)(pAudStream->frame_buf_ptr_u32 + ((pAudStream->write_pos_u32 % pAudStream->buf_size_u32) >> 2) * 8), 0x140);
+            pAudStream->write_pos_u32 += 0xA0;
             cnt--;
         }
     }
-    if (pAudStream->a.stream_state_u8 == 1 && pAudStream->a.write_pos_u32 - pAudStream->a.decode_base_pos_u32 >= pAudStream->a.buf_size_u32 - 0x140) {
-        pAudStream->a.stream_state_u8 = 2;
+    if (pAudStream->stream_state_u8 == 1 && pAudStream->write_pos_u32 - pAudStream->decode_base_pos_u32 >= pAudStream->buf_size_u32 - 0x140) {
+        pAudStream->stream_state_u8 = 2;
     }
 }
 
@@ -192,17 +175,17 @@ s32 consume_stream_counter_clamped_by_remaining(s32 streamCtxPtrWord, u32 consum
     return 0;
 }
 
-void gsm_param_block_rescale_stage(GsmSynthCtx *pCtx, const GsmLarParamSrc *pSrcBlock, s32 stageWordA, s32 stageWordB) {
-    GsmLarParamDst *dst = &pCtx->entries[pCtx->idx];
+void gsm_param_block_rescale_stage(GsmSynthCtx *pCtx, const GsmLarParams *pSrcBlock, s32 stageWordA, s32 stageWordB) {
+    GsmLarParams *dst = &pCtx->entries[pCtx->idx];
 
-    dst->larp_0 = (s16)(((((pSrcBlock->larc_0 - 0x20) << 10) * 0x3333 + 0x4000) >> 15) * 2);
-    dst->larp_1 = (s16)(((((pSrcBlock->larc_1 - 0x20) << 10) * 0x3333 + 0x4000) >> 15) * 2);
-    dst->larp_2 = (s16)(((((pSrcBlock->larc_2 << 10) - 0x5000) * 0x3333 + 0x4000) >> 15) * 2);
-    dst->larp_3 = (s16)(((((pSrcBlock->larc_3 << 10) - 0x2C00) * 0x3333 + 0x4000) >> 15) * 2);
-    dst->larp_4 = (s16)(((((pSrcBlock->larc_4 << 10) - 0x20BC) * 0x4B17 + 0x4000) >> 15) * 2);
-    dst->larp_5 = (s16)(((((pSrcBlock->larc_5 << 10) - 0x1200) * 0x4444 + 0x4000) >> 15) * 2);
-    dst->larp_6 = (s16)((((((pSrcBlock->larc_6 - 4) << 10) + 0x2AA) * 0x7ADE + 0x4000) >> 15) * 2);
-    dst->larp_7 = (s16)(((((pSrcBlock->larc_7 << 10) - 0x710) * 0x740C + 0x4000) >> 15) * 2);
+    dst->lar_0 = (s16)(((((pSrcBlock->lar_0 - 0x20) << 10) * 0x3333 + 0x4000) >> 15) * 2);
+    dst->lar_1 = (s16)(((((pSrcBlock->lar_1 - 0x20) << 10) * 0x3333 + 0x4000) >> 15) * 2);
+    dst->lar_2 = (s16)(((((pSrcBlock->lar_2 << 10) - 0x5000) * 0x3333 + 0x4000) >> 15) * 2);
+    dst->lar_3 = (s16)(((((pSrcBlock->lar_3 << 10) - 0x2C00) * 0x3333 + 0x4000) >> 15) * 2);
+    dst->lar_4 = (s16)(((((pSrcBlock->lar_4 << 10) - 0x20BC) * 0x4B17 + 0x4000) >> 15) * 2);
+    dst->lar_5 = (s16)(((((pSrcBlock->lar_5 << 10) - 0x1200) * 0x4444 + 0x4000) >> 15) * 2);
+    dst->lar_6 = (s16)((((((pSrcBlock->lar_6 - 4) << 10) + 0x2AA) * 0x7ADE + 0x4000) >> 15) * 2);
+    dst->lar_7 = (s16)(((((pSrcBlock->lar_7 << 10) - 0x710) * 0x740C + 0x4000) >> 15) * 2);
     gsm_subframe_synthesis_decode(pCtx, stageWordA, stageWordB);
     pCtx->idx ^= 1;
 }
@@ -225,7 +208,7 @@ static inline void Gsm_Decoder(
         gsm_synthesis_filter_add(S, *Ncr, *bcr, erp);
     }
 
-    gsm_param_block_rescale_stage((GsmSynthCtx *)S, (const GsmLarParamSrc *)LARcr, (s32)S, (s32)s);
+    gsm_param_block_rescale_stage((GsmSynthCtx *)S, (const GsmLarParams *)LARcr, (s32)S, (s32)s);
 }
 
 s32 gsm_decode(void *pGsmState, u8 *c, void *pOutFrameWord) {
@@ -265,7 +248,7 @@ s32 gsm_decode(void *pGsmState, u8 *c, void *pOutFrameWord) {
     return 0;
 }
 
-static __inline__ void decode_subframes(AudStreamU *pStream, s16 *hdrArr, s16 *aArr, s16 *cArr, s16 *bArr, s16 *dArr, s16 *eArr, u8 *pcmOutBuf) {
+static __inline__ void decode_subframes(AudStream *pStream, s16 *hdrArr, s16 *aArr, s16 *cArr, s16 *bArr, s16 *dArr, s16 *eArr, u8 *pcmOutBuf) {
     u8 buf[80];
     s32 i;
 
@@ -279,7 +262,7 @@ static __inline__ void decode_subframes(AudStreamU *pStream, s16 *hdrArr, s16 *a
         bArr++;
         eArr += 13;
     }
-    gsm_param_block_rescale_stage((GsmSynthCtx *)pStream, (const GsmLarParamSrc *)hdrArr, (s32)pStream, (s32)pcmOutBuf);
+    gsm_param_block_rescale_stage(&pStream->synth, (const GsmLarParams *)hdrArr, (s32)pStream, (s32)pcmOutBuf);
 }
 
 #define GSM_RING_WORD(w) F5_BE32(w)
@@ -300,7 +283,7 @@ static __inline__ void decode_subframes(AudStreamU *pStream, s16 *hdrArr, s16 *a
         cur >>= ((n) - _r); \
         rem = _r + (0x20 - (n)); \
     }
-s32 gsm_frame_bits_decode(AudStreamU *pStream, u8 *pcmOutBuf) {
+s32 gsm_frame_bits_decode(AudStream *pStream, u8 *pcmOutBuf) {
     s16 hdr[8];
     s16 a[4];
     s16 b[4];
@@ -314,12 +297,12 @@ s32 gsm_frame_bits_decode(AudStreamU *pStream, u8 *pcmOutBuf) {
     s32 i;
     s32 mask = 0x3FF;
 
-    bit_pos = pStream->g.bit_pos_s32;
-    ring = pStream->g.bit_ring_ptr_u32;
+    bit_pos = (s32)pStream->bits_total_u32;
+    ring = pStream->bit_ring_u32;
     cur = GSM_RING_WORD(ring[(bit_pos >> 5) & 0x3FF]) >> (bit_pos & 0x1F);
     rem = 0x20 - (bit_pos & 0x1F);
 
-    if (pStream->g.frame_bits_a_s16 == 0 && pStream->g.frame_bits_b_s16 == 0) {
+    if (pStream->frame_bits_a_s16 == 0 && pStream->frame_bits_b_s16 == 0) {
         s32 flag;
         if (rem > 1) {
             flag = cur & 1;
@@ -336,17 +319,17 @@ s32 gsm_frame_bits_decode(AudStreamU *pStream, u8 *pcmOutBuf) {
             rem += 0x1F;
         }
         if (flag != 0) {
-            READ_BITS(pStream->g.frame_bits_b_s16, 4);
-            pStream->g.frame_bits_b_s16++;
+            READ_BITS(pStream->frame_bits_b_s16, 4);
+            pStream->frame_bits_b_s16++;
         } else {
-            READ_BITS(pStream->g.frame_bits_a_s16, 7);
-            pStream->g.frame_bits_a_s16++;
+            READ_BITS(pStream->frame_bits_a_s16, 7);
+            pStream->frame_bits_a_s16++;
         }
     }
 
-    if (pStream->g.frame_bits_b_s16 != 0) {
+    if (pStream->frame_bits_b_s16 != 0) {
         bzero(pcmOutBuf, 0x140);
-        pStream->g.frame_bits_b_s16--;
+        pStream->frame_bits_b_s16--;
     } else {
         READ_BITS(hdr[0], 6);
         READ_BITS(hdr[1], 6);
@@ -377,11 +360,11 @@ s32 gsm_frame_bits_decode(AudStreamU *pStream, u8 *pcmOutBuf) {
             READ_BITS(e[i * 13 + 12], 3);
         }
 
-        pStream->g.frame_bits_a_s16--;
+        pStream->frame_bits_a_s16--;
         decode_subframes(pStream, hdr, a, c, b, d, e, pcmOutBuf);
     }
 
-    pStream->g.bit_pos_s32 = (bit_pos & ~0x1F) + (0x20 - rem);
+    pStream->bits_total_u32 = (u32)((bit_pos & ~0x1F) + (0x20 - rem));
     return 0;
 }
 
@@ -398,5 +381,5 @@ void gsm_subframes_accumulate_stage(s32 gsmHandleArg, s32 paramBlockArg1, s16 *s
         samplePtrC++;
         sampleOffsetArg += 0x1A;
     }
-    gsm_param_block_rescale_stage(F5_PTR(GsmSynthCtx, gsmHandleArg), F5_PTR(const GsmLarParamSrc, paramBlockArg1), gsmHandleArg, rescaleArg7);
+    gsm_param_block_rescale_stage(F5_PTR(GsmSynthCtx, gsmHandleArg), F5_PTR(const GsmLarParams, paramBlockArg1), gsmHandleArg, rescaleArg7);
 }

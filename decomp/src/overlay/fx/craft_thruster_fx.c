@@ -6,6 +6,7 @@
 #include "craft_types.h"
 #include "level_ids.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef enum ContrailBoostState {
     CONTRAIL_BOOST_IDLE     = 0,
@@ -22,11 +23,6 @@ typedef struct {
 typedef struct {
     Vec3s v[16];
 } PartVerts;
-
-typedef struct {
-    Vec3f v;
-    u8 pad[0x34];
-} PaddedVec3f;
 
 typedef struct {
     /* 0x00 */ u8 pad0[8];
@@ -72,12 +68,6 @@ typedef struct {
 } ThrusterCraftActor;
 
 typedef struct {
-    /* 0x00 */ u8 pad0[0x2C];
-    /* 0x2C */ u8 ctrl_cfg[0x184];
-    /* 0x1B0 */ F5_PTR_CELL(ThrusterCraftActor) players[2];
-} ThrusterPlayerMgr;
-
-typedef struct {
     /* 0x00 */ u8 pad0[4];
     /* 0x04 */ F5_PTR_CELL(void) model_inst;
     /* 0x08 */ F5_PTR_CELL(ThrusterPartTag) eng_tags[5];
@@ -87,7 +77,7 @@ typedef struct {
     /* 0x200 */ ThrusterGlowEntry glows[5];
     /* 0x2C8 */ f32 prev_speed;
     /* 0x2CC */ f32 cur_scale;
-    /* 0x2D0 */ F5_PTR_CELL(ThrusterCraftActor) player;
+    /* 0x2D0 */ F5_PTR_CELL(BfnPlayerCraftSlot) player;
     /* 0x2D4 */ f32 min_speed;
     /* 0x2D8 */ f32 max_speed;
     /* 0x2DC */ f32 sfx_cooldown;
@@ -101,10 +91,6 @@ typedef struct {
 } ExhaustFlutterEntry;
 
 typedef struct {
-    F5_PTR_CELL(const char) name;
-} ThrusterModelInst;
-
-typedef struct {
     f32 base_scale;
     f32 speed_scale_span;
     f32 accel_boost;
@@ -113,13 +99,6 @@ typedef struct {
     f32 ramp_down_rate;
     f32 max_accel;
 } ThrusterCfg;
-
-typedef struct {
-    u16 buttons;
-    s8 stickX;
-    s8 stickY;
-    u8 connected;
-} PadData;
 
 typedef struct {
     /* 0x00 */ u8 pad0[0x28];
@@ -169,7 +148,7 @@ extern ThrusterCfg k_craft_thruster_cfgs[];
 extern ThrusterCfg k_cheat_car_thruster_cfg;
 extern Vec3f k_thruster_up_axis;
 extern u8 g_game_paused;
-extern PadData g_pad_slots;
+extern PadSlotRec g_pad_slots;
 extern s32 g_mission_flags;
 extern u8 g_current_level_id;
 extern s32 k_contrail_speed_rgba;
@@ -208,14 +187,14 @@ extern u8 k_craft_exhaust_flutter_tbl[];
 extern u8 g_player_craft_mgr[];
 extern F5Ptr32 g_player_ship;
 
-static inline ThrusterCraftActor *get_player(ThrusterPlayerMgr *mgr, s32 player_idx) {
+static inline ThrusterCraftActor *get_player(BfnPlayerCraftMgr *mgr, s32 player_idx) {
     if ((u32)player_idx >= 2U) {
         return NULL;
     }
-    return F5_PTR_GET(mgr->players[player_idx], ThrusterCraftActor);
+    return F5_PTR_GET(mgr->slots[player_idx], ThrusterCraftActor);
 }
 
-void *craft_thruster_fx_create(ThrusterModelInst *model_instance, s32 player_idx) {
+void *craft_thruster_fx_create(BfnHobInst *model_instance, s32 player_idx) {
 
     char tag_name[0x40];
     ThrusterPartMesh *part_mesh;
@@ -232,7 +211,7 @@ void *craft_thruster_fx_create(ThrusterModelInst *model_instance, s32 player_idx
     mem_zero_dcache(fx_state, sizeof(ThrusterFxState));
     F5_PTR_SET(fx_state->model_inst, void, model_instance);
     i = 0;
-    while (F5_PTR_GET(((ExhaustFlutterEntry *)k_craft_exhaust_flutter_tbl)[i].name, const char) != NULL && string_compare_strlen_bound(F5_PTR_GET(model_instance->name, const char), F5_PTR_GET(((ExhaustFlutterEntry *)k_craft_exhaust_flutter_tbl)[i].name, const char)) != 0) {
+    while (F5_PTR_GET(((ExhaustFlutterEntry *)k_craft_exhaust_flutter_tbl)[i].name, const char) != NULL && string_compare_strlen_bound((const char *)F5_PTR_GET(model_instance->def, BfnHobModelDef)->name, F5_PTR_GET(((ExhaustFlutterEntry *)k_craft_exhaust_flutter_tbl)[i].name, const char)) != 0) {
         i++;
     }
     fx_state->flutter_idx = i;
@@ -274,12 +253,12 @@ void *craft_thruster_fx_create(ThrusterModelInst *model_instance, s32 player_idx
             part_mesh->draw_mode = 0;
         }
     }
-    player = get_player(((ThrusterPlayerMgr *)g_player_craft_mgr), player_idx);
-    F5_PTR_SET(fx_state->player, ThrusterCraftActor, player);
+    player = get_player(((BfnPlayerCraftMgr *)g_player_craft_mgr), player_idx);
+    F5_PTR_SET(fx_state->player, BfnPlayerCraftSlot, (BfnPlayerCraftSlot *)player);
     fx_state->prev_speed = F5_PTR_GET(player->phys, ThrusterCraftPhys)->speed;
     fx_state->cur_scale = 1.0f;
-    fx_state->min_speed = F5_PTR_GET(((ThrusterPlayerMgr *)g_player_craft_mgr)->players[0], ThrusterCraftActor)->min_speed;
-    fx_state->max_speed = F5_PTR_GET(((ThrusterPlayerMgr *)g_player_craft_mgr)->players[0], ThrusterCraftActor)->max_speed;
+    fx_state->min_speed = F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], ThrusterCraftActor)->min_speed;
+    fx_state->max_speed = F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], ThrusterCraftActor)->max_speed;
     if (player->craft_type != CRAFT_GIAN_SPEEDER) {
         craft_contrail_init(player, 0, &k_craft_contrail_cfgs[player->craft_type]);
     } else if (g_game_state_flags & 0x80000) {
@@ -299,7 +278,7 @@ static inline ThrusterCfg *get_cfg2(ThrusterCfg *arr) {
 void craft_thruster_glow_update(ThrusterFxState *craft, Vec3f *vel_vec, f32 dt) {
     f32 rot_quat[16];
     Vec3f nozzle_vecs[4];
-    PaddedVec3f cross;
+    F5Vec3fPadded cross;
     ThrusterCfg *cfg;
     f32 speed;
     f32 target;
@@ -366,13 +345,13 @@ void craft_thruster_glow_update(ThrusterFxState *craft, Vec3f *vel_vec, f32 dt) 
             } else {
                 angle = 0.0f;
             }
-            vec3_cross(&cross.v, &nozzle_vecs[0], &nozzle_vecs[1]);
-            drive_trig_pair_step(rot_quat, &cross.v, angle);
+            vec3_cross(&cross, &nozzle_vecs[0], &nozzle_vecs[1]);
+            drive_trig_pair_step(rot_quat, &cross, angle);
             for (j = 0; j < 4; j++) {
-                quat_rotate_vector(rot_quat, &nozzle_vecs[j], &cross.v);
-                F5_PTR_GET(craft->glows[i].out_verts, Vec3s)[j].x = (u16)center->x + (u16)cross.v.x;
-                F5_PTR_GET(craft->glows[i].out_verts, Vec3s)[j].y = (u16)center->y + (u16)cross.v.y;
-                F5_PTR_GET(craft->glows[i].out_verts, Vec3s)[j].z = (u16)center->z + (u16)cross.v.z;
+                quat_rotate_vector(rot_quat, &nozzle_vecs[j], &cross);
+                F5_PTR_GET(craft->glows[i].out_verts, Vec3s)[j].x = (u16)center->x + (u16)cross.x;
+                F5_PTR_GET(craft->glows[i].out_verts, Vec3s)[j].y = (u16)center->y + (u16)cross.y;
+                F5_PTR_GET(craft->glows[i].out_verts, Vec3s)[j].z = (u16)center->z + (u16)cross.z;
             }
         }
     }
@@ -393,15 +372,15 @@ inline static ExhaustFlutterEntry *get_flutter(ThrusterFxState *fx_obj)
     return &tbl[fx_obj->flutter_idx];
 }
 
-inline static f32 get_stick_axis(PadData *pad, CtrlCfg *cfg)
+inline static f32 get_stick_axis(PadSlotRec *pad, CtrlCfg *cfg)
 {
     f32 axis_val;
-    if ((g_game_paused != 0) || (pad->connected != 1))
+    if ((g_game_paused != 0) || (pad->status != 1))
     {
         return 0.0f;
     }
     axis_val = 0.0f;
-    if ((cfg->btnMask != 0) && (pad->buttons & cfg->btnMask))
+    if ((cfg->btnMask != 0) && (pad->btns & cfg->btnMask))
     {
         axis_val = 1.0f;
     }
@@ -410,7 +389,7 @@ inline static f32 get_stick_axis(PadData *pad, CtrlCfg *cfg)
         return axis_val;
     }
     {
-        s8 rawY = pad->stickY;
+        s8 rawY = pad->stick_y;
         f32 fy;
         f32 dz = thruster_ctrl_get_deadzone_y(cfg) * 128.0f;
         f32 norm;
@@ -468,31 +447,31 @@ void craft_thruster_fx_update(ThrusterFxState *fx_obj, void *vel_vec, f32 dt)
         else
         {
             f32 speed = vec3_length(vel_vec);
-            PaddedVec3f speed_bounds;
-            speed_bounds.v.x = F5_PTR(ThrusterCraftActor, g_player_ship)->min_speed;
-            speed_bounds.v.y = F5_PTR(ThrusterCraftActor, g_player_ship)->mid_speed;
-            speed_bounds.v.z = F5_PTR(ThrusterCraftActor, g_player_ship)->max_speed;
-            if (speed < speed_bounds.v.x)
+            F5Vec3fPadded speed_bounds;
+            speed_bounds.x = F5_PTR(ThrusterCraftActor, g_player_ship)->min_speed;
+            speed_bounds.y = F5_PTR(ThrusterCraftActor, g_player_ship)->mid_speed;
+            speed_bounds.z = F5_PTR(ThrusterCraftActor, g_player_ship)->max_speed;
+            if (speed < speed_bounds.x)
             {
                 amp = get_flutter(fx_obj)->min_val;
             }
             else
-                if (speed > speed_bounds.v.z)
+                if (speed > speed_bounds.z)
             {
                 amp = get_flutter(fx_obj)->max_val;
             }
             else
-                if (speed < speed_bounds.v.y)
+                if (speed < speed_bounds.y)
             {
                 ExhaustFlutterEntry *range = get_flutter(fx_obj);
-                amp = range->min_val + ((u32) ((((speed - speed_bounds.v.x) / (speed_bounds.v.y - speed_bounds.v.x)) * ((f32) (range->max_val - range->min_val))) * 0.5f));
+                amp = range->min_val + ((u32) ((((speed - speed_bounds.x) / (speed_bounds.y - speed_bounds.x)) * ((f32) (range->max_val - range->min_val))) * 0.5f));
             }
             else
             {
                 ExhaustFlutterEntry *range = get_flutter(fx_obj);
                 s32 diff = range->max_val - range->min_val;
                 s32 base = range->min_val + (diff / 2);
-                amp = ((u32) ((((speed - speed_bounds.v.y) / (speed_bounds.v.z - speed_bounds.v.y)) * ((f32) diff)) * 0.5f)) + base;
+                amp = ((u32) ((((speed - speed_bounds.y) / (speed_bounds.z - speed_bounds.y)) * ((f32) diff)) * 0.5f)) + base;
             }
         }
         for (i = 0; i < 2; i++)
@@ -528,9 +507,9 @@ void craft_thruster_fx_update(ThrusterFxState *fx_obj, void *vel_vec, f32 dt)
             fx_obj->part_cursor = part_idx + 1;
         }
 
-        if (((!(g_mission_flags & MISSION_FLAG_HANGAR_ACTIVE)) && (F5_PTR_GET(((ThrusterPlayerMgr *)g_player_craft_mgr)->players[0], ThrusterCraftActor) != ((void *) 0))) && (!veh_has_flag(F5_PTR_GET(((ThrusterPlayerMgr *)g_player_craft_mgr)->players[0], ThrusterCraftActor), 0x800000)))
+        if (((!(g_mission_flags & MISSION_FLAG_HANGAR_ACTIVE)) && (F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], ThrusterCraftActor) != ((void *) 0))) && (!veh_has_flag(F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], ThrusterCraftActor), 0x800000)))
         {
-            f32 throttle = get_stick_axis(&g_pad_slots, (CtrlCfg *) ((ThrusterPlayerMgr *)g_player_craft_mgr)->ctrl_cfg);
+            f32 throttle = get_stick_axis(&g_pad_slots, (CtrlCfg *) ((BfnPlayerCraftMgr *)g_player_craft_mgr)->ctrl);
             if (throttle != 0.0f)
             {
                 if (fx_obj->throttle_active == 0)

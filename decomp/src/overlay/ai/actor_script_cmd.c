@@ -1,25 +1,22 @@
 #include "types.h"
+#include "bfn_engine_structs.h"
 #include "ovl_enums.h"
 #include "script_vm_ops.h"
 
 typedef struct {
     u8 cmd;             /* 0x00 */
-    u8 pad_01[3];
     union {
         u8 u8_val;
         u16 u16_val;
         f32 f32_val;
+        struct {
+            u16 target_id;
+            u8 clear_target;
+        } target;
     } value;            /* 0x04 */
     f32 accel_time;     /* 0x08 */
     u8 is_absolute;     /* 0x0C */
 } ActorScriptCmd;
-
-typedef struct {
-    u8 cmd;             /* 0x00 */
-    u8 pad_01[3];
-    u16 target_id;      /* 0x04 */
-    u8 clear_target;    /* 0x06 */
-} ActorTargetScriptCmd;
 
 typedef struct {
     u8 pad_00[0x08];
@@ -32,22 +29,17 @@ typedef struct {
 } ActorUnitSub;
 
 typedef struct {
-    u8 pad_00[0x10];
-    F5_PTR_CELL(ActorUnitSub) sub;  /* 0x10 */
-} ActorTaskEntry;
-
-typedef struct {
     u8 msg_type;        /* 0x00 */
     u8 msg_subtype;     /* 0x01 */
     F5_PTR_CELL(void) cmd_ptr;      /* 0x04 */
     u8 pad_08[0x38];
 } ActorScriptMsg;       /* sizeof == 0x40 */
 
-extern void actor_list_add(s32, ActorTaskEntry *);
-extern s32 actor_list_remove(s32, ActorTaskEntry *);
+extern void actor_list_add(s32, BfnActorEntry *);
+extern s32 actor_list_remove(s32, BfnActorEntry *);
 extern void actor_send_msg(s32, s32, ActorScriptMsg *);
 extern void actor_destroy(s32);
-extern ActorTaskEntry *actor_get_entry(s32);
+extern BfnActorEntry *actor_get_entry(s32);
 extern void ai_set_faction(ActorUnitSub *, s32);
 extern void ai_set_forced_target(ActorUnitSub *, s32, s32);
 extern void ai_update_weapon(ActorUnitSub *, f32, f32, s32);
@@ -62,7 +54,7 @@ extern u8 k_faction_swap_list_pairs[];
 
 void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
     ActorScriptMsg msg;
-    ActorTaskEntry *actor_entry;
+    BfnActorEntry *actor_entry;
     ActorUnitSub *unit_sub;
     f32 scaled_val;
 
@@ -90,7 +82,7 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
         case SCRIPT_ACT_SET_ALERT_STATE:
             actor_entry = actor_get_entry(actor_handle);
             if (actor_entry != NULL) {
-                unit_sub = F5_PTR_GET(actor_entry->sub, ActorUnitSub);
+                unit_sub = F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub);
                 if (unit_sub != NULL) {
                     ai_set_alert_state(unit_sub, command->value.u8_val);
                 }
@@ -100,8 +92,8 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
         case SCRIPT_ACT_DEACTIVATE_OBJ:
             actor_entry = actor_get_entry(actor_handle);
             if (actor_entry != NULL) {
-                if (F5_PTR_GET(actor_entry->sub, ActorUnitSub) != NULL) {
-                    F5_PTR_GET(actor_entry->sub, ActorUnitSub)->flags &= ~2;
+                if (F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub) != NULL) {
+                    F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub)->flags &= ~2;
                 }
                 actor_destroy(actor_handle);
             }
@@ -110,13 +102,12 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
         case SCRIPT_ACT_SET_FORCED_TARGET:
             actor_entry = actor_get_entry(actor_handle);
             if (actor_entry != NULL) {
-                unit_sub = F5_PTR_GET(actor_entry->sub, ActorUnitSub);
+                unit_sub = F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub);
                 if (unit_sub != NULL) {
-                    ActorTargetScriptCmd *target_cmd = (ActorTargetScriptCmd *)command;
-                    if (target_cmd->clear_target != 0) {
+                    if (command->value.target.clear_target != 0) {
                         ai_set_forced_target(unit_sub, -1, 0);
                     } else {
-                        ai_set_forced_target(unit_sub, target_cmd->target_id, 0);
+                        ai_set_forced_target(unit_sub, command->value.target.target_id, 0);
                     }
                 }
             }
@@ -159,8 +150,8 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
                             actor_list_add(g_entity_type_lists[i], actor_entry);
                         }
                     }
-                    if (F5_PTR_GET(actor_entry->sub, ActorUnitSub) != NULL) {
-                        ai_set_faction(F5_PTR_GET(actor_entry->sub, ActorUnitSub), command->value.u8_val);
+                    if (F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub) != NULL) {
+                        ai_set_faction(F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub), command->value.u8_val);
                     }
                 }
             }
@@ -169,7 +160,7 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
         case SCRIPT_ACT_FORCE_FIRE:
             actor_entry = actor_get_entry(actor_handle);
             if (actor_entry != NULL) {
-                unit_sub = F5_PTR_GET(actor_entry->sub, ActorUnitSub);
+                unit_sub = F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub);
                 if (unit_sub != NULL) {
                     ai_update_weapon(unit_sub, 10.0f, 0, command->value.u8_val != 0);
                 }
@@ -179,7 +170,7 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
         case SCRIPT_ACT_SET_PATH_SPEED:
             actor_entry = actor_get_entry(actor_handle);
             if (actor_entry != NULL) {
-                unit_sub = F5_PTR_GET(actor_entry->sub, ActorUnitSub);
+                unit_sub = F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub);
                 if (unit_sub != NULL && unit_sub->ai_mode == 1) {
                     scaled_val = command->value.f32_val;
                     if (command->is_absolute == 0) {
@@ -193,7 +184,7 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
         case SCRIPT_ACT_SET_HOVER_HEIGHT:
             actor_entry = actor_get_entry(actor_handle);
             if (actor_entry != NULL) {
-                unit_sub = F5_PTR_GET(actor_entry->sub, ActorUnitSub);
+                unit_sub = F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub);
                 if (unit_sub != NULL && unit_sub->ai_mode == 1) {
                     scaled_val = command->value.f32_val;
                     if (g_is_indoor_sector_level == 0) {
@@ -207,7 +198,7 @@ void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {
         case SCRIPT_ACT_SET_PATH:
             actor_entry = actor_get_entry(actor_handle);
             if (actor_entry != NULL) {
-                unit_sub = F5_PTR_GET(actor_entry->sub, ActorUnitSub);
+                unit_sub = F5_PTR_GET(actor_entry->ai_sub, ActorUnitSub);
                 if (unit_sub != NULL && unit_sub->ai_mode == 1) {
                     s32 path_obj = level_obj_get_by_index(command->value.u16_val);
                     if (path_obj != 0) {

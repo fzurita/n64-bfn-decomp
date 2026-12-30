@@ -1,8 +1,7 @@
 #include "types.h"
-#include "ovl_enums.h"
+#include "bfn_engine_structs.h"
 #include "player_craft_state.h"
 #include "actor_messages.h"
-#include "bfn_vec3f.h"
 
 
 typedef struct {
@@ -13,33 +12,6 @@ typedef struct {
     f32 vy;
     f32 vz;
 } SithInfPose;
-
-typedef struct {
-    u8 pad0[4];
-    F5_PTR_CELL(BFNPlayerCraftState) state;
-    F5_PTR_CELL(SithInfPose) xform;
-    F5_PTR_CELL(BFNModelNode) model_node;
-    s32 actor_type;
-    s32 actor_id;
-} SithInfActor;
-
-typedef struct {
-    f32 dt;
-    u8 pad4[0x68];
-    F5_PTR_CELL(BFNPlayerCraftState) craft_state;
-} SithInfEventArg;
-
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 padC[0x34];
-} SithInfSprayVel;
-
-typedef struct {
-    u16 surface_type;
-    u8 pad2[0x3E];
-} SithInfTerrainHit;
 
 extern void mem_zero_dcache(void *, s32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
@@ -58,7 +30,7 @@ extern void craft_wake_spawn_alt(s32, s32, void *, f32, f32, f32, f32, f32, void
 extern u8 g_has_heightmap_terrain;
 extern s32 g_player_craft_mgr;
 
-s32 actor_player_sith_infiltrator_handler(SithInfActor *actor_obj, u16 msg_id, SithInfEventArg *event_data) {
+s32 actor_player_sith_infiltrator_handler(BfnActorEntry *actor_obj, u16 msg_id, BFNEventArg *event_data) {
     BFNPlayerCraftState *craft_state;
     BFNPlayerCraftState *cur_state;
 
@@ -79,29 +51,29 @@ s32 actor_player_sith_infiltrator_handler(SithInfActor *actor_obj, u16 msg_id, S
             sound_emitter_update_speed_pitch(craft_state->engine_emitter, 0xA);
         }
         cur_state = F5_PTR_GET(actor_obj->state, BFNPlayerCraftState);
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model_node, BFNModelNode)->xform, u8) + 4, F5_PTR_GET(actor_obj->xform, SithInfPose), cur_state->model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, SithInfPose), cur_state->model_scale);
         if (camera_should_draw_player_craft(0) != 0) {
             f32 dt = event_data->dt;
             if (g_has_heightmap_terrain != 0) {
-                SithInfTerrainHit hit_2;
-                SithInfSprayVel vel;
+                BfnRayHit hit_2;
+                F5Vec3fPadded vel;
                 f32 dy;
                 SithInfPose *p;
 
-                p = F5_PTR_GET(actor_obj->xform, SithInfPose);
-                dy = terrain_get_height_with_water(p->x, p->z, &hit_2) - F5_PTR_GET(actor_obj->xform, SithInfPose)->y;
+                p = F5_PTR_GET(actor_obj->pose, SithInfPose);
+                dy = terrain_get_height_with_water(p->x, p->z, &hit_2) - F5_PTR_GET(actor_obj->pose, SithInfPose)->y;
                 cur_state->spray_timer -= dt;
                 if (cur_state->spray_timer <= 0.0f) {
                     cur_state->spray_timer = 0.0f;
                     if (dy < 9.0f) {
-                        p = F5_PTR_GET(actor_obj->xform, SithInfPose);
+                        p = F5_PTR_GET(actor_obj->pose, SithInfPose);
                         vel.x = p->vx * 3.0f;
                         vel.y = p->vy * 3.0f;
                         vel.z = p->vz * 3.0f;
                         craft_wake_spawn_alt(
-                            hit_2.surface_type == SURFACE_WATER,
-                            actor_obj->actor_id,
-                            F5_PTR_GET(actor_obj->xform, SithInfPose),
+                            (u16)hit_2.type == SURFACE_WATER,
+                            actor_obj->id,
+                            F5_PTR_GET(actor_obj->pose, SithInfPose),
                             4.6f,
                             0.0f,
                             90.0f,

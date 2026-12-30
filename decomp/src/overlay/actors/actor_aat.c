@@ -1,8 +1,7 @@
 /* Merged Pure-C TU: overlay/actors/actor_aat (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
-#include "f5_shared_types.h"
-#include "ovl_types.h"
 
 typedef enum AatCombatState {
     AAT_STATE_IDLE      = 1,
@@ -10,28 +9,6 @@ typedef enum AatCombatState {
     AAT_STATE_CRASHING  = 3,
     AAT_STATE_DESTROYED = 4
 } AatCombatState;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x3C];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x10];
-    /* 0x50 */ f32 bound_radius;
-} AatModelDef;
-
-typedef struct {
-    /* 0x00 */ u32 header;
-    /* 0x04 */ u8 mtx34[0x30];
-} AatMtxBuf;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(AatModelDef) model_def;
-    /* 0x04 */ F5_PTR_CELL(void) lod_info;
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 pad0A[4];
-    /* 0x0E */ u16 sector_id;
-    /* 0x10 */ u8 pad10[0xC];
-    /* 0x1C */ F5_PTR_CELL(AatMtxBuf) mtx_buf;
-} AatModelInst;
 
 typedef struct {
     /* 0x00 */ Vec3f pos;
@@ -84,29 +61,6 @@ typedef struct {
 } AatState;
 
 typedef struct {
-    /* 0x00 */ s32 actor_flags;
-    /* 0x04 */ F5_PTR_CELL(AatState) state;
-    /* 0x08 */ F5_PTR_CELL(AatPose) pose;
-    /* 0x0C */ F5_PTR_CELL(AatModelInst) model_inst;
-    /* 0x10 */ F5_PTR_CELL(void) ai_ctx;
-    /* 0x14 */ s32 actor_id;
-} AatActor;
-
-typedef struct {
-    /* 0x00 */ s32 list_0;
-    /* 0x04 */ s32 list_enemy_a;
-    /* 0x08 */ u8 pad08[8];
-    /* 0x10 */ s32 list_ally_a;
-    /* 0x14 */ u8 pad14[8];
-    /* 0x1C */ s32 list_neutral_a;
-    /* 0x20 */ u8 pad20[0x24];
-    /* 0x44 */ s32 list_collidable;
-    /* 0x48 */ s32 list_enemy_b;
-    /* 0x4C */ s32 list_ally_b;
-    /* 0x50 */ s32 list_neutral_b;
-} AatEntityLists;
-
-typedef struct {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ Vec3f fwd;
     /* 0x18 */ Vec3f up;
@@ -127,32 +81,32 @@ typedef struct {
 } AatSfxEvent;
 
 extern u8 g_is_indoor_sector_level;
-s32 actor_aat_fire_laser(AatActor *actor_obj);
+s32 actor_aat_fire_laser(BfnActorEntry *actor_obj);
 extern s32 k_actor_sfx_table;
 
 extern void model_asset_load_by_name(const char *);
-extern AatModelInst *hob_inst_create(const char *, s32);
-extern void hob_inst_get_hardpoint_count(AatModelInst *, const char *, s32 *);
-extern void actor_ai_create(void *, AatActor *, AatEventArg *, s32, void (*)(void), s32);
+extern BfnHobInst *hob_inst_create(const char *, s32);
+extern void hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
+extern void actor_ai_create(void *, BfnActorEntry *, AatEventArg *, s32, void (*)(void), s32);
 extern void ai_path_init_from_script(void *, AatEventArg *);
 extern f32 fx_rand_float(void);
 extern void ai_path_set_wave_motion(void *, s32, f32, f32, f32);
 extern void actor_ai_update_sector(void *);
 extern s32 shadow_slot_acquire(f32, f32, s32, s32, s32);
 extern void pose_to_mtx34_scaled(u8 *, AatPose *, f32);
-extern void model_apply_lighting(AatModelInst *, u8 *, u8 *, s32);
+extern void model_apply_lighting(BfnHobInst *, u8 *, u8 *, s32);
 extern void sndRemoveEmitter(u8 *);
 extern void shadow_slot_release(s32);
 extern void actor_ai_destroy(void *);
-extern void hob_inst_destroy(AatModelInst *);
+extern void hob_inst_destroy(BfnHobInst *);
 extern s32 actor_ai_check_active(void *);
 extern void actor_destroy(s32);
-extern s32 hob_inst_submit_visible(AatEventArg *, AatModelInst *, s32, f32, s32);
-extern void model_update_dynamic_lighting(AatModelInst *, s32);
+extern s32 hob_inst_submit_visible(AatEventArg *, BfnHobInst *, s32, f32, s32);
+extern void model_update_dynamic_lighting(BfnHobInst *, s32);
 extern void shadow_slot_submit(AatEventArg *, AatPose *, s32, u32);
-extern AatBounds *hob_inst_get_bounds(AatModelInst *);
+extern AatBounds *hob_inst_get_bounds(BfnHobInst *);
 extern s32 ai_apply_damage(void *, AatEventArg *);
-extern void actor_list_remove(s32, AatActor *);
+extern void actor_list_remove(s32, BfnActorEntry *);
 extern u32 coldtbl_record_bytes_total(void);
 extern void fx_rand_unit_vec(void *);
 extern void shockwave_spawn(s32, Vec3f *, void *, ColorRGBA *, f32, f32, f32, f32);
@@ -170,8 +124,8 @@ extern void ai_acquire_target(void *, s32, s32, f32);
 extern void ai_movement_update(void *, f32);
 extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern f32 ground_follow_height_default(AatActor *, s32);
-extern void actor_move_to_pos(AatActor *, F5Vec3fPadded *);
+extern f32 ground_follow_height_default(BfnActorEntry *, s32);
+extern void actor_move_to_pos(BfnActorEntry *, F5Vec3fPadded *);
 extern void explosion_cluster_spawn(F5Vec3fPadded *, f32, s32, s32, f32, f32);
 extern s32 fx_rand_int(void);
 extern void random_cone_dir_offset(F5Vec3fPadded *, F5Vec3fPadded *, f32, s32, s32, s32, s32);
@@ -181,15 +135,15 @@ extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 extern void sound_emitter_start_actor(void *, void *, void *, s32);
 extern void sound_emitter_update_actor(void *, void *, void *, s32);
-s32 actor_aat_update_state(AatState *state_obj, AatActor *actor_obj, f32 *event_data);
-void actor_aat_ai_init(AatActor *ai_state);
+s32 actor_aat_update_state(AatState *state_obj, BfnActorEntry *actor_obj, f32 *event_data);
+void actor_aat_ai_init(BfnActorEntry *ai_state);
 void actor_aat_update_sfx(AatState *sfx_state, AatPose *pose, AatSfxEvent *event_data);
 void actor_aat_stop_sfx(AatState *sfx_state);
 
-extern u8 g_entity_type_lists[];
+extern BfnEntityLists g_entity_type_lists;
 extern s32 sound_play_3d_weapon_sfx(s32, s32);
 
-s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) {
+s32 actor_aat_handler(BfnActorEntry *actor_obj, u16 msg_id, AatEventArg *event_data) {
 
     AatState *state = F5_PTR_GET(actor_obj->state, AatState);
 
@@ -198,21 +152,21 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
         model_asset_load_by_name("aat");
         return 1;
     case ACTOR_MSG_INIT: {
-        AatModelInst *model_inst;
+        BfnHobInst *model_inst;
         f32 wave_amp;
         f32 wave_freq;
         f32 wave_phase;
 
         F5_PTR_SET(state->spawn_def, AatEventArg, event_data);
         model_inst = hob_inst_create("aat", 0);
-        F5_PTR_SET(actor_obj->model_inst, AatModelInst, model_inst);
-        state->model_scale = F5_PTR_GET(model_inst->model_def, AatModelDef)->model_scale * event_data->scale_x;
-        F5_PTR_SET(model_inst->lod_info, void, event_data->lod_data);
+        F5_PTR_SET(actor_obj->model, BfnHobInst, model_inst);
+        state->model_scale = F5_PTR_GET(model_inst->def, BfnHobModelDef)->model_scale * event_data->scale_x;
+        F5_PTR_SET(model_inst->lod_dists, void, event_data->lod_data);
         model_inst->flags |= 8;
-        state->bound_radius = state->model_scale * F5_PTR_GET(model_inst->model_def, AatModelDef)->bound_radius;
+        state->bound_radius = state->model_scale * F5_PTR_GET(model_inst->def, BfnHobModelDef)->bound_radius;
         hob_inst_get_hardpoint_count(model_inst, "gn1", &state->hp_gn1);
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, AatModelInst), "gn2", &state->barrel_hps[0]);
-        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model_inst, AatModelInst), "gn3", &state->barrel_hps[1]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model, BfnHobInst), "gn2", &state->barrel_hps[0]);
+        hob_inst_get_hardpoint_count(F5_PTR_GET(actor_obj->model, BfnHobInst), "gn3", &state->barrel_hps[1]);
         actor_ai_create(&state->ai_ctx, actor_obj, event_data, 0, actor_aat_ai_init, 0);
         ai_path_init_from_script(F5_PTR_GET(state->ai_ctx, AatAiCtx), event_data);
         wave_amp = fx_rand_float() * 0.2f + 0.2f;
@@ -222,10 +176,10 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
         actor_ai_update_sector(F5_PTR_GET(state->ai_ctx, AatAiCtx));
         state->sfx_active = 0;
         state->shadow = shadow_slot_acquire(state->bound_radius * 1.3f, state->bound_radius * 1.3f, 6, 1, 0);
-        if (F5_PTR_GET(actor_obj->model_inst, AatModelInst) != NULL) {
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model_inst, AatModelInst)->mtx_buf, AatMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AatPose), state->model_scale);
+        if (F5_PTR_GET(actor_obj->model, BfnHobInst) != NULL) {
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, AatPose), state->model_scale);
         }
-        model_apply_lighting(F5_PTR_GET(actor_obj->model_inst, AatModelInst), state->light_state, F5_PTR_GET(state->ai_ctx, AatAiCtx)->pose, 0);
+        model_apply_lighting(F5_PTR_GET(actor_obj->model, BfnHobInst), state->light_state, F5_PTR_GET(state->ai_ctx, AatAiCtx)->pose, 0);
         return 1;
     }
     case ACTOR_MSG_FREE:
@@ -236,21 +190,21 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
             shadow_slot_release(state->shadow);
         }
         actor_ai_destroy(&state->ai_ctx);
-        hob_inst_destroy(F5_PTR_GET(actor_obj->model_inst, AatModelInst));
+        hob_inst_destroy(F5_PTR_GET(actor_obj->model, BfnHobInst));
         return 1;
     case ACTOR_MSG_UPDATE:
         if (actor_aat_update_state(state, actor_obj, (f32 *)event_data) == 0 || actor_ai_check_active(F5_PTR_GET(state->ai_ctx, AatAiCtx)) == 0) {
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id);
             return 1;
         }
         actor_aat_update_sfx(state, F5_PTR_GET(actor_obj->pose, AatPose), (AatSfxEvent *)event_data);
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model_inst, AatModelInst)->mtx_buf, AatMtxBuf)->mtx34, F5_PTR_GET(actor_obj->pose, AatPose), state->model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, AatPose), state->model_scale);
         return 1;
     case ACTOR_MSG_DRAW:
-        if (hob_inst_submit_visible(event_data, F5_PTR_GET(actor_obj->model_inst, AatModelInst), 0, state->bound_radius, 3) != 0) {
-            model_update_dynamic_lighting(F5_PTR_GET(actor_obj->model_inst, AatModelInst), 0);
+        if (hob_inst_submit_visible(event_data, F5_PTR_GET(actor_obj->model, BfnHobInst), 0, state->bound_radius, 3) != 0) {
+            model_update_dynamic_lighting(F5_PTR_GET(actor_obj->model, BfnHobInst), 0);
             if (state->shadow != 0) {
-                shadow_slot_submit(event_data, F5_PTR_GET(actor_obj->pose, AatPose), state->shadow, F5_PTR_GET(actor_obj->model_inst, AatModelInst)->sector_id);
+                shadow_slot_submit(event_data, F5_PTR_GET(actor_obj->pose, AatPose), state->shadow, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id);
             }
         }
         return 1;
@@ -261,7 +215,7 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
             AatBounds *bounds;
             f32 radSq;
 
-            bounds = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, AatModelInst));
+            bounds = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model, BfnHobInst));
             pos = bounds->pos;
             radSq = bounds->rad_sq;
             hit.up = F5_PTR_GET(actor_obj->pose, AatPose)->up;
@@ -272,9 +226,9 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
                 ColorRGBA col = { 100, 115, 128, 16 };
                 u8 dir[0x40];
 
-                actor_list_remove(((AatEntityLists *)g_entity_type_lists)->list_ally_b, actor_obj);
-                actor_list_remove(((AatEntityLists *)g_entity_type_lists)->list_enemy_b, actor_obj);
-                actor_list_remove(((AatEntityLists *)g_entity_type_lists)->list_neutral_b, actor_obj);
+                actor_list_remove(g_entity_type_lists.list_ally_b, actor_obj);
+                actor_list_remove(g_entity_type_lists.list_enemy_b, actor_obj);
+                actor_list_remove(g_entity_type_lists.list_neutral_b, actor_obj);
                 if (coldtbl_record_bytes_total() > 0xA000U) {
                     f32 rad;
                     fx_rand_unit_vec(dir);
@@ -283,8 +237,8 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
                     dust_cloud_emitter_spawn(&pos, 0xFFFF, 3.0f, 3.0f, 2.0f, 0.4f);
                     hit.pos = pos;
                     hit.vel_y = -5.0f;
-                    spark_burst_spawn(&pos, 1.0f, 14.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model_inst, AatModelInst)->sector_id, -1.0f);
-                    spark_burst_spawn(&pos, 1.3f, 14.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model_inst, AatModelInst)->sector_id, -1.0f);
+                    spark_burst_spawn(&pos, 1.0f, 14.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id, -1.0f);
+                    spark_burst_spawn(&pos, 1.3f, 14.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id, -1.0f);
                 }
                 explosion_spawn(&pos, 0.08f, 1, 0.0f, -1);
                 actor_aat_stop_sfx(state);
@@ -295,7 +249,7 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
                 hit.vel_y = 0.01f;
                 fx_predict_position(event_data->hit_info, &pos, &hit, 0.2f);
                 if (coldtbl_record_bytes_total() > 0xA000U) {
-                    spark_burst_spawn(&pos, 0.5f, 3.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model_inst, AatModelInst)->sector_id, -1.0f);
+                    spark_burst_spawn(&pos, 0.5f, 3.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id, -1.0f);
                 }
             }
         }
@@ -305,7 +259,7 @@ s32 actor_aat_handler(AatActor *actor_obj, u16 msg_id, AatEventArg *event_data) 
     }
 }
 
-s32 actor_aat_fire_laser(AatActor *actor_obj) {
+s32 actor_aat_fire_laser(BfnActorEntry *actor_obj) {
 
     u8 out_hardpoint[0x40];
     f32 proj_params[16];
@@ -324,7 +278,7 @@ s32 actor_aat_fire_laser(AatActor *actor_obj) {
         proj_params[2] = 40.0f;
     }
 
-    hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_obj->model_inst, void), 0, 0, &fire_state->barrel_hps[fire_state->shot_idx & 1], out_hardpoint, 0, 0);
+    hob_inst_get_hardpoint_indexed(F5_PTR_GET(actor_obj->model, void), 0, 0, &fire_state->barrel_hps[fire_state->shot_idx & 1], out_hardpoint, 0, 0);
     if (F5_PTR_GET(F5_PTR_GET(fire_state->ai_ctx, AatAiCtx)->spawn_def, AatEventArg)->lead_factor > 0.0f) {
         ai_turn_toward_lead_target(F5_PTR_GET(fire_state->ai_ctx, AatAiCtx), out_hardpoint, speed, F5_PTR_GET(F5_PTR_GET(fire_state->ai_ctx, AatAiCtx)->spawn_def, AatEventArg)->lead_factor);
     }
@@ -337,7 +291,7 @@ s32 actor_aat_fire_laser(AatActor *actor_obj) {
     return 0;
 }
 
-s32 actor_aat_update_state(AatState *state_obj, AatActor *actor_obj, f32 *event_data) {
+s32 actor_aat_update_state(AatState *state_obj, BfnActorEntry *actor_obj, f32 *event_data) {
     F5Vec3fPadded destination;
     AatFxPose crash_fx;
     F5Vec3fPadded explosion_pos;
@@ -378,7 +332,7 @@ s32 actor_aat_update_state(AatState *state_obj, AatActor *actor_obj, f32 *event_
                 state_obj->combat_state = 4;
                 destination.y = groundY;
                 actor_move_to_pos(actor_obj, &destination);
-                hit = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model_inst, AatModelInst));
+                hit = hob_inst_get_bounds(F5_PTR_GET(actor_obj->model, BfnHobInst));
                 *(Vec3f *)&explosion_pos = hit->pos;
                 radSq = hit->rad_sq;
                 cur_pose = F5_PTR_GET(actor_obj->pose, AatPose);
@@ -411,7 +365,7 @@ s32 actor_aat_update_state(AatState *state_obj, AatActor *actor_obj, f32 *event_
                         r2 = r2 + r2 + 3.0f;
                         r3 = fx_rand_float() + 1.5f;
                         r4 = fx_rand_float() * 1.2f + 2.0f;
-                        debris_chunk_spawn(&debris_pos, &debris_vel, r2, r3, r4, F5_PTR_GET(actor_obj->model_inst, AatModelInst)->sector_id);
+                        debris_chunk_spawn(&debris_pos, &debris_vel, r2, r3, r4, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id);
                     }
                 }
             } else {
@@ -420,13 +374,13 @@ s32 actor_aat_update_state(AatState *state_obj, AatActor *actor_obj, f32 *event_
             return 1;
         }
         case AAT_STATE_DESTROYED:
-            actor_destroy(actor_obj->actor_id);
+            actor_destroy(actor_obj->id);
             break;
     }
     return 1;
 }
 
-void actor_aat_ai_init(AatActor *ai_state) {
+void actor_aat_ai_init(BfnActorEntry *ai_state) {
 
     AatState *init_state = F5_PTR_GET(ai_state->state, AatState);
     f32 zero = 0.0f;
@@ -434,22 +388,22 @@ void actor_aat_ai_init(AatActor *ai_state) {
     init_state->pitch = zero;
     init_state->yaw = zero;
     init_state->turn_limit = 10.0f;
-    ai_weapon_init_from_script(F5_PTR_GET(ai_state->ai_ctx, void), &actor_aat_fire_laser, 0, 100.0f, 450.0f, zero);
-    switch (ai_get_faction(F5_PTR_GET(ai_state->ai_ctx, void))) {
+    ai_weapon_init_from_script(F5_PTR_GET(ai_state->ai_sub, void), &actor_aat_fire_laser, 0, 100.0f, 450.0f, zero);
+    switch (ai_get_faction(F5_PTR_GET(ai_state->ai_sub, void))) {
     case AI_FACTION_ALLY:
-        actor_list_add(((AatEntityLists *)g_entity_type_lists)->list_ally_a, ai_state);
-        actor_list_add(((AatEntityLists *)g_entity_type_lists)->list_ally_b, ai_state);
+        actor_list_add(g_entity_type_lists.list_ally_a, ai_state);
+        actor_list_add(g_entity_type_lists.list_ally_b, ai_state);
         break;
     case AI_FACTION_ENEMY:
-        actor_list_add(((AatEntityLists *)g_entity_type_lists)->list_enemy_a, ai_state);
-        actor_list_add(((AatEntityLists *)g_entity_type_lists)->list_enemy_b, ai_state);
+        actor_list_add(g_entity_type_lists.list_enemy_a, ai_state);
+        actor_list_add(g_entity_type_lists.list_enemy_b, ai_state);
         break;
     default:
-        actor_list_add(((AatEntityLists *)g_entity_type_lists)->list_neutral_a, ai_state);
-        actor_list_add(((AatEntityLists *)g_entity_type_lists)->list_neutral_b, ai_state);
+        actor_list_add(g_entity_type_lists.list_neutral_a, ai_state);
+        actor_list_add(g_entity_type_lists.list_neutral_b, ai_state);
         break;
     }
-    actor_list_add(((AatEntityLists *)g_entity_type_lists)->list_collidable, ai_state);
+    actor_list_add(g_entity_type_lists.list_collidable, ai_state);
     init_state->combat_state = 1;
 }
 

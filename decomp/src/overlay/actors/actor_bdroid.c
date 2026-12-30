@@ -1,9 +1,9 @@
 /* Merged Pure-C TU: overlay/actors/actor_bdroid (8 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
+#include "bfn_engine_structs.h"
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
-#include "f5_shared_types.h"
 #include "actor_messages.h"
 #include "script_vm_ops.h"
 #include "bfn_vec3f.h"
@@ -56,46 +56,14 @@ typedef struct {
 } BdroidJointBias;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x14];
-    /* 0x14 */ F5_PTR_CELL(u16) node_count_ptr;
-    /* 0x18 */ u8 pad18[0x1C];
-    /* 0x34 */ F5_PTR_CELL(BdroidJointBias) joint_bias;
-    /* 0x38 */ u8 pad38[0x04];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ s32 anim_data;
-    /* 0x44 */ u8 pad44[0x0C];
-    /* 0x50 */ f32 bound_radius;
-    /* 0x54 */ u8 pad54[0x04];
-    /* 0x58 */ Vec3f bound_center;
-} ModelDef;
-
-typedef struct {
     /* 0x00 */ u8 pad00[0x10];
     /* 0x10 */ f32 shadow_max_dist_sq;
 } BdroidLodInfo;
 
 typedef struct {
-    u32 header;
-    u8 mtx34[0x30];
-} BdroidMtxBuf;
-
-typedef struct {
     u8 header[0x14];
     u8 mtx34[0x30];
 } BdroidBoneNode;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(ModelDef) model_def;
-    /* 0x04 */ F5_PTR_CELL(BdroidLodInfo) lod_info;
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 pad0A[0x04];
-    /* 0x0E */ u16 sector_id;
-    /* 0x10 */ u8 pad10[0x0C];
-    /* 0x1C */ F5_PTR_CELL(BdroidMtxBuf) mtx_buf;
-    /* 0x20 */ u8 pad20[0x04];
-    /* 0x24 */ u8 world_mtx[0x30];
-    /* 0x54 */ BdroidBoneNode bone_nodes[1];
-} ModelInst;
 
 typedef struct {
     /* 0x00 */ u8 pad00[0x47];
@@ -146,13 +114,6 @@ typedef struct {
 } SpawnArg;
 
 typedef struct {
-    /* 0x000 */ u8 pad00[0x04];
-    /* 0x004 */ F5_PTR_CELL(Vec3f) cam_pos;
-    /* 0x008 */ u8 pad08[0x258];
-    /* 0x260 */ f32 dt;
-} RenderArg;
-
-typedef struct {
     /* 0x00 */ s32 proj_id;
     /* 0x04 */ F5_PTR_CELL(void) attacker_id;
     /* 0x08 */ u16 weapon_type;
@@ -168,7 +129,7 @@ typedef struct {
 } Event7Arg;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(ModelInst) model_inst;
+    /* 0x00 */ F5_PTR_CELL(BfnHobInst) model_inst;
     /* 0x04 */ F5_PTR_CELL(SpawnArg) spawn_def;
     /* 0x08 */ F5_PTR_CELL(BdroidAiCtx) ai_ctx;
     /* 0x0C */ s32 anim_flags;
@@ -218,30 +179,6 @@ typedef struct {
 } DroidObj;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x04];
-    /* 0x04 */ F5_PTR_CELL(DroidObj) state;
-    /* 0x08 */ F5_PTR_CELL(Phys) pose;
-    /* 0x0C */ F5_PTR_CELL(ModelInst) model_inst;
-    /* 0x10 */ u8 pad10[0x04];
-    /* 0x14 */ s32 actor_id;
-    /* 0x18 */ u8 pad18[0x07];
-    /* 0x1F */ u8 list_count;
-    /* 0x20 */ s32 list_ids[8];
-} Obj;
-
-typedef struct {
-    /* 0x00 */ u8 pad00[0x04];
-    /* 0x04 */ s32 list_enemy_a;
-    /* 0x08 */ u8 pad08[0x20];
-    /* 0x28 */ s32 list_prop;
-    /* 0x2C */ u8 pad2C[0x18];
-    /* 0x44 */ s32 list_collidable;
-    /* 0x48 */ s32 list_enemy_b;
-    /* 0x4C */ u8 pad4C[0x48];
-    /* 0x94 */ s32 list_extra;
-} BdroidEntityLists;
-
-typedef struct {
     /* 0x00 */ u8 pad00[0x92];
     /* 0x92 */ s16 clip_end_override;
     /* 0x94 */ u8 pad94[0x0C];
@@ -251,7 +188,7 @@ typedef struct {
 
 typedef struct {
     f32 time;
-    F5_PTR_CELL(ModelInst) model;
+    F5_PTR_CELL(BfnHobInst) model;
 } AnimCacheEntry;
 
 typedef struct {
@@ -269,18 +206,6 @@ typedef struct {
     Vec3f z;
     Vec3f pos;
 } Pose;
-
-typedef struct {
-    u8 pad00[0x6C];
-    F5_PTR_CELL(Vec3f) pos;
-} PlayerPtr;
-
-typedef struct {
-    u8 pad00[0x1B0];
-    F5_PTR_CELL(PlayerPtr) player0;
-    u8 pad1B4[0x04];
-    s32 player0_id;
-} BdroidCraftMgr;
 
 typedef struct {
     s32 attacker_id;
@@ -326,7 +251,7 @@ extern AnimCacheEntry g_bdroid_walk_pose_cache[8];
 extern u8 g_bdroid_walk_cache_cnt;
 extern s32 g_bdroid_walk_cache_frame;
 extern f32 g_inactivity_timer;
-extern BdroidCraftMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 g_entity_list_units;
 extern u8 g_is_indoor_sector_level;
 extern s32 k_sfx_bdroid_march;
@@ -334,11 +259,11 @@ extern s32 k_sfx_bdroid_march;
 extern void c_memcpy(void *, void *, s32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern void sndRemoveEmitter(void *);
-extern ModelDef *hob_model_find(const char *);
-extern ModelInst *hob_inst_create(const char *, s32);
-extern void hob_inst_destroy(ModelInst *);
-extern s32 hob_inst_submit_visible(void *, ModelInst *, s32, f32, s32);
-extern void hob_inst_get_hardpoint_count(ModelInst *, const char *, s32 *);
+extern BfnHobModelDef *hob_model_find(const char *);
+extern BfnHobInst *hob_inst_create(const char *, s32);
+extern void hob_inst_destroy(BfnHobInst *);
+extern s32 hob_inst_submit_visible(void *, BfnHobInst *, s32, f32, s32);
+extern void hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
 extern void actor_destroy(s32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern void pose_to_mtx34_vec_scale(void *, void *, Vec3f *);
@@ -347,7 +272,7 @@ extern s32 ai_apply_damage(BdroidAiCtx *, HitArg *);
 extern void ai_weapon_init_from_script(BdroidAiCtx *, s32, s32, f32, f32, f32);
 extern s32 ai_path_init_from_script(BdroidAiCtx *, SpawnArg *);
 extern void ai_movement_update(BdroidAiCtx *, f32);
-extern void actor_ai_create(F5_PTR_CELL(BdroidAiCtx) *, Obj *, SpawnArg *, s32, void *, s32);
+extern void actor_ai_create(F5_PTR_CELL(BdroidAiCtx) *, BfnActorEntry *, SpawnArg *, s32, void *, s32);
 extern void actor_ai_destroy(F5_PTR_CELL(BdroidAiCtx) *);
 extern void actor_ai_update_sector(BdroidAiCtx *);
 extern s32 actor_ai_check_active(BdroidAiCtx *);
@@ -355,14 +280,14 @@ extern s32 model_asset_load_by_name(const char *);
 extern void anim_extract_clips(const char *, BdroidAnimTable *, s32);
 extern void anim_player_update(s32 *, f32);
 extern void anim_player_init(s32 *, BdroidAnimTable *);
-extern void anim_player_apply(s32 *, ModelInst *);
+extern void anim_player_apply(s32 *, BfnHobInst *);
 extern ShadowObj *shadow_slot_acquire(f32, f32, s32, s32, s32);
 extern void shadow_slot_submit(void *, Phys *, ShadowObj *, u16);
 extern void shadow_slot_release(ShadowObj *);
 extern s32 fx_rand_int(void);
-extern s32 model_update_ambient_tint(ModelInst *, f32, s32 *, void *, void *);
-extern s32 model_update_dynamic_lighting(ModelInst *, s32);
-extern void model_apply_lighting(ModelInst *, s32 *, Phys *, BdroidSpawnLight *);
+extern s32 model_update_ambient_tint(BfnHobInst *, f32, s32 *, void *, void *);
+extern s32 model_update_dynamic_lighting(BfnHobInst *, s32);
+extern void model_apply_lighting(BfnHobInst *, s32 *, Phys *, BdroidSpawnLight *);
 extern void anim_player_play_clip(void *, s32, s32, f32, f32, f32);
 extern s32 anim_player_get_clip_len(void *, s32);
 extern s32 ai_has_valid_target(BdroidAiCtx *);
@@ -382,8 +307,8 @@ extern void explosion_cluster_spawn(Vec3f *, f32, s32, s32, f32, f32);
 extern void fx_rand_unit_vec(Vec3f *);
 extern void spark_burst_spawn(Vec3f *, f32, f32, f32, f32, void *, s32, f32);
 extern void explosion_spawn_delayed_burst(Vec3f *, s32, f32, f32, f32, f32, s32);
-extern s32 actor_list_remove(s32, Obj *);
-extern DagNode *hob_inst_find_node_by_name(ModelInst *, const char *, s32);
+extern s32 actor_list_remove(s32, BfnActorEntry *);
+extern DagNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, s32);
 extern void hob_node_compute_world_mtx(Pose *, DagNode *);
 extern s32 static_obj_raycast(void *, void *, void *, f32);
 extern void sector_coll_slide_move(u16, void *, void *, void *, f32, void *, s32);
@@ -391,8 +316,8 @@ extern void sound_emitter_start_actor(void *, void *, void *, s32);
 extern void sound_emitter_update_actor(void *, void *, void *, s32);
 void actor_bdroid_set_state(DroidObj *state_obj, u8 new_state);
 s32 actor_bdroid_update_state(DroidObj *state_obj, f32 *event_data);
-void actor_bdroid_spawn_death_fx(Obj *actor_obj, Vec3f *position, f32 scale, u32 effect_type);
-void actor_bdroid_on_killed(DroidObj *state_obj, Obj *actor_obj, HitArg *event_data);
+void actor_bdroid_spawn_death_fx(BfnActorEntry *actor_obj, Vec3f *position, f32 scale, u32 effect_type);
+void actor_bdroid_on_killed(DroidObj *state_obj, BfnActorEntry *actor_obj, HitArg *event_data);
 s32 actor_bdroid_step_knockback(DroidObj *state_obj, f32 delta_time);
 void actor_bdroid_alert_nearby(DroidObj *state_obj, s32 attacker_id, s32 from_combat);
 void actor_bdroid_update_sfx(DroidObj *sfx_state, Phys *pose, BdroidSfxEvent *event_data);
@@ -432,7 +357,7 @@ static inline void vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->z = z;
 }
 
-s32 actor_bdroid_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_bdroid_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     F5Vec3fPadded scale_vec;
     F5Vec3fPadded to_alert;
@@ -451,28 +376,28 @@ s32 actor_bdroid_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
             }
             if (sp->is_standing != 0 || sp->is_kneeling != 0) {
                 if (model_asset_load_by_name("bdroid_st") > 0) {
-                    ModelDef *m;
+                    BfnHobModelDef *m;
                     m = hob_model_find("bdroid_st");
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->pos_y = -0.693211f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->pos_x = 0.0960617f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->pos_z = 0.174952f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->dir_x = -0.116881f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->dir_y = 0.157542f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->dir_z = 0.980571f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->up_x = 0.338297f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->up_y = 0.934608f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->up_z = -0.109835f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->pos_y = -0.693211f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->pos_x = 0.0960617f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->pos_z = 0.174952f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->dir_x = -0.116881f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->dir_y = 0.157542f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->dir_z = 0.980571f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->up_x = 0.338297f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->up_y = 0.934608f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->up_z = -0.109835f;
 
                     m = hob_model_find("bdroid_kn");
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->pos_y = -0.393211f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->pos_x = 0.0960617f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->pos_z = 0.174952f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->dir_x = -0.116881f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->dir_y = 0.157542f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->dir_z = 0.980571f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->up_x = 0.338297f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->up_y = 0.934608f;
-                    F5_PTR_GET(m->joint_bias, BdroidJointBias)->up_z = -0.109835f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->pos_y = -0.393211f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->pos_x = 0.0960617f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->pos_z = 0.174952f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->dir_x = -0.116881f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->dir_y = 0.157542f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->dir_z = 0.980571f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->up_x = 0.338297f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->up_y = 0.934608f;
+                    F5_PTR_GET(m->hardpoints, BdroidJointBias)->up_z = -0.109835f;
                 }
             } else {
                 if (model_asset_load_by_name("bdroid") > 0) {
@@ -482,8 +407,8 @@ s32 actor_bdroid_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
                 }
                 if (sp->is_red != 0) {
                     if (model_asset_load_by_name("bdroidred") > 0) {
-                        ModelDef *red = hob_model_find("bdroidred");
-                        red->anim_data = hob_model_find("bdroid")->anim_data;
+                        BfnHobModelDef *red = hob_model_find("bdroidred");
+                        red->anim_extra = hob_model_find("bdroid")->anim_extra;
                     }
                 }
             }
@@ -496,20 +421,20 @@ s32 actor_bdroid_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
             droid->is_static_pose = 0;
             F5_PTR_SET(droid->spawn_def, SpawnArg, sp);
             if (sp->is_standing != 0) {
-                F5_PTR_SET(droid->model_inst, ModelInst, hob_inst_create("bdroid_st", 0));
+                F5_PTR_SET(droid->model_inst, BfnHobInst, hob_inst_create("bdroid_st", 0));
                 droid->is_static_pose = 1;
             } else if (sp->is_kneeling != 0) {
-                F5_PTR_SET(droid->model_inst, ModelInst, hob_inst_create("bdroid_kn", 0));
+                F5_PTR_SET(droid->model_inst, BfnHobInst, hob_inst_create("bdroid_kn", 0));
                 droid->is_static_pose = 1;
             } else if (sp->is_red != 0) {
-                F5_PTR_SET(droid->model_inst, ModelInst, hob_inst_create("bdroidred", 0));
+                F5_PTR_SET(droid->model_inst, BfnHobInst, hob_inst_create("bdroidred", 0));
             } else {
-                F5_PTR_SET(droid->model_inst, ModelInst, hob_inst_create("bdroid", 0));
+                F5_PTR_SET(droid->model_inst, BfnHobInst, hob_inst_create("bdroid", 0));
             }
             {
-                ModelInst *m = F5_PTR_GET(droid->model_inst, ModelInst);
+                BfnHobInst *m = F5_PTR_GET(droid->model_inst, BfnHobInst);
                 u8 gunNode;
-                F5_PTR_SET(actor_obj->model_inst, ModelInst, m);
+                F5_PTR_SET(actor_obj->model, BfnHobInst, m);
                 hob_inst_get_hardpoint_count(m, "gn1", &i);
                 gunNode = (u8)i;
                 droid->march_sfx = 0;
@@ -528,14 +453,14 @@ s32 actor_bdroid_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
                 pose_set_euler(&F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.pos, sp->rot_x, sp->rot_y, sp->rot_z);
             }
             F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.vel.x = F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.vel.y = F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.vel.z = 0.0f;
-            droid->model_scale = F5_PTR_GET(F5_PTR_GET(droid->model_inst, ModelInst)->model_def, ModelDef)->model_scale * 1.2f * sp->scale_x;
-            droid->bound_radius = droid->model_scale * F5_PTR_GET(F5_PTR_GET(droid->model_inst, ModelInst)->model_def, ModelDef)->bound_radius;
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(droid->model_inst, ModelInst)->mtx_buf, BdroidMtxBuf)->mtx34, &F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.pos, droid->model_scale);
+            droid->model_scale = F5_PTR_GET(F5_PTR_GET(droid->model_inst, BfnHobInst)->def, BfnHobModelDef)->model_scale * 1.2f * sp->scale_x;
+            droid->bound_radius = droid->model_scale * F5_PTR_GET(F5_PTR_GET(droid->model_inst, BfnHobInst)->def, BfnHobModelDef)->bound_radius;
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(droid->model_inst, BfnHobInst)->xform_data, u8) + 4, &F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.pos, droid->model_scale);
             droid->unused_c4 = 0;
-            actor_list_add(((BdroidEntityLists *)g_entity_type_lists)->list_enemy_a, actor_obj);
-            actor_list_add(((BdroidEntityLists *)g_entity_type_lists)->list_collidable, actor_obj);
+            actor_list_add(((BfnEntityLists *)g_entity_type_lists)->list_enemy_a, actor_obj);
+            actor_list_add(((BfnEntityLists *)g_entity_type_lists)->list_collidable, actor_obj);
             actor_ai_update_sector(F5_PTR_GET(droid->ai_ctx, BdroidAiCtx));
-            model_apply_lighting(F5_PTR_GET(actor_obj->model_inst, ModelInst), &droid->light_state, F5_PTR_GET(actor_obj->pose, Phys), F5_PTR_GET(F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->spawn_light, BdroidSpawnLight));
+            model_apply_lighting(F5_PTR_GET(actor_obj->model, BfnHobInst), &droid->light_state, F5_PTR_GET(actor_obj->pose, Phys), F5_PTR_GET(F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->spawn_light, BdroidSpawnLight));
             switch (sp->init_mode) {
                 case SCRIPT_PATROL_IDLE:
                     i = 1;
@@ -567,14 +492,14 @@ s32 actor_bdroid_handler(Obj *actor_obj, u16 msg_id, void *event_data) {
                 shadow_slot_release(F5_PTR_GET(droid->shadow, ShadowObj));
             }
             actor_ai_destroy(&droid->ai_ctx);
-            hob_inst_destroy(F5_PTR_GET(droid->model_inst, ModelInst));
+            hob_inst_destroy(F5_PTR_GET(droid->model_inst, BfnHobInst));
             break;
 
         case ACTOR_MSG_UPDATE: {
             f32 dt = *(f32 *)event_data;
             if (actor_ai_check_active(F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)) == 0) {
 kill_droid:
-                actor_destroy(actor_obj->actor_id);
+                actor_destroy(actor_obj->id);
                 break;
             }
             if (droid->state != 9) {
@@ -591,23 +516,23 @@ kill_droid:
                 }
                 actor_bdroid_update_sfx(droid, F5_PTR_GET(actor_obj->pose, Phys), (BdroidSfxEvent *)event_data);
                 vec3_set((Vec3f *)&scale_vec, droid->model_scale * 1.143f, droid->model_scale, droid->model_scale);
-                pose_to_mtx34_vec_scale(F5_PTR_GET(F5_PTR_GET(droid->model_inst, ModelInst)->mtx_buf, BdroidMtxBuf)->mtx34, &F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.pos, (Vec3f *)&scale_vec);
+                pose_to_mtx34_vec_scale(F5_PTR_GET(F5_PTR_GET(droid->model_inst, BfnHobInst)->xform_data, u8) + 4, &F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.pos, (Vec3f *)&scale_vec);
             }
             break;
         }
 
         case ACTOR_MSG_DRAW: {
-            RenderArg *ra = (RenderArg *)event_data;
-            if (hob_inst_submit_visible(ra, F5_PTR_GET(droid->model_inst, ModelInst), 0, droid->bound_radius, 3) != 0) {
+            BfnRenderDrawCtx *ra = (BfnRenderDrawCtx *)event_data;
+            if (hob_inst_submit_visible(ra, F5_PTR_GET(droid->model_inst, BfnHobInst), 0, droid->bound_radius, 3) != 0) {
                 s32 lod = 0;
                 if (droid->state == 9) {
-                    anim_player_apply(&droid->anim_flags, F5_PTR_GET(droid->model_inst, ModelInst));
+                    anim_player_apply(&droid->anim_flags, F5_PTR_GET(droid->model_inst, BfnHobInst));
                 } else {
                     u8 saved47 = F5_PTR_GET(F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->spawn_light, BdroidSpawnLight)->color_a;
                     if (!vec3_is_zero(&F5_PTR_GET(actor_obj->pose, Phys)->vel)) {
-                        lod = model_update_ambient_tint(F5_PTR_GET(droid->model_inst, ModelInst), ra->dt, &droid->light_state, 0, 0);
+                        lod = model_update_ambient_tint(F5_PTR_GET(droid->model_inst, BfnHobInst), ra->dt, &droid->light_state, 0, 0);
                     }
-                    model_update_dynamic_lighting(F5_PTR_GET(droid->model_inst, ModelInst), lod);
+                    model_update_dynamic_lighting(F5_PTR_GET(droid->model_inst, BfnHobInst), lod);
                     F5_PTR_GET(F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->spawn_light, BdroidSpawnLight)->color_a = saved47;
                     if ((droid->anim_flags & 1) && droid->anim_clip == 3) {
                         droid->anim_fps = (f32)(s32)(droid->walk_speed_scale * 48.0f) * 0.5f;
@@ -621,9 +546,9 @@ kill_droid:
                             }
                         }
                         if (i < g_bdroid_walk_cache_cnt) {
-                            BdroidBoneNode *dst = F5_PTR_GET(droid->model_inst, ModelInst)->bone_nodes;
-                            BdroidBoneNode *src = F5_PTR_GET(g_bdroid_walk_pose_cache[i].model, ModelInst)->bone_nodes;
-                            i = *F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(droid->model_inst, ModelInst)->model_def, ModelDef)->node_count_ptr, u16) - 1;
+                            BdroidBoneNode *dst = (BdroidBoneNode *)(F5_PTR_GET(droid->model_inst, BfnHobInst) + 1);
+                            BdroidBoneNode *src = (BdroidBoneNode *)(F5_PTR_GET(g_bdroid_walk_pose_cache[i].model, BfnHobInst) + 1);
+                            i = *F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(droid->model_inst, BfnHobInst)->def, BfnHobModelDef)->geom, u16) - 1;
                             while (i > 0) {
                                 c_memcpy(dst->mtx34, src->mtx34, 0x30);
                                 dst++;
@@ -633,13 +558,13 @@ kill_droid:
                         } else {
                             if (g_bdroid_walk_cache_cnt < 8) {
                                 g_bdroid_walk_pose_cache[g_bdroid_walk_cache_cnt].time = droid->anim_fps;
-                                F5_PTR_SET(g_bdroid_walk_pose_cache[g_bdroid_walk_cache_cnt].model, ModelInst, F5_PTR_GET(droid->model_inst, ModelInst));
+                                F5_PTR_SET(g_bdroid_walk_pose_cache[g_bdroid_walk_cache_cnt].model, BfnHobInst, F5_PTR_GET(droid->model_inst, BfnHobInst));
                                 g_bdroid_walk_cache_cnt++;
                             }
-                            anim_player_apply(&droid->anim_flags, F5_PTR_GET(droid->model_inst, ModelInst));
+                            anim_player_apply(&droid->anim_flags, F5_PTR_GET(droid->model_inst, BfnHobInst));
                         }
                     } else {
-                        anim_player_apply(&droid->anim_flags, F5_PTR_GET(droid->model_inst, ModelInst));
+                        anim_player_apply(&droid->anim_flags, F5_PTR_GET(droid->model_inst, BfnHobInst));
                     }
                     {
                         f32 vx = F5_PTR_GET(actor_obj->pose, Phys)->vel.x;
@@ -652,9 +577,9 @@ kill_droid:
                     }
                 }
                 if (F5_PTR_GET(droid->shadow, ShadowObj) != NULL) {
-                    ModelInst *m = F5_PTR_GET(actor_obj->model_inst, ModelInst);
+                    BfnHobInst *m = F5_PTR_GET(actor_obj->model, BfnHobInst);
                     if (m->flags & 8) {
-                        if (vec3_dist_sq(&F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.pos, F5_PTR_GET(ra->cam_pos, Vec3f)) < F5_PTR_GET(m->lod_info, BdroidLodInfo)->shadow_max_dist_sq) {
+                        if (vec3_dist_sq(&F5_PTR_GET(droid->ai_ctx, BdroidAiCtx)->phys.pos, F5_PTR_GET(ra->cam, Vec3f)) < F5_PTR_GET(m->lod_dists, BdroidLodInfo)->shadow_max_dist_sq) {
                             shadow_slot_submit(ra, F5_PTR_GET(actor_obj->pose, Phys), F5_PTR_GET(droid->shadow, ShadowObj), m->sector_id);
                         }
                     } else {
@@ -1035,7 +960,7 @@ s32 actor_bdroid_update_state(DroidObj *state_obj, f32 *event_data) {
     if (state_obj->state == 1 || state_obj->state == 5) {
         f32 dist = F5_PTR_GET(state_obj->spawn_def, SpawnArg)->aggro_dist;
         if (dist > 0.0f) {
-            Vec3f *ppos = F5_PTR_GET(F5_PTR_GET(g_player_craft_mgr.player0, PlayerPtr)->pos, Vec3f);
+            Vec3f *ppos = F5_PTR_GET(F5_PTR_GET(g_player_craft_mgr.slots[0], BfnPlayerCraftSlot)->state, Vec3f);
             f32 dx = ppos->x - phys->pos.x;
             f32 dy = ppos->y - phys->pos.y;
             f32 dz = ppos->z - phys->pos.z;
@@ -1045,7 +970,7 @@ s32 actor_bdroid_update_state(DroidObj *state_obj, f32 *event_data) {
                 s32 i;
                 actor_bdroid_set_state(state_obj, 2);
                 arr = buf;
-                playerId = g_player_craft_mgr.player0_id;
+                playerId = g_player_craft_mgr.actor_ids[0];
                 i = spatial_find_nearby_same_class(arr, 0x10, actor_get_entry(F5_PTR_GET(state_obj->ai_ctx, BdroidAiCtx)->actor_id), 10.0f, g_entity_list_units);
                 if (i > 0) {
                     BdroidAiCtx *sub = F5_PTR_GET(state_obj->ai_ctx, BdroidAiCtx);
@@ -1065,7 +990,7 @@ s32 actor_bdroid_update_state(DroidObj *state_obj, f32 *event_data) {
     return 1;
 }
 
-void actor_bdroid_spawn_death_fx(Obj *actor_obj, Vec3f *position, f32 scale, u32 effect_type) {
+void actor_bdroid_spawn_death_fx(BfnActorEntry *actor_obj, Vec3f *position, f32 scale, u32 effect_type) {
     F5Vec3fPadded buf;
 
     switch (effect_type) {
@@ -1074,13 +999,13 @@ void actor_bdroid_spawn_death_fx(Obj *actor_obj, Vec3f *position, f32 scale, u32
         explosion_spawn(position, scale * 0.04f, 0, 0.0f, -1);
         if ((fx_rand_int() & 7) == 3) {
             random_cone_dir_offset(&buf, 0, fx_rand_float() * 5.0f + 10.0f, 0x28, 0xA, 0, 0);
-            debris_chunk_spawn(position, &buf, 40.0f, 0.4f, 0.4f, F5_PTR_GET(actor_obj->model_inst, ModelInst)->sector_id);
+            debris_chunk_spawn(position, &buf, 40.0f, 0.4f, 0.4f, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id);
         }
         break;
     case BDROID_FX_HEADLESS:
         explosion_cluster_spawn(position, 1.0f, 3, 5, 0.01f, 0.02f);
         random_cone_dir_offset(&buf, 0, fx_rand_float() * 5.0f + 10.0f, 0xF, 5, 0, 0);
-        debris_chunk_spawn(position, &buf, 60.0f, 0.7f, 0.5f, F5_PTR_GET(actor_obj->model_inst, ModelInst)->sector_id);
+        debris_chunk_spawn(position, &buf, 60.0f, 0.7f, 0.5f, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id);
         break;
     case BDROID_FX_SPARK_BURST: {
         s32 count;
@@ -1094,7 +1019,7 @@ void actor_bdroid_spawn_death_fx(Obj *actor_obj, Vec3f *position, f32 scale, u32
             buf.x = buf.x * r + position->x;
             buf.y = buf.y * r + position->y;
             buf.z = buf.z * r + position->z;
-            spark_burst_spawn((Vec3f *)&buf, 1.0f, 3.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model_inst, ModelInst)->sector_id, -1.0f);
+            spark_burst_spawn((Vec3f *)&buf, 1.0f, 3.0f, 1.0f, 0.2f, 0, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id, -1.0f);
         }
         break;
     }
@@ -1116,7 +1041,7 @@ static inline void vec3_add(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->z = a->z + b->z;
 }
 
-void actor_bdroid_on_killed(DroidObj *state_obj, Obj *actor_obj, HitArg *event_data) {
+void actor_bdroid_on_killed(DroidObj *state_obj, BfnActorEntry *actor_obj, HitArg *event_data) {
 
     Pose out;
     Vec3f fx_pos;
@@ -1124,10 +1049,10 @@ void actor_bdroid_on_killed(DroidObj *state_obj, Obj *actor_obj, HitArg *event_d
     Phys *phys = &F5_PTR_GET(state_obj->ai_ctx, BdroidAiCtx)->phys;
     f32 dot;
 
-    while (actor_obj->list_count >= 3) {
-        actor_list_remove(actor_obj->list_ids[actor_obj->list_count - 1], actor_obj);
+    while (actor_obj->num_handles >= 3) {
+        actor_list_remove(actor_obj->handles[actor_obj->num_handles - 1], actor_obj);
     }
-    actor_list_add(((BdroidEntityLists *)g_entity_type_lists)->list_prop, actor_obj);
+    actor_list_add(((BfnEntityLists *)g_entity_type_lists)->list_prop, actor_obj);
     state_obj->march_sfx = 0;
     state_obj->state = 7;
     state_obj->phase_data.death.idle_playing = 0;
@@ -1163,12 +1088,12 @@ void actor_bdroid_on_killed(DroidObj *state_obj, Obj *actor_obj, HitArg *event_d
         if (event_data->weapon_type == BDROID_DMG_COLLISION || event_data->weapon_type == PROJ_ENEMY_BOMB || event_data->weapon_type == PROJ_PROTON_BOMB) {
             if (val > 0.01f) {
                 if (val > 20.0f && g_is_indoor_sector_level != 0) {
-                    ModelInst *sub;
+                    BfnHobInst *sub;
                     vec3_scale(&ray_dir, &phys->vel, 10.0f);
-                    sub = F5_PTR_GET(actor_obj->model_inst, ModelInst);
-                    mtx34_rotate_vec3(sub->world_mtx, &F5_PTR_GET(sub->model_def, ModelDef)->bound_center, &fx_pos);
+                    sub = F5_PTR_GET(actor_obj->model, BfnHobInst);
+                    mtx34_rotate_vec3(sub->world_mtx, &F5_PTR_GET(sub->def, BfnHobModelDef)->bounds_center, &fx_pos);
                     vec3_add(&fx_pos, &fx_pos, &phys->pos);
-                    if (sector_coll_raycast(F5_PTR_GET(actor_obj->model_inst, ModelInst)->sector_id, &fx_pos, &ray_dir, 0, 0xFF) != 0) {
+                    if (sector_coll_raycast(F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id, &fx_pos, &ray_dir, 0, 0xFF) != 0) {
                         dot = 19.0f;
                     }
                 }
@@ -1211,7 +1136,7 @@ void actor_bdroid_on_killed(DroidObj *state_obj, Obj *actor_obj, HitArg *event_d
                         sound_play_3d_weapon_sfx(&fx_pos, 0xF);
                         break;
                 }
-                actor_destroy(actor_obj->actor_id);
+                actor_destroy(actor_obj->id);
                 return;
             }
             event_data->hit_sfx = 0x11;
@@ -1220,7 +1145,7 @@ void actor_bdroid_on_killed(DroidObj *state_obj, Obj *actor_obj, HitArg *event_d
             state_obj->phase_data.death.stagger_loops = (fx_rand_int() & 3) + 2;
             anim_player_play_clip(&state_obj->anim_flags, 3, 1, 24.0f, 0.0f, 0.0f);
             vec3_scale(&phys->vel, &phys->dir, 2.5f);
-            dag = hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model_inst, ModelInst), "chestDAG", 0);
+            dag = hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model, BfnHobInst), "chestDAG", 0);
             if (dag != NULL) {
                 hob_node_compute_world_mtx(&out, dag);
                 fx_pos.x = out.pos.x;
@@ -1284,12 +1209,12 @@ s32 actor_bdroid_step_knockback(DroidObj *state_obj, f32 delta_time) {
     F5Vec3fPadded cur_center;
     F5Vec3fPadded next_center;
     F5Vec3fPadded hit_out;
-    Obj *actor_entry = actor_get_entry(F5_PTR_GET(state_obj->ai_ctx, BdroidAiCtx)->actor_id);
+    BfnActorEntry *actor_entry = actor_get_entry(F5_PTR_GET(state_obj->ai_ctx, BdroidAiCtx)->actor_id);
 
     if (actor_entry != NULL) {
         Phys *pose = F5_PTR_GET(actor_entry->pose, Phys);
         if (pose != NULL) {
-            ModelInst *model_inst = F5_PTR_GET(actor_entry->model_inst, ModelInst);
+            BfnHobInst *model_inst = F5_PTR_GET(actor_entry->model, BfnHobInst);
             if (model_inst != NULL) {
                 step_delta.x = pose->vel.x * delta_time;
                 step_delta.y = pose->vel.y * delta_time;
@@ -1297,7 +1222,7 @@ s32 actor_bdroid_step_knockback(DroidObj *state_obj, f32 delta_time) {
                 if ((step_delta.x * step_delta.x) + (step_delta.y * step_delta.y) + (step_delta.z * step_delta.z) < 0.0001f) {
                     return 0;
                 }
-                mtx34_rotate_vec3(model_inst->world_mtx, &F5_PTR_GET(model_inst->model_def, ModelDef)->bound_center, &center_off);
+                mtx34_rotate_vec3(model_inst->world_mtx, &F5_PTR_GET(model_inst->def, BfnHobModelDef)->bounds_center, &center_off);
                 cur_center.x = pose->pos.x + center_off.x;
                 cur_center.y = pose->pos.y + center_off.y;
                 cur_center.z = pose->pos.z + center_off.z;
@@ -1305,8 +1230,8 @@ s32 actor_bdroid_step_knockback(DroidObj *state_obj, f32 delta_time) {
                 next_center.y = cur_center.y + step_delta.y;
                 next_center.z = cur_center.z + step_delta.z;
                 if (g_is_indoor_sector_level != 0) {
-                    if (sector_coll_raycast(F5_PTR_GET(actor_entry->model_inst, ModelInst)->sector_id, &cur_center, &step_delta, &hit_out, 0xFF) == 0) {
-                        ModelInst *mdl = F5_PTR_GET(actor_entry->model_inst, ModelInst);
+                    if (sector_coll_raycast(F5_PTR_GET(actor_entry->model, BfnHobInst)->sector_id, &cur_center, &step_delta, &hit_out, 0xFF) == 0) {
+                        BfnHobInst *mdl = F5_PTR_GET(actor_entry->model, BfnHobInst);
                         sector_coll_slide_move(mdl->sector_id, &cur_center, &next_center, &mdl->sector_id, 0, &center_off, 1);
                         goto actor_bdroid_step_static_raycast;
                     }

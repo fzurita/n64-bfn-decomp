@@ -4,6 +4,7 @@
 #include "f5_gfx_flags.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 
 typedef enum HobEnvMapKind {
     HOB_ENVMAP_CHROME = 1,
@@ -145,13 +146,6 @@ typedef struct {
         u8 name[8];              /* 0x04..0x0B */
     } tag;
 } HobTagEntry;
-typedef struct {
-    f32 m[3][4];
-} Mtx3x4;
-typedef struct {
-    f32 m[3][3];
-    Vec3f pos;
-} Mtx4x3;
 struct HobTreeNode {
     F5_PTR_CELL(struct HobTreeNode) next;                  /* 0x00 */
     s32 parent;                                            /* 0x04 */
@@ -233,8 +227,8 @@ struct HobBoneNode {
     F5_PTR_CELL(HobSubNode) subs;                       /* 0x10 */
     union {
         u8 bytes[0x30];
-        Mtx3x4 mtx34;
-        Mtx4x3 mtx43;
+        F5Mtx3x4 mtx34;
+        F5Mtx4x3 mtx43;
     } mat;                                              /* 0x14..0x44 */
 };
 typedef struct HobInst {
@@ -266,7 +260,7 @@ typedef struct {
     s32 root_next;
     F5_PTR_CELL(void) subs_ptr_ref;
     F5_PTR_CELL(void) aux_data;
-    Mtx3x4 root_mtx;
+    F5Mtx3x4 root_mtx;
     s32 clone_next;
     s32 clone_src;
     u32 clone_flags;
@@ -371,7 +365,7 @@ extern void c_memcpy(void *, void *, s32);
 extern void tex_anim_detach_model(HobModelDef *, HobInst *, u8);
 extern s32 world_sector_cull_hob(HobInst *, Vec3f *, f32);
 extern void pose_to_mtx34_scaled(void *, s32, f32);
-extern void mtx34_rotate_vec3(Mtx3x4 *, Vec3f *, Vec3f *);
+extern void mtx34_rotate_vec3(F5Mtx3x4 *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
 extern void matrix_identity_init(void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
@@ -1473,10 +1467,10 @@ s32 hob_inst_submit_scaled_visible(void *viewport, HobInst *model_instance, u32 
     return 1;
 }
 
-s32 hob_inst_get_hardpoint(HobInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
+s32 hob_inst_get_hardpoint(HobInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, HardpointData *out_hardpoint, F5Mtx3x4 *out_matrix, s32 use_matrix) {
 
     HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->hardpoints, u8);
-    Mtx3x4 chain_mtx[2];
+    F5Mtx3x4 chain_mtx[2];
     s32 i;
 
     while (p->name[0] != 0) {
@@ -1488,7 +1482,7 @@ s32 hob_inst_get_hardpoint(HobInst *model_instance, u8 *hardpoint_name, s32 hard
         }
         if (p->name[i] == hardpoint_name[i] && p->name[i] == 0) {
             HardpointData *hp;
-            Mtx3x4 *mtx;
+            F5Mtx3x4 *mtx;
 
             hp = (HardpointData *)((EntryHdr *)((hardpoint_index < count) ? ((HardpointData *)p + hardpoint_index) : ((HardpointData *)p + (u32)(count - 1))) + 1);
 
@@ -1504,7 +1498,7 @@ s32 hob_inst_get_hardpoint(HobInst *model_instance, u8 *hardpoint_name, s32 hard
                         mtx = &bone->mat.mtx34;
                     }
                 } else {
-                    Mtx3x4 *src = &bone->mat.mtx34;
+                    F5Mtx3x4 *src = &bone->mat.mtx34;
                     bone = F5_PTR_GET(bone->parent, struct HobBoneNode);
                     do {
                         if (F5_PTR_GET(bone->parent, struct HobBoneNode) != NULL || out_matrix == NULL) {
@@ -1532,10 +1526,10 @@ s32 hob_inst_get_hardpoint(HobInst *model_instance, u8 *hardpoint_name, s32 hard
     return 0;
 }
 
-s32 hob_inst_get_hardpoint_indexed(HobInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, s32 *index_ptr, HardpointData *out_hardpoint, Mtx3x4 *out_matrix, s32 use_matrix) {
+s32 hob_inst_get_hardpoint_indexed(HobInst *model_instance, u8 *hardpoint_name, s32 hardpoint_index, s32 *index_ptr, HardpointData *out_hardpoint, F5Mtx3x4 *out_matrix, s32 use_matrix) {
 
     HardpointEntry *p = (HardpointEntry *)F5_PTR_GET(F5_PTR_GET(model_instance->def, HobModelDef)->hardpoints, u8);
-    Mtx3x4 chain_mtx[2];
+    F5Mtx3x4 chain_mtx[2];
     s32 i;
     s32 idx = 0;
     u8 count;
@@ -1562,7 +1556,7 @@ s32 hob_inst_get_hardpoint_indexed(HobInst *model_instance, u8 *hardpoint_name, 
         }
         if (p->name[i] == hardpoint_name[i] && p->name[i] == 0) {
             HardpointData *hp;
-            Mtx3x4 *mtx;
+            F5Mtx3x4 *mtx;
 
         found:
             hp = (HardpointData *)((EntryHdr *)((hardpoint_index < count) ? ((HardpointData *)p + hardpoint_index) : ((HardpointData *)p + (u32)(count - 1))) + 1);
@@ -1579,7 +1573,7 @@ s32 hob_inst_get_hardpoint_indexed(HobInst *model_instance, u8 *hardpoint_name, 
                         mtx = &bone->mat.mtx34;
                     }
                 } else {
-                    Mtx3x4 *src = &bone->mat.mtx34;
+                    F5Mtx3x4 *src = &bone->mat.mtx34;
                     bone = F5_PTR_GET(bone->parent, struct HobBoneNode);
                     do {
                         if (F5_PTR_GET(bone->parent, struct HobBoneNode) != NULL || out_matrix == NULL) {
@@ -2218,15 +2212,15 @@ HobTagEntry *hob_inst_find_tag_by_name(HobInst *model_instance, u8 *tag_name, Ho
     return NULL;
 }
 
-static __inline__ void build_mtx(Mtx4x3 *out, HobBoneNode *node) {
+static __inline__ void build_mtx(F5Mtx4x3 *out, HobBoneNode *node) {
 
-    Mtx4x3 chain_mtx[2];
+    F5Mtx4x3 chain_mtx[2];
     s32 toggle = 0;
-    Mtx4x3 *cur;
-    Mtx4x3 *dst;
+    F5Mtx4x3 *cur;
+    F5Mtx4x3 *dst;
 
     if (F5_PTR_GET(node->parent, struct HobBoneNode) == NULL) {
-        c_memcpy(out, &node->mat.mtx43, sizeof(Mtx4x3));
+        c_memcpy(out, &node->mat.mtx43, sizeof(F5Mtx4x3));
         return;
     }
     cur = &node->mat.mtx43;
@@ -2243,13 +2237,13 @@ static __inline__ void build_mtx(Mtx4x3 *out, HobBoneNode *node) {
     }
 }
 
-void hob_node_compute_world_mtx(Mtx4x3 *out, HobBoneNode *node) {
+void hob_node_compute_world_mtx(F5Mtx4x3 *out, HobBoneNode *node) {
     build_mtx(out, node);
 }
 
 void hob_node_compute_world_pos(Vec3f *out, HobBoneNode *node, HobTreeNode *pivot) {
 
-    Mtx4x3 mat;
+    F5Mtx4x3 mat;
 
     build_mtx(&mat, node);
     if (pivot->flags & 1) {

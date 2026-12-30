@@ -1,6 +1,7 @@
 /* Merged Pure-C TU: overlay/ui/ui_frontend_core (23 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 #include "bfn_constants.h"
 
 #define UI_TEXT_SLOT_POOL_MAX     19
@@ -90,10 +91,6 @@ typedef struct {
     f32 view_mtx[16];
     u8 pad_64[0x20];
 } UiCanvasView;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x24];
-               F5_PTR_CELL(u8) glyph_table;
-} UiFontAtlas;
 typedef struct {
     s16 id;
     u8 name[0x3E];
@@ -235,7 +232,7 @@ extern void pad_button_states_reset(void);
 extern void jpeg_stream_start(s32);
 extern void eeprom_async_task_start(void);
 extern void fx_rand_seed_set_alt(s32);
-extern UiFontAtlas *font_atlas_load(void *, s32, s32);
+extern BfnFont *font_atlas_load(void *, s32, s32);
 extern void text_box_set_scale(UiTextObj *, f32, f32);
 extern u32 string_table_get(s32);
 extern s16 tex_desc_relay(UiIconTexDesc *, UiIconTexInfo *);
@@ -406,8 +403,8 @@ const char k_str_industria[12] = "industria";
 void ui_fonts_load(s32 alt_paused_str, s32 load_small_font, s32 load_large_font) {
 
     if (load_small_font != 0) {
-        UiFontAtlas *font_atlas = font_atlas_load(k_str_industria, 0x10, 0);
-        u8 *glyph_tbl = F5_PTR_GET(font_atlas->glyph_table, u8);
+        BfnFont *font_atlas = font_atlas_load(k_str_industria, 0x10, 0);
+        u8 *glyph_tbl = (u8 *)F5_PTR_GET(font_atlas->font_data, BfnFontData);
         F5_PTR_SET(g_ui_fonts[0], void, font_atlas);
         c_memcpy(glyph_tbl + 0x138, glyph_tbl + 0x160, 8);
         glyph_tbl[0x13C] = 0xE;
@@ -415,8 +412,8 @@ void ui_fonts_load(s32 alt_paused_str, s32 load_small_font, s32 load_large_font)
         F5_PTR_SET(g_ui_fonts[0], void, NULL);
     }
     if (load_large_font != 0) {
-        UiFontAtlas *font_atlas = font_atlas_load(k_str_industria, 0x28, 0);
-        u8 *glyph_tbl = F5_PTR_GET(font_atlas->glyph_table, u8);
+        BfnFont *font_atlas = font_atlas_load(k_str_industria, 0x28, 0);
+        u8 *glyph_tbl = (u8 *)F5_PTR_GET(font_atlas->font_data, BfnFontData);
         F5_PTR_SET(g_ui_fonts[1], void, font_atlas);
         c_memcpy(glyph_tbl + 0x138, glyph_tbl + 0x160, 8);
         glyph_tbl[0x13C] = 0x23;
@@ -436,8 +433,8 @@ void ui_fonts_load(s32 alt_paused_str, s32 load_small_font, s32 load_large_font)
         {
             u32 paused_text = string_table_get(alt_paused_str != 0 ? 0xFC : 0x4B);
             text_box_set_scale(F5_PTR_GET(g_ui_paused_label, UiTextObj), 0.8f, 0.8f);
-            font_atlas_set_spacing(((UiFontAtlas *)F5_PTR_GET(g_ui_fonts[0], void)), 0, 0);
-            font_atlas_layout_string(paused_text, 0.0f, 0.0f, ((UiFontAtlas *)F5_PTR_GET(g_ui_fonts[0], void)), F5_PTR_GET(g_ui_paused_label, UiTextObj), 0x14);
+            font_atlas_set_spacing(((BfnFont *)F5_PTR_GET(g_ui_fonts[0], void)), 0, 0);
+            font_atlas_layout_string(paused_text, 0.0f, 0.0f, ((BfnFont *)F5_PTR_GET(g_ui_fonts[0], void)), F5_PTR_GET(g_ui_paused_label, UiTextObj), 0x14);
             ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->x = ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->sx * 165.0f;
             ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->y = ((UiTextObj *)F5_PTR_GET(g_ui_paused_text_box, void))->sy * 100.0f;
         }

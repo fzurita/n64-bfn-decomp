@@ -3,7 +3,7 @@
 #include "f5_shared_types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
-#include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 #define COLL_ACTOR_FLAG_NO_RAYCAST 0x10
 #define COLL_POLY_FLAG_QUAD        0x08
@@ -83,45 +83,12 @@ typedef struct {
     F5_PTR_CELL(Part) parts[1];
 } LodTable;
 
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x18];
-    /* 0x18 */ F5_PTR_CELL(LodTable) lod_table;
-    /* 0x1C */ u8 pad_1c[0x10];
-    /* 0x2C */ F5_PTR_CELL(CollTag) tags;
-    /* 0x30 */ F5_PTR_CELL(SkipEntry) skip_list;
-    /* 0x34 */ u8 pad_34[0x20];
-    /* 0x54 */ u32 bounds_hdr;
-    /* 0x58 */ Vec3f center;
-    /* 0x64 */ F5_PTR_CELL(CollPrim) prims;
-} CollModelHdr;
-
 typedef struct CollNode {
     /* 0x00 */ u32 flags;
     /* 0x04 */ F5_PTR_CELL(struct CollNode) parent;
     /* 0x08 */ u8 pad_08[0x0C];
     /* 0x14 */ Mat34 mat;
 } CollNode;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(CollModelHdr) hdr;
-    /* 0x04 */ u8 pad_04[0x4];
-    /* 0x08 */ u16 flags;
-    /* 0x0A */ u8 pad_0a[0x6];
-    /* 0x10 */ CollNode nodes[1];
-} CollInst;
-
-typedef struct {
-    /* 0x00 */ s16 type;
-    /* 0x02 */ u16 hit_sub_id;
-    /* 0x04 */ Vec3f pos;
-    /* 0x10 */ Vec3f normal;
-    /* 0x1C */ f32 t;
-    /* 0x20 */ f32 dist;
-    /* 0x24 */ f32 volume;
-    /* 0x28 */ F5_PTR_CELL(CollTag) tag;
-    /* 0x2C */ u8 pad_2c[4];
-    /* 0x30 */ s32 objId;
-} CollRayHit;
 
 typedef struct {
     /* 0x00 */ F5_PTR_CELL(Vec3f) v[4];
@@ -175,7 +142,7 @@ extern f32 vec3_normalize_copy(Vec3f *, Vec3f *);
 extern void mtx34_mul(Mat34 *, Mat34 *, Mat34 *);
 extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
-extern CollSphere *hob_inst_get_bounds(CollInst *);
+extern CollSphere *hob_inst_get_bounds(BfnHobInst *);
 extern void *heap_alloc(u32, s32);
 
 extern void mtx34_transform_point(void *, void *, void *);
@@ -194,7 +161,7 @@ static __inline__ f32 mat_col_len2(Mat34 *m, s32 col) {
     return m->m[0][col] * m->m[0][col] + m->m[1][col] * m->m[1][col] + m->m[2][col] * m->m[2][col];
 }
 
-s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHit *hit, f32 max_t) {
+s32 coll_ray_vs_model_prims(BfnHobInst *inst, Vec3f *origin, Vec3f *dir, BfnRayHit *hit, f32 max_t) {
 
     Mat2Buf mats;
     F5Vec3fPadded rel_min;
@@ -212,8 +179,8 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
     s32 axis;
 
     curNode = 0;
-    mat = &inst->nodes[0].mat;
-    prim = F5_PTR_GET(F5_PTR_GET(inst->hdr, CollModelHdr)->prims, CollPrim);
+    mat = (Mat34 *)inst->world_mtx;
+    prim = F5_PTR_GET(F5_PTR_GET(inst->def, BfnHobModelDef)->clone_state, CollPrim);
 
     firstIdx = prim->nodeIdx;
     if (firstIdx != INVALID_IDX_U8) {
@@ -389,12 +356,12 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
                         hit->volume = rel_min.x * rel_min.y * rel_min.z;
                     fill_tag:
                         {
-                            CollTag *tag = F5_PTR_GET(F5_PTR_GET(inst->hdr, CollModelHdr)->tags, CollTag);
-                            F5_PTR_SET(hit->tag, CollTag, NULL);
+                            CollTag *tag = F5_PTR_GET(F5_PTR_GET(inst->def, BfnHobModelDef)->bone_names, CollTag);
+                            F5_PTR_SET(hit->tag, void, NULL);
                             if (tag != NULL) {
                                 while (tag->flag != 0) {
                                     if (tag->nodeIdx == curNode) {
-                                        F5_PTR_SET(hit->tag, CollTag, tag);
+                                        F5_PTR_SET(hit->tag, void, tag);
                                         break;
                                     }
                                     tag++;
@@ -515,7 +482,7 @@ s32 coll_ray_vs_model_prims(CollInst *inst, Vec3f *origin, Vec3f *dir, CollRayHi
 }
 
 
-s32 coll_ray_vs_model(CollInst *actor, Vec3f *origin, Vec3f *dir, CollRayHit *hit, f32 max_t)
+s32 coll_ray_vs_model(BfnHobInst *actor, Vec3f *origin, Vec3f *dir, BfnRayHit *hit, f32 max_t)
 {
 
     f32 vlen_tmp;
@@ -525,10 +492,10 @@ s32 coll_ray_vs_model(CollInst *actor, Vec3f *origin, Vec3f *dir, CollRayHit *hi
     {
         return 0;
     }
-    sph = hob_inst_ray_sphere_test(actor, &F5_PTR_GET(actor->hdr, CollModelHdr)->bounds_hdr, origin, dir);
+    sph = hob_inst_ray_sphere_test(actor, &F5_PTR_GET(actor->def, BfnHobModelDef)->scale_z, origin, dir);
     if (sph != ((void *) 0))
     {
-        if (F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->prims, CollPrim) == NULL)
+        if (F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->clone_state, CollPrim) == NULL)
         {
             if (hit != ((void *) 0))
             {
@@ -565,7 +532,7 @@ s32 coll_ray_vs_model(CollInst *actor, Vec3f *origin, Vec3f *dir, CollRayHit *hi
                 vec3_normalize(&hit->normal);
                 hit->dist = sqrtf(((((dir->x * dir->x) + (dir->y * dir->y)) + (dir->z * dir->z)) * hit->t) * hit->t);
                 hit->volume = (sph->r2 * 4.1887903f) * sqrtf(sph->r2);
-                F5_PTR_SET(hit->tag, CollTag, NULL);
+                F5_PTR_SET(hit->tag, void, NULL);
             }
             return 1;
         }
@@ -987,7 +954,7 @@ static __inline__ void vec3_neg(Vec3f *v) {
     v->z = -v->z;
 }
 
-s32 coll_sphere_sweep_model_boxes(CollInst *inst, Vec3f *origin, Vec3f *delta, f32 radius, CollRayHit *hit) {
+s32 coll_sphere_sweep_model_boxes(BfnHobInst *inst, Vec3f *origin, Vec3f *delta, f32 radius, BfnRayHit *hit) {
 
     F5Vec3fPadded bbMin;
     F5Vec3fPadded bbMax;
@@ -1067,9 +1034,9 @@ s32 coll_sphere_sweep_model_boxes(CollInst *inst, Vec3f *origin, Vec3f *delta, f
     curNode = 0;
     bestDist = 99999.0f;
 
-    mat = &inst->nodes[0].mat;
-    if (F5_PTR_GET(F5_PTR_GET(inst->hdr, CollModelHdr)->prims, CollPrim) != NULL) {
-        box = F5_PTR_GET(F5_PTR_GET(inst->hdr, CollModelHdr)->prims, CollPrim);
+    mat = (Mat34 *)inst->world_mtx;
+    if (F5_PTR_GET(F5_PTR_GET(inst->def, BfnHobModelDef)->clone_state, CollPrim) != NULL) {
+        box = F5_PTR_GET(F5_PTR_GET(inst->def, BfnHobModelDef)->clone_state, CollPrim);
         while (box->nodeIdx != INVALID_IDX_U8) {
             u32 insideCount = 0;
             if (box->nodeIdx != curNode) {
@@ -1330,7 +1297,7 @@ static inline void coll_vec3_cross(F5Vec3fPadded *a, F5Vec3fPadded *b, Vec3f *ds
     dst->z = a->x * b->y - b->x * a->y;
 }
 
-void coll_mesh_register(s32 mesh_id, CollInst *actor) {
+void coll_mesh_register(s32 mesh_id, BfnHobInst *actor) {
 
     PaddedMat34 mtx;
     union {
@@ -1354,16 +1321,16 @@ void coll_mesh_register(s32 mesh_id, CollInst *actor) {
     poly_count = 0;
     mesh->id = mesh_id;
 
-    lod = F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->lod_table, LodTable);
+    lod = F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->lods[0], LodTable);
     if (lod != NULL) {
         s32 k;
         flat_idx = 0;
         for (g = 0; g < lod->count; ) {
             while (F5_PTR_GET(lod->parts[flat_idx], Part) != NULL) {
                 part = F5_PTR_GET(lod->parts[flat_idx], Part);
-                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != part; k++) {
+                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->tags, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->tags, SkipEntry)[k].part, Part) != part; k++) {
                 }
-                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) == NULL) {
+                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->tags, SkipEntry)[k].part, Part) == NULL) {
                     vert_count += part->vert_count;
                     poly_count += F5_PTR_GET(part->chunks, MeshChunk)->poly_count;
                 }
@@ -1380,21 +1347,21 @@ void coll_mesh_register(s32 mesh_id, CollInst *actor) {
     F5_PTR_SET(mesh->verts, Vec3f, (Vec3f *)heap_alloc(vert_count * sizeof(Vec3f), 0));
 
     poly_idx = 0;
-    mtx.m = actor->nodes[0].mat;
+    mtx.m = *(Mat34 *)actor->world_mtx;
 
     coll_vec3_set(&mesh->min, 999999.0f, 999999.0f, 999999.0f);
     coll_vec3_set(&mesh->max, -999999.0f, -999999.0f, -999999.0f);
 
-    lod = F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->lod_table, LodTable);
+    lod = F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->lods[0], LodTable);
     if (lod != NULL) {
         u32 k;
         flat_idx = 0;
         for (g = 0; g < lod->count; ) {
             while (F5_PTR_GET(lod->parts[flat_idx], Part) != NULL) {
                 part = F5_PTR_GET(lod->parts[flat_idx], Part);
-                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) != part; k++) {
+                for (k = 0; F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->tags, SkipEntry)[k].part, Part) != NULL && F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->tags, SkipEntry)[k].part, Part) != part; k++) {
                 }
-                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->hdr, CollModelHdr)->skip_list, SkipEntry)[k].part, Part) == NULL) {
+                if (F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(actor->def, BfnHobModelDef)->tags, SkipEntry)[k].part, Part) == NULL) {
                     MeshChunk *chunk;
                     if (F5_PTR_GET(part->chunks, MeshChunk) != NULL) {
                         chunk = F5_PTR_GET(part->chunks, MeshChunk);
@@ -1487,7 +1454,7 @@ static __inline__ void vec3_add(Vec3f *dst, Vec3f *src) {
     dst->z += src->z;
 }
 
-s32 coll_sphere_sweep_meshes(Vec3f *origin, Vec3f *delta, f32 radius, CollRayHit *hit) {
+s32 coll_sphere_sweep_meshes(Vec3f *origin, Vec3f *delta, f32 radius, BfnRayHit *hit) {
 
     F5Vec3fPadded dir;
     F5Vec3fPadded tmpNorm;
@@ -1587,8 +1554,8 @@ done:
                   fabsf(bestObj->max.y - bestObj->min.y) *
                   fabsf(bestObj->max.z - bestObj->min.z);
             hit->type = 4;
-            hit->hit_sub_id = INVALID_IDX_U16;
-            hit->objId = bestObj->id;
+            hit->sub_id = INVALID_IDX_U16;
+            hit->obj_id = bestObj->id;
             hit->volume = vol;
             hit->pos = *delta;
             vec3_scale(&hit->pos, frac);
@@ -1600,9 +1567,9 @@ done:
     return 0;
 }
 
-f32 coll_ray_vs_model_sphere_t(CollInst *inst, Vec3f *origin, Vec3f *dir) {
+f32 coll_ray_vs_model_sphere_t(BfnHobInst *inst, Vec3f *origin, Vec3f *dir) {
 
-    CollSphere *s = hob_inst_ray_sphere_test(inst, &F5_PTR_GET(inst->hdr, CollModelHdr)->bounds_hdr, origin, dir);
+    CollSphere *s = hob_inst_ray_sphere_test(inst, &F5_PTR_GET(inst->def, BfnHobModelDef)->scale_z, origin, dir);
 
     if (s != NULL) {
         f32 dx = s->center.x - origin->x;
@@ -1620,9 +1587,9 @@ f32 coll_ray_vs_model_sphere_t(CollInst *inst, Vec3f *origin, Vec3f *dir) {
     return -1.0f;
 }
 
-void coll_model_world_center_get(CollInst *inst, Vec3f *out_center) {
+void coll_model_world_center_get(BfnHobInst *inst, Vec3f *out_center) {
 
-    mtx34_transform_point(&inst->nodes[0].mat, &F5_PTR_GET(inst->hdr, CollModelHdr)->center, out_center);
+    mtx34_transform_point(inst->world_mtx, &F5_PTR_GET(inst->def, BfnHobModelDef)->bounds_center, out_center);
 }
 
 s32 coll_sphere_sweep_plane(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, Vec3f *normal, Vec3f *plane_pt, f32 *out_t) {

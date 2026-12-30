@@ -1,6 +1,7 @@
 /* Merged Pure-C TU: overlay/ui/ui_screen_controller (10 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 #include "bfn_constants.h"
 #include "n64_pad.h"
 #include "f5_shared_types.h"
@@ -18,30 +19,6 @@ enum {
     CTRL_LINKED_ACTION_MASK = 0xE00
 };
 
-typedef struct {
-    u8 pad_00[0x18];
-    f32 y;
-    u8 pad_1C[0x2B - 0x1C];
-    u8 alpha;
-    u8 pad_2C[0x34 - 0x2C];
-    u8 alpha_alt;
-} ControllerTextSlot;
-typedef struct {
-    u8 pad_00[0x808];
-    u8 line_height;
-} ControllerFontData;
-typedef struct {
-    u8 pad_00[0x24];
-    F5_PTR_CELL(ControllerFontData) font_data;
-} ControllerFont;
-typedef struct {
-    u8 pad_00[0x14];
-    f32 pos_x;
-    f32 pos_y;
-    u8 pad_1c[0x0C];
-    ColorRGBA color;
-    u8 pad_2c[0x3C - 0x2C];
-} ControllerLayerRec;
 typedef struct {
     F5_PTR_CELL(void) head;
     s32 aux_head;
@@ -66,12 +43,6 @@ typedef struct ControllerNode {
     u8 pad_04[8];
     F5_PTR_CELL(ControllerMtxNode) mtx_node;
 } ControllerNode;
-typedef struct {
-    u8 pad_00[0x10];
-    F5_PTR_CELL(ControllerNode) node;
-    u8 pad_14[8];
-    F5_PTR_CELL(ControllerMtxNode) mtx_node;
-} ControllerNodeOwner;
 typedef struct {
     s32 flags;
     s32 render_state;
@@ -136,7 +107,7 @@ extern u8 g_controller_screen_cfg_b[];
 extern u8 g_controller_screen_cfg_c[];
 extern u8 g_controller_color_table[];
 extern F5_PTR_CELL(void) g_ui_fade_handle;
-extern F5_PTR_CELL(ControllerFont) g_ui_primary_font;
+extern F5_PTR_CELL(BfnFont) g_ui_primary_font;
 extern f32 g_ui_delta_time;
 extern s32 g_ui_initialized;
 extern s32 g_controller_preset;
@@ -263,7 +234,7 @@ s32 ui_screen_controller_run(void) {
         F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, NULL);
         switch (state) {
         case CTRL_SCREEN_FRAME_SLIDE:
-            if (ui_anim_track_eval(0, &F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].pos_x) != 0) {
+            if (ui_anim_track_eval(0, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].x) != 0) {
                 if (g_ui_initialized != 0) {
                     state = CTRL_SCREEN_PANEL_SLIDE;
                 } else {
@@ -272,10 +243,10 @@ s32 ui_screen_controller_run(void) {
             }
             break;
         case CTRL_SCREEN_PANEL_SLIDE:
-            ui_anim_track_eval(3, &F5_PTR(ControllerLayerRec, g_ui_layer_pool)[4].pos_x);
-            ui_anim_track_eval(4, &F5_PTR(ControllerLayerRec, g_ui_layer_pool)[5].pos_x);
-            ui_anim_track_eval(1, &F5_PTR(ControllerLayerRec, g_ui_layer_pool)[2].pos_x);
-            if (ui_anim_track_eval(2, &F5_PTR(ControllerLayerRec, g_ui_layer_pool)[3].pos_x) != 0) {
+            ui_anim_track_eval(3, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].x);
+            ui_anim_track_eval(4, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].x);
+            ui_anim_track_eval(1, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[2].x);
+            if (ui_anim_track_eval(2, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].x) != 0) {
                 dl_ushort_table_ptr_set(g_controller_color_table);
                 state = CTRL_SCREEN_ALPHA_TRANS;
             }
@@ -322,8 +293,8 @@ s32 ui_screen_controller_run(void) {
         if (state != CTRL_SCREEN_FRAME_SLIDE && state != CTRL_SCREEN_PANEL_SLIDE && state != CTRL_SCREEN_ALPHA_TRANS) {
             ui_anim_track_eval(6, &back_alpha);
             ui_text_layout(0x10, string_table_get(0xE5), 1.2f, -1);
-            F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 0x10)->alpha_alt = (u32)back_alpha;
-            F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 0x10)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, ControllerFont)->font_data, ControllerFontData)->line_height - 6) * 0.5f * g_controller_font_cfg.line_scale * 0.20000005f;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 0x10)->alpha = (u32)back_alpha;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 0x10)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, BfnFont)->font_data, BfnFontData)->line_height - 6) * 0.5f * g_controller_font_cfg.line_scale * 0.20000005f;
         }
         if (done != 0) {
             break;
@@ -370,19 +341,19 @@ void ui_screen_controller_layer_init(void) {
     ui_layer_place(0, 4, 0, 0, 9, 3, 0x02400000, NULL);
     color_rgb_bytes_store(g_controller_color_table[8], g_controller_color_table[9], g_controller_color_table[10]);
     ui_layer_place(1, 0, 1, 0xFF, 1, 1, 0x02400003, NULL);
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.r = 0;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.g = 0;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.b = 0;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[1].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.a = 0xFF;
     ui_layer_place(2, 1, 2, 0x28, 1, 7, 0x02400000, NULL);
     ui_layer_place(3, 1, 3, 0x28, 1, 7, 0x02402000, NULL);
     ui_layer_place(4, 2, 4, 0x28, 4, 1, 0x02402000, NULL);
     ui_layer_place(5, 2, 5, 0x28, 4, 1, 0x02404000, NULL);
     ui_layer_place(6, 3, 6, 0xA, 1, 1, 0x02401013, &g_controller_layer_cfg);
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.r = 0xFF;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.g = 0xFF;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.b = 0xFF;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.a = 0;
 }
 
 void ui_screen_controller_model_update(f32 fade_t, f32 transition_t) {
@@ -418,9 +389,9 @@ void ui_screen_controller_model_update(f32 fade_t, f32 transition_t) {
             F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, layer_node);
             F5_PTR_SET(F5_PTR_GET(F5_PTR_GET(layer_node->mtx_node, ControllerMtxNode)->sub, ControllerRenderSub)->light_cfg, s32, &g_controller_light_cfg);
         }
-        F5_PTR_SET(F5_PTR(ControllerNodeOwner, g_controller_model_b)->node, ControllerNode, F5_PTR_GET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, ControllerNode));
-        F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, &F5_PTR(ControllerNodeOwner, g_controller_model_b)->node);
-        c_memcpy(F5_PTR_GET(F5_PTR(ControllerNodeOwner, g_controller_model_b)->mtx_node, ControllerMtxNode)->mtx, model_mtx, 0x30);
+        F5_PTR_SET(F5_PTR(BfnHobInst, g_controller_model_b)->node_next, void, F5_PTR_GET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void));
+        F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, &F5_PTR(BfnHobInst, g_controller_model_b)->node_next);
+        c_memcpy(((ControllerMtxNode *)F5_PTR_GET(F5_PTR(BfnHobInst, g_controller_model_b)->xform_data, u8))->mtx, model_mtx, 0x30);
         g_controller_light_dir.x = 0.0f;
         g_controller_light_dir.z = 0.0f;
         g_controller_light_dir.y = 1.0f;
@@ -596,8 +567,8 @@ void ui_screen_controller_fade_nodes(ControllerItem *elems, f32 fade_t) {
             F5_PTR_SET(((ControllerCanvasCtx *)g_ui_canvas_ctx)->head, void, &elems[i].render_next);
         }
     }
-    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 15)->alpha = (u32)(fade_t * 255.0f);
-    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 1)->alpha = (u32)(fade_t * 255.0f);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 15)->color.a = (u32)(fade_t * 255.0f);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 1)->color.a = (u32)(fade_t * 255.0f);
 }
 
 void ui_screen_controller_input(s32 *state_out) {
@@ -620,10 +591,10 @@ void ui_screen_controller_input(s32 *state_out) {
 
 void ui_screen_controller_alpha_update(f32 alpha) {
 
-    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 17)->alpha = (u32)alpha;
-    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 15)->alpha = (u32)alpha;
-    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 16)->alpha = (u32)alpha;
-    F5_PTR(ControllerLayerRec, g_ui_layer_pool)[6].color.a = (u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 17)->color.a = (u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 15)->color.a = (u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 16)->color.a = (u32)alpha;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].color.a = (u32)alpha;
 }
 
 void ui_screen_controller_text_init(void) {
@@ -631,7 +602,7 @@ void ui_screen_controller_text_init(void) {
     ui_text_layout(0, string_table_get(0xE3), 1.0f, -1);
     ui_text_layout(0x11, string_table_get(0xE9), 1.0f, -1);
     ui_text_layout(0x10, string_table_get(0xE5), 1.0f, -1);
-    F5_PTR_AT(ControllerTextSlot, g_ui_text_slots, 0x10)->alpha = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 0x10)->color.a = 0;
 }
 
 void ui_screen_controller_models_load(void) {

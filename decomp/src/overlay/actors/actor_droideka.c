@@ -1,11 +1,10 @@
 /* Merged Pure-C TU: overlay/actors/actor_droideka (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
-#include "ovl_enums.h"
+#include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
 #include "script_vm_ops.h"
-#include "bfn_vec3f.h"
 
 typedef enum DroidekaStateId {
     DROIDEKA_STATE_IDLE   = 2,
@@ -40,26 +39,6 @@ typedef struct {
 } DroidekaBounds;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x3C];
-    /* 0x3C */ f32 model_scale;
-    /* 0x40 */ u8 pad40[0x10];
-    /* 0x50 */ f32 bound_radius;
-} ModelRes;
-
-typedef struct {
-    /* 0x00 */ u32 header;
-    /* 0x04 */ u8 mtx34[0x30];
-} DroidekaMtxBuf;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(ModelRes) model_def;
-    /* 0x04 */ u8 pad04[0x0A];
-    /* 0x0E */ u16 sector_id;
-    /* 0x10 */ u8 pad10[0x0C];
-    /* 0x1C */ F5_PTR_CELL(DroidekaMtxBuf) mtx_buf;
-} ModelInst;
-
-typedef struct {
     /* 0x000 */ u8 pad00[0x08];
     /* 0x008 */ u32 flags;
     /* 0x00C */ u8 pad0C[0x220];
@@ -69,7 +48,7 @@ typedef struct {
 } DroidekaAiCtx;
 
 typedef struct {
-    /* 0x00 */ F5_PTR_CELL(ModelInst) model_inst;
+    /* 0x00 */ F5_PTR_CELL(BfnHobInst) model_inst;
     /* 0x04 */ F5_PTR_CELL(void) spawn_def;
     /* 0x08 */ F5_PTR_CELL(DroidekaAiCtx) ai_ctx;
     /* 0x0C */ s32 anim_flags;
@@ -115,18 +94,6 @@ typedef struct {
 } DroidekaState;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x04];
-    /* 0x04 */ F5_PTR_CELL(DroidekaState) state;
-    /* 0x08 */ F5_PTR_CELL(DroidekaPose) pose;
-    /* 0x0C */ F5_PTR_CELL(ModelInst) model_inst;
-    /* 0x10 */ u8 pad10[0x04];
-    /* 0x14 */ s32 actor_id;
-    /* 0x18 */ u8 pad18[0x07];
-    /* 0x1F */ u8 list_count;
-    /* 0x20 */ s32 list_ids[8];
-} DroidekaActor;
-
-typedef struct {
     /* 0x00 */ u8 pad00[0x10];
     /* 0x10 */ Vec3f pos;
     /* 0x1C */ f32 rx;
@@ -160,16 +127,6 @@ typedef struct {
 } Msg7Args;
 
 typedef struct {
-    /* 0x00 */ u8 pad00[0x04];
-    /* 0x04 */ s32 list_enemy_a;
-    /* 0x08 */ u8 pad08[0x20];
-    /* 0x28 */ s32 list_prop;
-    /* 0x2C */ u8 pad2C[0x18];
-    /* 0x44 */ s32 list_collidable;
-    /* 0x48 */ s32 list_enemy_b;
-} DroidekaEntityLists;
-
-typedef struct {
     /* 0x00 */ s32 sfx_hdr;
     /* 0x04 */ f32 max_dist;
 } DroidekaSfxEntry;
@@ -179,7 +136,7 @@ typedef struct {
     /* 0x04 */ F5_PTR_CELL(Vec3f) listener_pos;
 } DroidekaSfxEvent;
 
-extern DroidekaEntityLists g_entity_type_lists;
+extern BfnEntityLists g_entity_type_lists;
 extern s32 k_droideka_anim_clips;
 extern s32 g_frame_count;
 extern s32 g_droideka_idle_frame;
@@ -191,16 +148,16 @@ extern s32 g_entity_list_units;
 extern s32 k_sfx_droideka_roll;
 
 extern void model_asset_load_by_name(const char *);
-extern ModelInst *hob_inst_create(const char *, s32);
+extern BfnHobInst *hob_inst_create(const char *, s32);
 extern s32 sprintf(char *, const char *, ...);
-extern s32 hob_inst_get_hardpoint_count(ModelInst *, char *, s32 *);
-extern void actor_ai_create(DroidekaAiCtx **, DroidekaActor *, void *, s32, void *, s32);
+extern s32 hob_inst_get_hardpoint_count(BfnHobInst *, char *, s32 *);
+extern void actor_ai_create(DroidekaAiCtx **, BfnActorEntry *, void *, s32, void *, s32);
 extern void ai_weapon_init_from_script(DroidekaAiCtx *, s32, s32, f32, f32, f32);
 extern void anim_player_init(void *, void *);
 extern s32 ai_path_init_from_script(DroidekaAiCtx *, void *);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern void pose_to_mtx34_scaled(void *, Vec3f *, f32);
-extern void actor_list_add(s32, DroidekaActor *);
+extern void actor_list_add(s32, BfnActorEntry *);
 extern void actor_ai_update_sector(DroidekaAiCtx *);
 extern s32 dsphere_spawn_for_actor(s32, f32);
 extern void dsphere_set_hp(s32, s32);
@@ -208,22 +165,22 @@ extern s32 shadow_slot_acquire(f32, f32, s32, s32, s32);
 extern void sndRemoveEmitter(void *);
 extern void shadow_slot_release(s32);
 extern void actor_ai_destroy(DroidekaAiCtx **);
-extern void hob_inst_destroy(ModelInst *);
+extern void hob_inst_destroy(BfnHobInst *);
 extern s32 actor_ai_check_active(DroidekaAiCtx *);
 extern void actor_destroy(s32);
 extern void anim_player_update(void *, f32);
 extern void ai_movement_update(DroidekaAiCtx *, f32);
-extern void *hob_inst_find_node_by_name(ModelInst *, const char *, s32 *);
+extern void *hob_inst_find_node_by_name(BfnHobInst *, const char *, s32 *);
 extern void hob_node_compute_world_pos(DroidekaPose *, void *, u32);
 extern void dsphere_set_pos(s32, DroidekaPose *);
-extern s32 hob_inst_submit_visible(void *, ModelInst *, s32, f32, s32);
-extern void anim_player_apply(void *, ModelInst *);
+extern s32 hob_inst_submit_visible(void *, BfnHobInst *, s32, f32, s32);
+extern void anim_player_apply(void *, BfnHobInst *);
 extern void shadow_slot_submit(void *, DroidekaPose *, s32, u16);
 extern s32 dsphere_is_active(s32);
 extern void weapon_hit_fx_spawn(void *, s32);
 extern s32 ai_apply_damage(DroidekaAiCtx *, void *);
 extern void vec3_normalize(Vec3f *);
-extern s32 actor_list_remove(s32, DroidekaActor *);
+extern s32 actor_list_remove(s32, BfnActorEntry *);
 extern s32 fx_rand_int(void);
 extern s32 ai_movement_set_mode(DroidekaAiCtx *, s32);
 extern void anim_player_play_clip(void *, s32, s32, f32, f32, f32);
@@ -258,7 +215,7 @@ extern s32 actor_send_msg(u32, s32, s32);
 extern s32 ai_acquire_target(void *, u32, u32, f32);
 extern f32 ai_get_dist_to_target(void *, void *);
 
-s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_droideka_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     char buf[0x40];
     DroidekaPose shield_pos;
@@ -274,16 +231,16 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
         case ACTOR_MSG_INIT: {
             SpawnArgs *sp = (SpawnArgs *)event_data;
             s32 i;
-            ModelInst *mdl;
+            BfnHobInst *mdl;
             DroidekaAiCtx *phys;
             f32 sc;
 
             F5_PTR_SET(state->spawn_def, void, sp);
             sp->turn_rate = 180.0f;
-            F5_PTR_SET(actor_obj->model_inst, ModelInst, F5_PTR_SET(state->model_inst, ModelInst, hob_inst_create("droideka", 0)));
+            F5_PTR_SET(actor_obj->model, BfnHobInst, F5_PTR_SET(state->model_inst, BfnHobInst, hob_inst_create("droideka", 0)));
             for (i = 1; i < 5; i++) {
                 sprintf(buf, "gn%d", i);
-                hob_inst_get_hardpoint_count(F5_PTR_GET(state->model_inst, ModelInst), buf, &hp_idx);
+                hob_inst_get_hardpoint_count(F5_PTR_GET(state->model_inst, BfnHobInst), buf, &hp_idx);
                 state->barrel_hps[i - 1] = hp_idx;
             }
             state->rolling_sfx = 0;
@@ -300,11 +257,11 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
             }
             phys = F5_PTR_GET(state->ai_ctx, DroidekaAiCtx);
             phys->pose.vel.x = phys->pose.vel.y = phys->pose.vel.z = 0.0f;
-            mdl = F5_PTR_GET(state->model_inst, ModelInst);
-            sc = F5_PTR_GET(mdl->model_def, ModelRes)->model_scale * sp->scale;
+            mdl = F5_PTR_GET(state->model_inst, BfnHobInst);
+            sc = F5_PTR_GET(mdl->def, BfnHobModelDef)->model_scale * sp->scale;
             state->model_scale = sc;
-            state->bound_radius = sc * F5_PTR_GET(mdl->model_def, ModelRes)->bound_radius;
-            pose_to_mtx34_scaled(F5_PTR_GET(mdl->mtx_buf, DroidekaMtxBuf)->mtx34, &phys->pose.pos, sc);
+            state->bound_radius = sc * F5_PTR_GET(mdl->def, BfnHobModelDef)->bound_radius;
+            pose_to_mtx34_scaled(F5_PTR_GET(mdl->xform_data, u8) + 4, &phys->pose.pos, sc);
             state->unused_d0 = 0;
             actor_list_add(g_entity_type_lists.list_enemy_a, actor_obj);
             actor_list_add(g_entity_type_lists.list_collidable, actor_obj);
@@ -320,7 +277,7 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                     break;
             }
             actor_droideka_set_state(state, i);
-            state->shield_actor_id = dsphere_spawn_for_actor(actor_obj->actor_id, 3.0f);
+            state->shield_actor_id = dsphere_spawn_for_actor(actor_obj->id, 3.0f);
             dsphere_set_hp(state->shield_actor_id, sp->shield_hp);
             state->shield_up = 0;
             state->script_controlled = 0;
@@ -337,13 +294,13 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                 shadow_slot_release(state->shadow);
             }
             actor_ai_destroy(&state->ai_ctx);
-            hob_inst_destroy(F5_PTR_GET(state->model_inst, ModelInst));
+            hob_inst_destroy(F5_PTR_GET(state->model_inst, BfnHobInst));
             return 1;
 
         case ACTOR_MSG_UPDATE: {
             f32 dt = *(f32 *)event_data;
             if (actor_ai_check_active(F5_PTR_GET(state->ai_ctx, DroidekaAiCtx)) == 0) {
-                actor_destroy(actor_obj->actor_id);
+                actor_destroy(actor_obj->id);
                 return 1;
             }
             if (state->state != 9) {
@@ -351,7 +308,7 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                 ai_movement_update(F5_PTR_GET(state->ai_ctx, DroidekaAiCtx), dt);
                 if (actor_droideka_update_state(state, (f32 *)event_data) != 0) {
                     actor_droideka_update_sfx(state, F5_PTR_GET(actor_obj->pose, DroidekaPose), (DroidekaSfxEvent *)event_data);
-                    pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(state->model_inst, ModelInst)->mtx_buf, DroidekaMtxBuf)->mtx34, &F5_PTR_GET(state->ai_ctx, DroidekaAiCtx)->pose.pos, state->model_scale);
+                    pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(state->model_inst, BfnHobInst)->xform_data, u8) + 4, &F5_PTR_GET(state->ai_ctx, DroidekaAiCtx)->pose.pos, state->model_scale);
                     if (state->shield_actor_id != INVALID_IDX_U16) {
                         if (actor_get_entry(state->shield_actor_id) == 0) {
                             state->shield_up = 0;
@@ -364,12 +321,12 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                         } else {
 #ifdef PC_PORT
                             /* PC_PORT: N64 MIPS GCC 2.95.1 evaluates hob_inst_find_node_by_name(..., &node_idx) before reading node_idx as arg 3; x86-64 GCC evaluates arg 3 first (passing uninitialized 0/NULL as HobPivotSpec *, crashing at NULL+0x44). Sequence the call and guard NULL on host. */
-                            void *spine_node = hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model_inst, ModelInst), "spineRfl", (s32 *)&node_idx);
+                            void *spine_node = hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model, BfnHobInst), "spineRfl", (s32 *)&node_idx);
                             if (spine_node != NULL && node_idx != 0) {
                                 hob_node_compute_world_pos(&shield_pos, spine_node, node_idx);
                             }
 #else
-                            hob_node_compute_world_pos(&shield_pos, hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model_inst, ModelInst), "spineRfl", &node_idx), node_idx);
+                            hob_node_compute_world_pos(&shield_pos, hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model, BfnHobInst), "spineRfl", &node_idx), node_idx);
 #endif
                             dsphere_set_pos(state->shield_actor_id, &shield_pos);
                             return 1;
@@ -378,7 +335,7 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                         return 1;
                     }
                 } else {
-                    actor_destroy(actor_obj->actor_id);
+                    actor_destroy(actor_obj->id);
                     return 1;
                 }
             } else {
@@ -388,14 +345,14 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
         }
 
         case ACTOR_MSG_DRAW:
-            if (hob_inst_submit_visible(event_data, F5_PTR_GET(state->model_inst, ModelInst), 0, state->bound_radius, 3) != 0 && state->state != 9) {
+            if (hob_inst_submit_visible(event_data, F5_PTR_GET(state->model_inst, BfnHobInst), 0, state->bound_radius, 3) != 0 && state->state != 9) {
                 DroidekaPose *pose;
                 f32 spd;
                 if ((state->anim_flags & 1) && state->anim_clip == 2) {
                     state->anim_fps = state->roll_speed_scale * 24.0f;
                 }
                 if (state->anim_clip != 5 || state->suppress_fire_anim == 0) {
-                    anim_player_apply(&state->anim_flags, F5_PTR_GET(state->model_inst, ModelInst));
+                    anim_player_apply(&state->anim_flags, F5_PTR_GET(state->model_inst, BfnHobInst));
                 }
                 pose = F5_PTR_GET(actor_obj->pose, DroidekaPose);
                 spd = sqrtf(pose->vel.x * pose->vel.x + pose->vel.y * pose->vel.y + pose->vel.z * pose->vel.z) / 3.5f;
@@ -405,7 +362,7 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                 }
                 state->visible = 1;
                 if (state->shadow != 0) {
-                    shadow_slot_submit(event_data, F5_PTR_GET(actor_obj->pose, DroidekaPose), state->shadow, F5_PTR_GET(actor_obj->model_inst, ModelInst)->sector_id);
+                    shadow_slot_submit(event_data, F5_PTR_GET(actor_obj->pose, DroidekaPose), state->shadow, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id);
                 }
             } else {
                 state->visible = 0;
@@ -434,8 +391,8 @@ s32 actor_droideka_handler(DroidekaActor *actor_obj, u16 msg_id, void *event_dat
                         vec3_normalize(&phys->pose.fwd);
                         F5_PTR_GET(state->ai_ctx, DroidekaAiCtx)->pose.vel = hit->knock;
                         actor_droideka_set_state(state, 8);
-                        while (actor_obj->list_count >= 3) {
-                            actor_list_remove(actor_obj->list_ids[actor_obj->list_count - 1], actor_obj);
+                        while (actor_obj->num_handles >= 3) {
+                            actor_list_remove((s32)actor_obj->handles[actor_obj->num_handles - 1], actor_obj);
                         }
                         actor_list_add(g_entity_type_lists.list_prop, actor_obj);
                     } else if (state->script_controlled == 0) {
@@ -582,7 +539,7 @@ void actor_droideka_set_state(DroidekaState *state_obj, u8 new_state) {
             }
             break;
         case DROIDEKA_STATE_DYING: {
-            DroidekaActor *obj;
+            BfnActorEntry *obj;
 
             state_obj->state = 8;
             scale_vec3(&pose->vel, 0.1f);
@@ -592,7 +549,7 @@ void actor_droideka_set_state(DroidekaState *state_obj, u8 new_state) {
             call_be924_split(&shock_dir, 0);
             shockwave_spawn(0x8003, &bounds_center, &shock_dir, 0, (f32)(rad * 1.2), (f32)(rad * 2.0), 1.0f, 0.8f);
             explosion_cluster_spawn(&bounds_center, rad * 0.4f, 6, 0xA, rad * 0.04f, rad * 0.06f);
-            spark_burst_spawn(&bounds_center, 2.0f, rad * 14.0f, 1.0f, 2.0f, 0, F5_PTR_GET(obj->model_inst, ModelInst)->sector_id, -1.0f);
+            spark_burst_spawn(&bounds_center, 2.0f, rad * 14.0f, 1.0f, 2.0f, 0, F5_PTR_GET(obj->model, BfnHobInst)->sector_id, -1.0f);
             sound_play_3d_weapon_sfx(&bounds_center, 0x20);
             F5_PTR_GET(state_obj->ai_ctx, DroidekaAiCtx)->flags &= ~8;
             state_obj->rolling_sfx = 0;

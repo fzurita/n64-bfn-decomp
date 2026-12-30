@@ -5,6 +5,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "level_ids.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
+#include "player_craft_state.h"
 
 #define SND_VOLGROUP_DEFAULT_MUSIC 0xFD
 #define SND_VOLGROUP_DEFAULT_FX    0xFE
@@ -21,10 +23,6 @@ typedef union PushedSoundGroups {
 
 extern PushedSoundGroups g_pushed_sound_groups;
 
-typedef struct {
-    s32 song_id;
-    s32 max_dist;
-} SongSlotInit;
 typedef struct CamBasis {
     Vec3f pos;
     Vec3f dir;
@@ -39,20 +37,6 @@ typedef struct {
     F5_PTR_CELL(void) data;
 } SongSlot;
 typedef struct {
-    u16 id;
-    u16 group;
-} SongGroupMapLoad;
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} SndVec3f;
-typedef struct {
-    SndVec3f pos;
-    SndVec3f dir;
-    SndVec3f up;
-} SndCamBasis;
-typedef struct {
     u8 pad_00[0x80];
     f32 doppler_speed;
 } SndListenerObj;
@@ -62,59 +46,16 @@ typedef struct {
     u8 pri;
     f32 max_dist;
     f32 min_dist;
-    u8 pad_0c[0x16 - 0x0C];
+    f32 min_speed;
+    f32 speed_range;
+    u16 max_pitch;
     u16 fx_ex_id;
 } ActorSfxEntry;
-typedef struct 
-{
-    f32 x;
-    f32 y;
-    f32 z;
-} EmitVec3f;
-typedef struct 
-{
-    EmitVec3f origin;
-    EmitVec3f pos;
-    EmitVec3f vel;
+typedef struct {
+    Vec3f origin;
+    Vec3f pos;
+    Vec3f vel;
 } EmitObj;
-typedef struct 
-{
-    u8 pad_00[2];
-    u8 vol;
-    u8 pad_03[9];
-    f32 min_speed;
-    f32 range;
-    u8 pad_14[4];
-} ActorSfxSpeedCfg;
-typedef struct SongGroupPair {
-    u16 id;
-    u16 val;
-} SongGroupPair;
-typedef struct {
-    u16 key;
-    u16 val;
-} SongGroupKey;
-typedef struct {
-    s32 id;
-    s32 val;
-} SongSlotPlay;
-typedef struct SongSlotFree {
-    s32 id;
-    s32 ptr;
-} SongSlotFree;
-typedef struct SndEngineAudio {
-    u8 pad_00[0x88];
-    u8 emitter[0x88];
-    u8 active;
-} SndEngineAudio;
-typedef struct SndPlayerCraft {
-    u8 pad_00[0x6C];
-    F5_PTR_CELL(SndEngineAudio) engine_audio;
-} SndPlayerCraft;
-typedef struct SndPlayerCraftMgr {
-    u8 pad_0[0x1B0];
-    F5_PTR_CELL(SndPlayerCraft) ships[2];
-} SndPlayerCraftMgr;
 typedef struct Sfx3dDesc {
     u16 sfx_id;
     u8 vol;
@@ -122,24 +63,6 @@ typedef struct Sfx3dDesc {
     f32 max_dist;
     f32 min_dist;
 } Sfx3dDesc;
-typedef struct ActorSfxVolEntry {
-    u8 pad_0[2];
-    u8 vol;
-    u8 pad_3[0x15];
-} ActorSfxVolEntry;
-typedef struct {
-    u8 pad_00[0x18];
-    f32 vx;
-    f32 vy;
-    f32 vz;
-} EmitVelObj;
-typedef struct {
-    u8 pad_00[0x0C];
-    f32 min_speed;
-    f32 speed_range;
-    u16 max_pitch;
-    u16 fx_ex_id;
-} ActorSfxPitchCfg;
 
 extern s32 g_data_drive;
 extern s32 k_str_sound_proj;
@@ -157,7 +80,7 @@ extern u8 g_is_cutscene_active;
 extern const char k_str_sound_s_d3[];
 extern u8 g_current_level_id;
 extern f32 g_sound_reverb_level;
-extern SndPlayerCraftMgr g_player_craft_mgr;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 k_sound_zero_vel;
 extern s32 g_loop_sfx_active;
 extern s32 g_loop_sfx_id;
@@ -171,8 +94,8 @@ extern void drive_ring_post_close(s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
 extern s32 drive_entry_stored_size(s32, char *);
 extern void sprintf(char *, const char *, ...);
-extern f32 vec3_length(SndVec3f *);
-extern void sndUpdateListener(SndListenerObj *, SndVec3f *, SndVec3f *, SndVec3f *, SndVec3f *, s32);
+extern f32 vec3_length(Vec3f *);
+extern void sndUpdateListener(SndListenerObj *, Vec3f *, Vec3f *, Vec3f *, Vec3f *, s32);
 extern f32 player_craft_get_ambient_brightness(s32);
 extern void sndAddEmitterEx(s32, s32, s32, f32, f32, s32, u16, u16, u8, u8);
 extern void pc_hle_idle_forever(void);
@@ -189,32 +112,9 @@ extern s32 sndFXCheck();
 extern void sndFXKeyOff(s32);
 f32 sound_level_dist_scale_get(void);
 
-typedef union LoadedSongTable {
-    SongSlotInit init[16];
-    SongSlot load[16];
-    SongSlotPlay play[1];
-    SongSlotFree free[16];
-    s32 raw;
-} LoadedSongTable;
-
-typedef union ActorSfxTable {
-    ActorSfxEntry entries[1];
-    ActorSfxSpeedCfg speed_cfg[1];
-    s32 raw;
-    ActorSfxVolEntry vol_cfg[1];
-    ActorSfxPitchCfg pitch_cfg[1];
-} ActorSfxTable;
-
-typedef union SongGroupMapTable {
-    SongGroupMap push_map[1];
-    SongGroupMapLoad load_map[1];
-    SongGroupPair lookup_map[1];
-    SongGroupKey play_map[1];
-} SongGroupMapTable;
-
-extern LoadedSongTable g_loaded_songs;
-extern ActorSfxTable k_actor_sfx_table;
-extern SongGroupMapTable k_song_group_map;
+extern SongSlot g_loaded_songs[SND_SONG_SLOT_COUNT];
+extern ActorSfxEntry k_actor_sfx_table[];
+extern SongGroupMap k_song_group_map[];
 
 extern s32 drive_ring_post_open(void *, s32, void *, u16);
 extern s32 sndPushGroup(void *, u16, void *, void *, void *);
@@ -236,7 +136,7 @@ void sound_bank_init(void) {
     s32 i;
 
     for (i = 0; i < 16; i++) {
-        g_loaded_songs.init[i].song_id = -1;
+        g_loaded_songs[i].id = -1;
     }
     g_pushed_sound_groups.head = INVALID_IDX_U16;
     g_sound_proj_data = asset_load_file(&k_str_sound_proj, 0);
@@ -293,12 +193,12 @@ void sound_push_song_group(u16 song_id) {
     s32 i;
     u16 group;
 
-    for (i = 0; k_song_group_map.push_map[i].id != INVALID_IDX_U16; i++) {
-        if (k_song_group_map.push_map[i].id == song_id) {
+    for (i = 0; k_song_group_map[i].id != INVALID_IDX_U16; i++) {
+        if (k_song_group_map[i].id == song_id) {
             break;
         }
     }
-    group = k_song_group_map.push_map[i].group;
+    group = k_song_group_map[i].group;
     for (i = 0; g_pushed_sound_groups.ids[i] != INVALID_IDX_U16; i++) {
         if (g_pushed_sound_groups.ids[i] == group) {
             return;
@@ -316,24 +216,24 @@ s32 sound_load_song_data(s32 song_id) {
     s32 j;
 
     for (i = 0; i < 16; i++) {
-        if (g_loaded_songs.load[i].id == song_id) {
+        if (g_loaded_songs[i].id == song_id) {
             return 1;
         }
     }
     for (i = 0; i < 16; i++) {
-        if (g_loaded_songs.load[i].id == -1) {
-            for (j = 0; k_song_group_map.load_map[j].id != INVALID_IDX_U16; j++) {
-                if (k_song_group_map.load_map[j].id == song_id) {
+        if (g_loaded_songs[i].id == -1) {
+            for (j = 0; k_song_group_map[j].id != INVALID_IDX_U16; j++) {
+                if (k_song_group_map[j].id == song_id) {
                     s32 sz;
                     s32 fd;
 
                     sprintf(entryNamePtr, k_str_sound_s_d3, j);
                     sz = drive_entry_stored_size(g_data_drive, entryNamePtr);
-                    F5_PTR_SET(g_loaded_songs.load[i].data, void, heap_alloc(sz, 0));
+                    F5_PTR_SET(g_loaded_songs[i].data, void, heap_alloc(sz, 0));
                     fd = drive_ring_post_open(0, g_data_drive, entryNamePtr, 0);
-                    drive_ring_post_read(0, fd, 0, sz, F5_PTR_GET(g_loaded_songs.load[i].data, void));
+                    drive_ring_post_read(0, fd, 0, sz, F5_PTR_GET(g_loaded_songs[i].data, void));
                     drive_ring_post_close(fd);
-                    g_loaded_songs.load[i].id = song_id;
+                    g_loaded_songs[i].id = song_id;
                     return 1;
                 }
             }
@@ -344,43 +244,43 @@ s32 sound_load_song_data(s32 song_id) {
 
 void sound_listener_update(f32 delta_time) {
 
-    SndCamBasis *cam = camera_get_active(0);
+    CamBasis *cam = camera_get_active(0);
     f32 px;
     f32 py;
     f32 pz;
 
-    (*(SndVec3f *)g_listener_prev_pos) = (*(SndVec3f *)g_listener_pos);
+    (*(Vec3f *)g_listener_prev_pos) = (*(Vec3f *)g_listener_pos);
 
     px = cam->pos.x;
-    ((SndVec3f *)g_listener_pos)->x = px;
+    ((Vec3f *)g_listener_pos)->x = px;
     py = cam->pos.y;
-    ((SndVec3f *)g_listener_pos)->y = py;
+    ((Vec3f *)g_listener_pos)->y = py;
     pz = cam->pos.z;
-    ((SndVec3f *)g_listener_pos)->z = pz;
+    ((Vec3f *)g_listener_pos)->z = pz;
 
-    ((SndVec3f *)g_listener_dir)->x = cam->dir.x;
-    ((SndVec3f *)g_listener_dir)->y = cam->dir.y;
-    ((SndVec3f *)g_listener_dir)->z = cam->dir.z;
+    ((Vec3f *)g_listener_dir)->x = cam->dir.x;
+    ((Vec3f *)g_listener_dir)->y = cam->dir.y;
+    ((Vec3f *)g_listener_dir)->z = cam->dir.z;
 
-    ((SndVec3f *)g_listener_up)->x = -cam->up.x;
-    ((SndVec3f *)g_listener_up)->y = -cam->up.y;
-    ((SndVec3f *)g_listener_up)->z = -cam->up.z;
+    ((Vec3f *)g_listener_up)->x = -cam->up.x;
+    ((Vec3f *)g_listener_up)->y = -cam->up.y;
+    ((Vec3f *)g_listener_up)->z = -cam->up.z;
 
     if (delta_time > 0.0f) {
-        ((SndVec3f *)g_listener_vel)->x = (px - ((SndVec3f *)g_listener_prev_pos)->x) / delta_time;
-        ((SndVec3f *)g_listener_vel)->y = (py - ((SndVec3f *)g_listener_prev_pos)->y) / delta_time;
-        ((SndVec3f *)g_listener_vel)->z = (pz - ((SndVec3f *)g_listener_prev_pos)->z) / delta_time;
+        ((Vec3f *)g_listener_vel)->x = (px - ((Vec3f *)g_listener_prev_pos)->x) / delta_time;
+        ((Vec3f *)g_listener_vel)->y = (py - ((Vec3f *)g_listener_prev_pos)->y) / delta_time;
+        ((Vec3f *)g_listener_vel)->z = (pz - ((Vec3f *)g_listener_prev_pos)->z) / delta_time;
     } else {
-        ((SndVec3f *)g_listener_vel)->z = 0.0f;
-        ((SndVec3f *)g_listener_vel)->y = 0.0f;
-        ((SndVec3f *)g_listener_vel)->x = 0.0f;
+        ((Vec3f *)g_listener_vel)->z = 0.0f;
+        ((Vec3f *)g_listener_vel)->y = 0.0f;
+        ((Vec3f *)g_listener_vel)->x = 0.0f;
     }
 
-    if (vec3_length(((SndVec3f *)g_listener_vel)) > (((SndListenerObj *)g_sound_listener)->doppler_speed * 0.98f)) {
-        ((SndVec3f *)g_listener_vel)->x = ((SndVec3f *)g_listener_vel)->y = ((SndVec3f *)g_listener_vel)->z = 0.0f;
+    if (vec3_length(((Vec3f *)g_listener_vel)) > (((SndListenerObj *)g_sound_listener)->doppler_speed * 0.98f)) {
+        ((Vec3f *)g_listener_vel)->x = ((Vec3f *)g_listener_vel)->y = ((Vec3f *)g_listener_vel)->z = 0.0f;
     }
 
-    sndUpdateListener(((SndListenerObj *)g_sound_listener), ((SndVec3f *)g_listener_pos), ((SndVec3f *)g_listener_vel), ((SndVec3f *)g_listener_dir), ((SndVec3f *)g_listener_up), SND_VOL_MAX);
+    sndUpdateListener(((SndListenerObj *)g_sound_listener), ((Vec3f *)g_listener_pos), ((Vec3f *)g_listener_vel), ((Vec3f *)g_listener_dir), ((Vec3f *)g_listener_up), SND_VOL_MAX);
 }
 
 void sound_reverb_update(f32 delta_time) {
@@ -438,8 +338,8 @@ static inline f32 sound_level_sfx_scale(void) {
 
 void sound_emitter_start_actor(u32 emitter, u32 position, u32 direction, s32 sfx_id) {
 
-    ActorSfxEntry *entry = &k_actor_sfx_table.entries[sfx_id];
-    u16 fx_ex_id = (&k_actor_sfx_table.entries[0].fx_ex_id)[sfx_id * (sizeof(ActorSfxEntry) / sizeof(u16))];
+    ActorSfxEntry *entry = &k_actor_sfx_table[sfx_id];
+    u16 fx_ex_id = (&k_actor_sfx_table[0].fx_ex_id)[sfx_id * (sizeof(ActorSfxEntry) / sizeof(u16))];
 
     if (fx_ex_id != 0) {
         sndAddEmitterEx(
@@ -466,7 +366,7 @@ void sound_emitter_start_actor(u32 emitter, u32 position, u32 direction, s32 sfx
 }
 
 
-inline static f32 sound_vec3_length(EmitVec3f *v)
+inline static f32 sound_vec3_length(Vec3f *v)
 {
   return sqrtf(((v->x * v->x) + (v->y * v->y)) + (v->z * v->z));
 }
@@ -474,7 +374,7 @@ inline static f32 sound_vec3_length(EmitVec3f *v)
 s32 sound_emitter_update_speed_vol(EmitObj *emitter, s32 sfx_id, u8 min_volume, u8 max_volume, f32 *volume, f32 volume_step)
 {
 
-    ActorSfxSpeedCfg *cfg = &k_actor_sfx_table.speed_cfg[sfx_id];
+    ActorSfxEntry *cfg = &k_actor_sfx_table[sfx_id];
     f32 speed;
     f32 speed_norm;
     s32 vol_scaled;
@@ -484,7 +384,7 @@ s32 sound_emitter_update_speed_vol(EmitObj *emitter, s32 sfx_id, u8 min_volume, 
     }
     speed = sqrtf(((emitter->vel.x * emitter->vel.x) + (emitter->vel.y * emitter->vel.y)) + (emitter->vel.z * emitter->vel.z));
     speed_norm = speed;
-    speed_norm = (speed_norm - k_actor_sfx_table.speed_cfg[sfx_id].min_speed) / k_actor_sfx_table.speed_cfg[sfx_id].range;
+    speed_norm = (speed_norm - k_actor_sfx_table[sfx_id].min_speed) / k_actor_sfx_table[sfx_id].speed_range;
     if (volume != ((void *) 0))
     {
         if ((*volume) < speed_norm)
@@ -528,10 +428,10 @@ u16 sound_get_song_group_id(u16 song_id) {
 
     s32 i = 0;
 
-    while (k_song_group_map.lookup_map[i].id != INVALID_IDX_U16 && k_song_group_map.lookup_map[i].id != song_id) {
+    while (k_song_group_map[i].id != INVALID_IDX_U16 && k_song_group_map[i].id != song_id) {
         i++;
     }
-    return k_song_group_map.lookup_map[i].val;
+    return k_song_group_map[i].group;
 }
 
 s32 sound_song_play(u16 song_id, s32 play_params) {
@@ -539,11 +439,11 @@ s32 sound_song_play(u16 song_id, s32 play_params) {
     s32 i;
 
     for (i = 0; i < 16; i++) {
-        if (g_loaded_songs.play[i].id == song_id) {
+        if (g_loaded_songs[i].id == song_id) {
             s32 j;
-            for (j = 0; k_song_group_map.play_map[j].key != INVALID_IDX_U16 && k_song_group_map.play_map[j].key != song_id; j++) {
+            for (j = 0; k_song_group_map[j].id != INVALID_IDX_U16 && k_song_group_map[j].id != song_id; j++) {
             }
-            return sndSeqPlayEx(k_song_group_map.play_map[j].val, song_id, g_loaded_songs.play[i].val, play_params, 0);
+            return sndSeqPlayEx(k_song_group_map[j].group, song_id, (s32)F5_PTR_ADDR(F5_PTR_GET(g_loaded_songs[i].data, void)), play_params, 0);
         }
     }
     return -1;
@@ -555,34 +455,34 @@ void sound_free_song_data(s32 song_id) {
 
     if (song_id == -1) {
         for (i = 0; i < 16; i++) {
-            if (g_loaded_songs.free[i].id != -1) {
-                heap_free(g_loaded_songs.free[i].ptr);
-                g_loaded_songs.free[i].id = -1;
+            if (g_loaded_songs[i].id != -1) {
+                heap_free((s32)F5_PTR_ADDR(F5_PTR_GET(g_loaded_songs[i].data, void)));
+                g_loaded_songs[i].id = -1;
             }
         }
     } else {
         for (i = 0; i < 16; i++) {
-            if (g_loaded_songs.free[i].id == song_id) {
-                heap_free(g_loaded_songs.free[i].ptr);
-                g_loaded_songs.free[i].id = -1;
+            if (g_loaded_songs[i].id == song_id) {
+                heap_free((s32)F5_PTR_ADDR(F5_PTR_GET(g_loaded_songs[i].data, void)));
+                g_loaded_songs[i].id = -1;
             }
         }
     }
 }
 
 s32 sound_get_song_data(s32 song_id) {
-    SongSlotPlay *slot;
+    SongSlot *slot;
     s32 idx;
 
     idx = 0;
-    slot = g_loaded_songs.play;
+    slot = g_loaded_songs;
     do {
         idx += 1;
         if (slot->id == song_id) {
             if (slot) {
-                return slot->val;
+                return (s32)F5_PTR_ADDR(F5_PTR_GET(slot->data, void));
             } else {
-                return slot->val;
+                return (s32)F5_PTR_ADDR(F5_PTR_GET(slot->data, void));
             }
         }
         slot += 1;
@@ -635,18 +535,18 @@ f32 sound_level_dist_scale_get(void) {
 
 void sound_player_engine_apply_reverb(u32 craft_index) {
 
-    SndPlayerCraftMgr *mgr = &g_player_craft_mgr;
-    SndPlayerCraft *craft;
-    SndEngineAudio *audio;
+    BfnPlayerCraftMgr *mgr = &g_player_craft_mgr;
+    BfnPlayerCraftSlot *craft;
+    BFNPlayerCraftState *audio;
     if (craft_index >= 2U) {
         craft = NULL;
     } else {
-        craft = F5_PTR_GET(mgr->ships[craft_index], SndPlayerCraft);
+        craft = F5_PTR_GET(mgr->slots[craft_index], BfnPlayerCraftSlot);
     }
-    audio = F5_PTR_GET(craft->engine_audio, SndEngineAudio);
-    if (audio->active != 0) {
+    audio = F5_PTR_GET(craft->state, BFNPlayerCraftState);
+    if (audio->emitter_active != 0) {
         if (g_current_level_id == LEVEL_ESCAPE_FROM_THEED) {
-            sndFXReverb(sndEmitterVoiceID(audio->emitter, audio), g_sound_reverb_u8);
+            sndFXReverb(sndEmitterVoiceID(audio->engine_emitter, audio), g_sound_reverb_u8);
         }
     }
 }
@@ -736,19 +636,19 @@ void sound_play_2d_sfx_entry(u8 pan, Sfx3dDesc *sfx_entry) {
 }
 
 void sound_play_2d_actor_sfx(u8 pan, s32 sfx_id) {
-    ActorSfxEntry *entry = &k_actor_sfx_table.entries[sfx_id];
+    ActorSfxEntry *entry = &k_actor_sfx_table[sfx_id];
     sndFXStartEx(entry->song_id, entry->vol, pan, 0);
 }
 
 void sound_emitter_update_actor(u32 emitter, u32 position, u32 direction, s32 sfx_id) {
 
-    ActorSfxVolEntry *entry = &k_actor_sfx_table.vol_cfg[sfx_id];
+    ActorSfxEntry *entry = &k_actor_sfx_table[sfx_id];
     sndUpdateEmitter(emitter, position, direction, entry->vol);
 }
 
-s32 sound_emitter_update_speed_pitch(EmitVelObj *emitter, s32 sfx_id) {
+s32 sound_emitter_update_speed_pitch(EmitObj *emitter, s32 sfx_id) {
 
-    ActorSfxPitchCfg *cfg = &k_actor_sfx_table.pitch_cfg[sfx_id];
+    ActorSfxEntry *cfg = &k_actor_sfx_table[sfx_id];
     s32 voice;
     f32 speed;
     f32 speed_norm;
@@ -759,9 +659,9 @@ s32 sound_emitter_update_speed_pitch(EmitVelObj *emitter, s32 sfx_id) {
     if (voice == -1) {
         return 0;
     }
-    speed = sqrtf(((emitter->vx * emitter->vx) + (emitter->vy * emitter->vy)) + (emitter->vz * emitter->vz));
-    speed_norm = (speed - k_actor_sfx_table.pitch_cfg[sfx_id].min_speed) / k_actor_sfx_table.pitch_cfg[sfx_id].speed_range;
-    pitch = (s32)((f32)(&k_actor_sfx_table.pitch_cfg[0].max_pitch)[sfx_id * (sizeof(ActorSfxPitchCfg) / sizeof(u16))] * speed_norm);
+    speed = sqrtf(((emitter->vel.x * emitter->vel.x) + (emitter->vel.y * emitter->vel.y)) + (emitter->vel.z * emitter->vel.z));
+    speed_norm = (speed - k_actor_sfx_table[sfx_id].min_speed) / k_actor_sfx_table[sfx_id].speed_range;
+    pitch = (s32)((f32)(&k_actor_sfx_table[0].max_pitch)[sfx_id * (sizeof(ActorSfxEntry) / sizeof(u16))] * speed_norm);
     if (pitch >= 0) {
         clamped_pitch = pitch;
         if (clamped_pitch >= SND_PITCHBEND_LIMIT) {
@@ -793,7 +693,7 @@ void sound_loop_sfx_start(s32 sfx_id) {
 
     if (g_loop_sfx_active == 0) {
         g_loop_sfx_id = sfx_id;
-        entry = &k_actor_sfx_table.entries[sfx_id];
+        entry = &k_actor_sfx_table[sfx_id];
         g_loop_sfx_voice = sndFXStartEx(entry->song_id, entry->vol, SND_PAN_CENTER, 0);
         g_loop_sfx_active = 1;
     }
@@ -805,7 +705,7 @@ void sound_loop_sfx_update(void) {
 
     if (g_loop_sfx_active != 0) {
         if (sndFXCheck(g_loop_sfx_voice) == -1) {
-            entry = &k_actor_sfx_table.entries[g_loop_sfx_id];
+            entry = &k_actor_sfx_table[g_loop_sfx_id];
             g_loop_sfx_voice = sndFXStartEx(entry->song_id, entry->vol, SND_PAN_CENTER, 0);
             g_loop_sfx_active = 1;
         }

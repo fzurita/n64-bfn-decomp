@@ -4,6 +4,7 @@
 #include "ovl_enums.h"
 #include "n64_pad.h"
 #include "f5_shared_types.h"
+#include "bfn_engine_structs.h"
 
 #define OPT_FLAG_BIT_MASK      0x1F
 #define OPT_U8_MASK            0xFF
@@ -65,37 +66,8 @@ typedef struct OptionsStyle {
     u8 pad_14[0x11];
     s8 line_pad; /* 0x25 */
 } OptionsStyle;
-typedef struct OptionsLayerRec {
-    /* 0x00 */ u8 pad_00[0x4];
-    /* 0x04 */ s16 w;
-    /* 0x06 */ s16 h;
-    /* 0x08 */ F5_PTR_CELL(u16) tile_table;
-    /* 0x0C */ u8 pad_0c[0x4];
-    /* 0x10 */ u32 flags;
-    /* 0x14 */ f32 pos_x;
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1c[0x4];
-    /* 0x20 */ f32 scale_x;
-    /* 0x24 */ f32 scale_y;
-    /* 0x28 */ F5ColorRGBA color;
-    /* 0x2C */ u8 pad_2c[0x8];
-    /* 0x34 */ u8 alpha;
-    /* 0x35 */ u8 pad_35[0x7];
-} OptionsLayerRec;
-typedef struct OptionsGameState {
-    /* 0x00 */ u8 pad_00[0x04];
-    /* 0x04 */ union {
-        u32 w;
-        u32 flags[1];
-    } opt_flags;
-    /* 0x08 */ u32 opt_flags2;
-    /* 0x0C */ u8 music_vol;
-    /* 0x0D */ u8 sfx_vol;
-    /* 0x0E */ u8 voice_vol;
-    /* 0x0F */ u8 pad_0f;
-} OptionsGameState;
 typedef struct BfBarPair {
-    OptionsLayerRec rec[2];
+    BfnUiLayer rec[2];
     u8 active_flag;
     u16 tile_id;
 } BfBarPair;
@@ -173,7 +145,7 @@ extern void ui_layer_place(s32, s32, s32, s32, s32, s32, s32, void *);
 extern void ui_layer_list_insert_sorted();
 extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
-extern void ui_layer_list_set_visible(void *, OptionsLayerRec *, s32);
+extern void ui_layer_list_set_visible(void *, BfnUiLayer *, s32);
 extern s32 sndMasterVolume();
 extern s32 sndOutputMode();
 void ui_screen_options_input(s32 *state_out);
@@ -235,12 +207,12 @@ static __inline__ void options_update_fade(void) {
     u8 vol_idx = g_options_selection;
     f32 pos_y;
     ui_screen_options_slider_update(F5_PTR_GET(g_ui_fade_handle, void), g_options_fade_t, (f32)(g_options_selection * 36U) + -88.0f, vols[vol_idx]);
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 2)->color.a = (u32)((1.0f - g_options_fade_t) * 255.0f);
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 3)->color.a = (u32)(g_options_fade_t * 255.0f);
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 4)->color.a = (u32)(g_options_fade_t * 255.0f);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->color.a = (u32)((1.0f - g_options_fade_t) * 255.0f);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 3)->color.a = (u32)(g_options_fade_t * 255.0f);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 4)->color.a = (u32)(g_options_fade_t * 255.0f);
     pos_y = (f32)(vol_idx * 36) + -73.0f;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 3)->pos_y = pos_y;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 4)->pos_y = pos_y;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 3)->y = pos_y;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 4)->y = pos_y;
 }
 
 s32 ui_screen_options_run(void) {
@@ -276,7 +248,7 @@ loop_top:
             }
             switch (state) {
             case OPT_STATE_FRAME_SLIDE:
-                if (ui_anim_track_eval(0, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[1].pos_x) != 0) {
+                if (ui_anim_track_eval(0, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].x) != 0) {
                     if (g_ui_initialized != 0) {
                         state = OPT_STATE_PANEL_SLIDE;
                     } else {
@@ -285,30 +257,30 @@ loop_top:
                 }
                 break;
             case OPT_STATE_PANEL_SLIDE:
-                ui_anim_track_eval(5, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[7].pos_x);
-                F5_PTR(OptionsLayerRec, g_ui_layer_pool)[8].pos_x = F5_PTR(OptionsLayerRec, g_ui_layer_pool)[7].pos_x;
-                ui_anim_track_eval(1, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[3].pos_x);
-                ui_anim_track_eval(2, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[4].pos_x);
-                ui_anim_track_eval(3, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[5].pos_x);
-                if (ui_anim_track_eval(4, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[6].pos_x) != 0) {
+                ui_anim_track_eval(5, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].x);
+                F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].x = F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].x;
+                ui_anim_track_eval(1, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].x);
+                ui_anim_track_eval(2, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].x);
+                ui_anim_track_eval(3, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].x);
+                if (ui_anim_track_eval(4, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].x) != 0) {
                     state = OPT_STATE_ITEMS_SLIDE;
                     idle_timer = 0.1f;
                 }
                 break;
             case OPT_STATE_ITEMS_SLIDE:
-                ui_anim_track_eval(6, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[9].pos_y);
-                ui_anim_track_eval(7, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[10].pos_y);
-                ui_anim_track_eval(8, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[11].pos_y);
-                F5_PTR(OptionsLayerRec, g_ui_layer_pool)[12].pos_y = F5_PTR(OptionsLayerRec, g_ui_layer_pool)[9].pos_y;
-                F5_PTR(OptionsLayerRec, g_ui_layer_pool)[13].pos_y = F5_PTR(OptionsLayerRec, g_ui_layer_pool)[10].pos_y;
-                F5_PTR(OptionsLayerRec, g_ui_layer_pool)[14].pos_y = F5_PTR(OptionsLayerRec, g_ui_layer_pool)[11].pos_y;
-                ui_anim_track_eval(9, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[15].pos_y);
-                ui_anim_track_eval(0xA, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[16].pos_y);
-                ui_anim_track_eval(0xB, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[17].pos_y);
-                ui_anim_track_eval(0xC, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[18].pos_y);
-                ui_anim_track_eval(0xD, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[19].pos_y);
-                ui_anim_track_eval(0xE, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[20].pos_y);
-                if (ui_anim_track_eval(0xF, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[21].pos_y) != 0) {
+                ui_anim_track_eval(6, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].y);
+                ui_anim_track_eval(7, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[10].y);
+                ui_anim_track_eval(8, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[11].y);
+                F5_PTR(BfnUiLayer, g_ui_layer_pool)[12].y = F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].y;
+                F5_PTR(BfnUiLayer, g_ui_layer_pool)[13].y = F5_PTR(BfnUiLayer, g_ui_layer_pool)[10].y;
+                F5_PTR(BfnUiLayer, g_ui_layer_pool)[14].y = F5_PTR(BfnUiLayer, g_ui_layer_pool)[11].y;
+                ui_anim_track_eval(9, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[15].y);
+                ui_anim_track_eval(0xA, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[16].y);
+                ui_anim_track_eval(0xB, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[17].y);
+                ui_anim_track_eval(0xC, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[18].y);
+                ui_anim_track_eval(0xD, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[19].y);
+                ui_anim_track_eval(0xE, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[20].y);
+                if (ui_anim_track_eval(0xF, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[21].y) != 0) {
                     state = OPT_STATE_INPUT;
                 }
                 break;
@@ -399,7 +371,7 @@ void ui_screen_options_input(s32 *state_out) {
     OptionsStyle *selected_style;
 
     ui_anim_track_eval(0x14, &alpha);
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 2)->alpha = (u8)(u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->alpha = (u8)(u32)alpha;
 
     if (input_pressed_buttons(0) & F5_PAD_CONFIRM) {
         ui_sfx_move();
@@ -459,13 +431,13 @@ void ui_screen_options_input(s32 *state_out) {
 
     ui_text_layout(1, unselected_text, 1.0f, -1);
     ui_text_layout(2, selected_text, 1.0f, -1);
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 2)->alpha = (u8)(u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->alpha = (u8)(u32)alpha;
     primary_style = &g_options_styles[0];
     selected_style = &g_options_styles[1];
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 2)->pos_y = primary_style->base_y
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->y = primary_style->base_y
         + (f32)(primary_style->line_pad + F5_PTR_GET(F5_PTR_GET(g_ui_fonts[1], OptionsFont)->font, OptionsFontData)->line_pad) * primary_style->scale_y * (f32)g_options_selection
         + (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_fonts[1], OptionsFont)->font, OptionsFontData)->line_height - 6) * 0.5f * (selected_style->scale_y - primary_style->scale_y);
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].pos_y = (f32)(g_options_selection * 0x24) + -98.0f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].y = (f32)(g_options_selection * 0x24) + -98.0f;
 }
 
 const char k_str_s_s[8] = "%s %s";
@@ -475,7 +447,7 @@ void ui_screen_options_toggle(s32 *state_out) {
     switch (g_options_mode) {
     case OPT_MODE_GAME:
         if (g_options_selection < 4U) {
-            ((OptionsGameState *)g_game_ctx)->opt_flags.flags[(g_options_selection + 1) >> 5] ^= (1 << ((g_options_selection + 1) & OPT_FLAG_BIT_MASK));
+            ((EngineGameState *)g_game_ctx)->opt_flags.flags[(g_options_selection + 1) >> 5] ^= (1 << ((g_options_selection + 1) & OPT_FLAG_BIT_MASK));
         } else {
             ui_anim_begin_in();
             g_options_fade_done = 1;
@@ -485,11 +457,11 @@ void ui_screen_options_toggle(s32 *state_out) {
     case OPT_MODE_AUDIO:
         if (g_options_selection < 3U) {
             g_options_fade_t = 0.0f;
-            g_options_last_sfx_volume = ((OptionsGameState *)g_game_ctx)->sfx_vol;
-            g_options_last_voice_volume = ((OptionsGameState *)g_game_ctx)->voice_vol;
+            g_options_last_sfx_volume = ((BfnGameCtx *)g_game_ctx)->gain_b[1];
+            g_options_last_voice_volume = ((BfnGameCtx *)g_game_ctx)->gain_b[2];
             *state_out = OPT_STATE_VOL_FADE_IN;
         } else if (g_options_selection < 4U) {
-            ((OptionsGameState *)g_game_ctx)->opt_flags.w ^= GAME_OPT_MONO_AUDIO;
+            ((BfnGameCtx *)g_game_ctx)->flags ^= GAME_OPT_MONO_AUDIO;
         } else {
             ui_anim_begin_in();
             g_options_fade_done = 1;
@@ -522,7 +494,7 @@ void *ui_screen_options_item_text(u32 item_idx) {
         if (item_idx < 4U) {
             label_str = string_table_get(item_idx + 0x98);
             toggle_str_id = 0xFE;
-            if (((OptionsGameState *)g_game_ctx)->opt_flags.flags[(item_idx + 1) >> 5] & (mode << ((item_idx + 1) & OPT_FLAG_BIT_MASK))) {
+            if (((EngineGameState *)g_game_ctx)->opt_flags.flags[(item_idx + 1) >> 5] & (mode << ((item_idx + 1) & OPT_FLAG_BIT_MASK))) {
                 toggle_str_id = 0xFD;
             }
             sprintf(&g_options_text_buf, k_str_s_s, label_str, string_table_get(toggle_str_id));
@@ -534,7 +506,7 @@ void *ui_screen_options_item_text(u32 item_idx) {
         str_id = item_idx + 0x9E;
         if (item_idx == 3) {
             str_id = 0xA5;
-            if (!(((OptionsGameState *)g_game_ctx)->opt_flags.w & GAME_OPT_MONO_AUDIO)) {
+            if (!(((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_MONO_AUDIO)) {
                 str_id = 0xA4;
             }
         }
@@ -554,8 +526,8 @@ void ui_screen_options_fade_update(s32 *state_out) {
         if (g_options_fade_done != 0) {
             ui_text_layout(6, string_table_get(0xFA), 1.0f, -1);
             ui_text_layout(7, string_table_get(0xFB), 1.0f, -1);
-            F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 6)->color.a = 0;
-            F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 7)->color.a = 0;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 6)->color.a = 0;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 7)->color.a = 0;
             g_options_fade_flags = 0;
             g_options_reset_choice = OPT_RESET_NO;
             *state_out = OPT_STATE_RESET_OUT;
@@ -564,21 +536,21 @@ void ui_screen_options_fade_update(s32 *state_out) {
             *state_out = OPT_STATE_RESET_IN;
         }
         if (g_options_mode == OPT_MODE_ROOT) {
-            F5_PTR(OptionsLayerRec, g_ui_layer_pool)[21].w = (g_options_extended_mode != 0);
+            F5_PTR(BfnUiLayer, g_ui_layer_pool)[21].w = (g_options_extended_mode != 0);
         } else {
-            F5_PTR(OptionsLayerRec, g_ui_layer_pool)[21].w = 0;
+            F5_PTR(BfnUiLayer, g_ui_layer_pool)[21].w = 0;
         }
     }
     if (g_options_fade_done == 0) {
-        F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 0)->color.a = (u32)selected_alpha;
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 0)->color.a = (u32)selected_alpha;
     }
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 1)->color.a = (u32)other_alpha;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 2)->color.a = (u32)selected_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 1)->color.a = (u32)other_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->color.a = (u32)selected_alpha;
     for (i = 0; i < 7U; i++) {
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 15].color.a = (u32)((i == g_options_selection) ? selected_alpha : other_alpha);
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 15].color.a = (u32)((i == g_options_selection) ? selected_alpha : other_alpha);
     }
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].color.a = (u32)selected_alpha;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 2)->alpha = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].color.a = (u32)selected_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->alpha = 0xFF;
 }
 
 void ui_screen_options_fade_in(s32 *state_out) {
@@ -587,19 +559,19 @@ void ui_screen_options_fade_in(s32 *state_out) {
     u32 i;
 
     g_options_selection = 0;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].pos_y = -300.0f;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].y = -300.0f;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].color.a = 0xFF;
     for (i = 0; i < 7U; i++) {
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 15].color.a = 0xFF;
-        ui_anim_track_eval(i + 9, &F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 15].pos_y);
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 15].color.a = 0xFF;
+        ui_anim_track_eval(i + 9, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 15].y);
     }
     if (ui_anim_track_eval(0x12, &fade_alpha) != 0) {
         *state_out = OPT_STATE_INPUT;
     }
     if (g_options_fade_done == 0) {
-        F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 0)->color.a = (u32)fade_alpha;
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 0)->color.a = (u32)fade_alpha;
     }
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 1)->color.a = (u32)fade_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 1)->color.a = (u32)fade_alpha;
     if (*state_out == OPT_STATE_INPUT) {
         g_options_fade_done = 0;
     }
@@ -616,14 +588,14 @@ void ui_screen_options_fade_out(s32 *state_out) {
         } else {
             ui_anim_begin_in();
             ui_screen_options_text_update();
-            F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 1)->color.a = 0;
+            F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 1)->color.a = 0;
             g_options_fade_flags = 0;
             *state_out = OPT_STATE_RESET_IN;
         }
     }
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 5)->color.a = (u32)fade_alpha;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 6)->color.a = (u32)fade_alpha;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 7)->color.a = (u32)fade_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->color.a = (u32)fade_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 6)->color.a = (u32)fade_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 7)->color.a = (u32)fade_alpha;
 }
 
 void ui_screen_options_reset_input(s32 *state_out) {
@@ -683,9 +655,9 @@ void ui_screen_options_reset_input(s32 *state_out) {
     ui_text_layout(6, string_table_get(0xFA), yes_scale, -1);
     ui_text_layout(7, string_table_get(0xFB), no_scale, -1);
     slot_idx = choice + 6;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 6)->alpha = yes_alpha;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 7)->alpha = no_alpha;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, slot_idx)->pos_y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, OptionsFont)->font, OptionsFontData)->line_height - 6) * 0.5f * g_options_screen_cfg_b[slot_idx].scale_y * 0.20000005f;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 6)->alpha = yes_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 7)->alpha = no_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, slot_idx)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, OptionsFont)->font, OptionsFontData)->line_height - 6) * 0.5f * g_options_screen_cfg_b[slot_idx].scale_y * 0.20000005f;
 }
 
 void ui_screen_options_text_init(void) {
@@ -694,14 +666,14 @@ void ui_screen_options_text_init(void) {
     ui_screen_options_text_update();
     ui_text_layout(3, string_table_get(0xF5), 1.0f, -1);
     ui_text_layout(4, string_table_get(0xF6), 1.0f, -1);
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 3)->color.a = 0;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 4)->color.a = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 3)->color.a = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 4)->color.a = 0;
     ui_text_layout(5, string_table_get(0xF8), 1.0f, -1);
     ui_text_layout(6, string_table_get(0xFA), 1.0f, -1);
     ui_text_layout(7, string_table_get(0xFB), 1.0f, -1);
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 5)->color.a = 0;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 6)->color.a = 0;
-    F5_PTR_AT(OptionsLayerRec, g_ui_text_slots, 7)->color.a = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->color.a = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 6)->color.a = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 7)->color.a = 0;
     ui_text_layout(8, string_table_get(0xE8), 1.0f, -1);
     ui_text_layout(9, string_table_get(0xE9), 1.0f, -1);
 }
@@ -750,7 +722,7 @@ void ui_screen_options_volume_input(s32 *state_out) {
     }
 }
 
-static __inline__ F5ColorRGBA *ui_options_item_color(OptionsLayerRec *item) {
+static __inline__ F5ColorRGBA *ui_options_item_color(BfnUiLayer *item) {
     return &item[9].color;
 }
 
@@ -761,10 +733,10 @@ void ui_screen_options_layer_init(void) {
     ui_layer_place(0, 10, 0, 0, 4, 7, 0x02400000, NULL);
     color_rgb_bytes_store(0x3A, 0x34, 0x30);
     ui_layer_place(1, 0, 1, 0xFF, 1, 1, 0x02400003, NULL);
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[1].color.r = 0;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[1].color.g = 0;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[1].color.b = 0;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[1].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.a = 0xFF;
 
     ui_layer_place(2, 3, 2, 0x14, 1, 6, 0x02400010, &g_options_layer_cfg_a);
     ui_layer_place(3, 4, 3, 0x1E, 1, 1, 0x02400000, NULL);
@@ -776,35 +748,35 @@ void ui_screen_options_layer_init(void) {
 
     for (i = 0; i < 6; i++) {
         ui_layer_place(i + 9, 7, (i >= 3) ? 10 : 9, 0x28, 1, 4, (i >= 3) ? 0x02403003 : 0x02401003, NULL);
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 9].color.r = 0xFF;
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 9].color.g = 0xFF;
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 9].color.b = 0xFF;
-        ui_options_item_color(&F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i])->a = (i == 1 || i == 4) ? 0xFF : 0x7F;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 9].color.r = 0xFF;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 9].color.g = 0xFF;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 9].color.b = 0xFF;
+        ui_options_item_color(&F5_PTR(BfnUiLayer, g_ui_layer_pool)[i])->a = (i == 1 || i == 4) ? 0xFF : 0x7F;
     }
 
     for (i = 0; i < 7; i++) {
         ui_layer_place(i + 15, 5, 11, 0x28, 1, 1, 0x02401003, NULL);
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 15].color.r = 0xFF;
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 15].color.g = 0xFF;
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 15].color.b = 0xFF;
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[i + 15].color.a = 0xFF;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 15].color.r = 0xFF;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 15].color.g = 0xFF;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 15].color.b = 0xFF;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[i + 15].color.a = 0xFF;
     }
 
     if (g_options_extended_mode == 0) {
-        F5_PTR(OptionsLayerRec, g_ui_layer_pool)[21].w = 0;
+        F5_PTR(BfnUiLayer, g_ui_layer_pool)[21].w = 0;
     }
 
     ui_layer_place(22, 6, 12, 0x28, 1, 1, 0x02401003, NULL);
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].color.r = 0xFF;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].color.g = 0xFF;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].color.b = 0xFF;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[22].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].color.a = 0xFF;
 
     ui_layer_place(23, 8, 13, 10, 2, 1, 0x02401013, &g_options_layer_cfg_b);
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[23].color.r = 0xFF;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[23].color.g = 0xFF;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[23].color.b = 0xFF;
-    F5_PTR(OptionsLayerRec, g_ui_layer_pool)[23].color.a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[23].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[23].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[23].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[23].color.a = 0xFF;
 }
 
 void ui_screen_options_mode_init(void) {
@@ -859,21 +831,21 @@ void ui_screen_options_slider_create(void *layer_list, u8 priority) {
 BfBarPair *ui_screen_options_slider_alloc(s16 x, s16 y)
 {
     BfBarPair *pair = heap_alloc(sizeof(BfBarPair), 0);
-    OptionsLayerRec *rec0;
-    OptionsLayerRec *rec1;
+    BfnUiLayer *rec0;
+    BfnUiLayer *rec1;
     mem_zero_dcache(pair, sizeof(BfBarPair));
     rec0 = &pair->rec[0];
     rec1 = &pair->rec[1];
     pair->tile_id = g_ui_slider_tex;
-    rec0->pos_x = (rec1->pos_x = x);
-    rec0->pos_y = (rec1->pos_y = y);
-    rec0->scale_x = (rec1->scale_x = 1.0f);
-    rec0->scale_y = (rec1->scale_y = 1.0f);
-    F5_PTR_SET(rec0->tile_table, u16, (F5_PTR_SET(rec1->tile_table, u16, &pair->tile_id)));
-    rec0->flags |= OPT_SLIDER_LAYER_FLAGS;
+    rec0->x = (rec1->x = x);
+    rec0->y = (rec1->y = y);
+    rec0->sx = (rec1->sx = 1.0f);
+    rec0->sy = (rec1->sy = 1.0f);
+    F5_PTR_SET(rec0->tex_or_flags, u16, (F5_PTR_SET(rec1->tex_or_flags, u16, &pair->tile_id)));
+    rec0->user_data |= OPT_SLIDER_LAYER_FLAGS;
     rec0->w = (rec1->w = 1);
     rec0->h = (rec1->h = 1);
-    rec1->flags |= OPT_SLIDER_LAYER_FLAGS;
+    rec1->user_data |= OPT_SLIDER_LAYER_FLAGS;
     rec0->color = g_options_color_a;
     rec1->color = g_options_color_b;
     return pair;
@@ -881,19 +853,19 @@ BfBarPair *ui_screen_options_slider_alloc(s16 x, s16 y)
 
 void ui_screen_options_slider_update(void *layer_list, f32 fade_t, f32 pos_y, u8 volume) {
 
-    OptionsLayerRec *fill_rec = (OptionsLayerRec *)F5_PTR_GET(g_options_slider, BfBarPair);
-    OptionsLayerRec *bg_rec = &fill_rec[1];
+    BfnUiLayer *fill_rec = (BfnUiLayer *)F5_PTR_GET(g_options_slider, BfBarPair);
+    BfnUiLayer *bg_rec = &fill_rec[1];
     u32 alpha;
     s32 vis;
 
-    fill_rec->scale_x = (f32)volume / 127.0f;
+    fill_rec->sx = (f32)volume / 127.0f;
     alpha = (u32)(fade_t * 255.0f);
     bg_rec->color.a = alpha;
     fill_rec->color.a = alpha;
-    bg_rec->pos_y = pos_y;
-    fill_rec->pos_y = pos_y;
+    bg_rec->y = pos_y;
+    fill_rec->y = pos_y;
     vis = 0;
-    if (fade_t != 0.0f && fill_rec->scale_x != 0.0f) {
+    if (fade_t != 0.0f && fill_rec->sx != 0.0f) {
         vis = 1;
     }
     ui_layer_list_set_visible(layer_list, fill_rec, vis);
@@ -907,9 +879,9 @@ s32 audio_voice_volume_scale(u8 scale) {
 void ui_screen_options_audio_apply(void)
 {
 
-    OptionsGameState *game_state;
-    game_state = (OptionsGameState *)g_game_ctx;
-    sndMasterVolume(((OptionsGameState *)g_game_ctx)->music_vol, 0, 1, 0);
-    sndMasterVolume(game_state->sfx_vol, 0, 0, 1);
-    sndOutputMode(((OptionsGameState *)g_game_ctx)->opt_flags.w & GAME_OPT_MONO_AUDIO);
+    BfnGameCtx *game_state;
+    game_state = (BfnGameCtx *)g_game_ctx;
+    sndMasterVolume(((BfnGameCtx *)g_game_ctx)->gain_b[0], 0, 1, 0);
+    sndMasterVolume(game_state->gain_b[1], 0, 0, 1);
+    sndOutputMode(((BfnGameCtx *)g_game_ctx)->flags & GAME_OPT_MONO_AUDIO);
 }

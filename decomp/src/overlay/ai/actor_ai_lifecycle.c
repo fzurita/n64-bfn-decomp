@@ -1,6 +1,7 @@
 /* Merged Pure-C TU: overlay/rs3d/actor_ai_lifecycle (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
+#include "bfn_engine_structs.h"
 
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -48,14 +49,6 @@ typedef struct {
     f32 x, y, z;
     f32 fx, fy, fz;
 } ReticleCamPose;
-typedef struct {
-    u8 pad_00[0x6C];
-    F5_PTR_CELL(ReticleCamPose) cam;
-} ReticlePlayerShip;
-typedef struct {
-    f32 x, y, z;
-    u8 pad[0x34];
-} ReticleVec3Buf;
 typedef struct {
     u8 pad_00[0x10];
     union {
@@ -160,44 +153,17 @@ typedef struct {
     u8 alert_state;
     F5_PTR_CELL(void) extra_data;
 } ActorAiState;
-typedef struct SectorModelDef {
-    u8 pad_00[0x58];
-    Vec3f bounds_center;
-} SectorModelDef;
-typedef struct SectorModelInst {
-    F5_PTR_CELL(SectorModelDef) model_def;
-    u8 pad_04[0x0A];
-    s16 sector_id;
-    u8 pad_10[0x14];
-    u8 world_mtx[0x30];
-} SectorModelInst;
-typedef struct {
-    u8 pad_00[8];
-    F5_PTR_CELL(Vec3f) pose_ptr;
-    F5_PTR_CELL(SectorModelInst) model_inst;
-    F5_PTR_CELL(ActorAiState) ai_state;
-    s32 actor_id;
-} ActorEntry;
-typedef struct WorldSectorOrigin {
-    u8 pad_0[0x34];
-    f32 origin_x;
-    f32 origin_y;
-    f32 origin_z;
-} WorldSectorOrigin;
-typedef struct WorldSectorHolder {
-    F5_PTR_CELL(WorldSectorOrigin) origin;
-} WorldSectorHolder;
 
 extern s32 g_entity_list_units;
-extern F5_PTR_CELL(ReticlePlayerShip) g_player_ship;
+extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern u8 g_current_level_id;
 extern s32 g_script_vars[];
 extern u8 g_is_indoor_sector_level;
-extern F5_PTR_CELL(WorldSectorHolder) g_world_sector;
+extern F5_PTR_CELL(BfnWorldRef) g_world_sector;
 
 extern void *heap_alloc(s32, s32);
 extern void heap_free(void *);
-extern f32 vec3_normalize(ReticleVec3Buf *);
+extern f32 vec3_normalize(F5Vec3fPadded *);
 extern s32 actor_list_iter_begin(s32, s32 *);
 extern s32 actor_list_iter_next(s32 *);
 extern void mem_zero_dcache(void *, s32);
@@ -373,18 +339,18 @@ void actor_ai_pool_free(ActorAiPoolSlot *slot) {
 
 void actor_ai_update_reticle_fade(void) {
 
-    ReticleVec3Buf delta;
+    F5Vec3fPadded delta;
     s32 iter;
     ReticleCamPose *cam;
     s32 actor_id;
 
-    cam = F5_PTR_GET(F5_PTR_GET(g_player_ship, ReticlePlayerShip)->cam, ReticleCamPose);
+    cam = F5_PTR_GET(F5_PTR_GET(g_player_ship, BfnPlayerCraftSlot)->state, ReticleCamPose);
     actor_id = actor_list_iter_begin(g_entity_list_units, &iter);
     if (actor_id != INVALID_IDX_U16) {
         do {
-            ActorEntry *entry = actor_get_entry(actor_id);
+            BfnActorEntry *entry = actor_get_entry(actor_id);
             if (entry != NULL) {
-                ActorAiState *ai_unit = F5_PTR_GET(entry->ai_state, ActorAiState);
+                ActorAiState *ai_unit = F5_PTR_GET(entry->ai_sub, ActorAiState);
                 if (ai_unit != NULL) {
                     f32 dot;
                     f32 target_alpha;
@@ -417,7 +383,7 @@ void actor_ai_update_reticle_fade(void) {
     }
 }
 
-s32 actor_ai_create(F5_PTR_CELL(ActorAiState) *out_state, ActorEntry *task_entry, AiLevelSpawnDef *spawn_def, s32 allocation_size, void (*init_callback)(ActorEntry *, void *, s32), s32 callback_data) {
+s32 actor_ai_create(F5_PTR_CELL(ActorAiState) *out_state, BfnActorEntry *task_entry, AiLevelSpawnDef *spawn_def, s32 allocation_size, void (*init_callback)(BfnActorEntry *, void *, s32), s32 callback_data) {
 
     ActorAiState *ai_state = actor_ai_pool_alloc(allocation_size + 0x278);
 
@@ -427,12 +393,12 @@ s32 actor_ai_create(F5_PTR_CELL(ActorAiState) *out_state, ActorEntry *task_entry
 
         F5_PTR_SET(*out_state, ActorAiState, ai_state);
         mem_zero_dcache(&ai_state->flags, 0x26C);
-        actor_id = task_entry->actor_id;
+        actor_id = task_entry->id;
         F5_PTR_SET(ai_state->spawn_def, AiLevelSpawnDef, spawn_def);
         ai_state->offscreen_timer = 10;
         ai_state->flags = AI_STATE_FLAG_ALIVE;
         ai_state->reticle_alpha.i = 0;
-        F5_PTR_SET(task_entry->pose_ptr, Vec3f, &ai_state->pos.v);
+        F5_PTR_SET(task_entry->pose, void, &ai_state->pos.v);
         ai_state->actor_id = actor_id;
         ai_state->pos.v = spawn_def->pos.v;
         pose_set_euler(&ai_state->pos.v, spawn_def->ax, spawn_def->ay, spawn_def->az);
@@ -451,7 +417,7 @@ s32 actor_ai_create(F5_PTR_CELL(ActorAiState) *out_state, ActorEntry *task_entry
         ai_state->weapon0_cb = 0;
         ai_state->weapon1_cb = 0;
         ai_state->alert_state = spawn_def->init_alert_state;
-        F5_PTR_SET(task_entry->ai_state, ActorAiState, ai_state);
+        F5_PTR_SET(task_entry->ai_sub, void, ai_state);
         spawn_cond = level_obj_get_spawn_cond(spawn_def);
         if (spawn_cond != NULL) {
             if (spawn_cond->despawn_enabled != 0 && ((ai_state->flags ^ AI_STATE_FLAG_FROM_SPAWNER) & AI_STATE_FLAG_FROM_SPAWNER)) {
@@ -579,7 +545,7 @@ s32 actor_spawner_trigger(ActorSpawnerDef *spawner_def, s32 entry_index) {
     AiLevelSpawnDef *spawn_def;
     AiSpawnScriptDef *spawn_cond;
     s32 actor_id;
-    ActorEntry *actor_entry;
+    BfnActorEntry *actor_entry;
     s32 var_idx;
 
     for (idx = 0; idx < 5; idx++) {
@@ -624,7 +590,7 @@ s32 actor_spawner_trigger(ActorSpawnerDef *spawner_def, s32 entry_index) {
     if (actor_entry == NULL) {
         return 0;
     }
-    F5_PTR_SET(F5_PTR_GET(actor_entry->ai_state, ActorAiState)->spawner, ActorSpawnerDef, spawner_def);
+    F5_PTR_SET(F5_PTR_GET(actor_entry->ai_sub, ActorAiState)->spawner, ActorSpawnerDef, spawner_def);
     var_idx = get_spawner_var_idx(spawner_def->counter_var_ref);
     if (var_idx != 0) {
         g_script_vars[var_idx]++;
@@ -682,20 +648,20 @@ void actor_ai_update_sector(ActorAiState *sector_state) {
 
     f32 world_offset[3];
     f32 sector_coords[3];
-    SectorModelInst *model_inst;
-    ActorEntry *actor_entry;
-    WorldSectorOrigin *sector;
+    BfnHobInst *model_inst;
+    BfnActorEntry *actor_entry;
+    BfnWorldHeader *sector;
     if (g_is_indoor_sector_level != 0) {
         actor_entry = actor_get_entry(sector_state->actor_id);
         if (actor_entry != NULL) {
-            model_inst = F5_PTR_GET(actor_entry->model_inst, SectorModelInst);
+            model_inst = F5_PTR_GET(actor_entry->model, BfnHobInst);
             if (model_inst != NULL) {
-                mtx34_rotate_vec3(model_inst->world_mtx, &F5_PTR_GET(model_inst->model_def, SectorModelDef)->bounds_center, world_offset);
-                sector = F5_PTR_GET(F5_PTR_GET(g_world_sector, WorldSectorHolder)->origin, WorldSectorOrigin);
-                sector_coords[0] = ((sector_state->pos.v.x + world_offset[0]) / 10.0f) + sector->origin_x;
-                sector_coords[1] = ((sector_state->pos.v.z + world_offset[2]) / 10.0f) + sector->origin_y;
-                sector_coords[2] = (-(sector_state->pos.v.y + world_offset[1]) / 10.0f) + sector->origin_z;
-                F5_PTR_GET(actor_entry->model_inst, SectorModelInst)->sector_id = world_find_sector(sector_coords, INVALID_IDX_U16);
+                mtx34_rotate_vec3(model_inst->world_mtx, &F5_PTR_GET(model_inst->def, BfnHobModelDef)->bounds_center, world_offset);
+                sector = F5_PTR_GET(F5_PTR_GET(g_world_sector, BfnWorldRef)->hdr, BfnWorldHeader);
+                sector_coords[0] = ((sector_state->pos.v.x + world_offset[0]) / 10.0f) + sector->offset.x;
+                sector_coords[1] = ((sector_state->pos.v.z + world_offset[2]) / 10.0f) + sector->offset.y;
+                sector_coords[2] = (-(sector_state->pos.v.y + world_offset[1]) / 10.0f) + sector->offset.z;
+                F5_PTR_GET(actor_entry->model, BfnHobInst)->sector_id = world_find_sector(sector_coords, INVALID_IDX_U16);
             }
         }
     }

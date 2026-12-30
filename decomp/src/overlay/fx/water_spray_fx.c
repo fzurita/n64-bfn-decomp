@@ -6,6 +6,7 @@
 #include "f5_shared_types.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef enum WaterSprayKind {
     WATER_SPRAY_ATTACHED = 0,
@@ -89,15 +90,6 @@ typedef struct {
 } Pose64;
 
 typedef struct {
-    f32 x, y, z, w;
-} Quat;
-
-typedef struct {
-    Quat q;
-    u8 pad[0x30];
-} Quat64;
-
-typedef struct {
     f32 m[12];
 } Mat3x4;
 
@@ -108,10 +100,6 @@ typedef struct {
 typedef struct {
     s32 w[12];
 } PoseWords;
-
-typedef struct {
-    u8 raw[0x40];
-} ScratchBuf64;
 
 typedef struct {
     F5ColorRGBA color;
@@ -137,35 +125,12 @@ typedef struct {
 } Vec3;
 
 typedef struct {
-    /* 0x00 */ char name[0x3C];
-    /* 0x3C */ f32 scale;
-    /* 0x40 */ u8 pad40[0x10];
-    /* 0x50 */ f32 radius;
-    /* 0x54 */ u8 pad54[0x14];
-    /* 0x68 */ Vec3f bbox_min;
-    /* 0x74 */ Vec3f bbox_max;
-} HobModelInfo;
-
-typedef struct {
-    /* 0x00 */ F5_PTR_CELL(HobModelInfo) info;
-    /* 0x04 */ u8 pad04[0xA];
-    /* 0x0E */ u16 room_idx;
-    /* 0x10 */ u8 pad10[0x14];
-    /* 0x24 */ f32 mtx[3][4];
-    /* 0x54 */ u32 pad54;
-    /* 0x58 */ F5_PTR_CELL(void) geom;
-    /* 0x5C */ u32 render_flags;
-    /* 0x60 */ u8 pad60[0x38];
-} HobModelInst;
-
-typedef struct {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ F5_PTR_CELL(void) data;
-    /* 0x08 */ F5_PTR_CELL(Transform30) pose_ptr;
-    /* 0x0C */ F5_PTR_CELL(HobModelInst) model_inst;
-    /* 0x10 */ F5_PTR_CELL(void) ai_sub;
-    /* 0x14 */ s32 id;
-} FxActor;
+    BfnHobInst base;        /* 0x00 .. 0x54 */
+    u32 pad54;              /* 0x54 */
+    F5_PTR_CELL(void) geom; /* 0x58 */
+    u32 render_flags;       /* 0x5C */
+    u8 pad60[0x38];
+} WakeHobInst;
 
 typedef struct {
     f32 dt;
@@ -175,7 +140,7 @@ typedef struct {
 
 typedef struct {
     Transform30 xform;              /* 0x00 .. 0x30 */
-    F5_PTR_CELL(HobModelInst) mesh; /* 0x30 */
+    F5_PTR_CELL(BfnHobInst) mesh;   /* 0x30 */
     Vec3f scale;                    /* 0x34 .. 0x40 */
     F5ColorRGBA col;                /* 0x40 .. 0x44 */
     f32 radius;                     /* 0x44 */
@@ -263,14 +228,6 @@ typedef struct {
     u16 flags;
     u8 pad82[0xC0 - 0x82];
 } ParticleEmitterDesc;
-
-typedef struct {
-    u16 surface_type;
-    f32 x;
-    f32 y;
-    f32 z;
-    u8 pad10[0x30];
-} HitInfo;
 
 typedef struct {
     Vec3f pos;
@@ -411,8 +368,8 @@ typedef struct {
 typedef struct {
     Transform30 left_xform;     /* 0x000 .. 0x030 */
     Transform30 right_xform;    /* 0x030 .. 0x060 */
-    HobModelInst m0;            /* 0x060 .. 0x0F8 */
-    HobModelInst m1;            /* 0x0F8 .. 0x190 */
+    WakeHobInst m0;             /* 0x060 .. 0x0F8 */
+    WakeHobInst m1;             /* 0x0F8 .. 0x190 */
     Vec3f scale;                /* 0x190 .. 0x19C */
     Vec3f scaleVel;             /* 0x19C .. 0x1A8 */
     u8 r;                       /* 0x1A8 */
@@ -683,7 +640,7 @@ typedef struct {
     Vec3f fwd;
     Vec3f up;
     Vec3f vel;
-    F5_PTR_CELL(HobModelInst) model;
+    F5_PTR_CELL(BfnHobInst) model;
     Vec3f spin_axis;
     f32 spin_speed;
     s32 bounce_timer;
@@ -1056,9 +1013,9 @@ extern void tex_load_pack(const char *, const char *, void *, s32, s32);
 extern void sfx_model_clone_variants(void *, const char *, void *, s32);
 extern f32 math_asinf(f32);
 extern f32 sinf(f32);
-extern HobModelInst *hob_inst_create_cloned_mesh(char *);
-extern void hob_inst_tint_vertex_colors(HobModelInst *, F5ColorRGBA *);
-extern void hob_inst_update_mesh_flags(HobModelInst *, s32, s32, s32, s32, s32);
+extern BfnHobInst *hob_inst_create_cloned_mesh(char *);
+extern void hob_inst_tint_vertex_colors(BfnHobInst *, F5ColorRGBA *);
+extern void hob_inst_update_mesh_flags(BfnHobInst *, s32, s32, s32, s32, s32);
 extern void actor_destroy(s32);
 extern void particle_emitter_add_force_field(s32, void *);
 extern void smoke_puff_spawn(void *, f32, void *, f32);
@@ -1070,13 +1027,13 @@ extern void node_pending_pair_clear(void *);
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
 extern f32 __cosf(f32);
 extern void ion_spark_spawn(void *, f32, void *);
-extern void hob_inst_create_simple(s32, HobModelInst *);
-extern void hob_inst_set_rgba_clamped(HobModelInst *, u8 *);
+extern void hob_inst_create_simple(s32, WakeHobInst *);
+extern void hob_inst_set_rgba_clamped(WakeHobInst *, u8 *);
 extern void mem_zero_dcache(void *, s32);
 extern void *heap_alloc(s32, s32);
 extern void c_memcpy(void *, void *, s32);
-extern void mtx34_transform_point(ScratchBuf64 *, void *, Vec3f *);
-extern void mtx34_rotate_vec3(ScratchBuf64 *, void *, Vec3f *);
+extern void mtx34_transform_point(F5Mtx3x3Padded *, void *, Vec3f *);
+extern void mtx34_rotate_vec3(F5Mtx3x3Padded *, void *, Vec3f *);
 extern s32 smoke_column_spawn(Transform30 *, f32, Vec3f *, Vec3f *, f32, void *, s32);
 extern s32 string_compare_strlen_bound(const char *, const char *);
 extern s32 actor_list_iter_begin(s32, s32 *);
@@ -1094,7 +1051,7 @@ extern u8 *res_load_by_name(char *, s32);
 extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern f32 math_acos_via_asin_complement(f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern void quat_from_unit_axis_angle(Quat64 *, Vec3f *, f32);
+extern void quat_from_unit_axis_angle(F5Vec4fPadded *, Vec3f *, f32);
 extern void pose_rotate_axis_angle(Transform30 *, Vec3f *, f32, s32);
 extern void sound_play_3d_weapon_sfx(Transform30 *, s32);
 extern void random_cone_dir_offset(Vec3f *, Vec3f *, f32, s32, s32, s32, s32);
@@ -1105,7 +1062,7 @@ f32 fx_rand_float(void);
 s32 fx_rand_int(void);
 f32 fx_dist_to_camera(Vec3f *target);
 void spark_arc_spawn_tmp(s32 actor_id, void *out_local, f32 radius_scale);
-f32 ground_follow_height(FxActor *actor, Vec3f *query_pos, s32 include_water);
+f32 ground_follow_height(BfnActorEntry *actor, Vec3f *query_pos, s32 include_water);
 void firework_spawn(void *pose, f32 duration, Vec3 *scale, void *axis, f32 radius, void *palette);
 
 extern f32 g_water_spray_count;
@@ -1128,7 +1085,7 @@ extern f32 terrain_get_height_with_water(f32, f32, void *);
 extern void explosion_spawn(void *, f32, s32, f32, s32);
 extern void debris_chunk_spawn(void *, void *, f32, f32, f32, s32);
 extern s32 actor_create(s32, s32, s32, u8);
-extern FxActor *actor_get_entry(s32);
+extern BfnActorEntry *actor_get_entry(s32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern s32 hob_sphere_frustum_cull(void *, void *, f32);
 extern u8 g_entity_list_targetable[];
@@ -1182,11 +1139,11 @@ void water_fx_assets_init(void) {
     }
 }
 
-s32 actor_water_spray_handler(FxActor *actor_obj, u16 msg_id, SprayArg2 *event_data) {
+s32 actor_water_spray_handler(BfnActorEntry *actor_obj, u16 msg_id, SprayArg2 *event_data) {
 
     F5Vec3fPadded shock_pos;
     F5Vec3fPadded draw_scale;
-    SprayObj *spray = (SprayObj *)F5_PTR_GET(actor_obj->data, void);
+    SprayObj *spray = (SprayObj *)F5_PTR_GET(actor_obj->state, void);
 
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
@@ -1204,12 +1161,12 @@ s32 actor_water_spray_handler(FxActor *actor_obj, u16 msg_id, SprayArg2 *event_d
             switch (type) {
                 case WATER_SPRAY_ATTACHED: {
                     f32 r1, r2;
-                    F5_PTR_SET(spray->mesh, HobModelInst, hob_inst_create(k_str_wtrspray, 0));
-                    hob_inst_update_mesh_flags(F5_PTR_GET(spray->mesh, HobModelInst), 0, 0x09010000, 0, 0, 0);
+                    F5_PTR_SET(spray->mesh, BfnHobInst, hob_inst_create(k_str_wtrspray, 0));
+                    hob_inst_update_mesh_flags(F5_PTR_GET(spray->mesh, BfnHobInst), 0, 0x09010000, 0, 0, 0);
                     spray->xform = *(Transform30 *)actor_get_pose(spray->parentId);
                     spray->xform.pos.y = terrain_get_height_raw(spray->xform.pos.x, spray->xform.pos.z, 0);
                     spray->xform.vel.x = spray->xform.vel.y = spray->xform.vel.z = 0.0f;
-                    spray->radius = F5_PTR_GET(F5_PTR_GET(spray->mesh, HobModelInst)->info, HobModelInfo)->radius * maxS;
+                    spray->radius = F5_PTR_GET(F5_PTR_GET(spray->mesh, BfnHobInst)->def, BfnHobModelDef)->bound_radius * maxS;
                     r1 = fx_rand_float();
                     spray->base_y = spray->scale.y;
                     spray->wave_a = fabsf(2.0f * (r1 - 0.5f));
@@ -1222,8 +1179,8 @@ s32 actor_water_spray_handler(FxActor *actor_obj, u16 msg_id, SprayArg2 *event_d
                 case WATER_SPRAY_RING:
                 case WATER_SPRAY_WAVE:
                 case WATER_SPRAY_TINTED:
-                    F5_PTR_SET(spray->mesh, HobModelInst, hob_inst_create_cloned_mesh(k_str_wtrspray));
-                    hob_inst_update_mesh_flags(F5_PTR_GET(spray->mesh, HobModelInst), 0, 0x09010000, 0, 0, 0);
+                    F5_PTR_SET(spray->mesh, BfnHobInst, hob_inst_create_cloned_mesh(k_str_wtrspray));
+                    hob_inst_update_mesh_flags(F5_PTR_GET(spray->mesh, BfnHobInst), 0, 0x09010000, 0, 0, 0);
                     spray->xform.pos = *F5_PTR_GET(event_data->init.pos, Vec3f);
                     spray->xform.fwd.x = 0.0f;
                     spray->xform.fwd.y = 0.0f;
@@ -1243,8 +1200,8 @@ s32 actor_water_spray_handler(FxActor *actor_obj, u16 msg_id, SprayArg2 *event_d
                         spray->col.b = 0xFF;
                         spray->col.a = 0xFF;
                     }
-                    hob_inst_tint_vertex_colors(F5_PTR_GET(spray->mesh, HobModelInst), &spray->col);
-                    spray->radius = F5_PTR_GET(F5_PTR_GET(spray->mesh, HobModelInst)->info, HobModelInfo)->radius * maxS;
+                    hob_inst_tint_vertex_colors(F5_PTR_GET(spray->mesh, BfnHobInst), &spray->col);
+                    spray->radius = F5_PTR_GET(F5_PTR_GET(spray->mesh, BfnHobInst)->def, BfnHobModelDef)->bound_radius * maxS;
                     if (spray->type == WATER_SPRAY_WAVE || spray->type == WATER_SPRAY_TINTED) {
                         spray->wave_b = event_data->init.amplitude;
                         spray->wave_a = math_asinf(spray->scale.y / spray->wave_b);
@@ -1258,15 +1215,15 @@ s32 actor_water_spray_handler(FxActor *actor_obj, u16 msg_id, SprayArg2 *event_d
             break;
         }
         case ACTOR_MSG_FREE:
-            if (F5_PTR_GET(spray->mesh, HobModelInst) != NULL) {
+            if (F5_PTR_GET(spray->mesh, BfnHobInst) != NULL) {
                 switch (spray->type) {
                     case WATER_SPRAY_ATTACHED:
-                        hob_inst_destroy(F5_PTR_GET(spray->mesh, HobModelInst));
+                        hob_inst_destroy(F5_PTR_GET(spray->mesh, BfnHobInst));
                         break;
                     case WATER_SPRAY_RING:
                     case WATER_SPRAY_WAVE:
                     case WATER_SPRAY_TINTED:
-                        hob_inst_destroy(F5_PTR_GET(spray->mesh, HobModelInst));
+                        hob_inst_destroy(F5_PTR_GET(spray->mesh, BfnHobInst));
                         break;
                 }
             }
@@ -1323,7 +1280,7 @@ s32 actor_water_spray_handler(FxActor *actor_obj, u16 msg_id, SprayArg2 *event_d
                         spray->scale.x += ds;
                         spray->scale.z += ds;
                         spray->col.a = (u32)(255.0f - (spray->timer * 255.0f));
-                        hob_inst_tint_vertex_colors(F5_PTR_GET(spray->mesh, HobModelInst), &spray->col);
+                        hob_inst_tint_vertex_colors(F5_PTR_GET(spray->mesh, BfnHobInst), &spray->col);
                         if (spray->type == WATER_SPRAY_WAVE || spray->type == WATER_SPRAY_TINTED) {
                             spray->wave_a += spray->base_y * spray->rate * dt;
                             spray->scale.y = sinf(spray->wave_a) * spray->wave_b;
@@ -1357,15 +1314,15 @@ s32 actor_water_spray_handler(FxActor *actor_obj, u16 msg_id, SprayArg2 *event_d
                 draw_scale.y = spray->scale.y * spray->intensity;
                 draw_scale.z = spray->scale.z;
                 if (spray->intensity > 0.0f) {
-                    pose_to_mtx34_vec_scale(F5_PTR_GET(spray->mesh, HobModelInst)->mtx, &spray->xform, (Vec3f *)&draw_scale);
-                    hob_inst_submit_visible(event_data, F5_PTR_GET(spray->mesh, HobModelInst), &spray->xform, spray->radius, 3);
+                    pose_to_mtx34_vec_scale(F5_PTR_GET(spray->mesh, BfnHobInst)->world_mtx, &spray->xform, (Vec3f *)&draw_scale);
+                    hob_inst_submit_visible(event_data, F5_PTR_GET(spray->mesh, BfnHobInst), &spray->xform, spray->radius, 3);
                 }
                 return 1;
             }
             if (type >= 0) {
                 if (type < 4) {
-                    pose_to_mtx34_vec_scale(F5_PTR_GET(spray->mesh, HobModelInst)->mtx, &spray->xform, &spray->scale);
-                    hob_inst_submit_visible(event_data, F5_PTR_GET(spray->mesh, HobModelInst), &spray->xform, spray->radius, 3);
+                    pose_to_mtx34_vec_scale(F5_PTR_GET(spray->mesh, BfnHobInst)->world_mtx, &spray->xform, &spray->scale);
+                    hob_inst_submit_visible(event_data, F5_PTR_GET(spray->mesh, BfnHobInst), &spray->xform, spray->radius, 3);
                 }
             }
             break;
@@ -1560,7 +1517,7 @@ s32 smoke_trail_emitter_spawn(Vec3f *origin, s32 owner_id, f32 radius_scale, f32
 
 s32 weapon_impact_fx_spawn(Vec3f *impact_pos, Vec3f *impact_dir, s32 shooter_id, s32 unused_arg, u16 room_idx, s32 smoke_xform) {
 
-    HitInfo hit_info;
+    BfnRayHit hit_info;
     f32 debris_vel[16];
     MatInfo surface_basis;
     F5Vec3fPadded water_pos;
@@ -1575,7 +1532,7 @@ s32 weapon_impact_fx_spawn(Vec3f *impact_pos, Vec3f *impact_dir, s32 shooter_id,
     surface_kind = 2;
     if (g_has_heightmap_terrain != 0) {
         y = terrain_get_height_with_water(impact_pos->x, impact_pos->z, &hit_info);
-        surface_kind = (hit_info.surface_type == SURFACE_WATER);
+        surface_kind = ((u16)hit_info.type == SURFACE_WATER);
     }
 
     if (surface_kind == 0) {
@@ -1600,9 +1557,9 @@ s32 weapon_impact_fx_spawn(Vec3f *impact_pos, Vec3f *impact_dir, s32 shooter_id,
     }
 
     if (surface_kind == 1) {
-        water_pos.x = hit_info.x;
+        water_pos.x = hit_info.pos.x;
         water_pos.y = y;
-        water_pos.z = hit_info.z;
+        water_pos.z = hit_info.pos.z;
         ground_dust_burst_spawn((Vec3f *)(Vec3f *)&water_pos, 0.01f, 0.6f);
         surface_basis.pos = *(Vec3f *)&water_pos;
         surface_basis.hit_flag = 0;
@@ -1649,14 +1606,14 @@ void actor_local_to_world_pos(s32 actor_id, Vec3f *out_extents, Vec3f *out_cente
     Mat4f actor_mtx;
     F5Vec3fPadded world_min;
     F5Vec3fPadded world_max;
-    HobModelInst *model = F5_PTR_GET(actor_get_entry(actor_id)->model_inst, HobModelInst);
-    HobModelInfo *geom = F5_PTR_GET(model->info, HobModelInfo);
-    f32 *rot_mtx = &model->mtx[0][0];
+    BfnHobInst *model = F5_PTR_GET(actor_get_entry(actor_id)->model, BfnHobInst);
+    BfnHobModelDef *geom = F5_PTR_GET(model->def, BfnHobModelDef);
+    f32 *rot_mtx = &model->world_mtx[0][0];
     Vec3f *bbox_min = &geom->bbox_min;
     Vec3f *bbox_max = &geom->bbox_max;
 
-    mtx34_transform_point((ScratchBuf64 *)rot_mtx, bbox_min, (Vec3f *)(Vec3f *)&world_min);
-    mtx34_transform_point((ScratchBuf64 *)rot_mtx, bbox_max, (Vec3f *)(Vec3f *)&world_max);
+    mtx34_transform_point((F5Mtx3x3Padded *)rot_mtx, bbox_min, (Vec3f *)(Vec3f *)&world_min);
+    mtx34_transform_point((F5Mtx3x3Padded *)rot_mtx, bbox_max, (Vec3f *)(Vec3f *)&world_max);
 
     out_extents->x = (bbox_max->x - bbox_min->x) * col_len(rot_mtx[0], rot_mtx[3], rot_mtx[6]);
     out_extents->y = (bbox_max->y - bbox_min->y) * col_len(rot_mtx[1], rot_mtx[4], rot_mtx[7]);
@@ -1668,17 +1625,17 @@ void actor_local_to_world_pos(s32 actor_id, Vec3f *out_extents, Vec3f *out_cente
         out_center->z = world_min.z + (world_max.z - world_min.z) * 0.5f;
         pose_to_mtx34_scaled(&actor_mtx, actor_get_pose(actor_id), 1.0f);
         mtx_inverse_3x3(&inv_mtx, &actor_mtx);
-        mtx34_transform_point((ScratchBuf64 *)&inv_mtx, out_center, (Vec3f *)out_center);
+        mtx34_transform_point((F5Mtx3x3Padded *)&inv_mtx, out_center, (Vec3f *)out_center);
     }
 }
 
-s32 actor_spark_arc_handler(FxActor *actor_obj, u16 msg_id, SparkArcSpawnArg *event_data) {
+s32 actor_spark_arc_handler(BfnActorEntry *actor_obj, u16 msg_id, SparkArcSpawnArg *event_data) {
 
     f32 owner_mtx[16];
     SparkArcData *spark;
     void *node_hdr;
 
-    spark = (SparkArcData *)F5_PTR_GET(actor_obj->data, void);
+    spark = (SparkArcData *)F5_PTR_GET(actor_obj->state, void);
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
             f32 init_size;
@@ -1688,8 +1645,8 @@ s32 actor_spark_arc_handler(FxActor *actor_obj, u16 msg_id, SparkArcSpawnArg *ev
             f32 anim_frame;
             f32 alpha_val;
             s32 rand_bits;
-            F5_PTR_SET(actor_obj->data, void, heap_alloc(0xEC, 0));
-            spark = (SparkArcData *)F5_PTR_GET(actor_obj->data, void);
+            F5_PTR_SET(actor_obj->state, void, heap_alloc(0xEC, 0));
+            spark = (SparkArcData *)F5_PTR_GET(actor_obj->state, void);
             node_hdr = &spark->node_hdr;
             spark->node_c = 0;
             spark->node_b = 0;
@@ -1767,7 +1724,7 @@ s32 actor_spark_arc_handler(FxActor *actor_obj, u16 msg_id, SparkArcSpawnArg *ev
                     spark->size_delta = (2.0f * next_size) - next_size;
                 }
                 pose_to_mtx34_scaled(owner_mtx, actor_get_pose(spark->owner_id), 1.0f);
-                mtx34_transform_point((ScratchBuf64 *)owner_mtx, spark->local_offset, (Vec3f *)spark);
+                mtx34_transform_point((F5Mtx3x3Padded *)owner_mtx, spark->local_offset, (Vec3f *)spark);
             } else {
                 actor_destroy(actor_obj->id);
             }
@@ -1786,9 +1743,9 @@ static const Vec3f sUpVec = { 0.0f, 1.0f, 0.0f };
 
 void fx_random_dir_toward_camera(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitude, s32 angle_span_deg, s32 angle_min_deg, u8 use_up_cone) {
 
-    Quat64 q_rot;
-    Quat64 q_yaw;
-    Quat64 q_roll;
+    F5Vec4fPadded q_rot;
+    F5Vec4fPadded q_yaw;
+    F5Vec4fPadded q_roll;
     F5Vec3fPadded right_vec;
     F5Vec3fPadded up_vec;
     F5Vec3fPadded ortho_up;
@@ -1796,10 +1753,10 @@ void fx_random_dir_toward_camera(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitud
 
     if (use_up_cone == 0) {
         if (angle_span_deg == 0) {
-            quat_from_unit_axis_angle((Quat64 *)&q_rot, (Vec3f *)&cam->up, (f32)angle_min_deg);
+            quat_from_unit_axis_angle(&q_rot, (Vec3f *)&cam->up, (f32)angle_min_deg);
         } else {
-            quat_from_unit_axis_angle((Quat64 *)&q_yaw, (Vec3f *)&cam->up, (f32)(angle_min_deg + (fx_rand_int() % angle_span_deg)));
-            quat_from_unit_axis_angle((Quat64 *)&q_roll, (Vec3f *)&cam->fwd, (f32)fx_rand_int());
+            quat_from_unit_axis_angle(&q_yaw, (Vec3f *)&cam->up, (f32)(angle_min_deg + (fx_rand_int() % angle_span_deg)));
+            quat_from_unit_axis_angle(&q_roll, (Vec3f *)&cam->fwd, (f32)fx_rand_int());
             quat_multiply(&q_roll, &q_yaw, &q_rot);
         }
         quat_rotate_vector(&q_rot, &cam->fwd, out_dir);
@@ -1816,7 +1773,7 @@ void fx_random_dir_toward_camera(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitud
             ortho_up.z /= len;
             vec3_cross((Vec3f *)(Vec3f *)&up_vec, (Vec3f *)&cam->fwd, (Vec3f *)(Vec3f *)&ortho_up);
             vec3_normalize((Vec3f *)&up_vec);
-            quat_from_unit_axis_angle((Quat64 *)&q_rot, (Vec3f *)&cam->fwd, -math_asinf(three_component_dot_product((Vec3f *)(Vec3f *)&right_vec, (Vec3f *)(Vec3f *)&up_vec)) * RAD2DEG_F);
+            quat_from_unit_axis_angle(&q_rot, (Vec3f *)&cam->fwd, -math_asinf(three_component_dot_product((Vec3f *)(Vec3f *)&right_vec, (Vec3f *)(Vec3f *)&up_vec)) * RAD2DEG_F);
             quat_rotate_vector(&q_rot, &cam->up, (Vec3f *)&ortho_up);
         }
         vec3_cross((Vec3f *)(Vec3f *)&right_vec, (Vec3f *)(Vec3f *)&ortho_up, (Vec3f *)&cam->fwd);
@@ -1825,8 +1782,8 @@ void fx_random_dir_toward_camera(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitud
             quat_rotate_vector(&q_rot, (Vec3f *)&ortho_up, out_dir);
         }
     } else {
-        quat_from_unit_axis_angle((Quat64 *)&q_yaw, (Vec3f *)&cam->fwd, (f32)(angle_min_deg + (fx_rand_int() % angle_span_deg)));
-        quat_from_unit_axis_angle((Quat64 *)&q_roll, (Vec3f *)&cam->up, (f32)fx_rand_int());
+        quat_from_unit_axis_angle(&q_yaw, (Vec3f *)&cam->fwd, (f32)(angle_min_deg + (fx_rand_int() % angle_span_deg)));
+        quat_from_unit_axis_angle(&q_roll, (Vec3f *)&cam->up, (f32)fx_rand_int());
         quat_multiply(&q_roll, &q_yaw, &q_rot);
         quat_rotate_vector(&q_rot, &cam->up, out_dir);
     }
@@ -1839,12 +1796,12 @@ void fx_random_dir_toward_camera(Vec3f *out_scaled, Vec3f *out_dir, f32 magnitud
 
 const u32 k_ro_water_spray_cyan_rgba[1] = { 0xE7FAFFFFU };
 
-s32 actor_glow_pulse_handler(FxActor *actor_obj, u16 msg_id, GlowPulseArg *event_data) {
+s32 actor_glow_pulse_handler(BfnActorEntry *actor_obj, u16 msg_id, GlowPulseArg *event_data) {
 
     F5Vec3fPadded to_cam;
     GlowPulseData *glow;
 
-    glow = (GlowPulseData *)F5_PTR_GET(actor_obj->data, void);
+    glow = (GlowPulseData *)F5_PTR_GET(actor_obj->state, void);
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
             GlowPulseSpawnArg *init = (GlowPulseSpawnArg *)event_data;
@@ -1987,7 +1944,7 @@ void spark_arc_spawn(s32 actor_id, Vec3f *out_world, Vec3f *out_local, f32 radiu
         *out_local = *(Vec3f *)&local_pt;
     }
     pose_to_mtx34_scaled(&actor_mtx, obj, 1.0f);
-    mtx34_transform_point((ScratchBuf64 *)&actor_mtx, (Vec3f *)&local_pt, (Vec3f *)out_world);
+    mtx34_transform_point((F5Mtx3x3Padded *)&actor_mtx, (Vec3f *)&local_pt, (Vec3f *)out_world);
 }
 
 void spark_arc_spawn_between(s32 actor_id, Vec3f *out_origin, Vec3f *out_u_edge, Vec3f *out_v_edge, f32 radius_scale) {
@@ -2002,18 +1959,18 @@ void spark_arc_spawn_between(s32 actor_id, Vec3f *out_origin, Vec3f *out_u_edge,
     corner.x = center.x - ((extents.x * 0.5f) * radius_scale);
     corner.y = center.y + ((extents.y * 0.5f) * radius_scale);
     corner.z = center.z - ((extents.z * 0.5f) * radius_scale);
-    mtx34_transform_point((ScratchBuf64 *)&actor_mtx, &corner, (Vec3f *)out_origin);
+    mtx34_transform_point((F5Mtx3x3Padded *)&actor_mtx, &corner, (Vec3f *)out_origin);
     corner.x = center.x + ((extents.x * 0.5f) * radius_scale);
     corner.y = center.y + ((extents.y * 0.5f) * radius_scale);
     corner.z = center.z - ((extents.z * 0.5f) * radius_scale);
-    mtx34_transform_point((ScratchBuf64 *)&actor_mtx, &corner, (Vec3f *)&corner);
+    mtx34_transform_point((F5Mtx3x3Padded *)&actor_mtx, &corner, (Vec3f *)&corner);
     out_u_edge->x = corner.x - out_origin->x;
     out_u_edge->y = corner.y - out_origin->y;
     out_u_edge->z = corner.z - out_origin->z;
     corner.x = center.x - ((extents.x * 0.5f) * radius_scale);
     corner.y = center.y + ((extents.y * 0.5f) * radius_scale);
     corner.z = center.z + ((extents.z * 0.5f) * radius_scale);
-    mtx34_transform_point((ScratchBuf64 *)&actor_mtx, &corner, (Vec3f *)&corner);
+    mtx34_transform_point((F5Mtx3x3Padded *)&actor_mtx, &corner, (Vec3f *)&corner);
     out_v_edge->x = corner.x - out_origin->x;
     out_v_edge->y = corner.y - out_origin->y;
     out_v_edge->z = corner.z - out_origin->z;
@@ -2190,20 +2147,20 @@ static inline s32 clamp_idx(s32 x) {
     return 5;
 }
 
-s32 actor_craft_wake_handler(FxActor *actor_obj, u16 msg_id, DualFxArg2 *event_data) {
+s32 actor_craft_wake_handler(BfnActorEntry *actor_obj, u16 msg_id, DualFxArg2 *event_data) {
 
     F5Vec3fPadded cross;
-    Quat64 quat;
-    Quat64 quat_2;
-    Quat64 quat_3;
-    DualFxObj *wake = (DualFxObj *)F5_PTR_GET(actor_obj->data, void);
+    F5Vec4fPadded quat;
+    F5Vec4fPadded quat_2;
+    F5Vec4fPadded quat_3;
+    DualFxObj *wake = (DualFxObj *)F5_PTR_GET(actor_obj->state, void);
 
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
             Vec3f *off;
             Transform30 *src;
             wake = (DualFxObj *)heap_alloc(0x1BC, 0);
-            F5_PTR_SET(actor_obj->data, void, wake);
+            F5_PTR_SET(actor_obj->state, void, wake);
             hob_inst_create_simple(g_wake_model, &wake->m0);
             wake->m0.render_flags = (wake->m0.render_flags & WAKE_RENDER_MODE_CLEAR_MASK) | WAKE_RENDER_FLAGS_WATER;
             hob_inst_create_simple(g_wake_model, &wake->m1);
@@ -2219,14 +2176,14 @@ s32 actor_craft_wake_handler(FxActor *actor_obj, u16 msg_id, DualFxArg2 *event_d
             wake->left_xform.pos.x -= cross.x * event_data->init.spread;
             wake->left_xform.pos.y -= cross.y * event_data->init.spread;
             wake->left_xform.pos.z -= cross.z * event_data->init.spread;
-            quat_from_unit_axis_angle((Quat64 *)&quat.q, (Vec3f *)(Vec3f *)&cross, event_data->init.yaw);
-            quat_from_unit_axis_angle((Quat64 *)&quat_2.q, (Vec3f *)&wake->left_xform.fwd, -event_data->init.pitch);
-            quat_multiply(&quat_2.q, &quat.q, &quat_3.q);
-            quat_2.q = quat_3.q;
-            quat_from_unit_axis_angle((Quat64 *)&quat_3.q, (Vec3f *)&wake->left_xform.up, -event_data->init.roll);
-            quat_multiply(&quat_3.q, &quat_2.q, &quat.q);
-            quat_rotate_vector(&quat.q, &wake->left_xform.fwd, &wake->left_xform.fwd);
-            quat_rotate_vector(&quat.q, &wake->left_xform.up, &wake->left_xform.up);
+            quat_from_unit_axis_angle(&quat, (Vec3f *)(Vec3f *)&cross, event_data->init.yaw);
+            quat_from_unit_axis_angle(&quat_2, (Vec3f *)&wake->left_xform.fwd, -event_data->init.pitch);
+            quat_multiply(&quat_2, &quat, &quat_3);
+            *(Quat *)&quat_2 = *(Quat *)&quat_3;
+            quat_from_unit_axis_angle(&quat_3, (Vec3f *)&wake->left_xform.up, -event_data->init.roll);
+            quat_multiply(&quat_3, &quat_2, &quat);
+            quat_rotate_vector(&quat, &wake->left_xform.fwd, &wake->left_xform.fwd);
+            quat_rotate_vector(&quat, &wake->left_xform.up, &wake->left_xform.up);
             if (event_data->init.ground_follow != 0.0f) {
                 wake->left_xform.pos.y += (ground_follow_height(actor_obj, (Vec3f *)&wake->left_xform, 1) - wake->left_xform.pos.y) * event_data->init.ground_follow;
             }
@@ -2239,14 +2196,14 @@ s32 actor_craft_wake_handler(FxActor *actor_obj, u16 msg_id, DualFxArg2 *event_d
             wake->right_xform.pos.x += cross.x * event_data->init.spread;
             wake->right_xform.pos.y += cross.y * event_data->init.spread;
             wake->right_xform.pos.z += cross.z * event_data->init.spread;
-            quat_from_unit_axis_angle((Quat64 *)&quat.q, (Vec3f *)(Vec3f *)&cross, event_data->init.yaw);
-            quat_from_unit_axis_angle((Quat64 *)&quat_2.q, (Vec3f *)&wake->right_xform.fwd, event_data->init.pitch);
-            quat_multiply(&quat_2.q, &quat.q, &quat_3.q);
-            quat_2.q = quat_3.q;
-            quat_from_unit_axis_angle((Quat64 *)&quat_3.q, (Vec3f *)&wake->right_xform.up, event_data->init.roll);
-            quat_multiply(&quat_3.q, &quat_2.q, &quat.q);
-            quat_rotate_vector(&quat.q, &wake->right_xform.fwd, &wake->right_xform.fwd);
-            quat_rotate_vector(&quat.q, &wake->right_xform.up, &wake->right_xform.up);
+            quat_from_unit_axis_angle(&quat, (Vec3f *)(Vec3f *)&cross, event_data->init.yaw);
+            quat_from_unit_axis_angle(&quat_2, (Vec3f *)&wake->right_xform.fwd, event_data->init.pitch);
+            quat_multiply(&quat_2, &quat, &quat_3);
+            *(Quat *)&quat_2 = *(Quat *)&quat_3;
+            quat_from_unit_axis_angle(&quat_3, (Vec3f *)&wake->right_xform.up, event_data->init.roll);
+            quat_multiply(&quat_3, &quat_2, &quat);
+            quat_rotate_vector(&quat, &wake->right_xform.fwd, &wake->right_xform.fwd);
+            quat_rotate_vector(&quat, &wake->right_xform.up, &wake->right_xform.up);
             if (event_data->init.ground_follow != 0.0f) {
                 wake->right_xform.pos.y += (ground_follow_height(actor_obj, (Vec3f *)&wake->right_xform, 1) - wake->right_xform.pos.y) * event_data->init.ground_follow;
             }
@@ -2260,7 +2217,7 @@ s32 actor_craft_wake_handler(FxActor *actor_obj, u16 msg_id, DualFxArg2 *event_d
                 wake->r = wake->g = wake->b = 0xFF;
             }
             wake->a = 0xFF;
-            wake->cull_radius = F5_PTR_GET(wake->m0.info, HobModelInfo)->radius * 1.5f;
+            wake->cull_radius = F5_PTR_GET(wake->m0.base.def, BfnHobModelDef)->bound_radius * 1.5f;
             wake->scale.x = 0.6f;
             wake->scale.y = 0.6f;
             wake->scale.z = event_data->init.width * 0.6f;
@@ -2297,11 +2254,11 @@ s32 actor_craft_wake_handler(FxActor *actor_obj, u16 msg_id, DualFxArg2 *event_d
         }
         case ACTOR_MSG_DRAW:
             if (wake->mode != 2) {
-                pose_to_mtx34_vec_scale(wake->m0.mtx, &wake->left_xform, &wake->scale);
+                pose_to_mtx34_vec_scale(wake->m0.base.world_mtx, &wake->left_xform, &wake->scale);
                 hob_inst_submit_visible(event_data, &wake->m0, &wake->left_xform, wake->cull_radius, 3);
             }
             if (wake->mode != 1) {
-                pose_to_mtx34_vec_scale(wake->m1.mtx, &wake->right_xform, &wake->scale);
+                pose_to_mtx34_vec_scale(wake->m1.base.world_mtx, &wake->right_xform, &wake->scale);
                 hob_inst_submit_visible(event_data, &wake->m1, &wake->right_xform, wake->cull_radius, 3);
             }
             break;
@@ -2398,13 +2355,13 @@ inline static void vec3_set_all(Vec3f *dst, f32 v)
     dst->z = v;
 }
 
-s32 actor_spark_burst_handler(FxActor *actor_obj, u16 msg_id, SparkBurstArg *event_data)
+s32 actor_spark_burst_handler(BfnActorEntry *actor_obj, u16 msg_id, SparkBurstArg *event_data)
 {
 
     Vec3f draw_scale;
     SparkBurstData *burst;
     SparkBurstData *alloc_burst;
-    burst = (SparkBurstData *)F5_PTR_GET(actor_obj->data, void);
+    burst = (SparkBurstData *)F5_PTR_GET(actor_obj->state, void);
     switch (msg_id)
     {
         case ACTOR_MSG_INIT:
@@ -2417,7 +2374,7 @@ s32 actor_spark_burst_handler(FxActor *actor_obj, u16 msg_id, SparkBurstArg *eve
             void *col_ptr;
             u32 alpha_val;
             alloc_burst = (SparkBurstData *) heap_alloc(0x13C, 0);
-            F5_PTR_SET(actor_obj->data, void, alloc_burst);
+            F5_PTR_SET(actor_obj->state, void, alloc_burst);
             burst = alloc_burst;
             mem_zero_dcache(burst, 0x13C);
             F5_PTR_SET(burst->xform_ptr, void, &burst->render_node);
@@ -2517,9 +2474,9 @@ s32 actor_spark_burst_handler(FxActor *actor_obj, u16 msg_id, SparkBurstArg *eve
 
 }
 
-s32 actor_wake_ripple_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_wake_ripple_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
-    WakeRippleData *data = (WakeRippleData *)F5_PTR_GET(actor_obj->data, void);
+    WakeRippleData *data = (WakeRippleData *)F5_PTR_GET(actor_obj->state, void);
     s32 i;
 
     switch (msg_id) {
@@ -2527,9 +2484,9 @@ s32 actor_wake_ripple_handler(FxActor *actor_obj, u16 msg_id, void *event_data) 
         WakeRippleSpawnArg *init_msg = (WakeRippleSpawnArg *)event_data;
         WakeRippleEmitter *sub;
 
-        F5_PTR_SET(actor_obj->data, void, heap_alloc(0x9C4, 0));
-        data = (WakeRippleData *)F5_PTR_GET(actor_obj->data, void);
-        F5_PTR_SET(actor_obj->pose_ptr, Transform30, (Transform30 *)&data->basis);
+        F5_PTR_SET(actor_obj->state, void, heap_alloc(0x9C4, 0));
+        data = (WakeRippleData *)F5_PTR_GET(actor_obj->state, void);
+        F5_PTR_SET(actor_obj->pose, void, (Transform30 *)&data->basis);
         mem_zero_dcache(data, 0x9C4);
         F5_PTR_SET(data->xform_ptr, void, &data->render_node);
         F5_PTR_SET(data->render_node, void, &data->node_hdr);
@@ -2574,8 +2531,8 @@ s32 actor_wake_ripple_handler(FxActor *actor_obj, u16 msg_id, void *event_data) 
         data->basis = *F5_PTR_GET(((WakeRippleDesc *)F5_PTR_GET(init_msg->desc, void))->basis, Mat3x4);
         data->owner_id = ((WakeRippleDesc *)F5_PTR_GET(init_msg->desc, void))->owner_id;
         if (data->owner_id != INVALID_IDX_U16) {
-            ScratchBuf64 inv_mtx;
-            ScratchBuf64 owner_mtx;
+            F5Mtx3x3Padded inv_mtx;
+            F5Mtx3x3Padded owner_mtx;
             pose_to_mtx34_scaled(&owner_mtx, actor_get_pose(data->owner_id), 1.0f);
             mtx_inverse_3x3((Mat4f *)&inv_mtx, (Mat4f *)&owner_mtx);
             mtx34_transform_point(&inv_mtx, &data->basis, &data->local_x);
@@ -2603,7 +2560,7 @@ s32 actor_wake_ripple_handler(FxActor *actor_obj, u16 msg_id, void *event_data) 
         } else if (data->owner_id != INVALID_IDX_U16) {
             Transform30 *tgt = actor_get_pose(data->owner_id);
             if (tgt != NULL) {
-                ScratchBuf64 owner_mtx;
+                F5Mtx3x3Padded owner_mtx;
                 pose_to_mtx34_scaled(&owner_mtx, tgt, 1.0f);
                 mtx34_transform_point(&owner_mtx, &data->local_x, (Vec3f *)&data->basis.m[0]);
                 mtx34_rotate_vec3(&owner_mtx, &data->local_y, (Vec3f *)&data->basis.m[3]);
@@ -2619,7 +2576,7 @@ s32 actor_wake_ripple_handler(FxActor *actor_obj, u16 msg_id, void *event_data) 
         break;
     }
     case ACTOR_MSG_DRAW: {
-        FxUpdateRenderArg *render_msg = (FxUpdateRenderArg *)event_data;
+        BfnRenderDrawCtx *render_msg = (BfnRenderDrawCtx *)event_data;
         if (data->fade_ticks == 0) {
             void *prev;
             pose_to_mtx34_vec_scale(&data->mtx, &data->basis, &data->scale);
@@ -2633,17 +2590,17 @@ s32 actor_wake_ripple_handler(FxActor *actor_obj, u16 msg_id, void *event_data) 
     return 1;
 }
 
-s32 actor_scrap_debris_handler(FxActor *actor_obj, u16 msg_id, ScrapDebrisArg *event_data) {
+s32 actor_scrap_debris_handler(BfnActorEntry *actor_obj, u16 msg_id, ScrapDebrisArg *event_data) {
 
     char model_name[0x40];
     f32 spin_quat[16];
     ScrapDebrisData *debris;
 
-    debris = (ScrapDebrisData *)F5_PTR_GET(actor_obj->data, void);
+    debris = (ScrapDebrisData *)F5_PTR_GET(actor_obj->state, void);
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
             f32 fwd_len;
-            HobModelInst *m;
+            BfnHobInst *m;
             debris->pos = *F5_PTR_GET(event_data->init.pos, Vec3f);
             debris->vel = *F5_PTR_GET(event_data->init.vel, Vec3f);
             debris->fwd.x = 0.0f;
@@ -2653,7 +2610,7 @@ s32 actor_scrap_debris_handler(FxActor *actor_obj, u16 msg_id, ScrapDebrisArg *e
             debris->up.x = 0.0f;
             debris->up.y = 1.0f;
             debris->up.z = 0.0f;
-            F5_PTR_SET(actor_obj->pose_ptr, Transform30, (Transform30 *)debris);
+            F5_PTR_SET(actor_obj->pose, void, (Transform30 *)debris);
             debris->spin_axis.y = 0.0f;
             debris->spin_axis.x = -debris->vel.z;
             debris->spin_axis.z = debris->vel.x;
@@ -2671,15 +2628,15 @@ s32 actor_scrap_debris_handler(FxActor *actor_obj, u16 msg_id, ScrapDebrisArg *e
             __builtin_memcpy(model_name, "n_crap_X", 9);
             model_name[7] = (fx_rand_int() % 7) + '1';
             m = hob_inst_create(model_name, 0);
-            m->room_idx = event_data->init.room_idx;
-            F5_PTR_SET(debris->model, HobModelInst, m);
-            debris->scale *= F5_PTR_GET(m->info, HobModelInfo)->scale;
+            m->sector_id = event_data->init.room_idx;
+            F5_PTR_SET(debris->model, BfnHobInst, m);
+            debris->scale *= F5_PTR_GET(m->def, BfnHobModelDef)->model_scale;
             actor_list_add((*(s32 *)g_entity_list_targetable), actor_obj);
             return 1;
         }
         case ACTOR_MSG_FREE:
-            if (F5_PTR_GET(debris->model, HobModelInst) != NULL) {
-                hob_inst_destroy(F5_PTR_GET(debris->model, HobModelInst));
+            if (F5_PTR_GET(debris->model, BfnHobInst) != NULL) {
+                hob_inst_destroy(F5_PTR_GET(debris->model, BfnHobInst));
             }
             return 1;
         case ACTOR_MSG_UPDATE: {
@@ -2708,15 +2665,15 @@ s32 actor_scrap_debris_handler(FxActor *actor_obj, u16 msg_id, ScrapDebrisArg *e
                 debris->vel.y = vy - vy * drag * dt;
                 debris->vel.z = vz - vz * drag * dt;
             }
-            quat_from_unit_axis_angle((Quat64 *)spin_quat, (Vec3f *)&debris->spin_axis, debris->spin_speed * dt);
+            quat_from_unit_axis_angle((F5Vec4fPadded *)spin_quat, (Vec3f *)&debris->spin_axis, debris->spin_speed * dt);
             pose_rotate_by_quat(debris, spin_quat, 0);
             basis_orthonormalize(debris);
             return 1;
         }
         case ACTOR_MSG_DRAW:
-            if (F5_PTR_GET(debris->model, HobModelInst) != NULL) {
-                pose_to_mtx34_scaled(F5_PTR_GET(debris->model, HobModelInst)->mtx, debris, debris->scale);
-                hob_inst_submit_visible(event_data, F5_PTR_GET(debris->model, HobModelInst), debris, 1.0f, 3);
+            if (F5_PTR_GET(debris->model, BfnHobInst) != NULL) {
+                pose_to_mtx34_scaled(F5_PTR_GET(debris->model, BfnHobInst)->world_mtx, debris, debris->scale);
+                hob_inst_submit_visible(event_data, F5_PTR_GET(debris->model, BfnHobInst), debris, 1.0f, 3);
             }
             return 1;
         default:
@@ -2752,9 +2709,9 @@ static inline void spawn_glow_pulse_inline(Vec3f *pos, s32 owner_id, f32 start_s
     actor_create(&actor_glow_pulse_handler, &cfg, 1, 0x64);
 }
 
-s32 actor_delayed_fx_handler(FxActor *actor_obj, u16 msg_id, DelayFxArg2 *event_data) {
+s32 actor_delayed_fx_handler(BfnActorEntry *actor_obj, u16 msg_id, DelayFxArg2 *event_data) {
 
-    DelayFxObj *fx_obj = (DelayFxObj *)F5_PTR_GET(actor_obj->data, void);
+    DelayFxObj *fx_obj = (DelayFxObj *)F5_PTR_GET(actor_obj->state, void);
 
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
@@ -2949,7 +2906,7 @@ void script_fx_trigger(s32 trigger_id, Vec3f *origin) {
     F5Vec3fPadded dir_vec;
     F5Vec3fPadded spawn_pos;
     F5Vec3fPadded side_axis;
-    Quat64 quat;
+    F5Vec4fPadded quat;
     s32 i;
     Transform30 *cam;
     f32 scale;
@@ -2985,7 +2942,7 @@ void script_fx_trigger(s32 trigger_id, Vec3f *origin) {
 
         for (i = 0; i < 2; i++) {
             f32 start_r, end_r, expand_rate;
-            quat_from_unit_axis_angle((Quat64 *)&quat, (Vec3f *)&cam->fwd, (f32)((s16)(fx_rand_int() % 20) * 18));
+            quat_from_unit_axis_angle(&quat, (Vec3f *)&cam->fwd, (f32)((s16)(fx_rand_int() % 20) * 18));
             quat_rotate_vector(&quat, &cam->up, (Vec3f *)&side_axis);
             scale = fx_rand_float() * 5.0f + 6.0f;
             spawn_pos.x = origin->x + scale * side_axis.x;
@@ -3010,7 +2967,7 @@ void script_fx_trigger(s32 trigger_id, Vec3f *origin) {
         {
             Pose64 fw_pose;
             F5Vec3fPadded fw_scale;
-            ScratchBuf64 work;
+            F5Mtx3x3Padded work;
             fw_pose.pose.pos = *origin;
             vec3_set(&fw_pose.pose.fwd, 0.0f, 0.0f, 1.0f);
             vec3_set(&fw_pose.pose.up, 0.0f, 1.0f, 0.0f);
@@ -3057,14 +3014,14 @@ void script_fx_trigger(s32 trigger_id, Vec3f *origin) {
 
         id = actor_list_iter_begin(g_entity_list_units, &iter);
         while (id != INVALID_IDX_U16) {
-            FxActor *obj = actor_get_entry(id);
-            if (obj != NULL && F5_PTR_GET(obj->model_inst, HobModelInst) != NULL && string_compare_strlen_bound(F5_PTR_GET(F5_PTR_GET(obj->model_inst, HobModelInst)->info, HobModelInfo)->name, "factor5_logo") == 0) {
+            BfnActorEntry *obj = actor_get_entry(id);
+            if (obj != NULL && F5_PTR_GET(obj->model, BfnHobInst) != NULL && string_compare_strlen_bound((const char *)F5_PTR_GET(F5_PTR_GET(obj->model, BfnHobInst)->def, BfnHobModelDef)->name, "factor5_logo") == 0) {
                 Transform30 *xf;
                 s32 j;
 
                 g_script_fx_actor_id = id;
                 actor_local_to_world_pos(id, (Vec3f *)(Vec3f *)&logo_size, (Vec3f *)(Vec3f *)&logo_center);
-                xf = F5_PTR_GET(obj->pose_ptr, Transform30);
+                xf = F5_PTR_GET(obj->pose, Transform30);
                 logo_center.x *= 10.0f;
                 logo_center.y *= 10.0f;
                 logo_center.z *= 10.0f;
@@ -3078,7 +3035,7 @@ void script_fx_trigger(s32 trigger_id, Vec3f *origin) {
                 for (j = 0; j < 40; j++) {
                     f32 rx = 2.0f * (fx_rand_float() - 0.5f) * (logo_size.x * 0.5f);
                     f32 ry = 2.0f * (fx_rand_float() - 0.5f) * (logo_size.y * 0.5f);
-                    Transform30 *xf2 = F5_PTR_GET(obj->pose_ptr, Transform30);
+                    Transform30 *xf2 = F5_PTR_GET(obj->pose, Transform30);
                     f32 sc;
 
                     spawn_pos.x = logo_center.x + logo_right.x * rx + xf2->up.x * ry;
@@ -3093,7 +3050,7 @@ void script_fx_trigger(s32 trigger_id, Vec3f *origin) {
                 logo_sfx.cfg.id = 3;
                 logo_sfx.cfg.dist = 100000.0f;
                 sound_play_3d_oneshot((Vec3f *)&logo_center, &logo_sfx);
-                spawn_effect(0.0f, 8, (Vec3f *)&logo_center, (Vec3f *)&logo_size, (Vec3f *)&logo_right, F5_PTR_GET(obj->pose_ptr, Transform30));
+                spawn_effect(0.0f, 8, (Vec3f *)&logo_center, (Vec3f *)&logo_size, (Vec3f *)&logo_right, F5_PTR_GET(obj->pose, Transform30));
                 break;
             }
             id = actor_list_iter_next(&iter);
@@ -3156,13 +3113,13 @@ s32 cloud_puff_pool_init(void) {
     return 0;
 }
 
-s32 actor_cloud_puff_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
+s32 actor_cloud_puff_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
     F5Vec3fPadded draw_scale;
     CloudObj *cloud;
     f32 f_y;
 
-    cloud = (CloudObj *)F5_PTR_GET(actor_obj->data, void);
+    cloud = (CloudObj *)F5_PTR_GET(actor_obj->state, void);
     switch (msg_id) {
         case ACTOR_MSG_INIT: {
             CloudPuffSpawnArg *init = (CloudPuffSpawnArg *)event_data;
@@ -3172,9 +3129,9 @@ s32 actor_cloud_puff_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
             u16 tex_id;
             f32 f_z;
             s32 i, j;
-            F5_PTR_SET(actor_obj->data, void, heap_alloc(0xCA28, 0));
-            cloud = (CloudObj *)F5_PTR_GET(actor_obj->data, void);
-            F5_PTR_SET(actor_obj->pose_ptr, Transform30, (Transform30 *)&cloud->pos);
+            F5_PTR_SET(actor_obj->state, void, heap_alloc(0xCA28, 0));
+            cloud = (CloudObj *)F5_PTR_GET(actor_obj->state, void);
+            F5_PTR_SET(actor_obj->pose, void, (Transform30 *)&cloud->pos);
             mem_zero_dcache(cloud, 0xCA28);
             vec3_set(&cloud->fwd, 0.0f, 0.0f, 1.0f);
             vec3_set(&cloud->up, 0.0f, 1.0f, 0.0f);
@@ -3266,7 +3223,7 @@ s32 actor_cloud_puff_handler(FxActor *actor_obj, u16 msg_id, void *event_data) {
             }
         }
             if (cloud->fade_ticks == 0) {
-                FxUpdateRenderArg *upd = (FxUpdateRenderArg *)event_data;
+                BfnRenderDrawCtx *upd = (BfnRenderDrawCtx *)event_data;
                 void *prev;
                 draw_scale.x = draw_scale.z = cloud->scale_xz;
                 draw_scale.y = cloud->scale_y;
@@ -3411,12 +3368,12 @@ inline static void vec3_zero(Vec3f *v)
     v->z = 0.0f;
 }
 
-s32 actor_firework_handler(FxActor *actor_obj, u16 msg_id, FireworkArg *event_data)
+s32 actor_firework_handler(BfnActorEntry *actor_obj, u16 msg_id, FireworkArg *event_data)
 {
 
     F5Vec3fPadded draw_scale;
     FireworkData *fw;
-    fw = (FireworkData *)F5_PTR_GET(actor_obj->data, void);
+    fw = (FireworkData *)F5_PTR_GET(actor_obj->state, void);
     switch (msg_id)
     {
         case ACTOR_MSG_INIT:
@@ -3427,7 +3384,7 @@ s32 actor_firework_handler(FxActor *actor_obj, u16 msg_id, FireworkArg *event_da
             ParticleTexTable *tex_tbl;
             BurstDirTable *dir_tbl;
             alloc_fw = (FireworkData *) heap_alloc(0x140, 0);
-            F5_PTR_SET(actor_obj->data, void, alloc_fw);
+            F5_PTR_SET(actor_obj->state, void, alloc_fw);
             fw = alloc_fw;
             mem_zero_dcache(fw, 0x140);
 
@@ -3547,9 +3504,9 @@ void fireworks_update(UpdateArg *upd_arg) {
 
     F5Vec3fPadded dir;
     F5Vec3fPadded axis;
-    Quat64 qPitch;
-    Quat64 qYaw;
-    Quat64 qTotal;
+    F5Vec4fPadded qPitch;
+    F5Vec4fPadded qYaw;
+    F5Vec4fPadded qTotal;
     Transform30 *pose;
     u32 i;
     f32 pitch;
@@ -3901,7 +3858,7 @@ void spark_arc_spawn_simple(s32 actor_id, void *out_world, f32 radius_scale) {
 }
 
 void spark_arc_spawn_tmp(s32 actor_id, void *out_local, f32 radius_scale) {
-    ScratchBuf64 scratch_world;
+    F5Vec3fPadded scratch_world;
 
     spark_arc_spawn(actor_id, (Vec3f *)&scratch_world, (Vec3f *)out_local, radius_scale);
 }
@@ -4274,12 +4231,12 @@ void debris_chunks_spawn_random(Vec3f *origin, f32 radius, s32 min_count, s32 ma
     }
 }
 
-f32 ground_follow_height(FxActor *actor, Vec3f *query_pos, s32 include_water) {
+f32 ground_follow_height(BfnActorEntry *actor, Vec3f *query_pos, s32 include_water) {
 
     u16 dst_room;
     u16 room_idx;
     Vec3f *actor_pos;
-    HobModelInst *model;
+    BfnHobInst *model;
 
     if (g_has_heightmap_terrain != 0) {
         if (include_water != 0) {
@@ -4287,28 +4244,28 @@ f32 ground_follow_height(FxActor *actor, Vec3f *query_pos, s32 include_water) {
         }
         return terrain_get_height_raw(query_pos->x, query_pos->z, 0);
     }
-    if (g_is_indoor_sector_level != 0 && (actor_pos = (Vec3f *)F5_PTR_GET(actor->pose_ptr, Transform30)) != NULL) {
+    if (g_is_indoor_sector_level != 0 && (actor_pos = (Vec3f *)F5_PTR_GET(actor->pose, Transform30)) != NULL) {
         if (actor_pos == query_pos) {
-            model = F5_PTR_GET(actor->model_inst, HobModelInst);
+            model = F5_PTR_GET(actor->model, BfnHobInst);
             room_idx = 0xFFFF;
             if (model != NULL) {
-                room_idx = model->room_idx;
+                room_idx = model->sector_id;
             }
             return world_get_ground_height(query_pos, room_idx, 0);
         } else {
-            sector_coll_slide_move(F5_PTR_GET(actor->model_inst, HobModelInst)->room_idx, actor_pos, query_pos, &dst_room, 0, 0, 1);
+            sector_coll_slide_move(F5_PTR_GET(actor->model, BfnHobInst)->sector_id, actor_pos, query_pos, &dst_room, 0, 0, 1);
             return world_get_ground_height(query_pos, dst_room, 0);
         }
     }
     return query_pos->y;
 }
 
-static inline f32 ground_follow_height_inline(FxActor *actor, Vec3f *query_pos, s32 include_water) {
+static inline f32 ground_follow_height_inline(BfnActorEntry *actor, Vec3f *query_pos, s32 include_water) {
 
     GroundFollowPad room_out;
     u16 room_idx;
     Vec3f *actor_pos;
-    HobModelInst *model;
+    BfnHobInst *model;
 
     if (g_has_heightmap_terrain != 0) {
         if (include_water != 0) {
@@ -4316,24 +4273,24 @@ static inline f32 ground_follow_height_inline(FxActor *actor, Vec3f *query_pos, 
         }
         return terrain_get_height_raw(query_pos->x, query_pos->z, 0);
     }
-    if (g_is_indoor_sector_level != 0 && (actor_pos = (Vec3f *)F5_PTR_GET(actor->pose_ptr, Transform30)) != NULL) {
+    if (g_is_indoor_sector_level != 0 && (actor_pos = (Vec3f *)F5_PTR_GET(actor->pose, Transform30)) != NULL) {
         if (actor_pos == query_pos) {
-            model = F5_PTR_GET(actor->model_inst, HobModelInst);
+            model = F5_PTR_GET(actor->model, BfnHobInst);
             room_idx = 0xFFFF;
             if (model != NULL) {
-                room_idx = model->room_idx;
+                room_idx = model->sector_id;
             }
             return world_get_ground_height(query_pos, room_idx, 0);
         } else {
-            sector_coll_slide_move(F5_PTR_GET(actor->model_inst, HobModelInst)->room_idx, actor_pos, query_pos, &room_out.val, 0, 0, 1);
+            sector_coll_slide_move(F5_PTR_GET(actor->model, BfnHobInst)->sector_id, actor_pos, query_pos, &room_out.val, 0, 0, 1);
             return world_get_ground_height(query_pos, room_out.val, 0);
         }
     }
     return query_pos->y;
 }
 
-f32 ground_follow_height_default(FxActor *actor, s32 include_water) {
-    return ground_follow_height_inline(actor, (Vec3f *)F5_PTR_GET(actor->pose_ptr, Transform30), include_water);
+f32 ground_follow_height_default(BfnActorEntry *actor, s32 include_water) {
+    return ground_follow_height_inline(actor, (Vec3f *)F5_PTR_GET(actor->pose, Transform30), include_water);
 }
 
 f32 ground_height_sample(f32 x, f32 z, s32 include_water) {

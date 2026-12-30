@@ -4,6 +4,7 @@
 #include "ovl_enums.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef enum ShadowTexSlot {
     SHADOW_TEX_N1_STARFIGHTER     = 0,
@@ -134,13 +135,6 @@ typedef struct {
 } DecalActorData;
 
 typedef struct {
-    /* 0x00 */ u8 pad_00[0x04];
-    /* 0x04 */ F5_PTR_CELL(DecalActorData) data;
-    /* 0x08 */ u8 pad_08[0x0C];
-    /* 0x14 */ s32 id;
-} DecalActor;
-
-typedef struct {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 z;
     /* 0x08 */ f32 half_w;
@@ -234,12 +228,6 @@ typedef struct {
     u8 pad[0x10];
 } Pose30Pad;
 
-typedef struct {
-    u8 pad00[0x10];
-    Vec3f normal;
-    u8 pad1C[0x24];
-} HitInfo;
-
 extern const char k_str_pl_crafts_shd2[];
 extern ShadowGridPoly k_shadow_grid_polys[4];
 extern u16 g_shadow_cur_sector_id;
@@ -273,7 +261,7 @@ extern void pose_to_mtx34_vec_scale(void *, void *, Vec3f *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern s32 actor_create(void *, void *, s32, s32);
 void shadow_pool_alloc(void);
-s32 actor_static_decal_handler(DecalActor *actor_obj, u16 msg_id, StaticDecalSpawnArg *event_data);
+s32 actor_static_decal_handler(BfnActorEntry *actor_obj, u16 msg_id, StaticDecalSpawnArg *event_data);
 
 const char k_str_pl_crafts_shd2[20] = "pl_crafts/sh%02d";
 
@@ -593,9 +581,9 @@ void shadow_mesh_submit(ShadowRenderCtx *render_ctx, ShadowSubmitBasis *pose, Sh
     }
 }
 
-s32 actor_scorch_decal_handler(DecalActor *obj, u16 msg, void *event_data) {
+s32 actor_scorch_decal_handler(BfnActorEntry *obj, u16 msg, void *event_data) {
 
-    DecalActorData *data = F5_PTR_GET(obj->data, DecalActorData);
+    DecalActorData *data = F5_PTR_GET(obj->state, DecalActorData);
 
     switch (msg) {
     case ACTOR_MSG_INIT: {
@@ -815,7 +803,7 @@ void shadow_slot_submit(ShadowRenderCtx *scene_ctx, ShadowSubmitBasis *ent_pose,
 
     Vec3Pad gpos;
     Vec3Pad ray;
-    HitInfo hit;
+    BfnRayHit hit;
     Vec3Pad norm;
     s32 need_update;
     s32 built;
@@ -1023,9 +1011,9 @@ void shadow_slot_release(ShadowPoolSlot *slot) {
     }
 }
 
-s32 actor_static_decal_handler(DecalActor *actor_obj, u16 msg_id, StaticDecalSpawnArg *event_data) {
+s32 actor_static_decal_handler(BfnActorEntry *actor_obj, u16 msg_id, StaticDecalSpawnArg *event_data) {
 
-    DecalActorData *decal_data = F5_PTR_GET(actor_obj->data, DecalActorData);
+    DecalActorData *decal_data = F5_PTR_GET(actor_obj->state, DecalActorData);
     ShadowMeshObj *decal_mesh;
 
     switch (msg_id) {

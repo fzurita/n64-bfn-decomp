@@ -4,7 +4,7 @@
 #include "f5_shared_types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
-#include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 typedef struct {
     s16 x, y, z;
@@ -85,11 +85,6 @@ typedef struct {
     Vec3f up;
 } CameraData;
 
-typedef struct {
-    u8 pad_00[0x6C];
-    F5_PTR_CELL(CameraData) cam;
-} GlobalCtx;
-
 typedef struct StarParticle {
     /* 0x00 */ f32 scaleX;
     /* 0x04 */ f32 scaleY;
@@ -152,21 +147,12 @@ typedef struct {
     /* 0x1888 */ f32 skyYOff;
 } SpaceSkyboxState;
 
-typedef struct {
-    /* 0x00 */ u8 pad_00[4];
-    /* 0x04 */ F5_PTR_CELL(Vec3f) camPos;
-    /* 0x08 */ F5_PTR_CELL(void) list8;
-    /* 0x0C */ F5_PTR_CELL(void) listC;
-    /* 0x10 */ u8 pad_10[0x250];
-    /* 0x260 */ f32 dt;
-} FrameCtx;
-
 extern u8 g_current_level_id;
 extern const char k_str_debris[];
 extern u16 g_space_debris_tex_id;
 extern s32 g_data_drive;
 extern u8 k_naboo_plane_tile_flags[64];
-extern F5_PTR_CELL(GlobalCtx) g_player_ship;
+extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern s32 g_space_dust_expired_cnt;
 
 extern void *heap_alloc(s32, s32);
@@ -435,13 +421,13 @@ void space_naboo_plane_init(void) {
     }
 }
 
-void space_skybox_render(FrameCtx *frame_ctx) {
+void space_skybox_render(BfnRenderDrawCtx *frame_ctx) {
 
     F5Vec3fPadded dust_dir;
     F5Vec3fPadded plane_pos;
     f32 scale;
     F5Vec3fPadded cam_right;
-    CameraData *cam = F5_PTR_GET(F5_PTR_GET(g_player_ship, GlobalCtx)->cam, CameraData);
+    CameraData *cam = F5_PTR_GET(F5_PTR_GET(g_player_ship, BfnPlayerCraftSlot)->state, CameraData);
     StarCluster *cluster;
     StarParticle *particle;
     s32 i;
@@ -530,21 +516,21 @@ void space_skybox_render(FrameCtx *frame_ctx) {
                 }
 
                 if (F5_PTR_GET(cluster->head, void) != NULL) {
-                    F5_PTR_SET(cluster->next, struct StarCluster, F5_PTR_GET(frame_ctx->listC, void));
-                    F5_PTR_SET(frame_ctx->listC, void, cluster);
+                    F5_PTR_SET(cluster->next, struct StarCluster, F5_PTR_GET(frame_ctx->space_list, void));
+                    F5_PTR_SET(frame_ctx->space_list, void, cluster);
                 }
             }
         }
-        plane_pos.x = F5_PTR_GET(frame_ctx->camPos, Vec3f)->x;
-        plane_pos.y = (F5_PTR_GET(frame_ctx->camPos, Vec3f)->y / 1.01f) + ((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyYOff;
-        plane_pos.z = F5_PTR_GET(frame_ctx->camPos, Vec3f)->z;
+        plane_pos.x = F5_PTR_GET(frame_ctx->cam, Vec3f)->x;
+        plane_pos.y = (F5_PTR_GET(frame_ctx->cam, Vec3f)->y / 1.01f) + ((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyYOff;
+        plane_pos.z = F5_PTR_GET(frame_ctx->cam, Vec3f)->z;
         matrix_scale_init(((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyMtx, ((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyScale, ((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyScale, ((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyScale);
         vec3_add_inplace(((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyMtx, plane_pos.x, plane_pos.y, plane_pos.z);
-        F5_PTR_SET(((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyNext, void, F5_PTR_GET(frame_ctx->listC, void));
-        F5_PTR_SET(frame_ctx->listC, void, &((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyNext);
+        F5_PTR_SET(((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyNext, void, F5_PTR_GET(frame_ctx->space_list, void));
+        F5_PTR_SET(frame_ctx->space_list, void, &((SpaceSkyboxState *)F5_PTR_GET(g_space_skybox_state, void))->skyNext);
     }
     matrix_scale_init(((StarField *)F5_PTR_GET(g_space_starfield, void))->mtx, 1500.0f, 1500.0f, 1500.0f);
-    vec3_add_inplace(((StarField *)F5_PTR_GET(g_space_starfield, void))->mtx, F5_PTR_GET(frame_ctx->camPos, Vec3f)->x, F5_PTR_GET(frame_ctx->camPos, Vec3f)->y, F5_PTR_GET(frame_ctx->camPos, Vec3f)->z);
-    F5_PTR_SET(((StarField *)F5_PTR_GET(g_space_starfield, void))->next, void, F5_PTR_GET(frame_ctx->list8, void));
-    F5_PTR_SET(frame_ctx->list8, void, &((StarField *)F5_PTR_GET(g_space_starfield, void))->next);
+    vec3_add_inplace(((StarField *)F5_PTR_GET(g_space_starfield, void))->mtx, F5_PTR_GET(frame_ctx->cam, Vec3f)->x, F5_PTR_GET(frame_ctx->cam, Vec3f)->y, F5_PTR_GET(frame_ctx->cam, Vec3f)->z);
+    F5_PTR_SET(((StarField *)F5_PTR_GET(g_space_starfield, void))->next, void, F5_PTR_GET(frame_ctx->sky_list, void));
+    F5_PTR_SET(frame_ctx->sky_list, void, &((StarField *)F5_PTR_GET(g_space_starfield, void))->next);
 }

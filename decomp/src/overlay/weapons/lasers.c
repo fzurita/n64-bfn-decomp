@@ -7,6 +7,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
+#include "bfn_engine_structs.h"
 
 #define LASER_WPN_TYPE_MASK       0x1F
 #define LASER_RAY_MASK_U16        0xFFFF
@@ -75,14 +76,6 @@ typedef struct {
 } LaserBoltState;
 
 typedef struct {
-    /* 0x00 */ u8 pad_00[4];
-    /* 0x04 */ F5_PTR_CELL(Vec3f) cam_pos;
-    /* 0x08 */ u8 pad_08[0xC];
-    /* 0x14 */ F5_PTR_CELL(void) list_head;
-    /* 0x18 */ u8 pad_18[0x230];
-} LaserDrawCtx;
-
-typedef struct {
     /* 0x00 */ u16 type;
     /* 0x02 */ u16 hit_actor_id;
     /* 0x04 */ Vec3f pos;
@@ -91,7 +84,7 @@ typedef struct {
     /* 0x20 */ u8 pad_20[0xC];
     /* 0x2C */ u16 sector_id;
     /* 0x30 */ F5_PTR_CELL(void) target_actor;
-} LaserBoltHit;
+} LaserBoltHit; /* u16 type (lhu) required for dw=0 vs s16 BfnRayHit.type */
 
 typedef struct {
     u32 actor_id;
@@ -102,37 +95,6 @@ typedef struct {
     F5_PTR_CELL(LaserBoltHit) hit;
     s32 sfx_id;
 } LaserDamageMsg;
-
-typedef struct {
-    u8 pad_00[0xE];
-    u16 sector_id;
-} LaserOwnerModel;
-
-typedef struct {
-    u8 pad_00[8];
-    F5_PTR_CELL(Vec3f) pose;
-    F5_PTR_CELL(LaserOwnerModel) model;
-    s32 has_model;
-} LaserOwnerEntry;
-
-typedef struct {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ F5_PTR_CELL(LaserBoltState) proj;
-    /* 0x08 */ F5_PTR_CELL(LaserBoltPose) pose_ptr;
-    /* 0x0C */ F5_PTR_CELL(LaserOwnerModel) model;
-    /* 0x10 */ u32 flags10;
-    /* 0x14 */ s32 actor_id;
-} LaserBoltActor;
-
-typedef struct {
-    u8 pad_00[0x1B8];
-    s32 ids[2];
-} LaserPlayerIdsMgr;
-
-typedef struct {
-    u8 pad_00[0xC];
-    s32 shots_hit;
-} LaserMissionOutcome;
 
 typedef struct {
     u16 sfx_id;
@@ -171,14 +133,6 @@ typedef struct {
     f32 turn_rate;
     f32 max_angle_deg;
 } LaserBoltAimArg;
-
-typedef struct {
-    u8 pad_00[0x2C];
-    s32 player_lasers;
-    s32 enemy_lasers;
-    u8 pad_34[0x10];
-    s32 shields;
-} LaserEntityTypeLists;
 
 typedef struct {
     u8 pad_00[0x44];
@@ -235,13 +189,13 @@ typedef struct {
 
 extern s32 g_entity_list_shields;
 extern u8 g_has_heightmap_terrain;
-extern LaserMissionOutcome g_mission_outcome;
-extern LaserPlayerIdsMgr g_player_craft_mgr;
+extern BfnMissionOutcome g_mission_outcome;
+extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern u8 g_current_level_id;
 extern s32 k_lasers_zero_buf;
 extern LaserWeaponSfxTable k_weapon_sfx_table;
 extern u8 g_laser_flyby_mask;
-extern LaserEntityTypeLists g_entity_type_lists;
+extern BfnEntityLists g_entity_type_lists;
 extern u8 g_is_indoor_sector_level;
 extern s32 k_laser_zero_vel;
 extern s32 g_player_actor_id;
@@ -267,7 +221,7 @@ extern void hwEnableIrq(void);
 extern f32 __cosf(f32);
 extern f32 vec3_length_overlay(Vec3f *);
 extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
-extern void actor_list_add(s32, LaserBoltActor *);
+extern void actor_list_add(s32, BfnActorEntry *);
 extern void actor_destroy(s32);
 extern s32 sndCheckEmitter(LaserEmitterSlot *);
 extern void sndRemoveEmitter(LaserEmitterSlot *);
@@ -323,11 +277,11 @@ static inline void vec3_scale(Vec3f *v, f32 s) {
     v->z *= s;
 }
 
-void laser_slot_build_mesh(LaserDrawCtx *draw_ctx, LaserBoltState *proj, s32 queue_only) {
+void laser_slot_build_mesh(BfnRenderDrawCtx *draw_ctx, LaserBoltState *proj, s32 queue_only) {
 
     F5Vec3fPadded beam_vec;
     F5Vec3fPadded side_vec;
-    Vec3f *cam = F5_PTR_GET(draw_ctx->cam_pos, Vec3f);
+    Vec3f *cam = F5_PTR_GET(draw_ctx->cam, Vec3f);
     s32 idx;
     LaserRenderSlot *slot;
 
@@ -343,8 +297,8 @@ void laser_slot_build_mesh(LaserDrawCtx *draw_ctx, LaserBoltState *proj, s32 que
     slot = &((LaserPool *)F5_PTR_GET(g_laser_pool, void))->slots[idx];
     if (queue_only != 0) {
         cast_walk_rec_init_triple(slot->mtx, proj->state.pos.x, proj->state.pos.y, proj->state.pos.z);
-        F5_PTR_SET(slot->next, struct LaserRenderSlot, F5_PTR_GET(draw_ctx->list_head, void));
-        F5_PTR_SET(draw_ctx->list_head, void, slot);
+        F5_PTR_SET(slot->next, struct LaserRenderSlot, F5_PTR_GET(draw_ctx->render_list, void));
+        F5_PTR_SET(draw_ctx->render_list, void, slot);
         F5_PTR_SET(((LaserPool *)F5_PTR_GET(g_laser_pool, void))->ptrs[((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count], LaserBoltState, proj);
         ((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count++;
     } else {
@@ -429,20 +383,20 @@ static inline void vec3_copy(Vec3f *dst, Vec3f *src) {
 }
 
 static inline s32 is_player_id(s32 id) {
-    LaserPlayerIdsMgr *g = &g_player_craft_mgr;
+    BfnPlayerCraftMgr *g = &g_player_craft_mgr;
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->ids[i]) {
+        if (id == g->actor_ids[i]) {
             return 1;
         }
     }
     return 0;
 }
 
-void laser_on_impact(LaserBoltActor *laser_actor, f32 step_time, LaserBoltHit *hit_info) {
+void laser_on_impact(BfnActorEntry *laser_actor, f32 step_time, LaserBoltHit *hit_info) {
 
     LaserBoltHit hit;
     LaserBoltPose tmp_state;
@@ -450,7 +404,7 @@ void laser_on_impact(LaserBoltActor *laser_actor, f32 step_time, LaserBoltHit *h
     s32 hit_actor_id;
     LaserBoltState *proj;
 
-    proj = F5_PTR_GET(laser_actor->proj, LaserBoltState);
+    proj = F5_PTR_GET(laser_actor->state, LaserBoltState);
     if (hit_info == NULL) {
         if (projectile_raycast_world_and_actors(proj->sector_id, proj, step_time + 1.0f, INVALID_IDX_U16, proj->owner_id, g_entity_list_shields, &hit_actor_id, LASER_RAY_QUERY_IMPACT, &hit) == 0) {
             vec3_mul_s(&hit.pos, &proj->state.vel, step_time);
@@ -463,7 +417,7 @@ void laser_on_impact(LaserBoltActor *laser_actor, f32 step_time, LaserBoltHit *h
         hit_info = &hit;
     }
 
-    msg.actor_id = laser_actor->actor_id;
+    msg.actor_id = laser_actor->id;
     msg.owner_id = proj->owner_id;
     msg.wpn_type = proj->wpn_type;
     msg.damage = F5_U32_LO16(&proj->damage);
@@ -479,8 +433,8 @@ void laser_on_impact(LaserBoltActor *laser_actor, f32 step_time, LaserBoltHit *h
         tmp_state.vel.x = 0.0f;
         tmp_state.vel.y = vy;
         tmp_state.vel.z = 0.0f;
-        weapon_impact_fx_spawn(&hit_info->pos, &F5_PTR_GET(laser_actor->pose_ptr, LaserBoltPose)->fwd, msg.owner_id, hit_info->type,
-                      (F5_PTR_GET(laser_actor->model, LaserOwnerModel) != NULL) ? F5_PTR_GET(laser_actor->model, LaserOwnerModel)->sector_id : INVALID_IDX_U16, &tmp_state);
+        weapon_impact_fx_spawn(&hit_info->pos, &F5_PTR_GET(laser_actor->pose, LaserBoltPose)->fwd, msg.owner_id, hit_info->type,
+                      (F5_PTR_GET(laser_actor->model, BfnHobInst) != NULL) ? F5_PTR_GET(laser_actor->model, BfnHobInst)->sector_id : INVALID_IDX_U16, &tmp_state);
         msg.sfx_id = 0x39;
     } else if (hit_info->type == 2) {
         msg.sfx_id = 0x26;
@@ -507,7 +461,7 @@ void laser_update_homing(LaserBoltState *proj, f32 dt) {
     Vec3f diff;
     Vec3f axis;
     Quat quat;
-    LaserOwnerEntry *ent;
+    BfnActorEntry *ent;
     Vec3f *pos;
     f32 dot;
     f32 len2;
@@ -518,9 +472,9 @@ void laser_update_homing(LaserBoltState *proj, f32 dt) {
     }
     ent = actor_get_entry(proj->target_id);
     if (ent != NULL) {
-        if (F5_PTR_GET(ent->model, LaserOwnerModel) != NULL) {
+        if (F5_PTR_GET(ent->model, BfnHobInst) != NULL) {
             Vec3f *p = &target_center;
-            *p = *hob_inst_get_bounds(F5_PTR_GET(ent->model, LaserOwnerModel));
+            *p = *hob_inst_get_bounds(F5_PTR_GET(ent->model, BfnHobInst));
             pos = p;
         } else {
             pos = F5_PTR_GET(ent->pose, Vec3f);
@@ -593,13 +547,13 @@ static inline void vec3_madd(Vec3f *dst, Vec3f *src, f32 s) {
     dst->z += s * src->z;
 }
 
-static inline s32 is_player_id_u5(LaserPlayerIdsMgr *g, s32 id) {
+static inline s32 is_player_id_u5(BfnPlayerCraftMgr *g, s32 id) {
     s32 i;
     if (id == INVALID_IDX_U16) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        if (id == g->ids[i]) {
+        if (id == g->actor_ids[i]) {
             return 1;
         }
     }
@@ -631,9 +585,9 @@ static inline void push_slot(s32 slot) {
     }
 }
 
-s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data) {
+s32 laser_actor_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {
 
-    LaserBoltState *proj = F5_PTR_GET(actor_obj->proj, LaserBoltState);
+    LaserBoltState *proj = F5_PTR_GET(actor_obj->state, LaserBoltState);
     Vec3f tmp_vec;
     LaserBoltPose ray;
     LaserBoltHit hit;
@@ -647,14 +601,14 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
         LaserBoltInitArg *init = (LaserBoltInitArg *)event_data;
         s32 type = init->wpn_type & LASER_WPN_TYPE_MASK;
         s32 is_small;
-        LaserOwnerEntry *ent;
+        BfnActorEntry *ent;
         f32 dist_scale;
         f32 t;
         s32 list;
 
         mem_zero_dcache(proj, 0x78);
         is_small = (type == 0 || type == 1);
-        F5_PTR_SET(actor_obj->pose_ptr, LaserBoltPose, &proj->state);
+        F5_PTR_SET(actor_obj->pose, void, &proj->state);
         proj->flyby_slot = INVALID_IDX_U8;
         dist_scale = 0.6944444f;
         if (g_is_indoor_sector_level != 0) {
@@ -711,21 +665,21 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
         /* PC_PORT: Guard stale/negative owner_id or missing owner model/pose before spawn raycast
          * (N64 silently reads VA 0; x86-64 SIGSEGVs). */
         if ((g_is_indoor_sector_level != 0 || (is_small && g_has_heightmap_terrain != 0)) &&
-            ent != NULL && F5_PTR_GET(ent->model, LaserOwnerModel) != NULL &&
-            (ent->has_model != 0 || F5_PTR_GET(ent->pose, Vec3f) != NULL)) {
+            ent != NULL && F5_PTR_GET(ent->model, BfnHobInst) != NULL &&
+            (F5_PTR_GET(ent->ai_sub, void) != NULL || F5_PTR_GET(ent->pose, Vec3f) != NULL)) {
 #else
         if (g_is_indoor_sector_level != 0 || (is_small && g_has_heightmap_terrain != 0)) {
 #endif
-            if (ent->has_model != 0) {
-                ray.pos = *hob_inst_get_bounds(F5_PTR_GET(ent->model, LaserOwnerModel));
+            if (F5_PTR_GET(ent->ai_sub, void) != NULL) {
+                ray.pos = *hob_inst_get_bounds(F5_PTR_GET(ent->model, BfnHobInst));
                 vec3_sub(&ray.vel, &proj->state.pos, &ray.pos);
             } else {
                 vec3_copy(&ray.pos, F5_PTR_GET(ent->pose, Vec3f));
                 vec3_sub(&ray.vel, &proj->state.pos, &ray.pos);
             }
-            if (projectile_raycast_world_and_actors(F5_PTR_GET(ent->model, LaserOwnerModel)->sector_id, &ray, 1.0f, actor_obj->actor_id, proj->owner_id, g_entity_type_lists.shields, &hit_actor_id, LASER_RAY_QUERY_SPAWN, &hit) != 0) {
+            if (projectile_raycast_world_and_actors(F5_PTR_GET(ent->model, BfnHobInst)->sector_id, &ray, 1.0f, actor_obj->id, proj->owner_id, g_entity_type_lists.list_collidable, &hit_actor_id, LASER_RAY_QUERY_SPAWN, &hit) != 0) {
                 laser_on_impact(actor_obj, 1.0f, &hit);
-                actor_destroy(actor_obj->actor_id);
+                actor_destroy(actor_obj->id);
                 return 1;
             }
             proj->sector_id = hit.sector_id;
@@ -746,7 +700,7 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
         }
         proj->life = t;
         if (type != 4 && type != 5) {
-            if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, t, actor_obj->actor_id, proj->owner_id, g_entity_type_lists.shields, &hit_actor_id, LASER_RAY_QUERY_PREDICT, &hit) != 0) {
+            if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, t, actor_obj->id, proj->owner_id, g_entity_type_lists.list_collidable, &hit_actor_id, LASER_RAY_QUERY_PREDICT, &hit) != 0) {
                 if (hit.type == 2) {
                     proj->hit_actor_id = hit.hit_actor_id;
                     proj->flags |= LASER_FLAG_HIT_STATIC;
@@ -760,11 +714,11 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
         }
         if (type < 6) {
             if (type >= 2) {
-                list = g_entity_type_lists.enemy_lasers;
+                list = g_entity_type_lists.list_enemy_proj;
                 goto add_list;
             }
         }
-        list = g_entity_type_lists.player_lasers;
+        list = g_entity_type_lists.list_player_proj;
     add_list:
         actor_list_add(list, actor_obj);
         return 1;
@@ -787,14 +741,14 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
             if (proj->life <= 0.0f) {
                 dt += proj->life;
                 if (proj->flags & LASER_FLAG_HIT_ANY) {
-                    tmp_state = *F5_PTR_GET(actor_obj->pose_ptr, LaserBoltPose);
+                    tmp_state = *F5_PTR_GET(actor_obj->pose, LaserBoltPose);
                     laser_on_impact(actor_obj, dt, NULL);
                     if (proj->flags & LASER_FLAG_HIT_TERRAIN) {
                         s32 m2 = LASER_RAY_QUERY_SPAWN;
                         if (proj->wpn_type != 4 && proj->wpn_type != 5) {
                             m2 = LASER_RAY_QUERY_DYNAMIC;
                         }
-                        if (projectile_raycast_world_and_actors(proj->sector_id, &tmp_state, 0.3f, actor_obj->actor_id, proj->owner_id, g_entity_list_shields, &hit_actor_id, m2, &hit) != 0 && hit.type == 4) {
+                        if (projectile_raycast_world_and_actors(proj->sector_id, &tmp_state, 0.3f, actor_obj->id, proj->owner_id, g_entity_list_shields, &hit_actor_id, m2, &hit) != 0 && hit.type == 4) {
                             laser_on_impact(actor_obj, dt, &hit);
                         }
                     }
@@ -806,13 +760,13 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
             if (proj->flags & LASER_FLAG_HIT_ANY) {
                 proj->cur_len -= proj->speed * dt;
                 if (proj->cur_len <= 0.0f) {
-                    actor_destroy(actor_obj->actor_id);
+                    actor_destroy(actor_obj->id);
                 }
                 return 1;
             } else {
                 proj->alpha_fade -= (s32)(dt * 512.0f);
                 if (proj->alpha_fade < 0) {
-                    actor_destroy(actor_obj->actor_id);
+                    actor_destroy(actor_obj->id);
                 }
                 if (proj->damage >= 2) {
                     proj->damage--;
@@ -827,7 +781,7 @@ s32 laser_actor_handler(LaserBoltActor *actor_obj, u16 msg_id, void *event_data)
         if (g_is_indoor_sector_level != 0) {
             mask |= LASER_RAY_QUERY_INDOOR;
         }
-        if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, dt, actor_obj->actor_id, proj->owner_id, g_entity_list_shields, &hit_actor_id, mask & LASER_RAY_MASK_U16, &hit) != 0 && hit.type != 1 && hit.type != 3) {
+        if (projectile_raycast_world_and_actors(proj->sector_id, &proj->state, dt, actor_obj->id, proj->owner_id, g_entity_list_shields, &hit_actor_id, mask & LASER_RAY_MASK_U16, &hit) != 0 && hit.type != 1 && hit.type != 3) {
             f32 dist;
             f32 maxd;
             laser_on_impact(actor_obj, dt, &hit);
@@ -1002,10 +956,10 @@ void laser_flyby_reset(void) {
 
 void laser_pool_flush_meshes(void) {
 
-    LaserDrawCtx msg;
+    BfnRenderDrawCtx msg;
     s32 i = 0;
 
-    F5_PTR_SET(msg.cam_pos, Vec3f, camera_get_active(0));
+    F5_PTR_SET(msg.cam, void, camera_get_active(0));
     if (((LaserPool *)F5_PTR_GET(g_laser_pool, void))->count != 0) {
         do {
             laser_slot_build_mesh(&msg, F5_PTR_GET(((LaserPool *)F5_PTR_GET(g_laser_pool, void))->ptrs[i], LaserBoltState), 0);

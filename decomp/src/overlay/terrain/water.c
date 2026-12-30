@@ -3,6 +3,7 @@
 
 #include "bfn_constants.h"
 #include "ovl_enums.h"
+#include "bfn_engine_structs.h"
 
 typedef struct {
     s16 min;
@@ -18,11 +19,6 @@ typedef struct {
     F5_PTR_CELL(u16) row_offsets;
     F5_PTR_CELL(WaterSpan) spans;
 } WaterHeader;
-
-typedef struct {
-    u8 pad0[0x60];
-    F5_PTR_CELL(WaterHeader) water;
-} TerrainWaterState;
 
 typedef struct {
     f32 wave_bias;
@@ -52,7 +48,7 @@ extern F5_PTR_CELL(void) g_water_wave_lut;
 
 void water_mask_spans(s32 forward_x, s32 row_parity, s32 start_x, s32 base_row, u32 *tile_mask, u32 *water_mask) {
 
-    WaterHeader *water = F5_PTR_GET(F5_PTR(TerrainWaterState, g_terrain_state)->water, WaterHeader);
+    WaterHeader *water = F5_PTR_GET(F5_PTR(BfnTerrainState, g_terrain_state)->water, WaterHeader);
     u16 *row_offsets;
     WaterSpan *spans;
     u16 **row_off_pp;
@@ -201,7 +197,7 @@ void water_update_scroll(f32 dt) {
     f32 scroll_v;
     WaterHeader *water;
 
-    water = F5_PTR_GET(F5_PTR(TerrainWaterState, g_terrain_state)->water, WaterHeader);
+    water = F5_PTR_GET(F5_PTR(BfnTerrainState, g_terrain_state)->water, WaterHeader);
     scroll_u = g_water_scroll_u + (water->scroll_u_speed * 30.0f * dt);
     scroll_v = g_water_scroll_v + (water->scroll_v_speed * 30.0f * dt);
     g_water_scroll_u = scroll_u;
@@ -238,7 +234,7 @@ void water_init(void) {
     f32 zero;
 
     if (g_has_water != 0) {
-        level_config_apply_water_params(F5_PTR_GET(F5_PTR(TerrainWaterState, g_terrain_state)->water, WaterHeader));
+        level_config_apply_water_params(F5_PTR_GET(F5_PTR(BfnTerrainState, g_terrain_state)->water, WaterHeader));
         zero = 0.0f;
         g_water_scroll_v = zero;
         g_water_scroll_u = zero;

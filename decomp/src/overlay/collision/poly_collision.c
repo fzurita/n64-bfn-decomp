@@ -4,9 +4,6 @@
 #include "bfn_vec3f.h"
 
 typedef struct {
-    f32 x, y, z;
-} PolySweepVec3f;
-typedef struct {
     s16 x, y, z;
 } Vec3s;
 typedef s16 PolyS16Vec3[3];
@@ -17,11 +14,6 @@ typedef struct {
     u8 padC[0x8];
     F5_PTR_CELL(u16) polys;
 } PolyWorldSector;
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 z;
-} PolyEdgeVec3s;
 typedef struct {
     s32 a;
     s32 b;
@@ -280,11 +272,11 @@ s32 poly_coll_point_in_poly_2d(f32 *point, f32 margin, u32 *out_edge_mask) {
 }
 
 #define FABS_M(x) ((x) < 0.0f ? -(x) : (x))
-s32 poly_coll_sweep_sphere_vs_poly(PolySweepVec3f *origin, PolySweepVec3f *dir, f32 max_t, f32 radius, f32 *out_t, PolySweepVec3f *out_norm, s32 flags) {
+s32 poly_coll_sweep_sphere_vs_poly(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius, f32 *out_t, Vec3f *out_norm, s32 flags) {
 
-    PolySweepVec3f hit_pt;
-    PolySweepVec3f vert0;
-    PolySweepVec3f end_pt;
+    Vec3f hit_pt;
+    Vec3f vert0;
+    Vec3f end_pt;
     s32 edge_mask;
     Vec3s *sv;
     f32 d_end, d_start, denom, t;
@@ -293,7 +285,7 @@ s32 poly_coll_sweep_sphere_vs_poly(PolySweepVec3f *origin, PolySweepVec3f *dir, 
 
     g_poly_coll_flip_winding = 0;
 
-    if (!(flags & POLY_COLL_FLAG_ALLOW_BACKFACE) && (dir->x * ((PolySweepVec3f *)g_poly_coll_normal)->x + dir->y * ((PolySweepVec3f *)g_poly_coll_normal)->y + dir->z * ((PolySweepVec3f *)g_poly_coll_normal)->z) >= 0.0f) {
+    if (!(flags & POLY_COLL_FLAG_ALLOW_BACKFACE) && (dir->x * ((Vec3f *)g_poly_coll_normal)->x + dir->y * ((Vec3f *)g_poly_coll_normal)->y + dir->z * ((Vec3f *)g_poly_coll_normal)->z) >= 0.0f) {
         return 0;
     }
 
@@ -307,12 +299,12 @@ s32 poly_coll_sweep_sphere_vs_poly(PolySweepVec3f *origin, PolySweepVec3f *dir, 
     end_pt.y = origin->y + dir->y * max_t;
     end_pt.z = origin->z + dir->z * max_t;
 
-    d_end = ((PolySweepVec3f *)g_poly_coll_normal)->x * (end_pt.x - vert0.x) + ((PolySweepVec3f *)g_poly_coll_normal)->y * (end_pt.y - vert0.y) + ((PolySweepVec3f *)g_poly_coll_normal)->z * (end_pt.z - vert0.z);
+    d_end = ((Vec3f *)g_poly_coll_normal)->x * (end_pt.x - vert0.x) + ((Vec3f *)g_poly_coll_normal)->y * (end_pt.y - vert0.y) + ((Vec3f *)g_poly_coll_normal)->z * (end_pt.z - vert0.z);
     if (d_end > radius) {
         return 0;
     }
 
-    d_start = ((PolySweepVec3f *)g_poly_coll_normal)->x * (origin->x - vert0.x) + ((PolySweepVec3f *)g_poly_coll_normal)->y * (origin->y - vert0.y) + ((PolySweepVec3f *)g_poly_coll_normal)->z * (origin->z - vert0.z);
+    d_start = ((Vec3f *)g_poly_coll_normal)->x * (origin->x - vert0.x) + ((Vec3f *)g_poly_coll_normal)->y * (origin->y - vert0.y) + ((Vec3f *)g_poly_coll_normal)->z * (origin->z - vert0.z);
     if (d_start < -0.004f) {
         hit = 0;
     } else {
@@ -326,7 +318,7 @@ s32 poly_coll_sweep_sphere_vs_poly(PolySweepVec3f *origin, PolySweepVec3f *dir, 
             }
             hit = 1;
         } else {
-            denom = -(((PolySweepVec3f *)g_poly_coll_normal)->x * dir->x + ((PolySweepVec3f *)g_poly_coll_normal)->y * dir->y + ((PolySweepVec3f *)g_poly_coll_normal)->z * dir->z);
+            denom = -(((Vec3f *)g_poly_coll_normal)->x * dir->x + ((Vec3f *)g_poly_coll_normal)->y * dir->y + ((Vec3f *)g_poly_coll_normal)->z * dir->z);
             if (denom <= 0.0f) {
                 hit = 0;
             } else if (denom * max_t < d_start) {
@@ -354,7 +346,7 @@ s32 poly_coll_sweep_sphere_vs_poly(PolySweepVec3f *origin, PolySweepVec3f *dir, 
             hit_pt.z = origin->z;
         }
 
-        d = ((PolySweepVec3f *)g_poly_coll_normal)->x * (hit_pt.x - vert0.x) + ((PolySweepVec3f *)g_poly_coll_normal)->y * (hit_pt.y - vert0.y) + ((PolySweepVec3f *)g_poly_coll_normal)->z * (hit_pt.z - vert0.z);
+        d = ((Vec3f *)g_poly_coll_normal)->x * (hit_pt.x - vert0.x) + ((Vec3f *)g_poly_coll_normal)->y * (hit_pt.y - vert0.y) + ((Vec3f *)g_poly_coll_normal)->z * (hit_pt.z - vert0.z);
         if (d < 0.0f) {
             if (-d > 0.00001f) {
                 goto keep_neg;
@@ -380,21 +372,21 @@ out_snap:
         }
         d = res;
         if (d != 0.0f) {
-            hit_pt.x += ((PolySweepVec3f *)g_poly_coll_normal)->x * -d;
-            hit_pt.y += ((PolySweepVec3f *)g_poly_coll_normal)->y * -d;
-            hit_pt.z += ((PolySweepVec3f *)g_poly_coll_normal)->z * -d;
+            hit_pt.x += ((Vec3f *)g_poly_coll_normal)->x * -d;
+            hit_pt.y += ((Vec3f *)g_poly_coll_normal)->y * -d;
+            hit_pt.z += ((Vec3f *)g_poly_coll_normal)->z * -d;
         }
 
         if (poly_coll_point_in_poly_2d(&hit_pt, radius, &edge_mask) != 0) {
             if (out_norm != NULL) {
-                out_norm->x = ((PolySweepVec3f *)g_poly_coll_normal)->x;
-                out_norm->y = ((PolySweepVec3f *)g_poly_coll_normal)->y;
-                out_norm->z = ((PolySweepVec3f *)g_poly_coll_normal)->z;
+                out_norm->x = ((Vec3f *)g_poly_coll_normal)->x;
+                out_norm->y = ((Vec3f *)g_poly_coll_normal)->y;
+                out_norm->z = ((Vec3f *)g_poly_coll_normal)->z;
             }
             *out_t = t;
-            ((PolySweepVec3f *)g_poly_coll_hit_pos)->x = hit_pt.x;
-            ((PolySweepVec3f *)g_poly_coll_hit_pos)->y = hit_pt.y;
-            ((PolySweepVec3f *)g_poly_coll_hit_pos)->z = hit_pt.z;
+            ((Vec3f *)g_poly_coll_hit_pos)->x = hit_pt.x;
+            ((Vec3f *)g_poly_coll_hit_pos)->y = hit_pt.y;
+            ((Vec3f *)g_poly_coll_hit_pos)->z = hit_pt.z;
             return POLY_HIT_FACE;
 keep_neg:
             res = d;
@@ -404,19 +396,19 @@ keep_neg:
         if (edge_mask != 0) {
             ret = poly_coll_sweep_poly_edges(origin, dir, max_t, radius, edge_mask, out_t, out_norm);
             if (ret == POLY_HIT_EDGE || ret == POLY_HIT_VERT) {
-                if (((flags & POLY_COLL_FLAG_FLOOR_SNAP) && (((PolySweepVec3f *)g_poly_coll_normal)->z >= 0.98f)) || (flags & POLY_COLL_FLAG_FORCE_FACE_NRM)) {
-                    out_norm->x = ((PolySweepVec3f *)g_poly_coll_normal)->x;
-                    out_norm->y = ((PolySweepVec3f *)g_poly_coll_normal)->y;
-                    out_norm->z = ((PolySweepVec3f *)g_poly_coll_normal)->z;
+                if (((flags & POLY_COLL_FLAG_FLOOR_SNAP) && (((Vec3f *)g_poly_coll_normal)->z >= 0.98f)) || (flags & POLY_COLL_FLAG_FORCE_FACE_NRM)) {
+                    out_norm->x = ((Vec3f *)g_poly_coll_normal)->x;
+                    out_norm->y = ((Vec3f *)g_poly_coll_normal)->y;
+                    out_norm->z = ((Vec3f *)g_poly_coll_normal)->z;
                 }
-                d = out_norm->x * (((PolySweepVec3f *)g_poly_coll_hit_pos)->x - vert0.x) + out_norm->y * (((PolySweepVec3f *)g_poly_coll_hit_pos)->y - vert0.y) + out_norm->z * (((PolySweepVec3f *)g_poly_coll_hit_pos)->z - vert0.z);
+                d = out_norm->x * (((Vec3f *)g_poly_coll_hit_pos)->x - vert0.x) + out_norm->y * (((Vec3f *)g_poly_coll_hit_pos)->y - vert0.y) + out_norm->z * (((Vec3f *)g_poly_coll_hit_pos)->z - vert0.z);
                 if (!(FABS_M(d) > 0.00001f)) {
                     d = 0.0f;
                 }
                 if (d != 0.0f) {
-                    ((PolySweepVec3f *)g_poly_coll_hit_pos)->x += out_norm->x * -d;
-                    ((PolySweepVec3f *)g_poly_coll_hit_pos)->y += out_norm->y * -d;
-                    ((PolySweepVec3f *)g_poly_coll_hit_pos)->z += out_norm->z * -d;
+                    ((Vec3f *)g_poly_coll_hit_pos)->x += out_norm->x * -d;
+                    ((Vec3f *)g_poly_coll_hit_pos)->y += out_norm->y * -d;
+                    ((Vec3f *)g_poly_coll_hit_pos)->z += out_norm->z * -d;
                 }
                 return ret;
             }
@@ -551,14 +543,14 @@ s32 poly_coll_sweep_poly_edges(Vec3f *origin, Vec3f *dir, f32 max_t, f32 radius,
                 next = i + 1;
             }
 
-            vert_a.x = (f32)((PolyEdgeVec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx].x * g_poly_coll_vert_scale;
-            vert_a.y = (f32)((PolyEdgeVec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx].y * g_poly_coll_vert_scale;
-            vert_a.z = (f32)((PolyEdgeVec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx].z * g_poly_coll_vert_scale;
+            vert_a.x = (f32)((Vec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx].x * g_poly_coll_vert_scale;
+            vert_a.y = (f32)((Vec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx].y * g_poly_coll_vert_scale;
+            vert_a.z = (f32)((Vec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx].z * g_poly_coll_vert_scale;
 
             idx_next = F5_PTR_GET(g_poly_coll_indices, u16)[next] & POLY_VIDX_MASK;
-            vert_b.x = (f32)((PolyEdgeVec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx_next].x * g_poly_coll_vert_scale;
-            vert_b.y = (f32)((PolyEdgeVec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx_next].y * g_poly_coll_vert_scale;
-            vert_b.z = (f32)((PolyEdgeVec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx_next].z * g_poly_coll_vert_scale;
+            vert_b.x = (f32)((Vec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx_next].x * g_poly_coll_vert_scale;
+            vert_b.y = (f32)((Vec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx_next].y * g_poly_coll_vert_scale;
+            vert_b.z = (f32)((Vec3s *)F5_PTR_GET(g_poly_coll_verts, void))[idx_next].z * g_poly_coll_vert_scale;
 
             edge.x = vert_b.x - vert_a.x;
             edge.y = vert_b.y - vert_a.y;

@@ -3,6 +3,7 @@
 #include "ovl_enums.h"
 #include "n64_pad.h"
 #include "f5_shared_types.h"
+#include "bfn_engine_structs.h"
 
 typedef enum PasscodeScreenState {
     PASSCODE_STATE_FRAME_SLIDE = 0,
@@ -18,17 +19,6 @@ typedef enum PasscodeFocusMode {
 } PasscodeFocusMode;
 
 typedef struct {
-               F5_PTR_CELL(void) next;
-    /* 0x04 */ s16 w;
-    /* 0x06 */ s16 h;
-               F5_PTR_CELL(void) tile_table;
-    /* 0x0C */ u8 pad_0C[0x04];
-    /* 0x10 */ s32 flags;
-    /* 0x14 */ f32 pos_x;
-    /* 0x18 */ f32 pos_y;
-    /* 0x1C */ u8 pad_1C[0x20];
-} StatsLayerRec;
-typedef struct {
     /* 0x00 */ s32 head;
     /* 0x04 */ u8 pad_04[0x04];
     /* 0x08 */ s32 text_head;
@@ -37,54 +27,14 @@ typedef struct {
     /* 0x1C */ f32 view_scale;
 } StatsCanvasCtx;
 typedef struct {
-    u8 pad_00[0x18];
-    f32 y;
-    u8 pad_1C[0x2B - 0x1C];
-    u8 alpha;
-    u8 pad_2C[0x34 - 0x2C];
-    u8 alpha_alt;
-    u8 pad_35[0x3C - 0x35];
-} StatsHudSprite;
-typedef struct {
-    u8 pad_00[0x04];
-    s16 flags;
-    F5_PTR_CELL(u16) text;
-    u8 pad_0C[0x3C - 0x0C];
-} StatsHudLayer;
-typedef struct {
     u8 pad_00[0x10];
     f32 scale;
     u8 pad_14[0x28 - 0x14];
 } StatsInfo;
 typedef struct {
-    u8 pad_00[0x808];
-    u8 line_height;
-} StatsFontData;
-typedef struct {
-    u8 pad_00[0x24];
-    F5_PTR_CELL(StatsFontData) font_data;
-} StatsFont;
-typedef struct {
     u8 pad_00[0x11F4];
     f32 vel;
 } StatsWheel;
-typedef struct {
-    u8 pad_00[0x2B];
-    u8 alpha;
-    u8 pad_2c[0x3C - 0x2C];
-} StatsHudLayerA;
-typedef struct {
-    u8 pad_00[0x2B];
-    u8 alpha;
-} StatsHudSpriteA;
-typedef struct {
-    u8 pad_00[0x28];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    u8 pad_2c[0x3C - 0x2C];
-} StatsHudLayerB;
 
 extern EngineGameState g_game_ctx;
 extern f32 g_frame_dt;
@@ -100,7 +50,7 @@ extern s32 g_stats_return_code;
 extern u8 g_stats_code_len;
 extern const char g_stats_code_default[];
 extern u32 g_game_state_flags;
-extern F5_PTR_CELL(StatsFont) g_ui_primary_font;
+extern F5_PTR_CELL(BfnFont) g_ui_primary_font;
 extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
 extern F5_PTR_CELL(u8) g_stats_code_chars;
 extern F5_PTR_CELL(StatsWheel) g_stats_wheel;
@@ -184,7 +134,7 @@ restart:
 
             switch (state) {
             case PASSCODE_STATE_FRAME_SLIDE:
-                if (ui_anim_track_eval(0, &F5_PTR(StatsLayerRec, g_ui_layer_pool)[1].pos_x) != 0) {
+                if (ui_anim_track_eval(0, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].x) != 0) {
                     if (g_ui_initialized != 0) {
                         state = PASSCODE_STATE_PANEL_SLIDE;
                     } else {
@@ -193,12 +143,12 @@ restart:
                 }
                 break;
             case PASSCODE_STATE_PANEL_SLIDE:
-                ui_anim_track_eval(1, &F5_PTR(StatsLayerRec, g_ui_layer_pool)[3].pos_x);
-                ui_anim_track_eval(2, &F5_PTR(StatsLayerRec, g_ui_layer_pool)[4].pos_x);
-                ui_anim_track_eval(5, &F5_PTR(StatsLayerRec, g_ui_layer_pool)[7].pos_y);
-                ui_anim_track_eval(6, &F5_PTR(StatsLayerRec, g_ui_layer_pool)[8].pos_y);
-                ui_anim_track_eval(3, &F5_PTR(StatsLayerRec, g_ui_layer_pool)[5].pos_x);
-                if (ui_anim_track_eval(4, &F5_PTR(StatsLayerRec, g_ui_layer_pool)[6].pos_x) != 0) {
+                ui_anim_track_eval(1, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[3].x);
+                ui_anim_track_eval(2, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[4].x);
+                ui_anim_track_eval(5, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[7].y);
+                ui_anim_track_eval(6, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[8].y);
+                ui_anim_track_eval(3, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[5].x);
+                if (ui_anim_track_eval(4, &F5_PTR(BfnUiLayer, g_ui_layer_pool)[6].x) != 0) {
                     state = PASSCODE_STATE_ALPHA_TRANS;
                 }
                 break;
@@ -340,34 +290,34 @@ void ui_screen_stats_input(s32 *state_out) {
     }
     ui_text_layout(2, string_table_get(0xE6), enter_scale, -1);
     ui_text_layout(3, string_table_get(0xE5), back_scale, -1);
-    F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 2)->alpha_alt = enter_alpha;
-    F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 3)->alpha_alt = back_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->alpha = enter_alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 3)->alpha = back_alpha;
     if (g_stats_mode != PASSCODE_FOCUS_WHEEL) {
         u32 slot_idx = g_stats_mode + 1;
         StatsInfo *info = &((StatsInfo *)g_stats_info)[slot_idx];
-        F5_PTR_AT(StatsHudSprite, g_ui_text_slots, slot_idx)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, StatsFont)->font_data, StatsFontData)->line_height - 6) * 0.5f * info->scale * 0.20000005f;
+        F5_PTR_AT(BfnUiLayer, g_ui_text_slots, slot_idx)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, BfnFont)->font_data, BfnFontData)->line_height - 6) * 0.5f * info->scale * 0.20000005f;
     }
-    F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 5)->alpha = (u32)(g_stats_fade_t * 255.0f);
-    F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 6)->alpha = ~F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 5)->alpha;
-    F5_PTR(StatsHudLayer, g_ui_layer_pool)[0x10].flags = 1;
-    F5_PTR_SET(F5_PTR(StatsHudLayer, g_ui_layer_pool)[0x10].text, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_stats_wheel_cfg.string_index + wheel_idx]);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->color.a = (u32)(g_stats_fade_t * 255.0f);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 6)->color.a = ~F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 5)->color.a;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x10].w = 1;
+    F5_PTR_SET(F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x10].tex_or_flags, u16, &F5_PTR_GET(g_ui_string_table_offsets, u16)[g_stats_wheel_cfg.string_index + wheel_idx]);
 }
 
 void ui_screen_stats_fade_update(f32 alpha) {
 
     ui_passcode_wheel_update(math_ease_in_out_quad(alpha / 255.0f), 0, 0);
-    F5_PTR(StatsHudLayerA, g_ui_layer_pool)[0xC].alpha = (u32)((alpha * 208.0f) / 255.0f);
-    F5_PTR(StatsHudLayerA, g_ui_layer_pool)[0xD].alpha = (u32)((alpha * 208.0f) / 255.0f);
-    F5_PTR(StatsHudLayerA, g_ui_layer_pool)[0xE].alpha = (u32)((alpha * 208.0f) / 255.0f);
-    F5_PTR(StatsHudLayerA, g_ui_layer_pool)[9].alpha = (u32)((alpha * 112.0f) / 255.0f);
-    F5_PTR(StatsHudLayerA, g_ui_layer_pool)[0xA].alpha = (u32)((alpha * 112.0f) / 255.0f);
-    F5_PTR(StatsHudLayerA, g_ui_layer_pool)[0xB].alpha = (u32)((alpha * 112.0f) / 255.0f);
-    F5_PTR_AT(StatsHudSpriteA, g_ui_text_slots, 1)->alpha = (u32)alpha;
-    F5_PTR_AT(StatsHudSpriteA, g_ui_text_slots, 2)->alpha = (u32)alpha;
-    F5_PTR_AT(StatsHudSpriteA, g_ui_text_slots, 3)->alpha = (u32)alpha;
-    F5_PTR_AT(StatsHudSpriteA, g_ui_text_slots, 4)->alpha = (u32)alpha;
-    F5_PTR_AT(StatsHudSpriteA, g_ui_text_slots, (g_stats_mode == PASSCODE_FOCUS_WHEEL) ? 5 : 6)->alpha = (u32)alpha;
-    F5_PTR(StatsHudLayerA, g_ui_layer_pool)[0x11].alpha = (u32)alpha;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xC].color.a = (u32)((alpha * 208.0f) / 255.0f);
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.a = (u32)((alpha * 208.0f) / 255.0f);
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.a = (u32)((alpha * 208.0f) / 255.0f);
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].color.a = (u32)((alpha * 112.0f) / 255.0f);
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xA].color.a = (u32)((alpha * 112.0f) / 255.0f);
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xB].color.a = (u32)((alpha * 112.0f) / 255.0f);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 1)->color.a = (u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->color.a = (u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 3)->color.a = (u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 4)->color.a = (u32)alpha;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, (g_stats_mode == PASSCODE_FOCUS_WHEEL) ? 5 : 6)->color.a = (u32)alpha;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x11].color.a = (u32)alpha;
 }
 
 void ui_screen_stats_text_init(void) {
@@ -375,11 +325,11 @@ void ui_screen_stats_text_init(void) {
 
     ui_text_layout(0, string_table_get(0xE0), 1.0f, -1);
     ui_text_layout(1, g_stats_code_buf, 1.0f, -1);
-    F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 1)->alpha = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 1)->color.a = 0;
     ui_text_layout(2, string_table_get(0xE6), 1.0f, -1);
-    F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 2)->alpha = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->color.a = 0;
     ui_text_layout(3, string_table_get(0xE5), 1.0f, -1);
-    F5_PTR_AT(StatsHudSprite, g_ui_text_slots, 3)->alpha = 0;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 3)->color.a = 0;
     ui_text_layout(4, string_table_get(0xEB), 1.0f, -1);
     ui_text_layout(5, string_table_get(0xEA), 1.0f, -1);
     ui_text_layout(6, string_table_get(0xE9), 1.0f, -1);
@@ -390,10 +340,10 @@ void ui_screen_stats_layer_init(void) {
     ui_layer_place(0, 0xD, 0, 0, 0xB, 3, 0x02400000, NULL);
     color_rgb_bytes_store(0x3B, 0x35, 0x31);
     ui_layer_place(1, 0, 1, 0xFF, 1, 1, 0x02400003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[1].r = 0;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[1].g = 0;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[1].b = 0;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[1].a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.r = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.g = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.b = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[1].color.a = 0xFF;
     ui_layer_place(2, 4, 2, 0, 2, 1, 0x02400000, NULL);
     ui_layer_place(3, 3, 3, 0x1E, 1, 1, 0x02400000, NULL);
     ui_layer_place(4, 3, 4, 0x1E, 1, 1, 0x02400000, NULL);
@@ -402,46 +352,46 @@ void ui_screen_stats_layer_init(void) {
     ui_layer_place(7, 2, 7, 0x28, 9, 1, 0x02402000, NULL);
     ui_layer_place(8, 2, 8, 0x28, 9, 1, 0x02404000, NULL);
     ui_layer_place(9, 5, 9, 0xA, 1, 1, 0x02401003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[9].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[9].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[9].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[9].a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[9].color.a = 0;
     ui_layer_place(0xA, 5, 0xA, 0xA, 1, 1, 0x02403003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xA].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xA].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xA].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xA].a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xA].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xA].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xA].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xA].color.a = 0;
     ui_layer_place(0xB, 6, 0xB, 0xA, 1, 1, 0x02401003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xB].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xB].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xB].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xB].a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xB].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xB].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xB].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xB].color.a = 0;
     ui_layer_place(0xC, 7, 0xC, 0xA, 1, 1, 0x02401003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xC].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xC].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xC].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xC].a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xC].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xC].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xC].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xC].color.a = 0;
     ui_layer_place(0xD, 7, 0xD, 0xA, 1, 1, 0x02403003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xD].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xD].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xD].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xD].a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xD].color.a = 0;
     ui_layer_place(0xE, 8, 0xE, 0xA, 1, 1, 0x02401003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xE].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xE].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xE].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0xE].a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0xE].color.a = 0;
     ui_layer_place(0xF, 9, 0xF, 0x28, 1, 2, 0x02400000, NULL);
     ui_layer_place(0x10, 0xA, 0x10, 0xA, 1, 1, 0x02401003, NULL);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x10].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x10].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x10].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x10].a = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x10].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x10].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x10].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x10].color.a = 0xFF;
     ui_layer_place(0x11, 0xB, 0x11, 0xA, 2, 1, 0x02401013, &g_stats_layer_cfg);
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x11].r = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x11].g = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x11].b = 0xFF;
-    F5_PTR(StatsHudLayerB, g_ui_layer_pool)[0x11].a = 0;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x11].color.r = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x11].color.g = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x11].color.b = 0xFF;
+    F5_PTR(BfnUiLayer, g_ui_layer_pool)[0x11].color.a = 0;
 }
 
 void ui_screen_stats_menu_input(s32 *state_out) {

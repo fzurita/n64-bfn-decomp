@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "f5_shared_types.h"
+#include "bfn_engine_structs.h"
 
 /* Save EEPROM / game-context bitmasks & packing constants */
 #define SAVE_CTL_MAGIC              0x7B
@@ -69,27 +70,6 @@ typedef enum CheatCodeSlot {
     CHEAT_SEASICK_MODE            = 26  /* "DRJEKYLL" - Rough water / crazy camera */
 } CheatCodeSlot;
 
-typedef struct BfnGameState {
-    u8 pad_00;
-    u8 seg_idx;
-    u8 pad_02[2];
-    union {
-        u32 w;
-        u32 flags[1];
-    } opt_flags;
-    u32 opt_flags2;
-    u8 gain_b[3];
-    u8 alt_mode_flag;
-    u8 pad_ready_flag;
-    s8 pak_write_latch;
-    u16 score_u16;
-    u8 name_code[4];
-    u8 level_medals[0x14];
-    u8 max_level;
-    u8 pad_2d[9];
-    u8 cur_pad;
-    u8 slot_uid;
-} BfnGameState;
 typedef struct BfnSaveSlot {
     u16 score_u16;
     u8 pad_02[2];
@@ -116,117 +96,6 @@ typedef struct BfnSaveCtl {
     u8 seg_idx;
     u8 unlock_bitmap[0xA];
 } BfnSaveCtl;
-typedef struct {
-    u16 packed_name;
-    u8 rank;
-    s32 packed_medals;
-    u8 slot_uid;
-} SaveScoreEntry;
-typedef struct {
-    u8 pad_00[0x3C];
-    SaveScoreEntry entries[10];
-} SaveScoreTable;
-typedef struct {
-    u8 pad_00[0x18];
-    u8 level_medals[20];
-    u8 pad_2C[0xB];
-    u8 slot_uid;
-} SaveGameMedalsView;
-typedef struct {
-    u16 packed_name;
-    u8 rank;
-    s32 packed_medals;
-    u8 slot_uid;
-} SaveScoreWriteEntry;
-typedef struct {
-    u8 pad_00[0x3C];
-    SaveScoreWriteEntry entries[1];
-} SaveScoreWriteTable;
-typedef struct {
-    /* 0x00 */ u16 packed_name;
-    /* 0x02 */ u8 rank;
-    /* 0x04 */ s32 score;
-    /* 0x08 */ u32 pad_08;
-} SaveDefaultScore;
-typedef struct {
-    /* 0x00 */ u8 pad_00[0x3C];
-    /* 0x3C */ SaveDefaultScore scores[10];
-} SaveDefaultTable;
-typedef struct BfnGameStateLoadView {
-    u8 pad_00;
-    u8 seg_idx;
-    u8 pad_02[2];
-    union {
-        u32 w;
-        struct {
-#if defined(__mips__) || defined(_MIPS_SZPTR)
-            u8 b0;
-            u8 b1;
-            u8 b2;
-            u8 b3;
-#else
-            u8 b3;
-            u8 b2;
-            u8 b1;
-            u8 b0;
-#endif
-        } bytes;
-    } opt_flags;
-    u32 opt_flags2;
-    u8 gain_b[3];
-    u8 alt_mode_flag;
-    u8 pad_ready_flag;
-    s8 pak_write_latch;
-    u16 score_u16;
-    u8 name_code[4];
-    u8 level_medals[0x14];
-    u8 max_level;
-    u8 pad_2d[9];
-    u8 cur_pad;
-    u8 slot_uid;
-} BfnGameStateLoadView;
-typedef struct BfnGameStateCommitView {
-    u8 pad_00;
-    u8 seg_idx;
-    u8 pad_02[2];
-    union {
-        u32 w;
-        struct {
-#if defined(__mips__) || defined(_MIPS_SZPTR)
-            u8 b0;
-            u8 b1;
-            u8 b2;
-            u8 b3;
-#else
-            u8 b3;
-            u8 b2;
-            u8 b1;
-            u8 b0;
-#endif
-        } bytes;
-    } opt_flags;
-    u32 opt_flags2;
-    u8 gain_b[3];
-    u8 alt_mode_flag;
-    u8 pad_ready_flag;
-    s8 pak_write_latch;
-    u16 score_u16;
-    u8 name_code[4];
-    u8 level_medals[0x14];
-    u8 max_level;
-    u8 pad_2d[9];
-    u8 cur_pad;
-    u8 slot_uid;
-} BfnGameStateCommitView;
-typedef struct {
-    s32 packed_medals;
-    u8 slot_uid;
-    u8 pad_05[7];
-} SaveWeightedEntry;
-typedef struct {
-    u8 pad_00[0x40];
-    SaveWeightedEntry entries[1];
-} SaveWeightedTable;
 typedef struct BfnCanvasCtx {
     u8 pad_00[0x10];
     u16 width;
@@ -323,16 +192,7 @@ u32 hashed_ring_slot_find(const char *code);
 u32 crc32_hash_8bytes(const u32 *crc_table, const u8 *code);
 u32 *crc32_table_build(void);
 
-typedef union BfnGameCtxUnion {
-    BfnGameState state;
-    SaveGameMedalsView medals_view;
-    u8 raw[1];
-    BfnGameStateLoadView load_view;
-    BfnGameStateCommitView commit_view;
-    u8 raw_byte;
-} BfnGameCtxUnion;
-
-extern BfnGameCtxUnion g_game_ctx;
+extern BfnGameCtx g_game_ctx;
 
 extern void *heap_alloc(u32, u16);
 extern F5_PTR_CELL(void) g_save_ctl;
@@ -357,21 +217,21 @@ void save_system_init(void) {
     heap_free(loaded_asset);
     drive_mount_release(g_data_drive);
     if (verify_ret == 0) {
-        g_game_ctx.state.pak_write_latch = 1;
+        g_game_ctx.pak_write_latch = 1;
     }
     if ((g_eeprom_needs_format != 0) || (eeprom_read_save_ctl() == 0) || (((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->magic != SAVE_CTL_MAGIC)) {
         save_factory_reset();
         g_eeprom_needs_format = 0;
     }
     save_boot_blank_frames(0x20);
-    g_game_ctx.state.pad_ready_flag = (s8)(pad_is_connected(0) == 0);
+    g_game_ctx.paused = (s8)(pad_is_connected(0) == 0);
     save_options_load();
 }
 
 void save_highscore_submit(u8 rank_level) {
 
     u8 counts[0x40];
-    SaveScoreEntry swap_entry;
+    BfnScoreEntry swap_entry;
     s32 i;
     s32 j;
     s32 score;
@@ -379,15 +239,15 @@ void save_highscore_submit(u8 rank_level) {
 
     mem_zero_dcache(counts, 4);
     for (i = 0; i < 20; i++) {
-        if (g_game_ctx.medals_view.level_medals[i] != 0) {
-            counts[g_game_ctx.medals_view.level_medals[i] - 1]++;
+        if (g_game_ctx.level_medals[i] != 0) {
+            counts[g_game_ctx.level_medals[i] - 1]++;
         }
     }
 
     score = counts[0] | (counts[1] << 5) | (counts[2] << 10) | (counts[3] << 15);
     found = -1;
     for (i = 0; i < 10; i++) {
-        if (((SaveScoreTable *)F5_PTR_GET(g_save_ctl, void))->entries[i].slot_uid == g_game_ctx.medals_view.slot_uid) {
+        if (((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[i].slot_uid == g_game_ctx.slot_uid) {
             found = i;
             break;
         }
@@ -399,7 +259,7 @@ void save_highscore_submit(u8 rank_level) {
         for (i = 0; i < 10; i++) {
             if (score >= save_highscore_weighted_score(i)) {
                 for (j = 8; j >= i; j--) {
-                    __builtin_memcpy(&((SaveScoreTable *)F5_PTR_GET(g_save_ctl, void))->entries[j + 1], &((SaveScoreTable *)F5_PTR_GET(g_save_ctl, void))->entries[j], sizeof(SaveScoreEntry));
+                    __builtin_memcpy(&((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[j + 1], &((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[j], sizeof(BfnScoreEntry));
                 }
                 save_highscore_set_entry(i, score, rank_level);
                 break;
@@ -410,9 +270,9 @@ void save_highscore_submit(u8 rank_level) {
     for (i = 0; i < 10; i++) {
         for (j = i + 1; j < 10; j++) {
             if (save_highscore_weighted_score(i) < save_highscore_weighted_score(j)) {
-                __builtin_memcpy(&swap_entry, &((SaveScoreTable *)F5_PTR_GET(g_save_ctl, void))->entries[i], sizeof(SaveScoreEntry));
-                __builtin_memcpy(&((SaveScoreTable *)F5_PTR_GET(g_save_ctl, void))->entries[i], &((SaveScoreTable *)F5_PTR_GET(g_save_ctl, void))->entries[j], sizeof(SaveScoreEntry));
-                __builtin_memcpy(&((SaveScoreTable *)F5_PTR_GET(g_save_ctl, void))->entries[j], &swap_entry, sizeof(SaveScoreEntry));
+                __builtin_memcpy(&swap_entry, &((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[i], sizeof(BfnScoreEntry));
+                __builtin_memcpy(&((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[i], &((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[j], sizeof(BfnScoreEntry));
+                __builtin_memcpy(&((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[j], &swap_entry, sizeof(BfnScoreEntry));
             }
         }
     }
@@ -423,8 +283,8 @@ void save_highscore_set_entry(u8 entry_idx, s32 packed_medals, u8 rank_level) {
     u8 encoded_chars[0x40];
     u8 *src_name = g_game_ctx_name_code;
     u8 i;
-    u16 *packed_name_dst = (u16 *)((ulong)(entry_idx * sizeof(SaveScoreWriteEntry)) + (ulong)F5_PTR_GET(g_save_ctl, SaveScoreWriteTable));
-    packed_name_dst = &((SaveScoreWriteTable *)packed_name_dst)->entries[0].packed_name;
+    u16 *packed_name_dst = (u16 *)((ulong)(entry_idx * sizeof(BfnScoreEntry)) + (ulong)F5_PTR_GET(g_save_ctl, BfnSaveCtl));
+    packed_name_dst = &((BfnSaveCtl *)packed_name_dst)->scores[0].packed_name;
 
     for (i = 0; i < 3; i++) {
         switch (src_name[i]) {
@@ -444,9 +304,9 @@ void save_highscore_set_entry(u8 entry_idx, s32 packed_medals, u8 rank_level) {
     }
 
     *packed_name_dst = encoded_chars[0] | (encoded_chars[1] << 5) | (encoded_chars[2] << 10);
-    ((SaveScoreWriteTable *)F5_PTR_GET(g_save_ctl, void))->entries[entry_idx].rank = rank_level;
-    ((SaveScoreWriteTable *)F5_PTR_GET(g_save_ctl, void))->entries[entry_idx].packed_medals = packed_medals;
-    ((SaveScoreWriteTable *)F5_PTR_GET(g_save_ctl, void))->entries[entry_idx].slot_uid = g_game_ctx.state.slot_uid;
+    ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[entry_idx].rank = rank_level;
+    ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[entry_idx].packed_medals = packed_medals;
+    ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[entry_idx].slot_uid = g_game_ctx.slot_uid;
 }
 
 static inline void pack_highscore_name(const u8 *src, u16 *dst) {
@@ -477,9 +337,9 @@ void save_highscore_reset_defaults(s32 write_eeprom) {
     s8 i;
 
     for (i = 0; i < 10; i++) {
-        pack_highscore_name(F5_PTR_GET(k_default_highscore_names[i], const u8), &((SaveDefaultTable *)F5_PTR_GET(g_save_ctl, void))->scores[i].packed_name);
-        ((SaveDefaultTable *)F5_PTR_GET(g_save_ctl, void))->scores[i].score = 9 - i;
-        ((SaveDefaultTable *)F5_PTR_GET(g_save_ctl, void))->scores[i].rank = 10 - i;
+        pack_highscore_name(F5_PTR_GET(k_default_highscore_names[i], const u8), &((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[i].packed_name);
+        ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[i].packed_medals = 9 - i;
+        ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[i].rank = 10 - i;
     }
     if (write_eeprom != 0) {
         eeprom_async_request_write();
@@ -507,11 +367,11 @@ u32 save_options_load(void) {
     }
     ctl = ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void));
     opt_lo = ctl->opt_flags_lo;
-    g_game_ctx.load_view.opt_flags.w = opt_lo;
+    g_game_ctx.flags = opt_lo;
     ctrl_preset = ctl->seg_idx;
-    opt2 = g_game_ctx.load_view.opt_flags2 & ~GAME_OPT2_SEASICK_MODE;
-    g_game_ctx.load_view.opt_flags2 = opt2;
-    g_game_ctx.load_view.seg_idx = ctrl_preset;
+    opt2 = g_game_ctx.opt_flags2 & ~GAME_OPT2_SEASICK_MODE;
+    g_game_ctx.opt_flags2 = opt2;
+    ((u8 *)&g_game_ctx)[1] = ctrl_preset;
     return opt2;
 }
 
@@ -520,17 +380,17 @@ void save_options_commit(void) {
     u8 buf[0x40];
     u32 packed_gain = gain_bytes_word_pack();
 
-    if (packed_gain != ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->packed_gain || g_game_ctx.commit_view.opt_flags.w != ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->opt_flags_lo || ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->seg_idx != g_game_ctx.commit_view.seg_idx) {
+    if (packed_gain != ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->packed_gain || g_game_ctx.flags != ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->opt_flags_lo || ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->seg_idx != ((u8 *)&g_game_ctx)[1]) {
         ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->packed_gain = packed_gain;
-        ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->opt_flags_lo = g_game_ctx.commit_view.opt_flags.bytes.b3;
-        ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->seg_idx = g_game_ctx.commit_view.seg_idx;
+        ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->opt_flags_lo = (u8)g_game_ctx.flags;
+        ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->seg_idx = ((u8 *)&g_game_ctx)[1];
         ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->magic = SAVE_CTL_MAGIC;
         if (g_eeprom_async_task == 0) {
             if (pak_workbuf_write_gated_dispatch(1, 0, 0, buf, F5_PTR_GET(g_save_ctl, BfnSaveCtl), sizeof(BfnSaveCtl)) & SAVE_BYTE_MASK) {
-                g_game_ctx.commit_view.pak_write_latch = 1;
+                g_game_ctx.pak_write_latch = 1;
             }
             if (pak_workbuf_write_gated_dispatch(1, 0, 1, buf, F5_PTR_GET(g_save_ctl, BfnSaveCtl), sizeof(BfnSaveCtl)) & SAVE_BYTE_MASK) {
-                g_game_ctx.commit_view.pak_write_latch = 1;
+                g_game_ctx.pak_write_latch = 1;
             }
         } else {
             eeprom_async_request_write();
@@ -560,13 +420,13 @@ void save_unlock_flag_set(u8 flag_idx) {
 
 void save_slot_new_game(u8 slot_idx, const char *player_name) {
 
-    BfnGameState *game_state;
+    BfnGameCtx *game_state;
 
     mem_zero_dcache(&g_game_ctx_level_medals, 0x14);
-    game_state = (BfnGameState *)(&g_game_ctx_level_medals - 6);
+    game_state = (BfnGameCtx *)(&g_game_ctx_level_medals - 6);
     g_current_level_id = LEVEL_ESCAPE_FROM_THEED;
     game_state->max_level = 1;
-    game_state->score_u16 = 0;
+    game_state->upgrades = 0;
     game_state->cur_pad = slot_idx;
     game_state->slot_uid = save_alloc_slot_uid();
     name_table_entry_walk(&g_game_ctx_level_medals - 1, player_name);
@@ -579,12 +439,12 @@ void save_slot_load(u8 slot_idx) {
 
     level_bits >>= 11;
     g_current_level_id = level_bits;
-    g_game_ctx.state.max_level = slot->max_level;
-    g_game_ctx.state.score_u16 = slot->score_u16;
-    g_game_ctx.state.cur_pad = slot_idx;
-    g_game_ctx.state.slot_uid = slot->slot_uid;
-    save_name_unpack(slot->packed_name, g_game_ctx.state.name_code);
-    save_medals_unpack(slot->packed_medals, g_game_ctx.state.level_medals, 0);
+    g_game_ctx.max_level = slot->max_level;
+    g_game_ctx.upgrades = slot->score_u16;
+    g_game_ctx.cur_pad = slot_idx;
+    g_game_ctx.slot_uid = slot->slot_uid;
+    save_name_unpack(slot->packed_name, g_game_ctx.name_code);
+    save_medals_unpack(slot->packed_medals, g_game_ctx.level_medals, 0);
     if ((F5_PTR_GET(g_save_ctl, BfnSaveCtl)->slot_flags & SAVE_SLOT_ACTIVE_MASK) != slot_idx) {
         F5_PTR_GET(g_save_ctl, BfnSaveCtl)->slot_flags &= SAVE_SLOT_ACTIVE_CLEAR_MASK;
         F5_PTR_GET(g_save_ctl, BfnSaveCtl)->slot_flags |= slot_idx;
@@ -598,11 +458,11 @@ void save_slot_save(u8 slot_idx) {
 
     mem_zero_dcache(&pkt, sizeof(BfnSaveSlot));
     pkt.level_flags = ((u16)g_current_level_id) << 11;
-    pkt.score_u16 = g_game_ctx.state.score_u16;
-    pkt.max_level = g_game_ctx.state.max_level;
-    pkt.slot_uid = g_game_ctx.state.slot_uid;
-    save_name_pack(&pkt.packed_name, g_game_ctx.state.name_code);
-    save_medals_pack(pkt.packed_medals, g_game_ctx.state.level_medals);
+    pkt.score_u16 = g_game_ctx.upgrades;
+    pkt.max_level = g_game_ctx.max_level;
+    pkt.slot_uid = g_game_ctx.slot_uid;
+    save_name_pack(&pkt.packed_name, g_game_ctx.name_code);
+    save_medals_pack(pkt.packed_medals, g_game_ctx.level_medals);
     save_slot_write(&pkt, slot_idx);
 }
 
@@ -800,13 +660,13 @@ s32 save_highscore_weighted_score(u8 entry_idx) {
 
     s32 weighted;
 
-    weighted = ((SaveWeightedTable *)F5_PTR_GET(g_save_ctl, void))->entries[entry_idx].packed_medals;
+    weighted = ((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[entry_idx].packed_medals;
     weighted = (weighted & SAVE_MEDAL_COUNT_MASK)
              + ((weighted >> 4) & SAVE_MEDAL_WEIGHT_1_MASK)
              + ((weighted >> 8) & SAVE_MEDAL_WEIGHT_2_MASK)
              + ((weighted >> 12) & SAVE_MEDAL_WEIGHT_3_MASK);
     weighted *= 2;
-    if (((SaveWeightedTable *)F5_PTR_GET(g_save_ctl, void))->entries[entry_idx].slot_uid == g_game_ctx_slot_uid) {
+    if (((BfnSaveCtl *)F5_PTR_GET(g_save_ctl, void))->scores[entry_idx].slot_uid == g_game_ctx_slot_uid) {
         weighted += 1;
     }
     return weighted;
@@ -939,11 +799,11 @@ void eeprom_async_task_main(u32 *req_ptr) {
         osRecvMesg(g_eeprom_async_mutex, 0, 1);
         write_res = pak_workbuf_write_gated_dispatch(1, 0, 0, save_buf, F5_PTR_GET(g_save_ctl, BfnSaveCtl), sizeof(BfnSaveCtl));
         if (write_res != 0) {
-            g_game_ctx.state.pak_write_latch = 1;
+            g_game_ctx.pak_write_latch = 1;
         }
         write_res = pak_workbuf_write_gated_dispatch(1, 0, 1, save_buf, F5_PTR_GET(g_save_ctl, BfnSaveCtl), sizeof(BfnSaveCtl));
         if (write_res != 0) {
-            g_game_ctx.state.pak_write_latch = 1;
+            g_game_ctx.pak_write_latch = 1;
         }
         heap_free(req_buf);
         osSendMesg(g_eeprom_async_mutex, 0, 0);
@@ -952,32 +812,32 @@ void eeprom_async_task_main(u32 *req_ptr) {
 
 s32 gain_bytes_word_pack(void) {
 
-    return (((u8)g_game_ctx.state.gain_b[0] >> 2) & SAVE_GAIN_5BIT_MASK)
-         | ((g_game_ctx.state.gain_b[1] * 8) & SAVE_GAIN_CHAN1_MASK)
-         | ((g_game_ctx.state.gain_b[2] << 8) & SAVE_GAIN_CHAN2_MASK);
+    return (((u8)g_game_ctx.gain_b[0] >> 2) & SAVE_GAIN_5BIT_MASK)
+         | ((g_game_ctx.gain_b[1] * 8) & SAVE_GAIN_CHAN1_MASK)
+         | ((g_game_ctx.gain_b[2] << 8) & SAVE_GAIN_CHAN2_MASK);
 }
 
 void gain_bytes_word_unpack(u16 packed_gain) {
 
-    g_game_ctx.state.gain_b[0] = (packed_gain & SAVE_GAIN_5BIT_MASK) * 4;
-    g_game_ctx.state.gain_b[1] = (packed_gain >> 3) & SAVE_GAIN_UNPACK_MASK;
-    g_game_ctx.state.gain_b[2] = (packed_gain >> 8) & SAVE_GAIN_UNPACK_MASK;
-    if (g_game_ctx.state.gain_b[0] >= SAVE_GAIN_HIGH_HALF) {
-        g_game_ctx.state.gain_b[0] |= SAVE_GAIN_LO_FILL;
+    g_game_ctx.gain_b[0] = (packed_gain & SAVE_GAIN_5BIT_MASK) * 4;
+    g_game_ctx.gain_b[1] = (packed_gain >> 3) & SAVE_GAIN_UNPACK_MASK;
+    g_game_ctx.gain_b[2] = (packed_gain >> 8) & SAVE_GAIN_UNPACK_MASK;
+    if (g_game_ctx.gain_b[0] >= SAVE_GAIN_HIGH_HALF) {
+        g_game_ctx.gain_b[0] |= SAVE_GAIN_LO_FILL;
     }
-    if (g_game_ctx.state.gain_b[1] >= SAVE_GAIN_HIGH_HALF) {
-        g_game_ctx.state.gain_b[1] |= SAVE_GAIN_LO_FILL;
+    if (g_game_ctx.gain_b[1] >= SAVE_GAIN_HIGH_HALF) {
+        g_game_ctx.gain_b[1] |= SAVE_GAIN_LO_FILL;
     }
-    if (g_game_ctx.state.gain_b[2] >= SAVE_GAIN_HIGH_HALF) {
-        g_game_ctx.state.gain_b[2] |= SAVE_GAIN_LO_FILL;
+    if (g_game_ctx.gain_b[2] >= SAVE_GAIN_HIGH_HALF) {
+        g_game_ctx.gain_b[2] |= SAVE_GAIN_LO_FILL;
     }
 }
 
 void save_game_ctx_init(void) {
 
-    menu_state_zero_and_reset(&g_game_ctx.state);
-    g_game_ctx.state.alt_mode_flag = (u8)(get_dslot_dev_base_offset() > SAVE_EXPANSION_PAK_BASE);
-    g_game_ctx.state.pak_write_latch = 0;
+    menu_state_zero_and_reset(&g_game_ctx);
+    g_game_ctx.alt_mode_flag = (u8)(get_dslot_dev_base_offset() > SAVE_EXPANSION_PAK_BASE);
+    g_game_ctx.pak_write_latch = 0;
 }
 
 s32 save_unlock_flag_get(u8 flag_idx) {
@@ -988,10 +848,10 @@ s32 save_unlock_flag_get(u8 flag_idx) {
 
 void audio_options_apply(s32 unused_flags) {
 
-    sndMasterVolume(g_game_ctx.state.gain_b[0], 0, 1, 0);
-    sndMasterVolume(g_game_ctx.state.gain_b[1], 0, 0, 1);
-    speech_set_master_volume(g_game_ctx.state.gain_b[2]);
-    sndOutputMode(g_game_ctx.state.opt_flags.w & GAME_OPT_MONO_AUDIO);
+    sndMasterVolume(g_game_ctx.gain_b[0], 0, 1, 0);
+    sndMasterVolume(g_game_ctx.gain_b[1], 0, 0, 1);
+    speech_set_master_volume(g_game_ctx.gain_b[2]);
+    sndOutputMode(g_game_ctx.flags & GAME_OPT_MONO_AUDIO);
 }
 
 s32 cheat_code_try_activate(const char *code) {
@@ -1000,85 +860,85 @@ s32 cheat_code_try_activate(const char *code) {
 
     switch (slot) {
     case CHEAT_UNLOCK_ALL_LEVELS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_UNLOCK_ALL_LEVELS;
+        g_game_ctx.flags |= GAME_OPT_UNLOCK_ALL_LEVELS;
         break;
     case CHEAT_UNLOCK_BONUS_1:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_UNLOCK_BONUS_1;
+        g_game_ctx.flags |= GAME_OPT_UNLOCK_BONUS_1;
         break;
     case CHEAT_UNLOCK_BONUS_2:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_UNLOCK_BONUS_2;
+        g_game_ctx.flags |= GAME_OPT_UNLOCK_BONUS_2;
         break;
     case CHEAT_UNLOCK_BONUS_3:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_UNLOCK_BONUS_3;
+        g_game_ctx.flags |= GAME_OPT_UNLOCK_BONUS_3;
         break;
     case CHEAT_PINK_SHIPS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_PINK_SHIPS;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_PINK_SHIPS;
         break;
     case CHEAT_UNLOCK_ALL_CRAFT:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_UNLOCK_ALL_CRAFT;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_UNLOCK_ALL_CRAFT;
         break;
     case CHEAT_INFINITE_LIVES:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_INFINITE_LIVES;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_INFINITE_LIVES;
         break;
     case CHEAT_DOUBLE_WEAPONS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_DOUBLE_WEAPONS;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_DOUBLE_WEAPONS;
         break;
     case CHEAT_EXPERT_MODE:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_EXPERT_MODE;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_EXPERT_MODE;
         break;
     case CHEAT_TEAM_PHOTO:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_CREDITS;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_CREDITS;
         break;
     case CHEAT_DEV_COMMENTARY:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_DEV_COMMENTARY;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_DEV_COMMENTARY;
         break;
     case CHEAT_SECRET_CAR:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_SECRET_CAR;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_SECRET_CAR;
         break;
     case CHEAT_ART_GALLERY:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_ART_GALLERY;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_ART_GALLERY;
         break;
     case CHEAT_CONCERT_HALL:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_CONCERT_HALL;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_CONCERT_HALL;
         break;
     case CHEAT_RAPID_FIRE:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_RAPID_FIRE;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_RAPID_FIRE;
         break;
     case CHEAT_ADV_BOMBS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_ADV_BOMBS;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_ADV_BOMBS;
         break;
     case CHEAT_ADV_BLASTERS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_ADV_BLASTERS;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_ADV_BLASTERS;
         break;
     case CHEAT_HOMING_MISSILES:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_HOMING_MISSILES;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_HOMING_MISSILES;
         break;
     case CHEAT_CLUSTER_MISSILES:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_CLUSTER_MISSILES;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_CLUSTER_MISSILES;
         break;
     case CHEAT_ADV_MISSILES:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_ADV_MISSILES;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_ADV_MISSILES;
         break;
     case CHEAT_CREDITS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_JUKEBOX;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_JUKEBOX;
         break;
     case CHEAT_UNLOCK_AAT_TANK:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_UNLOCK_AAT_TANK;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_UNLOCK_AAT_TANK;
         break;
     case CHEAT_UNLOCK_SITH_INFILTRATOR:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_UNLOCK_SITH_INFILTRATOR;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_UNLOCK_SITH_INFILTRATOR;
         break;
     case CHEAT_UNLOCK_SWAMP_SPEEDER:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_UNLOCK_SWAMP_SPEEDER;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_UNLOCK_SWAMP_SPEEDER;
         break;
     case CHEAT_ONE_HIT_KILLS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_ONE_HIT_KILLS;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_ONE_HIT_KILLS;
         break;
     case CHEAT_ADV_SHIELDS:
-        g_game_ctx.state.opt_flags.w |= GAME_OPT_CHEAT_ADV_SHIELDS;
+        g_game_ctx.flags |= GAME_OPT_CHEAT_ADV_SHIELDS;
         break;
     case CHEAT_SEASICK_MODE:
-        g_game_ctx.state.opt_flags2 |= GAME_OPT2_SEASICK_MODE;
+        g_game_ctx.opt_flags2 |= GAME_OPT2_SEASICK_MODE;
         break;
     }
     if ((u32)(slot - CHEAT_ART_GALLERY) < 2U) {
@@ -1096,20 +956,20 @@ void menu_state_zero_and_reset(void *state) {
 
 void game_options_reset_defaults(void) {
 
-    g_game_ctx.state.opt_flags.w |= GAME_OPT_DEFAULT_MASK;
-    g_game_ctx.state.opt_flags.w &= ~GAME_OPT_CHEAT_ART_GALLERY;
-    g_game_ctx.state.opt_flags.w &= ~GAME_OPT_CHEAT_CONCERT_HALL;
+    g_game_ctx.flags |= GAME_OPT_DEFAULT_MASK;
+    g_game_ctx.flags &= ~GAME_OPT_CHEAT_ART_GALLERY;
+    g_game_ctx.flags &= ~GAME_OPT_CHEAT_CONCERT_HALL;
 }
 
 void audio_options_reset_defaults(void) {
 
     s32 opt_flags;
 
-    g_game_ctx.state.gain_b[0] = SAVE_GAIN_MAX;
-    g_game_ctx.state.gain_b[1] = SAVE_GAIN_MAX;
-    g_game_ctx.state.gain_b[2] = SAVE_GAIN_MAX;
-    opt_flags = (s32)g_game_ctx.state.opt_flags.w & ~GAME_OPT_MONO_AUDIO;
-    g_game_ctx.state.opt_flags.w = opt_flags;
+    g_game_ctx.gain_b[0] = SAVE_GAIN_MAX;
+    g_game_ctx.gain_b[1] = SAVE_GAIN_MAX;
+    g_game_ctx.gain_b[2] = SAVE_GAIN_MAX;
+    opt_flags = (s32)g_game_ctx.flags & ~GAME_OPT_MONO_AUDIO;
+    g_game_ctx.flags = opt_flags;
     audio_options_apply(opt_flags);
 }
 
