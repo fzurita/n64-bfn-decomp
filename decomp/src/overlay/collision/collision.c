@@ -1,9 +1,10 @@
-/* Merged Pure-C TU: overlay/sys/opkg_mgr (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/collision/collision (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "f5_shared_types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_engine_structs.h"
+#include "bfn_funcs.h"
 
 #define COLL_ACTOR_FLAG_NO_RAYCAST 0x10
 #define COLL_POLY_FLAG_QUAD        0x08
@@ -132,26 +133,20 @@ typedef struct {
     } layout;
 } MeshPolyHdr;
 
+extern void *heap_alloc(u32, s32);
+extern void heap_free(void *);
 extern AxisPair k_coll_proj_axes[];
 extern s32 g_coll_poly_vert_count;
 extern Vec3f g_coll_last_hit_pos;
 extern s32 g_coll_behind_plane;
 
 extern f32 vec3_normalize(Vec3f *);
-extern f32 vec3_normalize_copy(Vec3f *, Vec3f *);
-extern void mtx34_mul(Mat34 *, Mat34 *, Mat34 *);
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
-extern CollSphere *hob_inst_get_bounds(BfnHobInst *);
-extern void *heap_alloc(u32, s32);
 
-extern void mtx34_transform_point(void *, void *, void *);
 extern CollSphere *hob_inst_ray_sphere_test(void *, void *, void *, void *);
 extern u32 g_coll_poly_normal[];
 extern F5_PTR_CELL(Vec3f) g_coll_poly_verts[];
 extern u32 g_coll_mesh_count;
 extern CollMeshLink g_coll_mesh_list;
-extern void heap_free(void *);
 
 static __inline__ f32 vec3_len(Vec3f *v) {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);

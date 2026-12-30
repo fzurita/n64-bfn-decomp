@@ -2,6 +2,7 @@
 #include "bfn_engine_structs.h"
 #include "player_craft_state.h"
 #include "actor_messages.h"
+#include "bfn_funcs.h"
 
 
 typedef struct {
@@ -14,18 +15,15 @@ typedef struct {
 } BomberPose;
 
 extern void mem_zero_dcache(void *, s32);
-extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern s32 camera_should_draw_player_craft(s32);
 extern s32 sound_emitter_update_actor(void *, void *, void *, s32);
-extern s32 sound_emitter_update_speed_pitch(void *, s32);
 extern f32 terrain_get_height_with_water(f32, f32, void *);
-extern void player_craft_update(void *, s32, f32);
+extern void pose_to_mtx34_scaled(void *, void *, f32);
+extern s32 sound_emitter_update_speed_pitch(void *, s32);
 extern s32 player_craft_apply_damage(void *, s32, void *);
 extern s32 player_craft_setup_model_and_sfx(void *, s32, void *);
 extern s32 player_craft_render(void *, s32, void *);
 extern s32 player_craft_cleanup_resources(void *, void *);
 extern s32 craft_damage_fx_spawn(void *);
-extern f32 fx_rand_float(void);
 extern void craft_wake_spawn_alt(s32, s32, void *, f32, f32, f32, f32, f32, void *, f32, f32, s32);
 extern s32 g_player_craft_mgr;
 

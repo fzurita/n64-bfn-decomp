@@ -1,9 +1,10 @@
-/* Merged Pure-C TU: overlay/rs3d/ai_flight_path (33 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/ai/ai_flight_path (33 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef enum AiPathCmpOp {
     AI_PATH_CMP_GE = 0,
@@ -388,11 +389,8 @@ typedef struct {
     PathUpdatePose pose; /* 0x234 */
 } CrashActor;
 
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern u32 g_script_flags[];
 extern s32 g_script_vars[];
-extern s32 g_player_actor_id;
 extern F5_PTR_CELL(LevelPathData) g_level_data;
 extern u16 g_path_occupant_free_head;
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;

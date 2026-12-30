@@ -3,6 +3,8 @@
 #include "types.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     f32 x;
@@ -52,7 +54,11 @@ typedef struct {
     u8 light_b;
 } EnvLightingState;
 
-extern s32 g_hmap_vtx_plane_size;
+extern ColorRGBA *heap_alloc(u32, s32);
+extern void heap_free(void *);
+extern void mem_zero_dcache();
+extern void drive_ring_post_close(s32);
+extern s32 drive_entry_stored_size(s32, char *);
 extern s32 g_hmap_ring_width;
 extern s32 g_hmap_ring_origin_x;
 extern s32 g_hmap_ring_origin_z;
@@ -61,13 +67,10 @@ extern s32 g_hmap_ring_mask_east;
 extern s32 g_hmap_ring_mask_south;
 extern s32 g_hmap_ring_mask_north;
 extern s32 g_hmap_ring_tiles;
-extern u8 g_is_low_ram_4mb;
-extern u8 g_has_water;
 extern u8 g_env_lighting_state[];
 extern s32 g_hmap_dummy_data;
 extern s32 g_hmap_dummy_hdr;
 extern s32 g_data_drive;
-extern u8 g_current_level_id;
 extern const char k_str_level_lv_w_hmp[];
 extern const char k_str_level_ld2_hmp[];
 extern s32 g_hmap_vtx_initialized;
@@ -78,13 +81,8 @@ extern s32 g_hmap_vtx_rows[2];
 
 extern void terrain_light_tile_bake(ColorRGBA *, s32, s32, s32, s32, void *);
 extern void terrain_dynlight_clear_prev(void);
-extern ColorRGBA *heap_alloc(u32, s32);
-extern void heap_free(void *);
-extern void mem_zero_dcache();
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
-extern void drive_ring_post_close(s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
-extern s32 drive_entry_stored_size(s32, char *);
 extern void sprintf(char *, char *, ...);
 extern void terrain_tex_cache_init(void);
 

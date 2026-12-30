@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/game/space_skybox (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/world/space_skybox (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
 #include "f5_shared_types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     s16 x, y, z;
@@ -147,7 +149,14 @@ typedef struct {
     /* 0x1888 */ f32 skyYOff;
 } SpaceSkyboxState;
 
-extern u8 g_current_level_id;
+extern void *heap_alloc(s32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern void rot_matrix_angle_neg_call(void *, f32);
+extern u16 tex_load_single(char *, s32, s32);
+extern void heap_free(void *);
+extern void drive_ring_post_close(s32);
+extern s32 drive_entry_stored_size(s32, const char *);
+extern u16 tex_desc_relay(u16 *, void *);
 extern const char k_str_debris[];
 extern u16 g_space_debris_tex_id;
 extern s32 g_data_drive;
@@ -155,24 +164,11 @@ extern u8 k_naboo_plane_tile_flags[64];
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern s32 g_space_dust_expired_cnt;
 
-extern void *heap_alloc(s32, s32);
-extern void mem_zero_dcache(void *, s32);
-extern void matrix_identity_init(void *);
-extern void sincos_rotate_buffer_apply(void *, f32);
-extern void rot_matrix_angle_neg_call(void *, f32);
-extern void mtx34_rotate_vec3(void *, f32 *, f32 *);
-extern s32 fx_rand_int(void);
-extern u16 tex_load_single(char *, s32, s32);
-extern void heap_free(void *);
 extern s32 drive_ring_post_open(s32, s32, const char *, s32);
-extern void drive_ring_post_close(s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
-extern s32 drive_entry_stored_size(s32, const char *);
-extern u16 tex_desc_relay(u16 *, void *);
 extern s32 sprintf(char *, const char *, ...);
 extern void tex_hdr_relocate(void *, void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
-extern void matrix_scale_init(void *, f32, f32, f32);
 extern f32 vec3_normalize(Vec3f *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 void space_naboo_plane_init(void);

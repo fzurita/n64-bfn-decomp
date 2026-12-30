@@ -5,6 +5,7 @@
 #include "n64_pad.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define OPT_FLAG_BIT_MASK      0x1F
 #define OPT_U8_MASK            0xFF
@@ -78,8 +79,6 @@ extern u8 g_options_screen_cfg_c[];
 extern u8 g_options_screen_cfg_d[];
 extern OptionsCanvasCtx g_ui_canvas_ctx;
 extern F5_PTR_CELL(void) g_ui_fade_handle;
-extern f32 g_ui_delta_time;
-extern s32 g_ui_initialized;
 extern s32 g_options_exit_requested;
 extern s32 g_options_return_code;
 extern s32 g_options_fade_done;
@@ -101,10 +100,8 @@ extern s32 g_options_layer_cfg_a;
 extern s32 g_options_layer_cfg_b;
 extern s32 g_game_state_flags;
 extern const char k_str_ss[];
-extern u16 g_ui_slider_tex;
 extern F5ColorRGBA g_options_color_a;
 extern F5ColorRGBA g_options_color_b;
-extern u8 g_speech_volume;
 
 extern void heap_free(void *);
 extern void pad_records_pump(void);

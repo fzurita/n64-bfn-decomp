@@ -7,8 +7,8 @@
  * (s16 scale; SYNTH_VOICE 0x1B0). Legacy-B-universe (snd_service
  * preamble copies, SYNTH_VOICE 800/1032B) functions are verified per-
  * function against this header; failures revert in the lane manifest. */
-#ifndef IJIM_MUSYX_TYPES_H
-#define IJIM_MUSYX_TYPES_H
+#ifndef BFN_MUSYX_TYPES_H
+#define BFN_MUSYX_TYPES_H
 
 #include "types.h"
 
@@ -2170,4 +2170,4 @@ typedef struct SynthMasterFaderVoiceView {
   s32 pauseTime;
 } SynthMasterFaderVoiceView;
 
-#endif /* IJIM_MUSYX_TYPES_H */
+#endif /* BFN_MUSYX_TYPES_H */

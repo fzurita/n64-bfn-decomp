@@ -3,6 +3,8 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_gbi.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define PROF_TIMER_COUNT          32
 #define PROF_RM_FILL_MODE         0x0F0A4000U
@@ -49,16 +51,13 @@ typedef struct ProfilerTimer {
 extern ProfilerTimer g_profiler_timers[32];
 extern u8 g_profiler_enabled;
 extern u32 g_profiler_last_time;
-extern u8 g_profiler_rdp_enabled;
 
 extern F5_PTR_CELL(Gfx) dl_capacity_watermark;
-extern u32 g_vi_ticks_per_frame;
 
 extern u64 osGetTime(void);
 extern Gfx *dl_chunk_new(F5_PTR_CELL(Gfx) *end_out);
 extern s32 sprintf(char *dst, const char *fmt, ...);
 extern void dbg_font_draw_str(char *str);
-extern f32 vi_time_ratio_sample(void);
 
 #define DL_CHECK_END(dl)                               \
     if ((dl) >= F5_PTR_GET(dl_capacity_watermark, Gfx)) { \

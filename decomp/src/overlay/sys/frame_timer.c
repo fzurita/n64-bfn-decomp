@@ -1,5 +1,6 @@
-/* Merged Pure-C TU: overlay/fx/frame_timer (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/frame_timer (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     f32 step;
@@ -7,8 +8,6 @@ typedef struct {
     u8 pad8[0x30];
 } FrameTimeInfo;
 
-extern void sample_frame_time_ratios(FrameTimeInfo *);
-extern f32 float_fmod_wrap(f32, f32);
 
 f32 frame_timer_step_dt(void) {
     FrameTimeInfo info;

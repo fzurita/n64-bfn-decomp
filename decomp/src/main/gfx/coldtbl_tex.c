@@ -6,6 +6,8 @@
 #include "bfn_constants.h"
 #include "f5_gfx_flags.h"
 #include "f5_gbi.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* TU-local texture format/flag & GBI packing constants */
 #define F5_TEX_FLAG_COLOR_KEY    0x40000000
@@ -138,6 +140,8 @@ typedef struct TexDesc {
     /* 0x3c */ s32 ref_count;
 } TexDesc;
 
+extern void * heap_alloc(u32, u32);
+extern void mem_zero_dcache(void *ptr, u32);
 extern F5Ptr32 palette_table;
 extern u32 inst_entry_ptrs;
 extern u16 inst_rec_count;
@@ -145,16 +149,8 @@ extern u32 inst_node_pool_pp;
 extern u32 inst_node_freelist_pp;
 extern u32 inst_rec_tbl;
 extern ColdTblState coldtbl_ptr;
-extern u32 os_running_thread;
-extern u32 g_dl_lane_head_ptr_slots[2];
-extern u32 g_dl_parity_chunk_heads[2];
 extern u32 g_coldtbl_tex_notify_ctx_ptr;
-extern u8 tex_state_id_edc;
 extern PoolEntry tex_instance_chain_entries[];
-extern u32 g_dl_lane_tail_ptr_slots[2];
-extern u8 dl_tex_blend_mode;
-extern u8 g_dl_modrgba_reset_latch;
-extern s8 g_dl_tex_cur_fmt;
 extern f32 g_dl_tex_coord_scale;
 extern u16 inst_rec_tbl_w;
 extern u8 g_coldtbl_tex_state_alt_flag;
@@ -168,14 +164,9 @@ extern u8 tex_subdl_cmd_writer_table[];
 extern Gfx pair_table[];
 
 extern void * dl_chunk_new();
-extern void os_writeback_dcache(void *, s32);
-extern void * heap_alloc(u32, u32);
-extern void mem_zero_dcache(void *ptr, u32);
 extern void coldtbl_sync_acquire_gate(void);
 extern void free_list_pair_unlink();
 extern void coldtbl_sync_release_gate(void);
-extern s32 string_compare_max_len_bound(s8 *, s8 *, s32);
-extern void record_name_field_copy(s8 *, s8 *, s32);
 extern void osRecvMesg(s32, s32, s32);
 extern void osSendMesg(s32, s32, s32);
 Gfx *tex_subdl_cmd_writer(Gfx *cur, u16 rec_idx, s32 mode, u8 *out_state, F5Ptr32 *wm);

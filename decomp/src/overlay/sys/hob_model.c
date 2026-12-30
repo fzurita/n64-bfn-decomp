@@ -5,6 +5,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum HobEnvMapKind {
     HOB_ENVMAP_CHROME = 1,
@@ -327,9 +329,16 @@ typedef struct HobHardpointIter {
     F5_PTR_CELL(void) next_entry;
 } HobHardpointIter;
 
-extern u8 g_is_low_ram_4mb;
-extern u16 g_envmap_chrome_tex;
-extern u16 g_envmap_level_tex;
+extern void *heap_alloc(u32, u16);
+extern s32 drive_entry_stored_size(s32, char *);
+extern void drive_ring_post_close(s32);
+extern u16 tpool_get_texmat_id(u16);
+extern void heap_free(void *);
+extern u16 tex_desc_relay(HmtMatRec *, HmtTexRec *);
+extern void c_memcpy(void *, void *, s32);
+extern void matrix_scale_mul(void *, f32, f32, f32);
+extern void record_emit_driver(s32);
+    extern s32 name_table_entry_walk(void *, void *);
 extern s32 g_hob_pool_active_count;
 extern u8 g_hob_slot_free_stack[];
 extern u16 g_hob_slot_free_top;
@@ -341,39 +350,25 @@ extern u8 g_hob_inst_free_stack[];
 extern u8 g_hob_inst_free_count;
 extern s32 g_data_drive;
 extern u16 g_hob_tpool_tex_ids[];
-extern u8 g_is_indoor_sector_level;
 
 extern void opkg_cache_init(void);
 extern void tex_anim_init(void);
-extern s32 drive_entry_stored_size(s32, char *);
-extern void drive_ring_post_close(s32);
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
 extern void opkg_cache_register_model(HobModelDef *, char *, HobFileHdr *, HobFileHdr *, u16 *);
 extern u16 tpool_register_texture(void *);
 extern void *tpool_tex_data_ptr(void *);
-extern u16 tpool_get_texmat_id(u16);
-extern void tpool_io_lock(void);
-extern void tpool_io_unlock(void);
 extern void anim_bind_model_nodes(void *);
 extern u16 tex_anim_register_tex(HmtMatRec *, HmtTexRec *, u32);
 extern void tex_anim_shutdown_noop(HobModelDef *, u32);
-extern void heap_free(void *);
 extern void sprintf(char *, const char *, const char *);
-extern u16 tex_desc_relay(HmtMatRec *, HmtTexRec *);
-extern void c_memcpy(void *, void *, s32);
 extern void tex_anim_detach_model(HobModelDef *, HobInst *, u8);
 extern s32 world_sector_cull_hob(HobInst *, Vec3f *, f32);
 extern void pose_to_mtx34_scaled(void *, s32, f32);
-extern void mtx34_rotate_vec3(F5Mtx3x4 *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
-extern void matrix_identity_init(void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
-extern void matrix_scale_mul(void *, f32, f32, f32);
-extern void mtx34_apply_quat(void *, f32 *);
 extern void opkg_cache_shutdown(void);
 extern void tex_anim_reset(void);
-extern void hob_inst_set_alpha_clamped(HobInst *, s32);
 void hob_mesh_list_relocate(HobMeshObj *mesh_node, s32 source_base, s32 mesh_base, u16 *material_handles, HobTagEntry *tags, s32 set_flags);
 void hob_node_tree_relocate(HobTreeNode *tree_node, u32 source_base, u32 mesh_base, u32 material_handles, u32 tags, s32 set_flags);
 void hob_mesh_scale_vertex_colors(HobMeshObj *color_obj, HobColorScale *color_scale);
@@ -386,16 +381,12 @@ void hob_node_tree_set_flags(HobTreeNode *node, s32 set_flags, s32 clear_flags, 
 void hob_node_tree_scale_colors(HobTreeNode *node, HobColorScale *color_scale);
 HobSubNode *hob_node_tree_find_mesh(HobBoneNode *node, s32 target);
 
-extern void *heap_alloc(u32, u16);
 extern F5_PTR_CELL(u8) g_hob_hash_nodes;
 extern F5_PTR_CELL(void) g_hob_inst_pool;
-extern void record_emit_driver(s32);
 extern u8 k_hob_default_lod_dist_sq[];
 extern void node_pending_pair_clear(void *);
 extern void tex_anim_attach_model(s32, void *, u16);
 extern void desc_chunk_list_append(void *);
-extern void mtx34_mul(void *, void *, void *);
-extern void mtx34_transform_point(void *, void *, void *);
 
 void hob_model_init(u16 chrome_texture, u16 level_texture) {
     extern u16 g_hob_hash_buckets[];
@@ -2330,7 +2321,6 @@ void *hob_inst_get_hardpoint_local(HobInst *model_instance, u8 *hardpoint_name, 
 }
 
 s32 hob_hardpoint_iter_begin(HobInst *model_instance, HobHardpointIter *iterator) {
-    extern s32 name_table_entry_walk();
 
     HardpointEntry *entry;
 
@@ -2348,7 +2338,6 @@ s32 hob_hardpoint_iter_begin(HobInst *model_instance, HobHardpointIter *iterator
 }
 
 s32 hob_hardpoint_iter_next(HobHardpointIter *iterator) {
-    extern s32 name_table_entry_walk(void *, void *);
 
     HardpointEntry *entry;
 

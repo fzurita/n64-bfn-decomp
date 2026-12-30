@@ -2,6 +2,7 @@
 /* MATCHING TIER-1 GROUP TU (2 fns): rsp_othermode_cond_write + rsp_othermode_state_write
    union 0x400196f0..0x40019ba8 (1208 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
+#include "bfn_globals.h"
 
 /* --- member 0 (head): rsp_othermode_cond_write --- */
 
@@ -11,8 +12,6 @@ typedef struct RspDlCmd {
 } RspDlCmd;
 
 extern ColdTblState coldtbl_ptr;
-extern u8 dl_tex_blend_mode;
-extern u8 tex_state_id_edc;
 extern RspDlCmd rsp_othermode_template_words_a[];
 extern RspDlCmd rsp_othermode_template_words_b[];
 

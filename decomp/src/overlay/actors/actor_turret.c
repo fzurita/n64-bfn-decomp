@@ -3,6 +3,8 @@
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum TurretCombatState {
     TURRET_STATE_IDLE      = 1,
@@ -131,7 +133,6 @@ typedef struct {
     f32 radSq;
 } Sphere;
 
-extern u8 g_current_level_id;
 extern s32 k_turret_fire_sfx_ids[];
 extern s32 k_turret_missile_scale;
 extern s32 g_entity_list_targetable;
@@ -140,16 +141,12 @@ extern TurretSfxEntry k_actor_sfx_table[];
 extern s32 k_turret_explode_sfx_ids[];
 extern s32 g_entity_list_shields;
 
-extern f32 math_acos_via_asin_complement(f32);
 extern f32 vec3_normalize(void *);
-extern f32 three_component_dot_product(void *, void *);
 extern void c_memcpy(void *, void *, s32);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, void *, void *, void *, s32);
 extern s32 ai_is_target_in_cone(void *, void *);
 extern void *ai_get_target_pose(void *, void *);
 extern void ai_predict_target_pos(void *, void *, f32, Vec3f *);
-extern void mtx34_mul(void *, void *, void *);
-extern void mtx34_transform_point(void *, void *, void *);
 extern f32 actor_turret_calc_pitch_to_target(TargetFrame *, TargetFrame *);
 extern void model_asset_load_by_name(const char *);
 extern BfnHobInst *hob_inst_create(const char *, s32);
@@ -167,8 +164,6 @@ extern s32 hob_inst_submit_visible(void *, void *, s32, f32, s32);
 extern s32 model_update_dynamic_lighting(void *, s32);
 extern void weapon_hit_fx_spawn(void *, s32);
 extern s32 ai_apply_damage(TurretAiCtx *, void *);
-extern void dust_cloud_emitter_spawn(Vec3f *, s32, f32, f32, f32, f32);
-extern s32 fx_rand_int(void);
 extern void ai_turn_toward_lead_target(TurretAiCtx *, void *, f32, f32);
 extern void ai_apply_aim_spread(TurretAiCtx *, void *, s32);
 extern s32 ai_fire_projectile(TurretAiCtx *, s32, void *, void *, s32, f32, f32);
@@ -183,11 +178,7 @@ extern void ai_acquire_target(void *, s32, s32, f32);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern s32 ai_is_target_in_alt_cone(void *, TargetFrame *);
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern f32 fx_rand_float(void);
-extern void spark_arc_spawn_simple(s32, Vec3f *, f32);
 extern void explosion_spawn(Vec3f *, f32, s32, f32, s32);
-extern Sphere *hob_inst_get_bounds(BfnHobInst *);
-extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
 void actor_turret_ai_init(BfnActorEntry *actor);
 s32 actor_turret_update_state(TurretState *state, BfnActorEntry *actor, f32 *delta_time);
@@ -196,9 +187,6 @@ extern BfnEntityLists g_entity_type_lists;
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void matrix_scale_mul(void *, f32, f32, f32);
-extern void mtx34_apply_quat(void *, void *);
-extern s32 actor_list_remove(u32, void *);
-extern u32 actor_list_add(u32, void *);
 extern s32 sound_play_3d_weapon_sfx(void *, s32);
 extern s32 hob_inst_set_destroyed_lod(void *);
 extern void sincos_rotate_buffer_scaled(void *, f32);
@@ -369,7 +357,6 @@ void actor_turret_aim_at_target(TurretState *turret, BfnActorEntry *target_info)
 }
 
 s32 actor_turret_handler(BfnActorEntry *actor, u16 msg_id, void *event_data) {
-    extern void matrix_identity_init(void *);
     extern void actor_entry_mark_dead(BfnActorEntry *);
 
     TurretState *state = F5_PTR_GET(actor->state, TurretState);
@@ -722,7 +709,6 @@ void actor_turret_update_turn_sfx(TurretState *sfx_state, TurretSfxCamArg *camer
 }
 
 static inline void build_dag_mtx(TurretDagNode *node, void *mtx, f32 rx, f32 ry, f32 rz) {
-    extern void matrix_identity_init(void *);
 
     matrix_identity_init(mtx);
     if (node->flags & 1) {
@@ -829,7 +815,6 @@ s32 actor_turret_update_state(TurretState *state, BfnActorEntry *actor, f32 *del
 }
 
 void hob_node_build_xform_mtx(void *dst_mtx, TurretDagNode *dag_node, f32 *trans_offset, f32 rot_x, f32 rot_y, f32 rot_z) {
-    extern void matrix_identity_init();
 
     f32 delta_x;
     f32 delta_y;

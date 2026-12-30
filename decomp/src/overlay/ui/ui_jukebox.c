@@ -4,6 +4,8 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "n64_pad.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define JUKEBOX_TRACK_COUNT         0x45
 #define JUKEBOX_TRACK_MAX_IDX       (JUKEBOX_TRACK_COUNT - 1)
@@ -131,9 +133,17 @@ typedef struct {
     u8 pad[0x3D];
 } JukeboxColorBuf;
 
+extern const char *string_table_get(s32);
+extern void *heap_alloc(s32, s32);
+extern void sndVolume(s32, s32, s32);
+extern void sndAddStudioInput(s32, void *);
+extern void sound_bank_init(void);
+extern void sound_push_song_group(u16);
+extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern void heap_free(void *);
 extern u32 g_game_state_flags;
 extern JukeboxCanvasCtx g_ui_canvas_ctx;
-extern f32 g_ui_delta_time;
 extern s32 g_jukebox_seq_id;
 extern F5_PTR_CELL(JukeboxTexMat) texmat_table;
 extern F5_PTR_CELL(JukeboxInstRec) inst_rec_tbl;
@@ -147,61 +157,25 @@ extern const char k_str_srs[];
 extern s32 g_jukebox_task_msg;
 extern s32 g_options_color_b;
 
-extern void pad_records_pump(void);
-extern void ring_cursor_zeroer(void);
-extern void dc0_retry_wait(void);
-extern void color_rgb_bytes_store(s32, s32, s32);
-extern void dl_clear_pass_enable_set(s32);
-extern void dl_append_rect_arg_b_set(s32);
-extern void dl_append_rect_arg_a_set(s32);
-extern void render_state_operand_a_select_from_table(s32);
-extern void render_state_operand_b_select_from_table(s32);
-extern void sndSeqStop(s32);
-extern void sndVolume(s32, s32, s32);
-extern void sndSilence(void);
-extern s32 sndIsIdle(void);
-extern void sndFXStartEx(s32, s32, s32, s32);
-extern void sndAddStudioInput(s32, void *);
 extern s32 ui_layer_list_build_active_chain(s32, s32);
-extern void sound_bank_init(void);
-extern void sound_push_song_group(u16);
-extern void sound_load_song_data(s32);
-extern s32 sound_song_play(u16, s32);
 extern void sound_free_song_data(s32);
-extern f32 frame_timer_step_dt(void);
 extern JukeboxBg *backdrop_jpeg_create(const char *, s32, s32, s32, s32, s32);
-extern void pad_button_states_update(void);
-extern u32 input_pressed_buttons(s32);
-extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void ui_screen_end(void);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(s32);
 extern void dl_segment_begin(JukeboxCanvasCtx *);
-extern void mem_zero_dcache(void *, s32);
 extern u16 *blocking_acquire_wrapper(s32);
 extern s32 jpeg_open(char *, JukeboxHeader *, s32 *);
 extern s32 jpeg_decode_tile(s32, void *, s32);
 extern void jpeg_destroy_context(s32);
 extern u32 get_string_length(const char *);
-extern const char *string_table_get(s32);
-extern f32 font_slot_set_centered_scale(s32, u16, f32);
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
 extern void ui_layer_list_set_visible(void *, JukeboxSprite *, s32);
-extern f32 math_ease_in_out_quad(f32);
 extern s32 engine_task_alloc_thunk();
 extern s32 engine_task_start();
 extern s32 msgq_heap_init();
 extern void engine_task_destroy(s32);
-extern void *heap_alloc(s32, s32);
 extern void sync_release_pair_post(u32, u16 *);
 extern void font_bank_init(u32, s32, s32, s32);
-extern void font_bank_register_layers(s32, s32);
 extern void font_bank_set_shadow(s32, s32, s32, void *, s32);
-extern void font_set_layout_params(s32, s32, s32);
 extern u32 fade_record_create(s32);
 extern void backdrop_gradient_tex_init(f32);
-extern f32 sinf(f32);
 JukeboxMenu *ui_jukebox_menu_init(u8 page_id);
 void ui_jukebox_menu_update(JukeboxMenu *menu, u32 item_mask, u8 reset_alpha);
 void ui_jukebox_menu_input(JukeboxMenu *menu, f32 menu_alpha, u8 update_alpha, u8 slide_items);
@@ -219,10 +193,8 @@ extern F5Ptr32 g_jukebox_global;
 extern F5_PTR_CELL(void) g_jukebox_obj;
 extern u32 g_jukebox_task_handle;
 extern int sprintf(void *, void *, ...);
-extern void heap_free(void *);
 extern F5_PTR_CELL(void) g_font_banks[];
 extern void *font_slot_set_string(u16, s32, u16, f32, f32);
-extern void font_slot_set_alpha(u16, u16, u8);
 extern F5Ptr32 g_ui_fade_handle;
 
 void ui_jukebox_run(s32 run_mode) {

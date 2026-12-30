@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/game/dynamic_lights (18 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/dynamic_lights (18 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -7,6 +7,8 @@ typedef u8 DynLightFrameRGBA[4];
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     u8 r;
@@ -243,12 +245,11 @@ typedef struct {
 
 
 
-extern u8 g_current_level_id;
-extern f32 k_level_craft_ambient_scale[];
-extern u8 g_world_frame_counter;
-extern u8 g_world_prev_frame_counter;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
+extern void *heap_alloc(s32, s32);
+extern BfnActorEntry *actor_get_entry(s32);
+extern void mem_zero_dcache(void *, s32);
+extern void terrain_get_height_raw(f32, f32, BfnRayHit *);
+extern void heap_free(void *);
 extern s32 g_weapon_lights_pal;
 extern u8 k_weapon_light_anim_start[];
 extern F5_PTR_CELL(TerrainSunState) g_terrain_state;
@@ -256,21 +257,13 @@ extern EnvLightingState g_env_lighting_state;
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern u8 k_anim_light_frame_start[];
 
-extern void *heap_alloc(s32, s32);
-extern void mem_zero_dcache(void *, s32);
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
 extern void terrain_dynlight_apply(TerrainDynLight *);
-extern BfnActorEntry *actor_get_entry(s32);
-extern void terrain_get_height_raw(f32, f32, BfnRayHit *);
 extern void static_obj_compute_lighting(TintSpawn *, void *, s32);
-extern void heap_free(void *);
 s32 dyn_light_frustum_test(LightSlot *light_src, VisibleLightEntry *out_vis, BfnRenderDrawCtx *render_ctx);
 
 extern f32 vec3_normalize(void *);
 extern F5Ptr32 g_world_sector;
 extern F5_PTR_CELL(void) g_light_mgr;
-extern void *hob_inst_get_bounds(void *);
 
 static __inline__ void vec3_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->x = x;

@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/sector/script_vm (12 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/world/script_vm (12 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -6,6 +6,7 @@
 #include "craft_types.h"
 #include "script_vm_ops.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 /* Script VM local bitflags & limits */
 enum {
@@ -139,36 +140,20 @@ typedef struct {
 extern u16 g_script_speech_pool_count;
 extern u16 g_script_speech_pool_ids[];
 extern f32 g_script_search_radius;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_current_level_id;
 extern u8 g_mission_objectives[];
-extern f32 g_frame_dt;
 extern s32 g_script_vars[];
 extern u32 g_script_flags[];
 extern f32 g_level_timer_values[];
 extern u32 g_level_timer_a;
 extern u32 g_level_timer_b;
-extern u8 g_mission_fail_reason_idx;
-extern u8 g_level_started;
-extern f32 g_sky_fade_end_time;
-extern f32 g_sky_fade_start_time;
 extern u8 g_sky_fade_to_rgb[3];
 extern u8 g_sky_fade_from_rgb[3];
-extern u8 g_boot_logo_pass0_enabled;
-extern u8 g_boot_logo_pass1_enabled;
 extern SoundEntry k_script_sfx_table[];
 extern Vec3f g_world_shift_offset;
 extern Vec3f g_world_shift_start_offset;
 extern Vec3f g_world_shift_alt_offset;
-extern f32 g_world_shift_start_time;
-extern f32 g_world_shift_end_time;
-extern u8 g_world_shift_enabled;
-extern u8 g_dcs_sky_obj_visible;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern F5_PTR_CELL(ScriptItem) g_script_focus_entity;
-extern f32 g_boot_logo_fade_start_time;
-extern f32 g_boot_logo_fade_end_time;
-extern u8 g_cutscene_script_lock;
 extern u8 g_script_deferred_count;
 extern s32 g_script_group_depth;
 

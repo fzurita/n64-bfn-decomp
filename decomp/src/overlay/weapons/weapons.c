@@ -1,10 +1,11 @@
-/* Merged Pure-C TU: overlay/fx/weapons (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/weapons/weapons (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef enum AutoAimVerticalFilter {
     AUTOAIM_FILTER_ABOVE_ONLY = 1,
@@ -35,11 +36,9 @@ extern s32 g_data_drive;
 extern u8 k_str_weapons;
 extern u8 k_str_lights_pal;
 extern u8 k_str_weapon_info;
-extern s32 k_weapon_model_names[];
 extern s32 g_weapon_models[];
 extern u16 g_weapon_bomb_texmat;
 extern BfnGameCtx g_game_ctx;
-extern u8 g_is_indoor_sector_level;
 extern BfnMissionOutcome g_mission_outcome;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 g_entity_type_lists[];

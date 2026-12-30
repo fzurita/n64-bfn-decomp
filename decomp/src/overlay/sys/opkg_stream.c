@@ -4,6 +4,8 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* OpkgCache slot state flags */
 enum {
@@ -124,34 +126,25 @@ typedef struct {
     volatile s32 flush_pending;
 } OpkgCacheCtx;
 
-extern u8 g_current_level_id;
-extern s32 k_str_opk;
-extern s32 g_opkg_scratch_size;
-extern u8 g_has_heightmap_terrain;
-extern u16 g_io_activity_flags;
-extern s32 g_data_drive;
-extern F5_PTR_CELL(OpkgChunkRec) g_opkg_chunk_pages[];
-extern u8 g_is_indoor_sector_level;
-extern s32 g_opkg_worker_mq;
-
 extern void *heap_alloc(s32, s32);
 extern void msgq_sync_init_pair(void *);
-extern void *engine_task_alloc(s32, s32, s32, void *);
 extern void mem_zero_dcache(void *, s32);
-extern void terrain_tex_sync_coldtbl(s32);
 extern s32 string_compare_strlen_bound(const char *, const char *);
-extern s32 strlen(const char *);
 extern void c_memcpy(void *, const void *, s32);
-extern void tpool_io_lock(void);
-extern void tpool_io_unlock(void);
-extern void desc_chunk_list_append(void *);
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
-extern s32 drive_ring_post_open(s32, s32, char *, s32);
-extern F5_RET_ABI(u8, s32) drive_ring_post_read(void *, s32, s32, u16, void *);
 extern void drive_ring_post_close(s32);
 extern void record_emit_driver(OpkgNode *);
-extern u32 coldtbl_record_bytes_total(void);
+extern s32 k_str_opk;
+extern s32 g_opkg_scratch_size;
+extern s32 g_data_drive;
+extern F5_PTR_CELL(OpkgChunkRec) g_opkg_chunk_pages[];
+extern s32 g_opkg_worker_mq;
+
+extern void *engine_task_alloc(s32, s32, s32, void *);
+extern void terrain_tex_sync_coldtbl(s32);
+extern s32 strlen(const char *);
+extern void desc_chunk_list_append(void *);
+extern s32 drive_ring_post_open(s32, s32, char *, s32);
+extern F5_RET_ABI(u8, s32) drive_ring_post_read(void *, s32, s32, u16, void *);
 extern void osSendMesg(void *, s32, s32);
 extern void world_sector_stream_sync_step(void);
 extern s32 engine_task_destroy();

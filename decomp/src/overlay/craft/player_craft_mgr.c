@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/fx/player_craft_mgr (11 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/player_craft_mgr (11 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
@@ -6,6 +6,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "craft_types.h"
 #include "level_ids.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     f32 m[3][3];
@@ -67,26 +69,10 @@ typedef struct {
     f32 idle_timer;     /* 0x470 */
 } PlayerCraftState;
 
-extern s32 g_player_ctrl_preset[2];
-extern u8 g_current_level_id;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_cutscene_active;
-extern f32 g_time_scale;
-extern u8 g_camera_script_active;
 extern u32 g_mission_flags;
-extern s32 g_cam_free_mode_flag;
 extern s32 g_player_craft_mgr[];
 
-extern f32 math_asinf(f32);
-extern f32 math_atan2_pos(f32, f32);
-extern f32 float_fmod_wrap(f32, f32);
-extern f32 __cosf(f32);
-extern f32 math_acos_via_asin_complement(f32);
 extern f32 vec3_normalize(Vec3f *);
-extern f32 three_component_dot_product(Vec3f *, Vec3f *);
-extern void quat_to_matrix_convert(Quat *, Mtx3x3 *);
-extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern void pose_to_mtx34_scaled(void *, PlayerCraftState *, f32);
 extern s32 sound_emitter_start_actor(void *, PlayerCraftState *, Vec3f *, s32);
 extern void sound_player_engine_apply_reverb(u32);
@@ -105,11 +91,7 @@ extern void craft_movement_noop(BfnPlayerCraftMgr *, u32);
 extern void craft_coll_noop_frame(BfnPlayerCraftMgr *, u32);
 extern void craft_coll_slide_move(BfnPlayerCraftMgr *, u32, f32);
 extern void coll_clip_velocity(BfnPlayerCraftMgr *, Vec3f *, Vec3f *, f32);
-extern s32 sector_coll_slide_move(u16, PlayerCraftState *, Vec3f *, u16 *, f32, void *, s32);
 extern s32 player_craft_destroy();
-extern void sincos_rotate_buffer_apply(Mtx3x3 *, f32);
-extern void rot_matrix_y_deg(Mtx3x3 *, f32);
-extern void mtx34_transform_point(Mtx3x3 *, Vec3f *, Vec3f *);
 void player_craft_reset_gravity(BfnPlayerCraftMgr *mgr);
 
 extern void vec3_cross(void *, void *, void *);

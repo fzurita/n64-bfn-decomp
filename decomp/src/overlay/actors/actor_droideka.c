@@ -5,6 +5,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
 #include "script_vm_ops.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum DroidekaStateId {
     DROIDEKA_STATE_IDLE   = 2,
@@ -136,18 +138,26 @@ typedef struct {
     /* 0x04 */ F5_PTR_CELL(Vec3f) listener_pos;
 } DroidekaSfxEvent;
 
+extern void *actor_get_entry(u32);
+extern void model_asset_load_by_name(const char *);
+extern void actor_destroy(s32);
+extern s32 sound_play_3d_weapon_sfx(void *, s32);
+extern s32 shockwave_spawn(s32, void *, void *, s32, f32, f32, f32, f32);
+extern void explosion_cluster_spawn(void *, f32, s32, s32, f32, f32);
+extern void weapon_fire_projectile(s32, s32, DroidekaPose *, Vec3f *, s32, f32, f32);
+extern s32 spatial_find_nearby_same_class(s32 *, s32, s32, f32, s32);
+extern void sound_emitter_start_actor(void *, void *, void *, s32);
+extern void sound_emitter_update_actor(void *, void *, void *, s32);
+extern s32 actor_send_msg(u32, s32, s32);
 extern BfnEntityLists g_entity_type_lists;
 extern s32 k_droideka_anim_clips;
-extern s32 g_frame_count;
 extern s32 g_droideka_idle_frame;
 extern u8 g_droideka_idle_prev_cnt;
 extern u8 g_droideka_idle_cur_cnt;
-extern f32 g_inactivity_timer;
 extern u8 k_droideka_barrel_order[];
 extern s32 g_entity_list_units;
 extern s32 k_sfx_droideka_roll;
 
-extern void model_asset_load_by_name(const char *);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern s32 sprintf(char *, const char *, ...);
 extern s32 hob_inst_get_hardpoint_count(BfnHobInst *, char *, s32 *);
@@ -157,7 +167,6 @@ extern void anim_player_init(void *, void *);
 extern s32 ai_path_init_from_script(DroidekaAiCtx *, void *);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern void pose_to_mtx34_scaled(void *, Vec3f *, f32);
-extern void actor_list_add(s32, BfnActorEntry *);
 extern void actor_ai_update_sector(DroidekaAiCtx *);
 extern s32 dsphere_spawn_for_actor(s32, f32);
 extern void dsphere_set_hp(s32, s32);
@@ -167,7 +176,6 @@ extern void shadow_slot_release(s32);
 extern void actor_ai_destroy(DroidekaAiCtx **);
 extern void hob_inst_destroy(BfnHobInst *);
 extern s32 actor_ai_check_active(DroidekaAiCtx *);
-extern void actor_destroy(s32);
 extern void anim_player_update(void *, f32);
 extern void ai_movement_update(DroidekaAiCtx *, f32);
 extern void *hob_inst_find_node_by_name(BfnHobInst *, const char *, s32 *);
@@ -180,38 +188,21 @@ extern s32 dsphere_is_active(s32);
 extern void weapon_hit_fx_spawn(void *, s32);
 extern s32 ai_apply_damage(DroidekaAiCtx *, void *);
 extern void vec3_normalize(Vec3f *);
-extern s32 actor_list_remove(s32, BfnActorEntry *);
-extern s32 fx_rand_int(void);
 extern s32 ai_movement_set_mode(DroidekaAiCtx *, s32);
 extern void anim_player_play_clip(void *, s32, s32, f32, f32, f32);
-extern s32 sound_play_3d_weapon_sfx(void *, s32);
 extern s32 anim_player_get_clip_len(void *, s32);
 extern void dsphere_deactivate(s32);
-extern DroidekaBounds *hob_inst_get_bounds(void *);
-extern void fx_rand_unit_vec(Vec3f *);
-extern s32 shockwave_spawn(s32, void *, void *, s32, f32, f32, f32, f32);
-extern void explosion_cluster_spawn(void *, f32, s32, s32, f32, f32);
-extern void spark_burst_spawn(void *, f32, f32, f32, f32, void *, s32, f32);
 extern void dsphere_activate(s32);
 extern s32 ai_has_valid_target(DroidekaAiCtx *);
-extern void rot_matrix_y_deg(Mat3f *, f32);
-extern void mtx34_transform_point(Mat3f *, void *, void *);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, DroidekaPose *, void *, s32);
 extern s32 ai_aim_weapon_at_target(DroidekaAiCtx *, DroidekaPose *, f32, f32, f32);
 extern void dsphere_flash_hit(s32, f32);
-extern void weapon_fire_projectile(s32, s32, DroidekaPose *, Vec3f *, s32, f32, f32);
 extern Vec3f *ai_get_target_pose(DroidekaAiCtx *, s32);
-extern f32 vec3_length(Vec3f *);
-extern s32 spatial_find_nearby_same_class(s32 *, s32, s32, f32, s32);
-extern void sound_emitter_start_actor(void *, void *, void *, s32);
-extern void sound_emitter_update_actor(void *, void *, void *, s32);
 void actor_droideka_set_state(DroidekaState *state_obj, u8 new_state);
 s32 actor_droideka_update_state(DroidekaState *state_obj, f32 *event_data);
 void actor_droideka_alert_nearby(DroidekaState *state_obj, s32 radius);
 void actor_droideka_update_sfx(DroidekaState *sfx_state, DroidekaPose *pose, DroidekaSfxEvent *event_data);
 
-extern void *actor_get_entry(u32);
-extern s32 actor_send_msg(u32, s32, s32);
 extern s32 ai_acquire_target(void *, u32, u32, f32);
 extern f32 ai_get_dist_to_target(void *, void *);
 

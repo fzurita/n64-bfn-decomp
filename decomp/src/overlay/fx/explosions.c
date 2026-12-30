@@ -4,6 +4,8 @@
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef union {
     u16 ids[1];
@@ -111,17 +113,11 @@ typedef struct {
     /* 0x0C */ f32 delay;
 } SmokePuffInitArg;
 
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
-extern u16 g_smoke_exp_texmat_id;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_is_cutscene_active;
 extern s32 g_explosion_spawn_count;
 extern F5ColorRGBA g_dust_ramp_primary[16];
 extern F5ColorRGBA g_dust_ramp_blend[16];
 extern F5ColorRGBA g_dust_ramp_secondary[16];
 
-extern s32 fx_rand_int(void);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern void billboard_explo_spawn(Vec3f *, f32, f32, s32);
 extern void billboard_explo_spawn_alt(Vec3f *, f32, f32, s32);
@@ -131,14 +127,11 @@ extern F5ColorRGBA *asset_load_file(const char *, s32);
 extern u16 *tex_load_pack(const char *, const char *, void *, u32, s32);
 extern void billboard_explo_init(void);
 
-extern u32 actor_list_add(u32, void *);
 extern void actor_destroy(u32);
 extern s32 hob_sphere_frustum_cull(void *, void *, f32);
 extern u8 g_entity_list_targetable[];
-extern u8 g_explo_texmat_ids[];
 extern u8 g_explo_hi_texmat_ids[];
 extern s32 actor_create(s32, s32, s32, u8);
-extern void *camera_get_active(s32);
 extern s32 dyn_light_spawn_flash(void *, f32, f32, s32, f32);
 
 s32 explosion_sprite_actor_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {

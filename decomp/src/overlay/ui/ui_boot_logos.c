@@ -4,6 +4,8 @@
 
 #include "bfn_constants.h"
 #include "level_ids.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 typedef enum BootLogoPass {
     BOOT_LOGO_PASS_NINTENDO = 0,
     BOOT_LOGO_PASS_FACTOR5  = 1
@@ -30,11 +32,10 @@ typedef struct {
     s16 height;
 } BootLogoTarget;
 
-extern f32 g_frame_dt;
+extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
+extern void sound_bank_init(void);
+extern void sound_push_song_group(s32);
 extern u16 g_screen_dim;
-extern u8 g_is_low_ram_4mb;
-extern f32 g_boot_logo_fade_start_time;
-extern f32 g_boot_logo_fade_end_time;
 extern Vec3f g_boot_logo_slide_from;
 extern Vec3f g_boot_logo_slide_to;
 extern u8 g_boot_logo_first_frame;
@@ -42,7 +43,6 @@ extern f32 g_boot_logo_shine_t;
 extern f32 g_boot_logo_shine_amp;
 extern s32 g_entity_type_lists[21];
 extern s32 g_data_drive;
-extern f32 g_target_fps;
 extern s32 g_script_vars[128];
 extern s32 g_script_flags[4];
 extern s32 g_level_timer_a;
@@ -54,33 +54,7 @@ extern s32 g_player_craft_mgr;
 extern const char k_str_factor[], k_str_f5[], k_str_nin_lo[], k_str_nin[];
 
 extern void dl_segment_begin(BootLogoTarget *);
-extern void frame_counter_reset(void);
-extern void dl_clear_pass_enable_set(s32);
-extern f32 __cosf(f32);
-extern s32 drive_mount_load(void *);
-extern void drive_mount_release(s32);
 extern void logo_float_table_fill(Vec3f *, f32);
-extern void level_load_init(void);
-extern void level_run_main_loop(void);
-extern void level_unload_cleanup(void);
-extern void font_mgr_reset_all(void);
-extern void hob_model_init(s32, s32);
-extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
-extern void speech_init(s32, s32);
-extern void speech_shutdown(void);
-extern void tpool_init(void);
-extern void tpool_shutdown(void);
-extern void actor_list_init(void);
-extern s32 actor_list_alloc_node(F5_RET_ABI(void *, s32));
-extern void actor_pool_init(void);
-extern void sound_bank_init(void);
-extern void sound_push_song_group(s32);
-extern void sound_load_song_data(s32);
-extern void level_config_apply_display(s32);
-extern void player_craft_mgr_init(void *);
-extern s32 anim_stub_ret0(void);
-extern void backdrop_tile_heights_clear(void);
-extern void fx_rand_seed_set_alt(s32);
 extern BootLogoTarget *backdrop_load_tiled(const char *, s32, s32, s32);
 
 extern F5_PTR_CELL(BootLogoTarget) g_boot_logo_factor;

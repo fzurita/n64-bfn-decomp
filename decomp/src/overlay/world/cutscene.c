@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/game/cutscene (23 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/world/cutscene (23 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
@@ -6,6 +6,8 @@
 #include "script_vm_ops.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define CUTSCENE_LETTERBOX_HEIGHT_NUM 0xAA
 #define CUTSCENE_SAVE_FLAG_THEED      0x43
@@ -51,6 +53,11 @@ typedef union CutsceneActorWhitelist {
     s32 ids[1];
 } CutsceneActorWhitelist;
 
+extern void *actor_get_entry(s32);
+extern void actor_destroy(s32);
+extern s32 actor_list_iter_begin(s32, s32 *);
+extern void sndVolume(s32, s32, s32);
+extern u32 level_obj_get_by_index(u16);
 extern CutsceneActorWhitelist g_cutscene_actor_whitelist;
 
 typedef enum CutsceneCmpOp {
@@ -218,16 +225,8 @@ typedef struct {
     u16 roomIdx; /* 0x174 */
 } CutsceneCam;
 
-extern u8 g_game_paused;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_is_cutscene_active;
-extern f32 g_time_scale;
-extern u8 g_camera_script_active;
 extern f32 g_death_cam_timer;
 extern s32 g_cutscene_start_btn_latch;
-extern f32 g_letterbox_cur;
-extern f32 g_letterbox_target;
-extern u8 g_current_level_id;
 extern u8 k_level_cutscene_unlock_flags[][7];
 extern u32 g_script_flags[];
 extern s32 g_script_vars[];
@@ -242,20 +241,13 @@ extern s32 g_cutscene_target_actor_id;
 extern f32 g_cutscene_spline_t;
 extern s32 g_cutscene_event_fired;
 extern f32 g_cutscene_event_time;
-extern u8 g_cutscene_script_lock;
-extern u32 g_map_obj_count;
 extern s32 g_entity_type_lists[];
 extern BfnGameCtx g_game_ctx;
 extern F5_PTR_CELL(PlayerCraft) g_player_ship;
-extern s32 k_player_craft_model_names[];
 extern s32 k_player_craft_rcar_model[];
 extern s32 g_cutscene_playing;
 extern s32 g_cutscene_skippable;
-extern f32 g_frame_dt;
-extern u32 g_pause_request_flags;
-extern s32 g_camera_mode;
 extern BfnMissionOutcome g_mission_outcome;
-extern u8 g_level_started;
 extern f32 g_cutscene_time;
 extern f32 g_cutscene_time_left;
 extern f32 g_cutscene_saved_frame_dt;
@@ -270,46 +262,28 @@ extern s32 g_cutscene_event_idx;
 extern f32 g_cutscene_next_event_time;
 extern s32 g_cutscene_key_idx;
 extern s32 g_cutscene_key_next;
-extern s32 g_cam_free_mode_flag;
 extern f32 g_cutscene_fov_time;
-extern u8 g_pending_cutscene_id;
-extern f32 g_pending_cutscene_delay;
 
 extern void camera_enter_death_view(s32, s32, s32, F5_RET_ABI(void *, s32));
 extern F5_RET_ABI(u16, s32) screen_get_height(void);
 extern void canvas_scale_word_store(u32);
-extern void save_unlock_flag_set(s32);
-extern s32 save_unlock_flag_get(s32);
-extern s32 ai_difficulty_to_index(s32);
 extern void script_eval_rules(u8 *, s32, s32, s32);
 extern void camera_set_target_actor(s32, s32, s32);
-extern void sound_listener_snap_to_camera(void);
-extern void actor_destroy(s32);
-extern s32 actor_list_iter_begin(s32, s32 *);
-extern s32 actor_list_iter_next(s32 *);
 extern void camera_slot_set_pos(s32, s32, Vec3f *);
 extern void camera_slot_set_fwd(s32, s32, Vec3f *);
 extern void camera_slot_set_up(s32, s32, Vec3f *);
 extern void camera_enter_cutscene_mode(s32);
-extern void quat_to_matrix_convert(Quat *, F5Mtx3x3Padded *);
 extern f32 vec3_normalize(Vec3f *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern void level_request_exit(s32);
-extern s32 level_is_exiting(void);
-extern void speech_fade_out_and_lock(void);
-extern void speech_unlock(void);
 extern void pose_to_mtx34_scaled(void *, ShipSub *, f32);
 extern f32 craft_sample_ground_surface(ShipSub *, BfnRayHit *);
 extern void mtx33_to_euler_deg(F5Mtx3x3Padded *, void *);
 extern void player_craft_reset_state(BfnPlayerCraftMgr *, s32);
 extern void player_craft_suspend(BfnPlayerCraftMgr *, s32);
-extern void hud_craft_actor_message(void);
-extern void craft_contrail_reset(u8);
 extern void hud_target_craft_state(s32, s32);
 extern void hud_target_visibility(void);
 extern void player_craft_resume(void *, s32);
 extern void camera_exit_cutscene_mode(s32);
-extern void sndVolume(s32, s32, s32);
 extern s32 sector_coll_raycast(u16, Vec3f *, Vec3f *, BfnRayHit *, s32);
 extern void spline_eval_bspline(CutsceneSpline *, void *, f32);
 void cutscene_letterbox_set_target(f32 target);
@@ -321,18 +295,15 @@ typedef union LevelCutsceneIdTable {
 
 extern LevelCutsceneIdTable k_level_cutscene_ids;
 
-extern void *actor_get_entry(s32);
 extern u8 g_pad_slots[];
 extern u32 g_mission_flags;
 extern F5_PTR_CELL(void) g_cutscene_spline_obj;
 extern F5_PTR_CELL(void) g_cutscene_next_spline_obj;
-extern u32 level_obj_get_by_index(u16);
 extern u32 g_cutscene_spline_eval[];
 extern void spline_eval_catmull_rom(void *, void *, f32);
 extern F5_PTR_CELL(void) g_cutscene_target_obj;
 extern u8 g_cutscene_spline[];
 extern void camera_slot_set_look_offset(s32, s32, void *);
-extern s32 level_obj_check_spawn_cond(void *);
 extern s32 level_obj_spawn_immediate(void *);
 extern F5_PTR_CELL(void) g_actor_entries;
 extern F5_PTR_CELL(void) g_level_data;

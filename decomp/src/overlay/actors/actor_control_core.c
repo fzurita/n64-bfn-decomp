@@ -3,6 +3,8 @@
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum CoreBoxFaceAxis {
     CORE_FACE_AXIS_Z = 0,
@@ -119,20 +121,17 @@ typedef struct {
 } CoreLruEntry;
 
 extern u32 g_entity_list_units;
-extern u8 g_is_cutscene_active;
 extern s32 g_entity_list_targetable;
 extern ColorRGBA k_actor_ctrl_green_rgba;
 extern s32 g_ion_spark_green_pal;
 extern F5_PTR_CELL(CoreStaticEnt) g_actor_entries;
 extern F5_PTR_CELL(void) g_map_obj_defs;
-extern s32 g_player_actor_id;
 extern BfnMissionOutcome g_mission_outcome;
 
 extern s32 sprintf(char *, const char *, ...);
 extern void *hob_model_find_simple(const char *);
 extern BfnHobInst *hob_inst_create_simple(void *, void *);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
-extern CoreBounds *hob_inst_get_bounds(BfnHobInst *);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void coll_mesh_register(s32, BfnHobInst *);
 extern void hob_inst_destroy(BfnHobInst *);
@@ -141,18 +140,11 @@ extern s32 actor_create(void (*)(void), void *, s32, s32);
 extern void coll_mesh_remove_by_id(s32);
 extern void spawn_grid_insert_obj(CoreSpawnDef *);
 extern void hob_inst_submit_visible(void *, BfnHobInst *, Vec3f *, f32, s32);
-extern void mtx34_transform_point(void *, void *, void *);
-extern void mtx_inverse_3x3(void *, void *);
-extern f32 vec3_length(Vec3f *);
-extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern s32 fx_rand_int(void);
-extern f32 fx_rand_float(void);
 extern void ion_flash_spawn(void *, f32, f32, s32);
 extern f32 vec3_normalize(void *);
 extern void basis_orthonormalize(void *);
 extern void ion_spark_spawn(void *, f32, void *);
-extern void smoke_column_spawn_burst(void *, f32, void *, f32, void *, s32);
 extern void vec3_perpendicular(void *, void *);
 extern f32 fx_dist_to_camera(void *);
 extern s32 hob_inst_set_destroyed_lod(void *);
@@ -168,9 +160,7 @@ void hob_inst_get_world_bbox_pose(BfnHobInst *bounds, CorePose *pose);
 extern CoreTargetEntry g_control_core_targets[];
 extern s32 model_asset_load_by_name(void *);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern u32 actor_list_add(u32, void *);
 extern void weapon_hit_fx_spawn(void *, s32);
-extern void *camera_get_active(s32);
 extern void actor_destroy(u32);
 extern CoreLruEntry *static_obj_get_cache_entry(u32);
 

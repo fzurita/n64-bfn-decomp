@@ -2,6 +2,8 @@
 #include "n64_hw.h"
 #include "f5_main_ext_types.h"
 #include "f5_main_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct LevelBufRec1D {
     u32 a;
@@ -10,7 +12,6 @@ typedef struct LevelBufRec1D {
 
 extern s32 dslot_dev_base_w;
 extern u8 level_load_inverted_mode_bit11_flag;
-extern u32 mode_starter_fptr_pp;
 extern u32 boot_type_flag_w;
 extern u8 g_overlay_rom_start[];
 extern u8 boot_thread_entry_byte_buffer[];
@@ -24,10 +25,7 @@ extern u32 scene_seal_handle_p;
 extern u8 g_boot_snd_initialized;
 extern s32 vi_retrace_event_port;
 extern s32 vi_retrace_event_msgq_buf;
-extern volatile u8 g_vi_reset_halt_flag;
 extern ColdTblState coldtbl_ptr;
-extern u32 g_vi_ticks_per_frame;
-extern s32 osTvType;
 extern s32 g_vi_boot_blank_mode_pal;
 extern s32 vi_display_mode_tables;
 extern s32 g_vi_boot_blank_mode_mpal;
@@ -40,11 +38,8 @@ extern u8 osAppNMIBuffer[0x40];
 extern s32 ai_done_rsp_msgq;
 extern s32 boot_threads_then_yield_thread;
 extern s32 boot_threads_then_yield_thread_stack;
-extern s32 g_dl_emit_stat_count;
 extern s32 boot_threads_then_yield_thread_first;
 extern s32 hw_hooks_fn_table;
-extern u32 os_running_thread;
-extern s32 dl_arena_owner;
 extern s32 g_tlb_pager_lru_head;
 extern s32 g_tlb_pager_lru_tail;
 extern s32 g_tlb_pager_active_pages;
@@ -80,7 +75,6 @@ extern void vi_mode_apply_with_coldtbl(s16 width, s16 height, u16 h_extra_a, u16
 extern s32 engine_task_alloc_thunk(u32 queue_count_arg, s32 data_size_arg, u8 alloc_flags, void (*entry_cb)(void), const char *name);
 extern void engine_task_start(s32 task);
 extern s32 queue_sync_acquire_gate(s32);
-extern void present_barrier_and_frame_record_drain(void);
 extern void snd_exit_if_active();
 extern s32 os_disable_interrupts(void);
 extern void entry_point_init_pass(void);
@@ -98,13 +92,11 @@ extern void osInvalDCache(void);
 extern u64 osGetTime(void);
 extern void osViSetMode(s32);
 extern void osViBlack(u8);
-extern void osSpTaskYield(void);
 extern s32 __osGetSR(void);
 extern void __osSetSR(s32);
 extern void __osSetFpcCsr(s32);
 extern s32 __osSiRawReadIo(s32, s32 *);
 extern s32 __osSiRawWriteIo(s32, s32);
-extern void os_writeback_dcache(void *, s32);
 extern void osInvalICache(void *, s32);
 extern void __osPiRawReadIo(s32, s32 *);
 extern void bzero(void *, s32);
@@ -124,7 +116,6 @@ extern void synthInit(s32);
 extern void hwStreamClearVoices(void);
 extern void hwInitEx(s32 *, u16, u16, s32);
 extern int hwExit();
-extern void debug_font_init(void);
 s32 fb_mode_cursor_reserve(u32 *pOutAvailPair, u32 *pOutAvail, s16 fbWidth, s16 fbHeight, u8 extraFbFlag);
 void mode_starter_task_entry_sndinit_dispatch(s32 starterArg);
 void level_load_buffers_zero_init(ModeCfg *modeCfgPtr);

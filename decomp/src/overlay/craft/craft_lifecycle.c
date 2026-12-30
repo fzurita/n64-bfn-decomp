@@ -1,10 +1,11 @@
-/* Merged Pure-C TU: overlay/fx/craft_physics (28 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_lifecycle (28 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "player_craft_state.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef enum PlayerDeathVoiceSlot {
     PLAYER_DEATH_VOICE_0 = 0,
@@ -313,21 +314,12 @@ typedef struct {
     u8 pad154[0x1BC];
 } SwapCameraSlot;
 
-extern u8 g_is_indoor_sector_level;
 extern u8 g_selected_ctrl_preset;
-extern s32 g_player_ctrl_preset[2];
-extern u8 g_has_heightmap_terrain;
-extern f32 g_inactivity_timer;
-extern u8 g_is_cutscene_active;
 extern u8 g_player_death_exploded;
 extern u32 g_game_state_flags;
-extern f32 g_time_scale;
 extern BfnMissionOutcome g_mission_outcome;
-extern u8 g_current_level_id;
 extern SwapCameraSlot g_camera_slots[];
-extern s32 k_player_craft_model_names[];
 extern s32 k_player_craft_rcar_model;
-extern s32 k_player_craft_rcar_cnd_model;
 
 extern void craft_cfg_init_n1_starfighter(void);
 extern void *heap_alloc(s32, s32);

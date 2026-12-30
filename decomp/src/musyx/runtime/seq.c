@@ -361,7 +361,7 @@ u32 seqHandlePatterns(void) {
 }
 
 /* --- member 2: seqUpdatePatTimes --- */
-/* musyx: seq.c (seqUpdatePatTimes, iso:seqUpdatePatTimes, n64_ijim) */
+/* musyx: seq.c (seqUpdatePatTimes, iso:seqUpdatePatTimes, n64_bfn) */
 
 
 void seqUpdatePatTimes(void) {
@@ -419,7 +419,7 @@ u32 HandleNotes(void) {
 }
 
 /* --- member 4: seqHandlePitchBend --- */
-/* musyx: seq.c (seqHandlePitchBend, iso:seqHandlePitchBend, n64_ijim) */
+/* musyx: seq.c (seqHandlePitchBend, iso:seqHandlePitchBend, n64_bfn) */
 
 
 void seqHandlePitchBend(void) {
@@ -477,7 +477,7 @@ void seqHandlePitchBend(void) {
 
 
 /* --- member 5: seqHandleModulation --- */
-/* musyx: seq.c (seqHandleModulation, iso:seqHandleModulation, n64_ijim) */
+/* musyx: seq.c (seqHandleModulation, iso:seqHandleModulation, n64_bfn) */
 
 
 void seqHandleModulation(void) {
@@ -630,7 +630,7 @@ next_track:;
 }
 
 /* --- member 7: seqRewindMTrack --- */
-/* musyx: seq.c (seqRewindMTrack, iso:seqRewindMTrack, n64_ijim) */
+/* musyx: seq.c (seqRewindMTrack, iso:seqRewindMTrack, n64_bfn) */
 
 
 void seqRewindMTrack(s32 deltaTime) {
@@ -663,7 +663,7 @@ void seqRewindMTrack(s32 deltaTime) {
 
 
 /* --- member 9: seqPause --- */
-/* musyx: seq.c (seqPause, inl_prev:seqPause, n64_ijim) */
+/* musyx: seq.c (seqPause, inl_prev:seqPause, n64_bfn) */
 
 
 static __inline__ u32 _seqGetPriv_n64_g9(u32 seqId);
@@ -729,7 +729,7 @@ void seqPause(u32 seqId) {
 
 
 /* --- member 10: seqStop --- */
-/* musyx: seq.c (seqStop, inl_prev:seqStop, n64_ijim) */
+/* musyx: seq.c (seqStop, inl_prev:seqStop, n64_bfn) */
 
 
 static __inline__ u32 _seqGetPriv_n64_g10(u32 seqId);
@@ -826,7 +826,7 @@ void sndSeqSpeed(u32 seqId, u16 speedScale) {
 }
 
 /* --- member 12: seqContinue --- */
-/* musyx: seq.c (seqContinue, inl_prev:seqContinue, n64_ijim) */
+/* musyx: seq.c (seqContinue, inl_prev:seqContinue, n64_bfn) */
 
 
 static __inline__ u32 _seqGetPriv_n64_g12(u32 seqId);
@@ -851,7 +851,7 @@ void seqContinue(u32 seqId) {
 
 
 /* --- member 13: seqMute --- */
-/* musyx: seq.c (seqMute, inl_prev:seqMute, n64_ijim) */
+/* musyx: seq.c (seqMute, inl_prev:seqMute, n64_bfn) */
 
 
 static __inline__ u32 _seqGetPriv_n64_g13(u32 seqId);
@@ -881,7 +881,7 @@ void seqMute(u32 seqId, u32 mask1, u32 mask2) {
 
 
 /* --- member 14: entry_id_span_record_update --- */
-/* musyx: seq.c (seqVolume, inl_prev:seqVolume, n64_ijim) */
+/* musyx: seq.c (seqVolume, inl_prev:seqVolume, n64_bfn) */
 
 
 static __inline__ u32 _seqGetPriv_n64_g14(u32 seqId);
@@ -1077,7 +1077,7 @@ void seqCrossFade(SND_CROSSFADE *ci, u32 *new_seqId, u8 irq_call) {
 }
 
 /* --- member 16: seqHandle --- */
-/* musyx: seq.c (seqHandle, iso:seqHandle, n64_ijim) */
+/* musyx: seq.c (seqHandle, iso:seqHandle, n64_bfn) */
 
 
 void seqHandle(void) {
@@ -1148,7 +1148,7 @@ void seqHandle(void) {
 
 
 /* --- member 17: seqInit --- */
-/* musyx: seq.c (seqInit, inl_prev:seqInit, n64_ijim) */
+/* musyx: seq.c (seqInit, inl_prev:seqInit, n64_bfn) */
 
 
 static __inline__ void _seqClearNotes_n64(void);
@@ -1224,7 +1224,7 @@ void sndSeqMute(s32 seqIdWord, s32 muteMask1Word, s32 muteMask2Word) {
 }
 
 /* --- member 8: sndSeqGetLoopCount --- */
-/* musyx: seq.c (sndSeqGetLoopCount, inl_prev:sndSeqGetLoopCount, n64_ijim) */
+/* musyx: seq.c (sndSeqGetLoopCount, inl_prev:sndSeqGetLoopCount, n64_bfn) */
 
 
 static __inline__ u32 _seqGetPriv_n64(u32 seqId);
@@ -1250,7 +1250,7 @@ u16 sndSeqGetLoopCount(u32 seqId) {
 
 
 /* --- member 23: sndSeqLoop --- */
-/* musyx: seq_api.c (sndSeqLoop, inl_prev:sndSeqLoop, n64_ijim) */
+/* musyx: seq_api.c (sndSeqLoop, inl_prev:sndSeqLoop, n64_bfn) */
 
 
 #pragma pack(2)
@@ -1281,7 +1281,7 @@ u32 sndSeqLoop(u32 seqId, u8 on) {
 
 
 /* --- member 24: sndSeqGetValid --- */
-/* musyx: seq_api.c (sndSeqGetValid, inl_prev:sndSeqGetValid, n64_ijim) */
+/* musyx: seq_api.c (sndSeqGetValid, inl_prev:sndSeqGetValid, n64_bfn) */
 
 
 #pragma pack(2)
@@ -1321,7 +1321,7 @@ void sndSeqVolume(u8 passthru_a,u16 passthru_b,u32 passthru_c,u8 passthru_d)
 }
 
 /* --- member 26: sndSeqGetVolGroup --- */
-/* musyx: seq_api.c (sndSeqGetVolGroup, inl_prev:sndSeqGetVolGroup, n64_ijim) */
+/* musyx: seq_api.c (sndSeqGetVolGroup, inl_prev:sndSeqGetVolGroup, n64_bfn) */
 
 
 #pragma pack(2)
@@ -1348,7 +1348,7 @@ u8 sndSeqGetVolGroup(u32 seqId) {
 
 
 /* --- member 27: sndSeqAssignVolGroup2Track --- */
-/* musyx: seq_api.c (sndSeqAssignVolGroup2Track, inl_prev:sndSeqAssignVolGroup2Track, n64_ijim) */
+/* musyx: seq_api.c (sndSeqAssignVolGroup2Track, inl_prev:sndSeqAssignVolGroup2Track, n64_bfn) */
 
 
 #pragma pack(2)

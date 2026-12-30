@@ -1,10 +1,11 @@
-/* Merged Pure-C TU: overlay/rs3d/camera_core (37 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/camera/camera_core (37 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_shared_types.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef struct {
     Vec3f v;
@@ -180,9 +181,6 @@ typedef struct {
     CamObj slots[2];
 } CamSlotPair;
 
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern CamPreset k_cam_preset_default[];
 extern CamPreset k_cam_preset_stap[];
 extern CamPreset k_cam_preset_starfighter[];
@@ -196,16 +194,10 @@ extern CamPreset k_cam_preset_gunboat[];
 extern CamPreset k_cam_preset_swamp_speeder[];
 extern CamPreset k_cam_preset_aat[];
 extern s32 k_cam_cycle_next_mode[];
-extern s32 g_cam_free_mode_flag;
-extern s32 g_cam_blend_active_flags;
-extern u8 g_is_cutscene_active;
-extern f32 g_target_fps;
 extern f32 g_view_far_clip;
 extern Vec3f g_world_shift_offset;
 extern Vec3f g_world_shift_alt_offset;
-extern u8 g_world_shift_enabled;
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
-extern s32 g_player_actor_id;
 extern s32 g_cam_orbit_target_pose;
 extern CamDisplayCfg g_display_cfg;
 

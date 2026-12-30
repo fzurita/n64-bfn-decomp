@@ -4,6 +4,8 @@
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "ovl_enums.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum StaticDestructKind {
     STATIC_DESTRUCT_SMALL  = 0,
@@ -287,25 +289,16 @@ extern f32 g_quadtree_ray_max_t;
 extern f32 k_quadtree_level_extents[];
 extern u32 g_script_flags[];
 extern f32 g_quadtree_sweep_radius;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
-extern F5_PTR_CELL(u16) g_world_vis_sector_ids;
 extern s32 k_actor_core_vec3_zero;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
 extern s32 terrain_raycast_actor_obb(u16, void *, void *, f32, BfnRayHit *, s32);
-extern f32 vec3_length(Vec3f *);
 extern s32 coll_sphere_sweep_model_boxes(void *, Vec3f *, Vec3f *, f32, BfnRayHit *, f32);
-extern s32 ai_difficulty_to_index(s32);
 extern s32 static_obj_quadtree_fill_nodes(s32, s32 *, f32, f32, f32, f32);
 extern void heap_free(void *);
 extern BfnHobInst *hob_inst_create(s32, void *);
 extern void hob_inst_destroy(BfnHobInst *);
-extern void model_flares_attach(BfnHobInst *);
 extern BfnHobModelDef *hob_model_find(const char *);
-extern void mtx34_transform_point(f32 *, void *, StaticEnt *);
 extern StaticObjObbPool *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, u32);
 extern s32 hob_sphere_frustum_cull(BfnRenderDrawCtx *, StaticEnt *, f32);
@@ -319,15 +312,12 @@ extern f32 vec3_normalize(Vec3f *);
 extern void explosion_cluster_spawn(Vec3f *, f32, s32, s32, f32, f32);
 extern void pose_set_euler(FxObjPoseBuf *, f32, f32, f32);
 extern void shockwave_spawn_raw(s32, FxObjPoseBuf *, s32, f32, f32, f32);
-extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
 extern s32 hob_inst_set_destroyed_lod(void *);
 extern void script_eval_rules(void *, s32, StaticMapObjDef *, s32);
-extern void explosion_spawn_cluster_debris(StaticEnt *, f32, u8, u16, s32, s32);
 extern s32 cutscene_actor_whitelist_has(StaticMapObjDef *);
 extern void cutscene_start_death_cam(StaticMapObjDef *);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
-extern void matrix_scale_init(void *, f32, f32, f32);
 extern void matrix_scatter_copy_orthonormalize();
 s32 static_obj_cache_load_model(s32 object_id);
 void static_obj_compute_lighting(StaticMapObjDef *lighting, Vec3f *position, u16 sector_id);
@@ -342,7 +332,6 @@ extern u32 g_static_obj_spatial_idx[];
 extern F5_PTR_CELL(void) g_quadtree_ray_origin;
 extern F5_PTR_CELL(void) g_quadtree_ray_dir;
 extern F5Ptr32 g_quadtree_ray_hit;
-extern u32 g_map_obj_count;
 extern F5_PTR_CELL(void) g_actor_entries;
 extern F5_PTR_CELL(void) g_static_obj_lru_cache;
 extern F5Ptr32 g_map_obj_defs;

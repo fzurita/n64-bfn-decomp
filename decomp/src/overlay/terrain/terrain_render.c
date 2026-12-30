@@ -4,6 +4,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 enum {
     TERRAIN_WATER_DL_CHUNK_CAP    = 0x20,
@@ -31,6 +33,9 @@ typedef union TerrainRowBounds {
     s32 lod0;
 } TerrainRowBounds;
 
+extern u16 *heap_alloc(u32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern void heap_free(void *);
 extern TerrainRowBounds g_terrain_row_start;
 extern TerrainRowBounds g_terrain_row_end;
 
@@ -149,15 +154,10 @@ typedef struct {
     f32 water_anim;
 } TerrainFrameInit;
 
-extern u8 g_has_water;
 extern u16 g_water_texmat_id[];
 extern u8 g_terrain_rsp_state_b;
 extern u8 g_terrain_rsp_state_a;
 extern u8 g_terrain_water_anim_frame;
-extern f32 g_frame_dt;
-extern f32 g_world_shift_start_time;
-extern f32 g_world_shift_end_time;
-extern u8 g_world_shift_enabled;
 extern s32 g_terrain_cam_grid_x;
 extern s32 g_terrain_cam_grid_z;
 extern u16 g_terrain_cur_mat_id;
@@ -167,14 +167,8 @@ extern u16 g_terrain_cur_tex_h;
 extern u16 g_terrain_cur_tile_mode;
 extern F5_PTR_CELL(u32) g_hmap_water_buf_a;
 extern F5_PTR_CELL(u32) g_hmap_water_buf_b;
-extern s32 g_hmap_vtx_plane_size;
-extern f32 g_target_fps;
-extern u8 g_is_low_res_mode;
 extern u32 g_water_wave_lut;
-extern f32 g_water_scroll_u;
-extern f32 g_water_scroll_v;
 extern f32 g_terrain_morph_pulse;
-extern u8 g_is_low_ram_4mb;
 extern F5_PTR_CELL(u32) g_hmap_ring_ptr;
 extern s32 g_hmap_ring_wrap_row;
 extern f32 g_terrain_circle_rad_sq;
@@ -183,16 +177,11 @@ extern f32 g_terrain_circle_dx[2];
 extern f32 g_terrain_circle_dy;
 extern TerrainDrawNode g_water_draw_node;
 extern f32 g_terrain_water_anim_timer;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_level_started;
 
-extern u16 *heap_alloc(u32, s32);
 extern GfxCmd *rsp_render_state_block_build(GfxCmd *, s32, u8 *, u8 *);
 extern GfxCmd *material_stamp_pair_emit(GfxCmd *, u16, s32, s32, u8 *, s32, s32 *, s32);
 extern void terrain_tex_reset_counter(void);
-extern void matrix_scale_init(void *, f32, f32, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
-extern void tpool_io_lock(void);
 extern void terrain_dl_begin(TerrainDrawNode *);
 extern u16 terrain_tex_get_loaded_id(u16);
 extern GfxCmd *bucket_dl_emit(GfxCmd *, u16, u32, s32, u8 *, u8 *, s32, GfxCmd **, s32);
@@ -202,12 +191,9 @@ extern void water_mask_spans(s32, s32, s32, s32, s32 *, s32 *);
 extern void fog_params_eval(u8 *, u8 *, f32 *, f32 *, s32 *, s32 *, f32);
 extern void terrain_lod_circle_init(Span *, s32, f32);
 extern void terrain_lod_circle_step(Span *, s32);
-extern f32 sinf(f32);
-extern void tpool_io_unlock(void);
 extern void terrain_tex_stream_update(void);
 extern void dl_chunk_chain_splice(void *);
 extern void node_pending_pair_clear(void *);
-extern void mem_zero_dcache(void *, s32);
 extern void heightmap_init_default(void);
 extern void heightmap_load_level(void);
 extern void terrain_dynlight_init(void);
@@ -215,7 +201,6 @@ extern void water_init(void);
 extern void terrain_lighting_noop(void);
 extern void water_shutdown(void);
 extern void heightmap_shutdown_noop(void);
-extern void heap_free(void *);
 
 extern F5_PTR_CELL(void) g_terrain_tri_lut;
 extern u32 g_terrain_state[];

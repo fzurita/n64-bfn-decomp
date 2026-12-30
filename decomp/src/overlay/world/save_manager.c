@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/world/level_script (42 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/world/save_manager (42 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* Save EEPROM / game-context bitmasks & packing constants */
 #define SAVE_CTL_MAGIC              0x7B
@@ -123,7 +125,6 @@ extern u8 g_game_ctx_name_code[];
 extern F5_PTR_CELL(const u8) k_default_highscore_names[];
 extern u8 g_game_ctx_pak_write_latch;
 extern s32 g_game_ctx_level_medals;
-extern u8 g_current_level_id;
 extern u8 g_game_ctx_slot_uid;
 extern BfnModeGfxCfg g_display_cfg;
 extern s32 k_str_eep;
@@ -131,8 +132,6 @@ extern s32 g_eeprom_async_mutex;
 extern s32 g_boot_arg_ptr;
 extern s32 k_cheat_code_crc32_table[];
 
-extern s32 drive_mount_load(void *);
-extern void drive_mount_release(s32);
 extern s32 pak_workbuf_eeprom_format_verify(void *, void *);
 extern void *asset_load_file(void *, s32);
 extern s32 pad_is_connected(s32);
@@ -141,20 +140,9 @@ extern s32 pak_workbuf_write_gated_dispatch();
 extern s32 name_table_entry_walk();
 extern void c_memcpy(void *, const void *, s32);
 extern F5_RET_ABI(u8, s32) get_disk_complete_flag(void);
-extern void pad_records_pump(void);
-extern void ring_cursor_zeroer(void);
-extern void dc0_retry_wait(void);
-extern void color_rgb_bytes_store(s32, s32, s32);
-extern void dl_clear_pass_enable_set(s32);
-extern void dl_append_rect_arg_b_set(s32);
-extern void dl_append_rect_arg_a_set(s32);
 extern void dl_ushort_table_ptr_set(s32);
-extern void matrix_identity_init(void *);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(u32);
 extern void dl_segment_begin(BfnCanvasCtx *);
 extern s32 pak_workbuf_read_gated_dispatch();
-extern s32 engine_mutex_create();
 extern s32 engine_task_alloc_thunk();
 extern s32 engine_task_start();
 extern void engine_task_destroy();
@@ -162,10 +150,8 @@ extern s32 osRecvMesg();
 extern s32 osSendMesg();
 extern s32 drive_completion_release();
 extern u32 drive_sync_wait_result();
-extern u32 get_dslot_dev_base_offset();
 extern void sndMasterVolume(u8, s32, s32, s32);
 extern void sndOutputMode(s32);
-extern void speech_set_master_volume(u8);
 void save_highscore_set_entry(u8 entry_idx, s32 packed_medals, u8 rank_level);
 u32 save_options_load(void);
 void save_slot_write(BfnSaveSlot *src_slot, u8 slot_idx);

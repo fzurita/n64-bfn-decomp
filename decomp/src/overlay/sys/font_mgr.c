@@ -1,6 +1,8 @@
 /* Merged Pure-C TU: overlay/sys/font_mgr (21 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef s16 (*FontIndentCb)(s16);
 
@@ -92,13 +94,14 @@ typedef struct {
     /* 0x14 */ F5_PTR_CELL(UiLayerList) layer_list;
 } FadeText;
 
+extern void *heap_alloc(u32, u16);
+extern void mem_zero_dcache(void *, s32);
+extern void heap_free(void *);
 extern s16 g_font_align_width;
 extern s16 g_font_wrap_width;
-extern u8 g_is_low_ram_4mb;
 
 extern F5_RET_ABI(s8, s32) font_atlas_get_char_width(FontAtlasData *, u8);
 extern F5_RET_ABI(u16, s32) font_atlas_get_char_tile_id(FontAtlasData *, u8);
-extern void mem_zero_dcache(void *, s32);
 extern FontAtlasData *font_atlas_load(char *, u8, s32);
 extern void font_atlas_set_spacing(FontAtlasData *, s8, s8);
 void font_fadetext_update(FadeText *fade_text, f32 alpha_scale, f32 dt);
@@ -109,8 +112,6 @@ extern u8 g_font_banks[];
 extern s32 font_atlas_get_tile_width(void *, u16);
 extern u16 g_font_layout_flags;
 extern F5_FPTR_CELL(FontIndentCb) g_font_indent_cb;
-extern void *heap_alloc(u32, u16);
-extern void heap_free(void *);
 
 f32 font_slot_set_centered_scale(u16 bank_idx, u16 slot_idx, f32 target_scale) {
 

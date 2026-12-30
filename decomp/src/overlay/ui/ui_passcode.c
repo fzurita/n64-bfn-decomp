@@ -5,6 +5,8 @@
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define PASSCODE_CHAR_COUNT       29
 #define PASSCODE_QUAD_FLAGS       0x5E
@@ -80,39 +82,28 @@ typedef struct PasscodeWheel {
     u8 cur_item;                                  /* 0x1210 */
 } PasscodeWheel;
 
+extern void *heap_alloc(s32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern void record_emit_driver(void *);
+extern void sincos_rotate_buffer_scaled(f32 *, f32);
+extern void rot_matrix_angle_neg_call(f32 *, f32);
+extern void c_memcpy(void *, void *, s32);
+extern void heap_free(void *);
 extern F5ColorRGBA g_options_color_b;
 extern F5ColorRGBA k_credits_font_rgb;
 extern s32 g_ui_fonts[];
 extern s32 g_passcode_font_cfg;
-extern F5_PTR_CELL(u8) g_stats_code_chars;
 extern F5_PTR_CELL(void) g_ui_primary_font;
-extern f32 g_frame_dt;
 extern F5_PTR_CELL(PasscodeWheel) g_ui_canvas_ctx;
-extern f32 g_ui_delta_time;
 extern Vec3f g_passcode_light_dir;
 
-extern void *heap_alloc(s32, s32);
-extern void matrix_identity_init(f32 *);
-extern void mem_zero_dcache(void *, s32);
 extern void node_pending_pair_clear(void *);
-extern void record_emit_driver(void *);
 extern F5_RET_ABI(u16, s32) font_atlas_get_char_tile_id(s32, u8);
 extern f32 vec3_normalize(Vec3f *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern f32 __cosf(f32);
-extern f32 sinf(f32);
 extern F5_RET_ABI(s8, s32) font_atlas_get_char_width(void *, u8);
-extern f32 float_fmod_wrap(f32, f32);
 extern void vec3_add_inplace(f32 *, f32, f32, f32);
-extern void sincos_rotate_buffer_scaled(f32 *, f32);
-extern void rot_matrix_angle_neg_call(f32 *, f32);
-extern void matrix_scale_init(f32 *, f32, f32, f32);
-extern void rot_matrix_y_deg(PasscodeMtx44 *, f32);
-extern void c_memcpy(void *, void *, s32);
-extern void mtx34_transform_point(PasscodeMtx44 *, Vec3f *, Vec3f *);
-extern s32 pad_read_buttons(s32);
 extern void ui_sfx_type(void);
-extern void heap_free(void *);
 extern void desc_chunk_list_append(void *);
 void ui_passcode_glyph_update(u8 char_idx, f32 glyph_scale);
 void ui_passcode_wheel_config(f32 pos_x, f32 pos_y, f32 rot_x, f32 base_scale);

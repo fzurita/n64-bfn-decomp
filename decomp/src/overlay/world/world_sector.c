@@ -1,9 +1,10 @@
-/* Merged Pure-C TU: overlay/sector/world_sector (30 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/world/world_sector (30 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 /* World sector & render-node bitflags */
 enum {
@@ -330,21 +331,17 @@ typedef struct {
 } WorldSkyRgb;
 
 extern u32 g_opkg_scratch_buf;
-extern u8 g_current_level_id;
 extern u16 g_world_max_draw_nodes;
 extern u16 g_world_max_vis_sectors;
 extern u16 g_world_tmat_handles[];
 extern s32 g_data_drive;
-extern u8 g_is_low_res_mode;
 extern WorldDisplayCfg g_display_cfg;
-extern f32 g_frame_dt;
 extern u16 g_screen_dim[2];
 extern u16 g_world_sector_to_vis_idx[];
 extern f32 g_world_proj_cot_y;
 extern f32 g_world_proj_aspect_scale;
 extern Rect4f g_world_portal_queue_rects[];
 extern u64 g_world_portal_slot_mask;
-extern u16 g_world_unstreamed_vis_count;
 extern f32 g_world_cam_mtx[12];
 extern u32 g_world_portal_queue_keys[];
 extern f32 g_world_portal_queue_dist_sq[];
@@ -354,20 +351,15 @@ extern u64 g_world_portal_out_masks[];
 extern u32 g_world_vis_sector_bits[];
 extern u8 g_world_sector_queue_slot[];
 extern const char k_str_wbg[];
-extern u16 g_tpool_free_pages;
-extern u16 g_io_activity_flags;
 extern u8 g_world_stream_exit_msg[];
 extern s32 g_boot_arg_ptr;
 extern s32 g_world_sync_stream_count;
 extern Rect4f k_world_fullscreen_rect;
-extern u8 g_is_indoor_sector_level;
 extern WorldSkyRgb g_env_lighting_state;
 extern const char k_str_level_md2_pvsd[];
 extern const char k_str_level_md2_pvsl[];
 extern const char k_str_level_md2_pnts[];
 extern const char k_str_level_md2_gsrf[];
-extern u8 g_world_frame_counter;
-extern u8 g_world_prev_frame_counter;
 
 extern s32 sprintf(char *, const char *, ...);
 extern u16 tpool_register_texture(void *);
@@ -428,7 +420,6 @@ extern F5Ptr32 g_world_trans_batch_buf;
 extern F5Ptr32 g_world_face_read_buf;
 extern F5_PTR_CELL(void) g_world_sector;
 extern F5_PTR_CELL(void) g_world_vis_rects;
-extern F5_PTR_CELL(u16) g_world_vis_sector_ids;
 extern void *heap_alloc(u32, u16);
 extern void heap_free(void *);
 extern u32 asset_load_file(s32, u16);

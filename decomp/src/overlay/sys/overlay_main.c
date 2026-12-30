@@ -1,59 +1,33 @@
-/* Merged Pure-C TU: overlay/sys/envmap_init (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/overlay_main (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
+extern void sound_bank_init(void);
+extern u16 tex_load_single(const char *, s32, s32);
 extern s32 g_entity_type_lists[21];
 extern F5_PTR_CELL(void) g_boot_arg_ptr;
 extern s32 g_data_drive;
 extern BfnGameCtx g_game_ctx;
 extern u16 g_pad_slots;
-extern f32 g_target_fps;
 extern s32 g_script_vars[128];
 extern s32 g_script_flags[4];
 extern s32 g_level_timer_a;
 extern s32 g_level_timer_b;
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
 extern u32 g_mission_flags;
 extern BfnMissionOutcome g_mission_outcome;
-extern u16 g_envmap_chrome_tex;
-extern u16 g_envmap_level_tex;
 extern s32 g_player_craft_mgr;
 
-extern u32 get_dslot_dev_base_offset(void);
 extern void drive_mount_cells_store(s32, u16 *);
-extern s32 drive_mount_load(const char *);
-extern void drive_mount_release(s32);
 extern void logo_float_table_fill(Vec3f *, f32);
 extern s32 sprintf(char *, const char *, ...);
-extern void level_load_init(void);
-extern void level_run_main_loop(void);
-extern void level_unload_cleanup(void);
-extern void font_mgr_reset_all(void);
-extern void hob_model_init(u16, u16);
-extern void speech_init(s32, s32);
-extern void speech_shutdown(void);
-extern void tpool_init(void);
-extern void tpool_shutdown(void);
-extern void actor_list_init(void);
-extern s32 actor_list_alloc_node(F5_RET_ABI(void *, s32));
-extern void actor_pool_init(void);
-extern void sound_bank_init(void);
-extern void level_config_apply_display(s32);
-extern void player_craft_mgr_init(void *);
-extern u16 tex_load_single(const char *, s32, s32);
-extern s32 anim_stub_ret0(void);
-extern void ui_screen_main_run(void);
 extern void ui_screen_medals_run(void);
-extern s32 ui_screen_briefing_run(s32);
 extern void ui_legal_screen_run(void);
 extern void ui_boot_logos_init(void);
-extern void ui_screen_end(void);
 extern void save_system_init(void);
-extern void save_slot_new_game(s32, const char *);
-extern void fx_rand_seed_set_alt(s32);
 extern void prof_set_enabled(s32);
 void profiler_disable_default(void);
 

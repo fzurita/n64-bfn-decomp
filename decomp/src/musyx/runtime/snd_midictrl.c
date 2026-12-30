@@ -4,7 +4,7 @@
 #include "musyx_types.h"
 
 /* --- member 0 (head): inpSetMidiCtrl14 --- */
-/* musyx: snd_midictrl.c (inpSetMidiCtrl14, inl_prev:inpSetMidiCtrl14, n64_ijim) */
+/* musyx: snd_midictrl.c (inpSetMidiCtrl14, inl_prev:inpSetMidiCtrl14, n64_bfn) */
 
 
 #pragma pack(2)
@@ -59,7 +59,7 @@ void inpSetMidiCtrl14(u8 ctrl, u8 channel, u8 set, u16 value) {
 
 
 /* --- member 1: inpResetMidiCtrl --- */
-/* musyx: snd_midictrl.c (inpResetMidiCtrl, inl_prev:inpResetMidiCtrl, n64_ijim) */
+/* musyx: snd_midictrl.c (inpResetMidiCtrl, inl_prev:inpResetMidiCtrl, n64_bfn) */
 
 
 static __inline__ void _set_ctrl_raw_n64_g1(u8 ctrl, u8 channel, u8 set, u8 value);
@@ -97,7 +97,7 @@ void inpResetMidiCtrl(u8 ch, u8 set) {
 
 
 /* --- member 2: inpGetMidiCtrl --- */
-/* musyx: snd_midictrl.c (inpGetMidiCtrl, iso:inpGetMidiCtrl, n64_ijim) */
+/* musyx: snd_midictrl.c (inpGetMidiCtrl, iso:inpGetMidiCtrl, n64_bfn) */
 
 
 u16 inpGetMidiCtrl(u8 ctrl, u8 channel, u8 set) {
@@ -255,7 +255,7 @@ u16 _GetInputValue(SYNTH_VOICE *svoice, CTRL_DEST *inp) {
 }
 
 /* --- member 5: inpSetMidiCtrl --- */
-/* musyx: snd_midictrl.c (inpSetMidiCtrl, iso:inpSetMidiCtrl, n64_ijim) */
+/* musyx: snd_midictrl.c (inpSetMidiCtrl, iso:inpSetMidiCtrl, n64_bfn) */
 
 
 void inpSetMidiCtrl(u8 ctrl, u8 channel, u8 set, u8 value) {
@@ -320,7 +320,7 @@ u8 inpGetMidiPortState(u8 midi, u8 midiSet) {
 
 
 /* --- member 10: inpInit --- */
-/* musyx: snd_midictrl.c (inpInit, iso:inpInit, n64_ijim) */
+/* musyx: snd_midictrl.c (inpInit, iso:inpInit, n64_bfn) */
 
 
 #pragma pack(2)
@@ -493,7 +493,7 @@ s32 inpTranslateExCtrl(s32 midiCtrlByteValue) {
 }
 
 /* --- member 21: inpGetExCtrl --- */
-/* musyx: snd_midictrl.c (inpGetExCtrl, inl_prev:inpGetExCtrl, n64_ijim) */
+/* musyx: snd_midictrl.c (inpGetExCtrl, inl_prev:inpGetExCtrl, n64_bfn) */
 
 
 #pragma pack(2)
@@ -555,7 +555,7 @@ u16 inpGetExCtrl(SYNTH_VOICE *svoice, u8 ctrl) {
 
 
 /* --- member 22: inpSetExCtrl --- */
-/* musyx: snd_midictrl.c (inpSetExCtrl, inl_prev:inpSetExCtrl, n64_ijim) */
+/* musyx: snd_midictrl.c (inpSetExCtrl, inl_prev:inpSetExCtrl, n64_bfn) */
 
 
 #pragma pack(2)

@@ -5,6 +5,7 @@
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define TARGET_PLAYER_COUNT               2
 #define TARGET_TEX_COUNT                  10
@@ -147,8 +148,6 @@ typedef struct {
 extern u32 g_game_state_flags;
 extern s32 k_hud_target_texture_names[];
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_has_heightmap_terrain;
 extern u16 k_hud_target_entity_type_ids[];
 extern s32 g_entity_type_lists[];
 extern BfnTerrainState g_terrain_state;

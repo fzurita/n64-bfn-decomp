@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "actor_messages.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     s16 x, y, z;
@@ -52,25 +53,18 @@ typedef struct {
 
 extern s32 g_entity_list_targetable;
 
-extern f32 __cosf(f32);
-extern f32 __sinf(f32);
 extern void model_asset_load_by_name(const char *);
 extern BfnHobInst *hob_inst_create(s32, s32);
-extern void actor_list_add(s32, BfnActorEntry *);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern void pose_to_mtx34_scaled(void *, Vec3f *, f32);
 extern void *heap_alloc(s32, s32);
 extern void c_memcpy(void *, void *, s32);
 extern void node_pending_pair_clear(BannerMeshNode *);
 extern s32 string_compare_strlen_bound(s32, const char *);
-extern s32 fx_rand_int(void);
-extern void tpool_io_lock(void);
 extern void desc_chunk_list_append(BannerMeshNode *);
-extern void tpool_io_unlock(void);
 extern void heap_free(void *);
 extern void hob_inst_destroy(BfnHobInst *);
 extern void spawn_grid_insert_obj(BannerEventArg *);
-extern s32 level_obj_in_despawn_range(Vec3f *);
 extern void actor_destroy(s32);
 extern s32 hob_inst_submit_visible(BannerEventArg *, BfnHobInst *, s32, f32, s32);
 

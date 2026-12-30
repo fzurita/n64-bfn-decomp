@@ -1,6 +1,7 @@
 #include "types.h"
 #include "bfn_engine_structs.h"
 #include "actor_messages.h"
+#include "bfn_globals.h"
 
 typedef struct {
     Vec3f pos;
@@ -35,7 +36,6 @@ extern f32 anim_get_start_frame(BfnHobInst *);
 extern f32 anim_get_end_frame(BfnHobInst *);
 
 extern BfnEntityLists g_entity_type_lists;
-extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(void) g_world_sector;
 extern s32 g_mikes_cube_anim_inited;
 extern f32 g_mikes_cube_phase;

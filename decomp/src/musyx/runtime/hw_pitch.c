@@ -102,7 +102,7 @@ u32 sndGetPitch(u32 a0, u32 a1) {
 }
 
 /* --- member 2: hwScaleSemitone --- */
-/* musyx: hardware.c (hwScaleSemitone, iso:hwScaleSemitone, n64_ijim) */
+/* musyx: hardware.c (hwScaleSemitone, iso:hwScaleSemitone, n64_bfn) */
 /* @rodata_f32 0x3f879c7d=kRodata_hwScaleSemitone_1p05946_f32 0x4f000000=kRodata_hwScaleSemitone_two31_f32 */
 
 
@@ -126,7 +126,7 @@ u16 hwScaleSemitone(u16 val) {
 
 
 /* --- member 3: hwPitchLookup --- */
-/* musyx: hardware.c (hwPitchLookup, iso:hwPitchLookup, n64_ijim) */
+/* musyx: hardware.c (hwPitchLookup, iso:hwPitchLookup, n64_bfn) */
 /* @rodata_f64 0x41f0000000000000=kRodata_hwPitchLookup_two32_f64 */
 /* @rodata_f32 0x37800000=kRodata_hwPitchLookup_1p52588eneg_05_f32 0x3f800000=kRodata_hwPitchLookup_one_f32 */
 

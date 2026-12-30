@@ -1,10 +1,11 @@
-/* Merged Pure-C TU: overlay/fx/weapons_missile (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/weapons/weapons_missile (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define MISSILE_RAY_QUERY_ALL       0xFF
 #define MISSILE_WPN_TYPE_MASK       0x1F
@@ -106,14 +107,11 @@ typedef struct {
     u8 pad[0x44];
 } SoundEmitter;
 
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern s32 k_cluster_submissile_scale;
 extern BfnEntityLists g_entity_type_lists;
 extern BfnMissionOutcome g_mission_outcome;
 extern Vec3f g_listener_pos;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
-extern s32 k_weapon_model_names[];
 extern s32 k_missile_lod_dists;
 extern u32 g_particle_palettes;
 extern SoundEmitter g_missile_snd_emitters[];

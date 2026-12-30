@@ -9,6 +9,8 @@
 
 #include "bfn_constants.h"
 #include "n64_hw.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* VI mode tweak bitflags written via attract_state_word_set_a / _b */
 #define VI_TWEAK_FB_SLOT_SEL      0x01
@@ -85,6 +87,7 @@ typedef struct {
     OSViFieldRegs fldRegs[2];
 } OSViMode;
 
+extern void mem_zero_dcache(void *, s32);
 extern volatile u32 mix_tweak_word_b_w;
 extern volatile u32 mix_tweak_word_a_w;
 extern ColdTblState coldtbl_ptr;
@@ -110,7 +113,6 @@ extern OSViMode vi_mode_block;
 extern s32 ai_done_response_ring;
 extern volatile u8 g_vi_retrace_wait_pending;
 extern s32 l7_service_gate;
-extern volatile u8 g_vi_reset_halt_flag;
 extern s32 vi_framebuffer_best_slot_msgq_buf;
 extern volatile s32 l7_audio_cmd_worker_port;
 extern s32 l7_audio_cmd_worker_buf;
@@ -127,18 +129,12 @@ extern s32 ai_done_rsp_last_msg_payload;
 extern u8 ai_done_rsp_flag;
 extern s32 ai_done_rsp_pending_task_ptr;
 extern u32 g_rsp_active_gfx_task_ptr;
-extern u16 g_dl_fb_patch_cmd_count;
-extern u32 g_dl_fb_patch_cmd_ptrs[];
-extern u16 g_dl_segment_stack_count;
-extern u32 dl_segment_addr_stack[];
-extern u32 dl_cursor_snapshot_w;
 extern u8 gspF5Indi_Naboo_ucode_start[];
 extern u8 gspF5Indi_Naboo_ucode_data[];
 extern EngineMsg8 vi_ring_type2_msg_msgq;
 extern s32 audio_cmd_ring_lock_buf;
 extern s32 rs3d_park_event_msgq;
 extern s32 rs3d_overlay_park_msgq_buf;
-extern s32 present_barrier_msgq;
 extern s32 present_barrier_msgq_buf;
 extern u32 scene_bundle_arm_p;
 extern s32 vi_mode_record_thread_stack_b;
@@ -149,24 +145,17 @@ extern s32 g_dp_event_msgq_buf;
 
 extern u8 get_disk_complete_flag(void);
 extern void coldtbl_f64_slots_zero_all(void);
-extern void mem_zero_dcache(void *, s32);
 extern void osCreateThread(void *, s32, void (*)(void *), void *, void *, s32);
 extern void osStartThread(void *);
-extern void os_writeback_dcache(void *, s32);
-extern void heap_tertiary_region_ptr_zero(void);
 extern void frame_time_delta_latch(void);
 extern void osViSetEvent(void *mq, s32 m, u32 retraceCount);
 extern u32 osViGetCurrentField(void);
 extern u64 osGetTime(void);
-extern void osSpTaskYield(void);
 extern void osSpTaskLoad(void *);
 extern s32 osSpTaskYielded(void *);
 extern void osInvalDCache(void);
 extern s32 __osSpDeviceBusy(void);
 extern s32 __osSpRawStartDma(s32, s32, s32, s32);
-extern void osDpSetStatus(u32);
-extern void prof_start(u8 id);
-extern u32 prof_end(u8 id);
 extern void sp_status_set(u32);
 void frame_record_table_scan(u8 swap_delay);
 void vi_framebuffer_best_slot_install_loop(void);
@@ -188,7 +177,6 @@ extern void osSetEventMesg(s32, void *, s32);
 
 void fb_mode_apply_tweak_words(void) {
     extern void osViSetMode();
-    extern void osViSetSpecialFeatures();
 
     if (mix_tweak_word_b_w & VI_TWEAK_FB_SLOT_SEL) {
         coldtbl_ptr.fb_slot_sel = 0;
@@ -254,7 +242,6 @@ void vi_mode_record_setup(
     u8 fieldOffsetWord, u8 skipThreadSpawnFlag
 ) {
     extern void osViSetMode(void *);
-    extern void osViSetSpecialFeatures(u32);
 
     OSViMode modes[4];
     void *fb0;

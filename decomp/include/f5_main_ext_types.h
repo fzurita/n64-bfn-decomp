@@ -3,8 +3,8 @@
  * (vma < 0x41000000) whose layout has no byte-exact canonical twin in
  * f5_main_types.h / musyx_types.h; field order/types preserved exactly.
  * Unaccessed gap bytes keep honest u8 pad_XX[N] fields. */
-#ifndef IJIM_F5_MAIN_EXT_TYPES_H
-#define IJIM_F5_MAIN_EXT_TYPES_H
+#ifndef BFN_F5_MAIN_EXT_TYPES_H
+#define BFN_F5_MAIN_EXT_TYPES_H
 
 #include "f5_main_types.h"
 

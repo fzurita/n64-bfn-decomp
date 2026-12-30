@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/game/billboard_explosion (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/billboard_explosion (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define BILLBOARD_EXPLO_FRAME_COUNT 39
 
@@ -95,27 +97,23 @@ typedef struct {
     s32 nodes_alt[BILLBOARD_EXPLO_FRAME_COUNT];
 } ExploAssetTable;
 
-extern s32 g_entity_list_targetable;
-extern u8 g_is_low_ram_4mb;
-extern s32 k_str_explob_imgs;
-extern s32 k_str_bexplotex;
-
 extern void *heap_alloc(s32, s32);
 extern void heap_free(void *);
-extern void node_pending_pair_clear(void *);
 extern void record_emit_driver(void *);
 extern void c_memcpy(void *, void *, s32);
 extern void mem_zero_dcache(void *, s32);
-extern s32 fx_rand_int(void);
-extern void actor_list_add(s32, BfnActorEntry *);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern void actor_destroy(s32);
-extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
 extern void drive_trig_pair_step(void *, Vec3f *, f32);
-extern void quat_rotate_vector(void *, Vec3f *, Vec3f *);
-extern void pose_to_mtx34_scaled(void *, ExploBillboardPose *, f32);
 extern s32 tex_load_pack();
 extern s32 actor_create(void *, void *, s32, s32);
+extern s32 g_entity_list_targetable;
+extern s32 k_str_explob_imgs;
+extern s32 k_str_bexplotex;
+
+extern void node_pending_pair_clear(void *);
+extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
+extern void pose_to_mtx34_scaled(void *, ExploBillboardPose *, f32);
 
 extern u8 g_billboard_explo_data[];
 

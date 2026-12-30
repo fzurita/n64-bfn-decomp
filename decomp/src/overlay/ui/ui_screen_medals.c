@@ -7,6 +7,8 @@
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum MedalsScreenState {
     MEDALS_STATE_INTRO   = 0,
@@ -121,8 +123,17 @@ typedef struct MedalModelInst {
     /* 0x20 */ MedalModelSub subs[1];
 } MedalModelInst;
 
-extern f32 g_frame_dt;
-extern u8 g_current_level_id;
+extern void *heap_alloc(u32, u16);
+extern void *string_table_get(s32);
+extern void c_memcpy(void *, void *, s32);
+extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
+extern void ui_anim_begin_out(void);
+extern s32 medal_has_min_tier_up_to(s32, s32, u8 *);
+extern void mem_zero_dcache(void *, s32);
+extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
+extern void rot_matrix_angle_neg_call(MedalMtx44 *, f32);
+extern void rot_matrix_angle_scaled_call(MedalMtx44 *, f32);
+extern s32 ui_layer_place();
 extern u8 k_str_backdrop_bgm[];
 extern u8 k_str_backdrop_bgn[];
 extern u32 g_mission_flags;
@@ -131,7 +142,6 @@ extern u8 g_medals_screen_cfg_a[];
 extern u8 g_medals_screen_cfg_b[];
 extern MedalCanvasCtx g_ui_canvas_ctx;
 extern F5_PTR_CELL(void) g_ui_fade_handle;
-extern f32 g_ui_delta_time;
 extern f32 g_medals_model_time;
 extern f32 g_medals_fade_alpha;
 extern s32 g_medals_succeeded;
@@ -144,8 +154,6 @@ extern s32 g_medals_show_secondary;
 extern s32 g_medals_intro_flags;
 extern f32 g_medals_intro_scale;
 extern F5_PTR_CELL(BfnFont) g_ui_primary_font;
-extern s32 g_ui_initialized;
-extern u8 g_mission_fail_reason_idx;
 extern AltLayout g_medals_layout;
 extern F5ColorRGBA g_medals_color_b;
 extern const char k_str_vrml_medal_edge_medal_edge[];
@@ -168,31 +176,10 @@ extern F5_PTR_CELL(void) g_medals_model_platinum2p;
 extern MedalColorPair g_medals_color_pairs[];
 extern Vec3f g_medals_rotation_axis;
 extern Vec3f g_medals_rotation_scale;
-extern Vec3f g_medals_camera;
 
-extern void pad_records_pump(void);
-extern void ring_cursor_zeroer(void);
-extern void dc0_retry_wait(void);
-extern void c_memcpy(void *, void *, s32);
 extern s32 ui_layer_list_build_active_chain(void *, s32);
-extern f32 frame_timer_step_dt(void);
-extern void pad_button_states_update(void);
-extern void ui_credits_run(void);
-extern void ui_screen_main_run(void);
-extern s32 ui_screen_briefing_run(s32);
-extern s32 ui_screen_mission_select_run(u8);
-extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
-extern void ui_anim_begin_in(void);
-extern void ui_screen_end(void);
 extern s32 ui_text_slots_build_list(void);
-extern void ui_anim_begin_out(void);
-extern void save_slot_save(u8);
-extern s32 medal_has_min_tier_up_to(s32, s32, u8 *);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(s32);
 extern void dl_segment_begin(void *);
-extern s32 ui_anim_track_eval(s32, f32 *);
-extern void ui_sfx_move(void);
 extern s32 sprintf(u8 *, const char *, ...);
 extern void medal_info_load(void);
 extern u8 medal_eval_level_tier(u8, BfnMissionOutcome *);
@@ -201,22 +188,8 @@ extern void save_highscore_submit(u8);
 extern s32 medal_calc_rank_from_levels(u8 *);
 extern MedalReq *medal_load_tier_threshold(u8, u8);
 extern s32 medal_eval_criteria_mask(MedalReq *, BfnMissionOutcome *);
-extern void mem_zero_dcache(void *, s32);
-extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
 extern void *hob_inst_create(void *, s32);
-extern void rot_matrix_angle_neg_call(MedalMtx44 *, f32);
-extern void rot_matrix_angle_scaled_call(MedalMtx44 *, f32);
-extern void sincos_rotate_buffer_apply(MedalMtx44 *, f32);
-extern void rot_matrix_angle_fill(MedalMtx44 *, f32);
-extern void mtx34_transform_point(MedalMtx44 *, Vec3f *, Vec3f *);
 extern void logo_float_table_fill(Vec3f *, f32);
-extern void matrix_identity_init(void *);
-extern void matrix_scale_init(void *, f32, f32, f32);
-extern void mtx34_mul(void *, void *, void *);
-extern f32 __cosf(f32);
-extern f32 sinf(f32);
-extern void ui_sfx_back();
-extern s32 ui_layer_place();
 void ui_screen_medals_intro_update(s32 *state_out);
 void ui_screen_medals_fade_in(s32 *state_out, s32 *done_out);
 void ui_screen_medals_layout(void);
@@ -232,7 +205,6 @@ void ui_screen_medals_camera_init(void);
 extern MedalLevelPair g_medals_level_pairs[];
 extern MenuSlot g_medals_screen_data[12];
 
-extern void *heap_alloc(u32, u16);
 extern u8 g_game_ctx[];
 extern u8 g_mission_outcome[];
 extern F5_PTR_CELL(void) g_medals_model_edge;
@@ -242,8 +214,6 @@ extern F5_PTR_CELL(void) g_medals_model_2p;
 extern F5_PTR_CELL(void) g_medals_model_platinum1;
 extern F5_PTR_CELL(void) g_medals_model_platinum2;
 extern F5_PTR_CELL(void) g_medals_model_platinum3;
-extern void *string_table_get(s32);
-extern void ui_text_layout(s32, void *, f32, s32);
 extern F5Ptr32 g_ui_layer_pool;
 extern F5Ptr32 g_ui_text_slots;
 extern F5_PTR_CELL(void) g_medals_model_data;
@@ -399,7 +369,6 @@ void ui_screen_medals_run(void) {
 }
 
 void ui_screen_medals_intro_update(s32 *state_out) {
-    extern s32 input_pressed_buttons(s32);
 
     f32 fade_val;
     f32 prompt_alpha;
@@ -467,7 +436,6 @@ void ui_screen_medals_fade_in(s32 *state_out, s32 *done_out) {
 }
 
 void ui_screen_medals_tab_input(MedalMenuState *state_out) {
-    extern s32 input_pressed_buttons(s32);
 
     f32 pulse_alpha;
     f32 continue_scale;
@@ -800,7 +768,6 @@ void ui_screen_medals_model_update(s32 mode) {
 }
 
 void ui_screen_medals_back_input(s32 *state_out) {
-    extern s32 input_pressed_buttons();
 
     ui_screen_medals_tab_input((MedalMenuState *)state_out);
     if (*state_out == MEDALS_STATE_INPUT) {

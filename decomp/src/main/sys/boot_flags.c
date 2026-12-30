@@ -3,11 +3,11 @@
 /* --- member 0 (head): vi_time_ratio_sample --- */
 /* @rodata_f32 0x41855555=kRodata_vi_time_ratio_sample_16p6667_f32 0x41a00000=kRodata_vi_time_ratio_sample_20_f32 */
 #include "types.h"
+#include "bfn_globals.h"
 
 extern u8 disk_complete_flag;
 
 extern u8 osResetType_low_byte;
-extern s32 osTvType;
 
 float vi_time_ratio_sample(void)
 

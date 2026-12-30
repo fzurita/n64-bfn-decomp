@@ -2,13 +2,15 @@
    union 0x400017d0..0x40002634 (3684 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
 #include "types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* --- member 0 (head): heap_tertiary_region_lazy_build --- */
 
 
+extern void msgq_sync_init_pair(void *);
 extern u32 heap_region_tertiary_pp;
 extern u8 g_heap_tertiary_inhibit_flag;
-extern u32 mode_starter_fptr_pp;
 extern FbInfo fb0_base_w;
 extern u32 vi_free_slot_wait_value(void);
 extern u32 coldtbl_wh_frame_size_bytes(void);
@@ -20,11 +22,9 @@ extern F5Ptr32 heap_head_cell_p;
 extern s32 osRecvMesg(void *, void *, s32);
 extern s32 osSendMesg(void *, void *, s32);
 extern HeapSaveState heap_desc_array_p;
-extern void msgq_sync_init_pair(void *);
 extern u8 osAppNMIBuffer[];
 extern s32 boot_type_flag_w;
 extern s32 sprintf(char *dst, const char *fmt, ...);
-extern void record_name_field_copy(u8 *dst, const char *src, u32 len);
 extern const char assert_fail_format_copy_buffer[];
 
 void heap_tertiary_region_lazy_build(void)

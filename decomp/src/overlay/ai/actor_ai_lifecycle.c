@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/rs3d/actor_ai_lifecycle (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/ai/actor_ai_lifecycle (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
 
 #include "bfn_constants.h"
 #include "ovl_enums.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* ActorAiState status bitflags (offset +0x08) */
 enum {
@@ -154,19 +156,22 @@ typedef struct {
     F5_PTR_CELL(void) extra_data;
 } ActorAiState;
 
+extern void *heap_alloc(s32, s32);
+extern void *actor_get_entry(u32);
+extern void *level_obj_get_by_index(u16);
+extern void heap_free(void *);
+extern s32 actor_list_iter_begin(s32, s32 *);
+extern void mem_zero_dcache(void *, s32);
+extern s32 actor_entry_mark_dead();
+extern s32 cutscene_actor_whitelist_has();
+extern s32 world_find_sector();
+extern s32 actor_destroy();
 extern s32 g_entity_list_units;
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
-extern u8 g_current_level_id;
 extern s32 g_script_vars[];
-extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(BfnWorldRef) g_world_sector;
 
-extern void *heap_alloc(s32, s32);
-extern void heap_free(void *);
 extern f32 vec3_normalize(F5Vec3fPadded *);
-extern s32 actor_list_iter_begin(s32, s32 *);
-extern s32 actor_list_iter_next(s32 *);
-extern void mem_zero_dcache(void *, s32);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern void ai_set_faction(ActorAiState *, s32);
 extern s32 level_obj_get_max_health(AiLevelSpawnDef *);
@@ -174,25 +179,15 @@ extern void ai_clear_target(ActorAiState *);
 extern void ai_path_occupant_remove(AiPathRef *, ActorAiState *);
 extern void spawn_grid_insert_obj(AiLevelSpawnDef *);
 extern AiSavedPathState *level_obj_get_ai_data(AiLevelSpawnDef *);
-extern s32 level_obj_check_spawn_cond(void *);
 extern s32 level_obj_spawn_immediate(void *);
-extern s32 level_obj_in_despawn_range(void *);
-extern s32 fx_rand_int(void);
 extern s32 ai_path_occupant_pool_init();
 extern s32 script_eval_rules();
-extern s32 actor_entry_mark_dead();
 extern s32 cutscene_start_death_cam();
-extern s32 cutscene_actor_whitelist_has();
-extern void mtx34_rotate_vec3();
-extern s32 world_find_sector();
-extern s32 actor_destroy();
 extern void script_register_deferred(void *, s32, ActorSpawnerDef *);
 
 extern F5_PTR_CELL(void) g_actor_ai_pool_avail;
 extern F5_PTR_CELL(void) g_actor_ai_pool_full;
-extern void *actor_get_entry(u32);
 extern void *level_obj_get_spawn_cond(void *);
-extern void *level_obj_get_by_index(u16);
 
 void *actor_ai_pool_alloc(s32 allocation_size) {
 

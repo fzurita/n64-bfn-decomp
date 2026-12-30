@@ -3,6 +3,8 @@
 
 #include "bfn_constants.h"
 #include "ovl_enums.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 typedef enum MusicChannelIdx {
     MUSIC_CHANNEL_BASE = 0,
     MUSIC_CHANNEL_ZONE = 1
@@ -77,8 +79,6 @@ typedef struct {
     u8 pad_27[0x19];
 } MusicXFadeParams;
 
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
 extern s32 g_mission_flags;
 extern s32 k_level_aux_reverb_cfg[];
 extern u32 g_level_data;
@@ -89,14 +89,12 @@ extern const char k_str_error_can_t_leave_music_zone_because[];
 extern void mem_zero_dcache(void *, s32);
 extern void sndAddStudioInput(s32, s32);
 extern void sound_push_song_group(s32);
-extern void sound_load_song_data(s32);
 extern s32 sndSeqGetValid(s32);
 extern s32 sndSeqCrossFadeDone(s32 *);
 extern void sndSeqVolume(s32, u16, s32, s32);
 extern void sndSeqCrossFade(MusicXFadeParams *, s32 *);
 extern s16 sound_get_song_group_id(u16);
 extern s32 sound_get_song_data(u16);
-extern void sndSeqStop(s32);
 extern void sndSeqContinue(s32);
 void music_leave_zone_apply(void);
 void music_transition_channel(MusicChannel *old_slot, MusicChannel *new_slot, s32 crossfade);
@@ -107,7 +105,6 @@ void music_stinger_apply(void);
 void music_resume_channel(MusicChannel *channel);
 void music_log_error_noop(const char *fmt, ...);
 
-extern s32 sound_song_play(u16, s32);
 
 void music_init(void) {
     s32 aux_reverb;

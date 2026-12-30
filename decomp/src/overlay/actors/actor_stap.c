@@ -2,6 +2,8 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum StapCombatState {
     STAP_STATE_COMBAT = 1
@@ -72,13 +74,18 @@ typedef struct {
     f32 max_dist;
 } StapSfxEntry;
 
-extern u8 g_current_level_id;
+extern void *actor_get_entry(s32);
+extern void model_asset_load_by_name(const char *);
+extern void actor_destroy(s32);
+extern void sound_play_3d_weapon_sfx(void *, s32);
+extern s32 spatial_find_nearby_same_class(s32 *, s32, void *, f32, s32);
+extern void sound_emitter_start_actor(void *, void *, void *, s32);
+extern void sound_emitter_update_actor(void *, void *, void *, s32);
 extern StapLodDists g_stap_lod_dists;
 extern s32 g_entity_list_units;
 extern s32 k_stap_laser_scale;
 extern StapSfxEntry k_sfx_stap_engine;
 
-extern void model_asset_load_by_name(const char *);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
 extern void actor_ai_create(StapState *, BfnActorEntry *, StapEventArg *, s32, void (*)(void), s32);
@@ -94,19 +101,13 @@ extern void hob_inst_destroy(BfnHobInst *);
 extern void ai_movement_update(StapAiCtx *, f32);
 extern s32 actor_ai_check_active(StapAiCtx *);
 extern s32 ai_crash_spiral_is_done(StapAiCtx *);
-extern void actor_destroy(s32);
 extern s32 hob_inst_submit_scaled_visible(StapEventArg *, BfnHobInst *, StapPose *, f32, f32, s32);
 extern void model_update_dynamic_lighting(BfnHobInst *, s32);
 extern void shadow_slot_submit(StapEventArg *, StapPose *, StapShadow *, u16);
 extern s32 ai_apply_damage(StapAiCtx *, StapEventArg *);
-extern void actor_list_remove(s32, BfnActorEntry *);
 extern void ai_crash_spiral_start(StapAiCtx *, StapEventArg *, s32);
-extern void sound_play_3d_weapon_sfx(void *, s32);
-extern void actor_list_add();
 extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
-extern s32 spatial_find_nearby_same_class(s32 *, s32, void *, f32, s32);
-extern void *actor_get_entry(s32);
 extern s32 ai_acquire_target(void *, u32, u32, f32);
 extern s32 ai_is_target_in_alt_cone();
 extern void ai_update_weapon(void *, f32, f32, s32);
@@ -115,9 +116,6 @@ extern s32 ai_turn_toward_lead_target(void *, void *, f32, f32);
 extern s32 ai_check_line_of_fire();
 extern s32 ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);
 extern s32 ai_apply_aim_spread();
-extern void sound_emitter_start_actor(void *, void *, void *, s32);
-extern f32 sound_level_dist_scale_get(void);
-extern void sound_emitter_update_actor(void *, void *, void *, s32);
 void actor_stap_ai_init(BfnActorEntry *actor);
 void actor_stap_alert_nearby(StapState *state);
 s32 actor_stap_update_combat(StapState *state, f32 *delta_time);

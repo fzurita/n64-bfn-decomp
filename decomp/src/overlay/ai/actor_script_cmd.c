@@ -2,6 +2,8 @@
 #include "bfn_engine_structs.h"
 #include "ovl_enums.h"
 #include "script_vm_ops.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     u8 cmd;             /* 0x00 */
@@ -35,21 +37,18 @@ typedef struct {
     u8 pad_08[0x38];
 } ActorScriptMsg;       /* sizeof == 0x40 */
 
-extern void actor_list_add(s32, BfnActorEntry *);
-extern s32 actor_list_remove(s32, BfnActorEntry *);
+extern BfnActorEntry *actor_get_entry(s32);
 extern void actor_send_msg(s32, s32, ActorScriptMsg *);
 extern void actor_destroy(s32);
-extern BfnActorEntry *actor_get_entry(s32);
+extern u32 level_obj_get_by_index(u16);
 extern void ai_set_faction(ActorUnitSub *, s32);
 extern void ai_set_forced_target(ActorUnitSub *, s32, s32);
 extern void ai_update_weapon(ActorUnitSub *, f32, f32, s32);
 extern void ai_set_alert_state(ActorUnitSub *, s32);
 extern void ai_path_set_speed(ActorUnitSub *, f32, f32, s32);
 extern void ai_path_set_hover_height(ActorUnitSub *, f32);
-extern u32 level_obj_get_by_index(u16);
 
 extern s32 g_entity_type_lists[];
-extern u8 g_is_indoor_sector_level;
 extern u8 k_faction_swap_list_pairs[];
 
 void actor_script_cmd_dispatch(s32 actor_handle, ActorScriptCmd *command) {

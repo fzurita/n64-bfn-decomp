@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/fx/weapons_bomb (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/weapons/weapons_bomb (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum ProjRayQueryFlags {
     RAY_QUERY_WORLD_GEOM   = 0x20,
@@ -117,9 +119,6 @@ typedef struct {
     u16 tex_id;
 } BombTexMat;
 
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern BfnTerrainState g_terrain_state;
 extern s32 g_entity_list_shields;
 extern F5_PTR_CELL(SplashActorTarget) g_actor_entries;
@@ -133,15 +132,9 @@ extern s32 static_obj_raycast(Vec3f *, Vec3f *, ProjRayHit *, f32);
 extern s32 coll_sphere_sweep_meshes(Vec3f *, Vec3f *, f32, ProjRayHit *, f32);
 extern s32 terrain_raycast(Vec3f *, Vec3f *, ProjRayHit *, u16);
 extern s32 actor_list_iter_begin(s32, s32 *);
-extern s32 coll_ray_vs_model(BfnHobInst *, Vec3f *, Vec3f *, ProjRayHit *, f32);
-extern s32 actor_list_iter_next(s32 *);
-extern void vec3_normalize_copy(Vec3f *, Vec3f *);
 extern s32 static_obj_iter_collidable_first(s32 *);
-extern s32 static_obj_iter_collidable_next(s32 *);
-extern void static_obj_apply_hit(s32, BombDamageMsg *);
 extern void *heap_alloc(u32, s32);
 extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
-extern void actor_list_add(s32, BfnActorEntry *);
 extern void actor_destroy(s32);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern void static_obj_apply_hit_from_coll(BombDamageMsg *);
@@ -151,7 +144,6 @@ extern s32 shockwave_spawn(s32, Vec3f *, Vec3f *, s32, f32, f32, f32, f32);
 extern f32 vec3_normalize(void *);
 extern u8 g_player_craft_mgr[];
 extern void *actor_get_entry(u32);
-extern void *hob_inst_get_bounds(void *);
 extern s32 actor_send_msg(u32, s32, s32);
 
 static inline void vec3_sub(Vec3f *a, Vec3f *b) {

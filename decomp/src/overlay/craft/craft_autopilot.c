@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/fx/craft_autopilot (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_autopilot (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum AutopilotCraftFlagBits {
     CRAFT_FLAG_GROUND_HOVER       = 0x00000008,
@@ -138,29 +140,20 @@ typedef struct {
     /* 0x84 */ f32 sens_y;
 } CraftCtrlCfg;
 
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
+extern void drive_trig_pair_step(Quat *, Vec3f *, f32);
 extern BfnTerrainState g_terrain_state;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern u8 g_game_ctx[];
 extern PadSlotRec g_pad_slots[];
-extern u8 g_is_indoor_sector_level;
 extern f32 g_hangar_dock_timer;
 
 extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern f32 three_component_dot_product(Vec3f *, Vec3f *);
-extern f32 math_acos_via_asin_complement(f32);
-extern void drive_trig_pair_step(Quat *, Vec3f *, f32);
-extern void quat_multiply(Quat *, Quat *, Quat *);
 extern u32 hud_radar_autopilot_a(void);
-extern s32 level_is_exiting(void);
 extern void hud_radar_autopilot_b(HangarXform *, s32);
 extern s8 hud_radar_autopilot_c(void);
 extern s32 hud_radar_level_check(PlayerCraftSlot *, s32);
 extern void hud_radar_flag_read(u32, s32, HangarXform **, HangarXform **);
-extern void hud_radar_level_exit(u32, u8, s32);
 extern s32 hud_radar_medal_check(u32);
 extern void camera_enter_orbit_mode(u32, s32, HangarXform *);
 f32 ctrl_cfg_get_invert_pitch_ap(CraftCtrlCfg *cfg, void *pad);
@@ -170,7 +163,6 @@ f32 ctrl_cfg_get_sens_x_ap(CraftCtrlCfg *cfg);
 f32 ctrl_cfg_get_sens_y_ap(CraftCtrlCfg *cfg);
 
 extern f32 vec3_normalize(void *);
-extern void quat_to_matrix_convert(void *, void *);
 extern void mtx33_to_euler_deg(void *, void *);
 extern void matrix_to_quat(void *, void *);
 

@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/rs3d/camera_modes (40 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/camera/camera_modes (40 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum CamCutsceneStyle {
     CAM_STYLE_FLYBY      = 1,
@@ -208,39 +210,24 @@ typedef struct {
     Vec3f vec;
 } CamDeathDirArg;
 
-extern Mtx34 k_cam_identity_pose;
-extern u8 g_is_indoor_sector_level;
-extern BfnGameCtx g_game_ctx;
-extern u8 g_game_paused;
-extern F5_PTR_CELL(CamActorEntry) g_actor_entries;
-extern u8 g_current_level_id;
-extern f32 g_inactivity_timer;
-extern s32 g_cam_blend_active_flags;
-extern CamObj g_active_cameras[];
-extern s32 g_cam_free_mode_flag;
-
-extern f32 math_acos_via_asin_complement(f32);
+extern void *actor_get_entry(u32);
 extern void drive_trig_pair_step(Quat *, Vec3f *, f32);
-extern void quat_multiply(Quat *, Quat *, Quat *);
+extern void quat_from_cardinal_axis_angle(Quat *, s32, f32);
+extern void static_obj_get_pose(u32, s32);
+extern Mtx34 k_cam_identity_pose;
+extern BfnGameCtx g_game_ctx;
+extern F5_PTR_CELL(CamActorEntry) g_actor_entries;
+extern CamObj g_active_cameras[];
+
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern f32 __cosf(f32);
-extern f32 __sinf(f32);
-extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern s32 camera_try_move(CamObj *, Vec3f *, s32);
 extern void camera_slerp_look_at_leveled(CamObj *, CamObj *, Mtx34 *, f32, f32, Quat *);
 extern void camera_track_pose_roll_damped(CamObj *, Mtx34 *, s32);
 extern s32 camera_indoor_ray_clear(CamObj *, Vec3f *);
-extern void sound_listener_snap_to_camera(void);
 extern s32 sector_coll_sphere_sweep(u16, Vec3f *, Vec3f *, f32, BfnRayHit *, s32);
-extern void mtx34_transform_point(Mtx34 *, Vec3f *, Vec3f *);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Mtx34 *, void *, s32);
 extern s32 world_coll_sphere_sweep(u16, s32, void *, void *, f32, void *, s32);
-extern s32 fx_rand_int(void);
 extern f32 vec3_normalize(Vec3f *);
-extern void camera_force_player_mode(u32, u8, s32);
-extern void quat_from_cardinal_axis_angle(Quat *, s32, f32);
-extern f32 fcos(f32);
-extern f32 fsin(f32);
 void camera_mode_chase_update(CamObj *cam, f32 dt, s32 init_flag);
 void camera_mode_cockpit_update(CamObj *cam, f32 dt, s32 init_flag);
 void camera_mode_turret_update(CamObj *cam, f32 dt, s32 init_flag);
@@ -256,7 +243,6 @@ extern CamSlotPair g_camera_slots[];
 
 extern void matrix_scatter_copy_orthonormalize(void *, void *);
 extern void basis_orthonormalize(F5_RET_ABI(void *, s32));
-extern void quat_rotate_vector(void *, void *, void *);
 extern u8 g_pad_slots[];
 extern u32 g_player_craft_mgr[];
 extern void matrix_to_quat(void *, void *);
@@ -265,9 +251,7 @@ extern void camera_clamp_above_terrain(s32, void *);
 extern s32 camera_follow_target_smooth(void *, void *, f32, f32, s32);
 extern void camera_slerp_look_at_pose(void *, void *, f32, void *);
 extern f32 world_get_ground_height(void *, u16, void *);
-extern void *actor_get_entry(u32);
 extern void camera_update_sector(void *);
-extern void static_obj_get_pose(u32, s32);
 extern void camera_init_mode(void *, u8, s32);
 extern void camera_transition_to(s32, void *, f32);
 extern F5Ptr32 g_player_ship;

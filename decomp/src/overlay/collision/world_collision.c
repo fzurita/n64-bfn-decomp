@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/fx/world_collision (18 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/collision/world_collision (18 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef union {
     u32 u_arr[1];
@@ -177,29 +179,22 @@ typedef struct {
 
 extern s32 g_poly_coll_verts;
 extern s32 g_poly_coll_indices;
-extern f32 g_poly_coll_vert_scale;
 extern Vec3f g_poly_coll_normal;
 extern Vec3f g_poly_coll_hit_pos;
 extern s32 g_sector_coll_stack_depth;
 extern u8 g_sector_move_collided;
-extern u8 g_is_indoor_sector_level;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 g_entity_list_shields;
 extern const EntityTypeFilter k_indoor_overlap_entity_lists;
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
 
 extern s32 world_face_get_vert_indices(SectorCollFace *);
 extern s32 poly_coll_sweep_sphere_vs_poly(Vec3f *, Vec3f *, f32, f32, f32 *, Vec3f *, s32);
 extern s32 poly_coll_sweep_portal_poly(Vec3f *, Vec3f *, f32, f32, s32, f32 *, s32);
 extern f32 vec3_normalize(Vec3f *);
-extern f32 three_component_dot_product(Vec3f *, Vec3f *);
 extern s32 actor_list_iter_begin(s32, s32 *);
-extern s32 actor_list_iter_next(s32 *);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
 extern s32 coll_sphere_sweep_meshes(void *, Vec3f *, f32, WorldSweepHit *, f32);
 extern s32 static_obj_sphere_sweep(void *, Vec3f *, f32, WorldSweepHit *, f32);
-extern s32 obb_raycast_terrain_grid(void *, Vec3f *, f32, WorldSweepHit *, u16);
 f32 sector_coll_visit_cell(u32 cell, u32 origin, u32 dir, f32 max_t, f32 radius, s32 coll_flags);
 void sector_coll_stack_reset_frame(void);
 s32 sector_coll_mark_cell_visited(void *cell);
@@ -208,7 +203,6 @@ s32 sector_coll_is_cell_visited(void *cell);
 extern F5Ptr32 g_world_sector;
 extern u8 g_sector_coll_hits[];
 extern s32 coll_sphere_sweep_model_boxes(void *, void *, void *, f32, void *, f32);
-extern void *hob_inst_get_bounds(void *);
 extern u32 world_pvs_prefetch_sector(u16);
 extern s32 actor_send_msg(u32, s32, s32);
 extern void *actor_get_entry(u32);

@@ -3,6 +3,8 @@
 #include "bfn_constants.h"
 #include "f5_gfx_flags.h"
 #include "f5_main_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define TPOOL_MAX_ENTRIES        0x200
 #define TPOOL_PAGE_BYTES         0x200
@@ -90,6 +92,9 @@ typedef struct {
     u16 inst_idx;
 } TpoolNotifyArg;
 
+extern void *heap_alloc(u32, u16);
+extern void mem_zero_dcache(void *, s32);
+extern s32 tex_desc_relay(TexDescHdr *, TexDescBody *);
 extern s32 g_data_drive;
 extern s32 k_str_tpool;
 extern s32 g_tpool_entry_count;
@@ -98,21 +103,15 @@ extern s32 g_tpool_aux_drive_handle;
 extern s32 g_tpool_notify_mutex;
 extern s32 g_tpool_io_mutex;
 extern s32 g_tpool_aux_mutex;
-extern u16 g_io_activity_flags;
 extern NotifyCtx g_tpool_notify_ctx;
-extern u16 g_tpool_free_pages;
 extern u32 palette_table;
 extern u16 g_tpool_total_pages;
 
 extern s32 drive_ring_post_open(s32, s32, void *, s32);
-extern s32 engine_mutex_create(void);
-extern void mem_zero_dcache(void *, s32);
 extern s32 level_config_get_tpool_pages(void);
-extern s32 tex_desc_relay(TexDescHdr *, TexDescBody *);
 extern void sprintf(char *, const char *, ...);
 extern F5_RET_ABI(u8, s32) drive_ring_post_read(void *, s32, s32, s32, void *);
 extern u32 dl_timg_texture_load_commands_emit(u32, InstRec *, s32, u32, u8, u16 *, s32 *, s32, u32 *);
-extern u8 fx_rand_int(void);
 extern s32 osRecvMesg(s32, s32, s32);
 extern s32 osSendMesg(s32, s32, s32);
 s32 tpool_load_texture_pages(TpoolInstMeta *req, TpoolEntry *tex);
@@ -122,7 +121,6 @@ void tpool_io_lock(void);
 void tpool_io_unlock(void);
 void tpool_instance_notify_cb(TpoolNotifyArg *arg, s32 event_type);
 
-extern void *heap_alloc(u32, u16);
 extern void instance_notify_ctx_ptr_store(u32);
 extern F5_PTR_CELL(void) g_tpool_entries;
 extern u32 g_tpool_pending_mask[];

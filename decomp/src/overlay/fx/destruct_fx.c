@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/game/destruct_fx (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/destruct_fx (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     Vec3f pos;
@@ -175,42 +177,24 @@ typedef struct {
     /* 0x20 */ u8 pad20[0x40 - 0x20];
 } DestructHitMsg;
 
-extern u8 g_current_level_id;
-extern s32 k_space_explosion_sfx_ids[];
-extern s32 g_actor_free_top;
-extern u16 g_smoke_exp_texmat_id;
-extern s32 g_entity_list_targetable;
-extern u8 g_has_heightmap_terrain;
-extern F5ColorRGBA g_dust_ramp_primary;
-
+extern DestructLevelObj *level_obj_get_by_index(u16);
 extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
-extern void explosion_spawn_bright(Vec3f *, f32, s32, f32, s32);
 extern void ion_flash_spawn(Vec3f *, f32, f32, s32);
 extern void shockwave_spawn(s32, Vec3f *, s32, s32, f32, f32, f32, f32);
-extern void smoke_column_spawn_burst(Pose64 *, f32, Vec3f *, f32, void *, s32);
-extern f32 fx_rand_float(void);
-extern s32 fx_rand_int(void);
-extern void fx_rand_unit_vec(Vec3f *);
-extern void debris_chunks_spawn_random(Vec3f *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
-extern void pose_to_mtx34_scaled(Mat4x4 *, void *, f32);
-extern void mtx_inverse_3x3(Mat4x4 *, Mat4x4 *);
-extern void mtx34_transform_point(Mat4x4 *, Vec3f *, Vec3f *);
 extern void actor_destroy(s32);
-extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
-extern DestructLevelObj *level_obj_get_by_index(u16);
-extern void dust_cloud_emitter_spawn(Vec3f *, s32, f32, f32, f32, f32);
-extern void smoke_trail_emitter_spawn(Vec3f *, s32, f32, f32, f32, f32);
-extern void debris_trail_emitter_create(s32, Vec3f *, f32, f32, f32);
-extern f32 ground_height_sample(f32, f32, s32);
-extern void water_splash_spawn(Vec3f *, f32, f32, f32, f32, f32);
 extern s32 actor_create(void *, void *, s32, s32);
+extern void actor_send_msg(s32, s32, void *);
+extern s32 k_space_explosion_sfx_ids[];
+extern s32 g_entity_list_targetable;
+extern F5ColorRGBA g_dust_ramp_primary;
+
+extern void explosion_spawn_bright(Vec3f *, f32, s32, f32, s32);
+extern void pose_to_mtx34_scaled(Mat4x4 *, void *, f32);
+extern s32 hob_sphere_frustum_cull(void *, Vec3f *, f32);
+extern f32 ground_height_sample(f32, f32, s32);
 extern void ground_dust_burst_spawn(Vec3f *, f32, f32);
 extern void pose_set_euler(void *, f32, f32, f32);
-extern void actor_send_msg(s32, s32, void *);
-extern u32 coldtbl_record_bytes_total(void);
 
-extern u32 actor_get_pose(u32);
-extern u32 actor_list_add(u32, void *);
 
 static inline f32 fmax2(f32 a, f32 b) {
     return (b < a) ? a : b;

@@ -4,6 +4,7 @@
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef struct {
     u8 pad0[9];
@@ -96,54 +97,27 @@ typedef struct {
 
 extern s32 g_game_state_flags;
 extern s32 g_water_draw_node;
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_is_cutscene_active;
-extern u8 g_pending_cutscene_id;
-extern f32 g_pending_cutscene_delay;
-extern f32 g_time_scale;
-extern u8 g_camera_script_active;
-extern f32 g_inactivity_timer;
-extern u8 k_level_default_craft[];
 extern s8 k_level_cutscene_seqs[][4];
 extern s32 g_cutscene_seq_idx;
-extern s32 g_camera_mode;
 extern MissionObjFlags g_mission_objectives;
 extern s32 g_fade_blank_frames;
-extern f32 g_sky_fade_end_time;
-extern f32 g_sky_fade_start_time;
-extern u8 g_boot_logo_pass0_enabled;
-extern u8 g_boot_logo_pass1_enabled;
 extern s32 g_flyby_sfx_pool;
 extern s32 g_light_mgr;
 extern s32 g_level_stream_handle;
 extern u32 g_level_start_script_ptr;
 extern s32 g_level_sky_actor_id;
 extern BfnEntityLists g_entity_type_lists;
-extern s32 g_frame_count;
-extern f32 g_frame_dt;
 extern PadSlotRec g_pad_slots;
 extern f32 g_level_timer_values[32];
 extern u32 g_level_timer_a;
 extern u32 g_level_timer_b;
 extern ScreenDim g_screen_dim;
-extern u8 g_has_water;
 extern s32 g_carry_stats_to_next_level;
 extern f32 g_carried_level_time;
-extern u8 g_level_started;
-extern u16 g_world_unstreamed_vis_count;
 extern F5_PTR_CELL(ObjTable) g_level_data;
-extern f32 g_letterbox_cur;
-extern f32 g_letterbox_target;
 extern MainScene g_main_scene;
 extern BfnMissionOutcome g_mission_stats;
 extern f32 g_level_exit_fade_timer;
-extern u8 g_is_low_ram_4mb;
-extern u8 g_is_low_res_mode;
-extern F5_PTR_CELL(void) g_ui_paused_text_box;
-extern u8 g_pause_restores_hud_bit;
-extern u8 g_speech_volume;
 extern u16 k_level_bonus_streams[];
 
 extern void dl_clear_pass_enable_set(s32);
@@ -298,7 +272,6 @@ void level_pause_exit(void);
 extern void color_rgb_bytes_store(s32, s32, s32);
 extern s32 script_eval_rules(void *, s32, s32, void *);
 extern F5_PTR_CELL(void) scene_seal_handle_p;
-extern u32 g_pause_request_flags;
 extern u32 g_mission_flags;
 extern u8 g_mission_outcome[];
 extern u8 g_player_craft_mgr[];

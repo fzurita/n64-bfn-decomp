@@ -4,6 +4,7 @@
 #include "bfn_constants.h"
 #include "f5_main_ext_types.h"
 #include "ovl_enums.h"
+#include "bfn_globals.h"
 
 typedef struct CastWalkRec {
     f32 identity_mat3[3][3];
@@ -26,7 +27,6 @@ typedef struct FrustumCam {
     f32 view_mtx[12];
 } FrustumCam;
 
-extern s16 rsp_current_matrix_coeff_words[3];
 extern ColdTblState coldtbl_ptr;
 extern u8 matrix_to_quat_nxt[4];
 extern f32 g_math_camera_fov_cache[2];

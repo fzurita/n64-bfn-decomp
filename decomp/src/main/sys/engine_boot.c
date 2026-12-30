@@ -4,6 +4,7 @@
 #include "types.h"
 
 #include "f5_gbi.h"
+#include "bfn_funcs.h"
 
 typedef struct DbgFontChar
 {
@@ -43,6 +44,11 @@ typedef struct TexDesc
     s32 ref_count;
 } TexDesc;
 
+extern void *heap_alloc(u32 size, u32 flags);
+extern s32 drive_entry_stored_size(s32 drive, const char *name);
+extern void heap_free(void *ptr);
+extern void drive_ring_post_close(s32 fd);
+extern u16 tex_desc_relay(TexRelayArg *relay, TexDesc *desc);
 extern F5_PTR_CELL(Gfx) dl_capacity_watermark;
 extern s16 g_dbg_font_char_count;
 extern u8 g_dbg_font_ready;
@@ -57,15 +63,8 @@ extern s16 g_dbg_font_cursor_y;
 extern Gfx *dl_chunk_new(Gfx **end_out);
 extern Gfx *dl_instance_material_state_emit(Gfx *, u16, u32, u32, Gfx **, s32);
 extern char *strchr(const char *, int);
-extern s32 drive_mount_load(const char *name);
-extern s32 drive_entry_stored_size(s32 drive, const char *name);
-extern void *heap_alloc(u32 size, u32 flags);
-extern void heap_free(void *ptr);
 extern s32 drive_ring_post_open(void *async_reply, s32 drive_idx, const char *name, u16 flags);
 extern u8 drive_ring_post_read(void *async_reply, s32 fd, s32 offset, s32 size, void *buf);
-extern void drive_ring_post_close(s32 fd);
-extern void drive_mount_release(s32 drive);
-extern u16 tex_desc_relay(TexRelayArg *relay, TexDesc *desc);
 
 Gfx *debug_font_dl_flush(Gfx *dl)
 {

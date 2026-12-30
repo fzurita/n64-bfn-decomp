@@ -136,7 +136,7 @@ u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8
 }
 
 /* --- member 2: sndStreamFree --- */
-/* musyx: stream.c (sndStreamFree, inl_prev:sndStreamFree, n64_ijim) */
+/* musyx: stream.c (sndStreamFree, inl_prev:sndStreamFree, n64_bfn) */
 
 
 static __inline__ u32 _FindStream_n64(u32 id);
@@ -305,7 +305,7 @@ f32 sndStreamGetPos(u32 id, f32 *timeOut) {
 }
 
 /* --- member 6: streamSetTable --- */
-/* musyx: stream.c (streamSetTable, iso:streamSetTable, n64_ijim) */
+/* musyx: stream.c (streamSetTable, iso:streamSetTable, n64_bfn) */
 
 
 u32 streamSetTable(void *dir, void *samples) {
@@ -345,7 +345,7 @@ u32 streamSetTable(void *dir, void *samples) {
 
 
 /* --- member 7: streamInit --- */
-/* musyx: stream.c (streamInit, iso:streamInit, n64_ijim) */
+/* musyx: stream.c (streamInit, iso:streamInit, n64_bfn) */
 
 
 void streamInit(u32 flags) {
@@ -371,7 +371,7 @@ void streamInit(u32 flags) {
 
 
 /* --- member 8: streamExit --- */
-/* musyx: stream.c (streamExit, inl_prev:streamExit, n64_ijim) */
+/* musyx: stream.c (streamExit, inl_prev:streamExit, n64_bfn) */
 
 static __inline__ void _streamWaitAllIdle_n64(void);
 static __inline__ void _streamWaitAllIdle_n64(void) {
@@ -429,7 +429,7 @@ void streamExit(void) {
 
 
 /* --- member 9: sndStreamCheck --- */
-/* musyx: stream.c (sndStreamCheck, inl_prev:sndStreamCheck, n64_ijim) */
+/* musyx: stream.c (sndStreamCheck, inl_prev:sndStreamCheck, n64_bfn) */
 
 
 static __inline__ u32 _FindStream_n64_g17(u32 id);
@@ -455,7 +455,7 @@ u32 sndStreamCheck(u32 id) {
 
 
 /* --- member 10: _streamWaitAllIdle --- */
-/* musyx: stream.c (_streamWaitAllIdle, iso:_streamWaitAllIdle, n64_ijim) */
+/* musyx: stream.c (_streamWaitAllIdle, iso:_streamWaitAllIdle, n64_bfn) */
 
 
 void _streamWaitAllIdle(void) {

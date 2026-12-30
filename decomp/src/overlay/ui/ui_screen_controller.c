@@ -5,6 +5,7 @@
 #include "bfn_constants.h"
 #include "n64_pad.h"
 #include "f5_shared_types.h"
+#include "bfn_globals.h"
 typedef enum ControllerScreenState {
     CTRL_SCREEN_FRAME_SLIDE   = 0,
     CTRL_SCREEN_INPUT         = 1,
@@ -101,15 +102,12 @@ typedef struct {
 } ControllerMapEntry;
 
 extern u8 g_game_ctx[];
-extern f32 g_frame_dt;
 extern u8 g_controller_screen_cfg_a[];
 extern u8 g_controller_screen_cfg_b[];
 extern u8 g_controller_screen_cfg_c[];
 extern u8 g_controller_color_table[];
 extern F5_PTR_CELL(void) g_ui_fade_handle;
 extern F5_PTR_CELL(BfnFont) g_ui_primary_font;
-extern f32 g_ui_delta_time;
-extern s32 g_ui_initialized;
 extern s32 g_controller_preset;
 extern s32 g_controller_return_code;
 extern f32 g_controller_fade_t;

@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/fx/craft_controls (20 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_controls (20 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum ControlsCraftFlagBits {
     CRAFT_FLAG_AIRBORNE           = 0x00000004,
@@ -216,12 +218,16 @@ typedef struct {
     /* 0x84 */ f32 sens_y;
 } CraftCtrlCfg;
 
+extern s32 sound_play_3d_weapon_sfx(CraftPose *, s32);
+extern s32 weapon_fire_projectile(s32, s32, CraftPose *, Vec3f *, s32, f32, f32);
+extern s32 actor_send_msg(s32, s32, void *);
+extern void sincos_rotate_buffer_scaled(F5Mtx3x4 *, f32);
+extern void rot_matrix_angle_neg_call(F5Mtx3x4 *, f32);
+extern void rot_matrix_angle_scaled_call(F5Mtx3x4 *, f32);
 extern CtrlPresetMap k_ctrl_preset_mappings[];
 extern u8 g_game_ctx[];
 extern PadSlotRec g_pad_slots[];
 extern s32 g_cam_toggle_btn_held;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern AutoaimTargetTypes k_autoaim_target_types;
 extern f32 k_craft_primary_damage[];
 extern f32 k_craft_autoaim_dist[];
@@ -235,27 +241,14 @@ extern CraftLaserCfg k_craft_laser_cfg_space[];
 extern CraftCtrlCfg g_player_ctrl_cfg;
 extern u8 k_craft_secondary_hardpoints[];
 
-extern f32 float_fmod_wrap(f32, f32);
 extern void camera_cycle_player_view(u32);
 extern void camera_switch_player_mode(u32, s32);
-extern void camera_exit_turret_mode(s32);
 extern void camera_enter_turret_mode(s32, s32);
-extern f32 __cosf(f32);
-extern s32 sound_play_3d_weapon_sfx(CraftPose *, s32);
-extern s32 weapon_fire_projectile(s32, s32, CraftPose *, Vec3f *, s32, f32, f32);
 extern s32 weapon_find_autoaim_target(u16, CraftPose *, void *, s32, f32, f32, f32, AutoaimTargetTypes *, u8);
 extern f32 vec3_normalize(Vec3f *);
-extern s32 actor_send_msg(s32, s32, void *);
 extern s32 hud_target_update(s32, f32, void *, u8, void *);
 extern s32 hud_target_fire(u8, s32, PlayerCraftState *, void *, s32, s32);
 extern void *memcpy(void *, const void *, u32);
-extern void matrix_identity_init(F5Mtx3x4 *);
-extern void sincos_rotate_buffer_scaled(F5Mtx3x4 *, f32);
-extern void rot_matrix_angle_neg_call(F5Mtx3x4 *, f32);
-extern void rot_matrix_angle_scaled_call(F5Mtx3x4 *, f32);
-extern void mtx34_mul(F5Mtx3x4 *, F5Mtx3x4 *, F5Mtx3x4 *);
-extern void quat_to_matrix_convert(Quat *, F5Mtx3x4 *);
-extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern void matrix_to_quat(F5Mtx3x4 *, Quat *);
 void craft_update_autoaim_target(PlayerCraftSlot *ship, PlayerCraftState *craft);
 void craft_fire_primary_weapon(PlayerCraftSlot *ship);

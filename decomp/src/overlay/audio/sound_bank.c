@@ -7,6 +7,7 @@
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
 #include "player_craft_state.h"
+#include "bfn_globals.h"
 
 #define SND_VOLGROUP_DEFAULT_MUSIC 0xFD
 #define SND_VOLGROUP_DEFAULT_FX    0xFE
@@ -74,11 +75,7 @@ extern u32 g_sound_proj_data;
 extern u32 g_sound_pool_data;
 extern u32 g_sound_sdir_data;
 extern u8 g_sound_reverb_u8;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_is_cutscene_active;
 extern const char k_str_sound_s_d3[];
-extern u8 g_current_level_id;
 extern f32 g_sound_reverb_level;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 k_sound_zero_vel;

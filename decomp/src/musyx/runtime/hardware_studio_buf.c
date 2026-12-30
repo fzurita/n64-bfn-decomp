@@ -102,7 +102,7 @@ void hwAllocStudioBuf(u8 idx, STUDIO_IN_N64 *in) {
 }
 
 /* --- member 17: hwInitStudioRates --- */
-/* musyx: hardware.c (hwInitStudioRates, iso:hwInitStudioRates, n64_ijim) */
+/* musyx: hardware.c (hwInitStudioRates, iso:hwInitStudioRates, n64_bfn) */
 
 
 #pragma pack(2)
@@ -136,7 +136,7 @@ void hwInitStudioRates(u32 mixFrq, u16 *rates) {
 
 
 /* --- member 18: hwFreeStudioBuf --- */
-/* musyx: hardware.c (hwFreeStudioBuf, iso:hwFreeStudioBuf, n64_ijim) */
+/* musyx: hardware.c (hwFreeStudioBuf, iso:hwFreeStudioBuf, n64_bfn) */
 
 
 void hwFreeStudioBuf(u8 i) {
@@ -149,7 +149,7 @@ void hwFreeStudioBuf(u8 i) {
 
 
 /* --- member 19: hwFreeAllStudios --- */
-/* musyx: hardware.c (hwFreeAllStudios, iso:hwFreeAllStudios, n64_ijim) */
+/* musyx: hardware.c (hwFreeAllStudios, iso:hwFreeAllStudios, n64_bfn) */
 
 
 void hwFreeAllStudios(void) {

@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/fx/craft_movement (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_movement (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum MoveCraftFlagBits {
     CRAFT_FLAG_AIRBORNE          = 0x00000004,
@@ -155,44 +157,32 @@ typedef struct {
     /* 0x84 */ f32 sens_y;
 } CraftCtrlCfg;
 
-extern u8 g_is_indoor_sector_level;
+extern s32 actor_send_msg(s32, s32, void *);
+extern void quat_from_cardinal_axis_angle(Quat *, s32, f32);
+extern void drive_trig_pair_step(Quat *, Vec3f *, f32);
+extern f32 terrain_get_height_with_water(f32, f32, void *);
+extern s32 coll_clip_velocity(s32, void *, void *, f32);
+extern s32 sound_play_3d_weapon_sfx(s32, s32);
 extern u32 g_mission_flags;
 extern f32 g_hover_bob_phase;
-extern s32 g_craft_shore_blocked;
 extern Vec3f g_craft_shore_normal;
 extern u8 g_game_ctx[];
-extern u8 g_game_paused;
 extern PadSlotRec g_pad_slots[];
-extern u8 g_has_heightmap_terrain;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 
 extern s32 sector_coll_raycast(u16, Vec3f *, Vec3f *, HoverRayHit *, s32);
 extern void player_craft_begin_death(BfnPlayerCraftMgr *, s32, s32, s32);
-extern f32 sinf(f32);
-extern s32 actor_send_msg(s32, s32, void *);
-extern f32 float_fmod_wrap(f32, f32);
-extern f32 math_acos_via_asin_complement(f32);
-extern void quat_slerp_step(Quat *, Quat *, f32, Quat *);
 extern void matrix_to_quat(OrientMtx34Pad *, Quat *);
-extern void quat_from_cardinal_axis_angle(Quat *, s32, f32);
-extern s32 sector_coll_slide_move(u16, Vec3f *, Vec3f *, u16 *, f32, void *, s32);
-extern void craft_pad_rumble_start(BfnPlayerCraftMgr *, s32, s32);
-extern void drive_trig_pair_step(Quat *, Vec3f *, f32);
 s32 craft_apply_push_impulses(PlayerCraftState *craft, f32 dt);
 f32 ctrl_cfg_get_deadzone_x_mv(CraftCtrlCfg *cfg);
 f32 ctrl_cfg_get_deadzone_y_mv(CraftCtrlCfg *cfg);
 f32 ctrl_cfg_get_sens_x_mv(CraftCtrlCfg *cfg);
 f32 ctrl_cfg_get_sens_y_mv(CraftCtrlCfg *cfg);
 
-extern f32 terrain_get_height_with_water(f32, f32, void *);
 extern f32 vec3_normalize(void *);
-extern s32 coll_clip_velocity(s32, void *, void *, f32);
-extern void quat_to_matrix_convert(void *, void *);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern s32 sound_play_3d_weapon_sfx(s32, s32);
 extern void mtx33_to_euler_deg(void *, void *);
 extern void vec3_cross(void *, void *, void *);
-extern void quat_multiply(void *, void *, void *);
 
 static inline s32 shore_vec3_is_zero(Vec3f *v) {
     f32 eps = 0.0001f;

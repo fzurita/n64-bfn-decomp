@@ -27,7 +27,7 @@
     "ovl_tus_complete": 130,
     "ovl_tus_funcs_done": 0,
     "ovl_tus_pending": 0,
-    "source_files_scanned": 286,
+    "source_files_scanned": 289,
     "source_undefined_type_tokens": 0,
     "source_generic_typedef_aliases": 0,
     "source_address_based_identifiers": 0,
@@ -1872,7 +1872,7 @@
         "goto_block_n": 0,
         "untyped_ptr_index": 0,
         "tbaa_field_cast": 137,
-        "midfile_externs": 164
+        "midfile_externs": 136
       },
       "switches": {
         "cases_total": 1848,
@@ -1921,29 +1921,29 @@
         "midfile_externs": [
           [
             "main/io/drive_mount.c",
-            52
-          ],
-          [
-            "main/gfx/vi_fb_mode.c",
-            16
+            37
           ],
           [
             "overlay/world/world_sector.c",
             15
           ],
           [
-            "main/io/pak_workbuf.c",
-            10
+            "main/gfx/vi_fb_mode.c",
+            14
           ],
           [
             "overlay/sys/hob_model.c",
-            10
+            9
+          ],
+          [
+            "overlay/audio/speech_mgr.c",
+            7
           ]
         ]
       }
     },
     "include": {
-      "files_scanned": 23,
+      "files_scanned": 26,
       "patterns": {
         "undefined_types": 0,
         "pad_field_access": 0,

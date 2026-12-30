@@ -1,20 +1,20 @@
-/* Merged Pure-C TU: overlay/ui/pad_input (7 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/pad_input (7 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 
 #include "bfn_constants.h"
 #include "n64_pad.h"
 #include "ovl_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define PAD_MAX_CONTROLLERS         4U
 #define PAD_STATUS_CONNECTED        1
 #define PAD_STICK_DIGITAL_THRESHOLD 0.45f
 
-extern u8 g_game_paused;
 extern s32 g_pad_prev_buttons;
 extern s32 g_pad_pressed_buttons;
 extern u16 g_pad_slots;
 
-extern s32 pad_records_pump(void);
 s32 pad_read_buttons(u32 pad_idx);
 u32 pad_buttons_and_sticks_read(u8 pad_idx);
 f32 pad_stick_x_normalized(u8 pad_idx);

@@ -4,7 +4,7 @@
 #include "types.h"
 
 /* --- member 0 (head): hwStartRSPTask --- */
-/* musyx: hardware.c (hwStartRSPTask, iso:hwStartRSPTask, n64_ijim) */
+/* musyx: hardware.c (hwStartRSPTask, iso:hwStartRSPTask, n64_bfn) */
 
 
 extern SAL_HOOKS_N64 msx_hw_hooks;
@@ -130,7 +130,7 @@ void hwInitMixerBufs(u32 rate) {
 }
 
 /* --- member 3: hwFreeMixerBufs --- */
-/* musyx: hardware.c (hwFreeMixerBufs, iso:hwFreeMixerBufs, n64_ijim) */
+/* musyx: hardware.c (hwFreeMixerBufs, iso:hwFreeMixerBufs, n64_bfn) */
 
 
 void hwFreeMixerBufs(void) {
@@ -157,7 +157,7 @@ void hwYieldWait(void) {
 }
 
 /* --- member 5: hwSelectVoiceBuf --- */
-/* musyx: hardware.c (hwSelectVoiceBuf, iso:hwSelectVoiceBuf, n64_ijim) */
+/* musyx: hardware.c (hwSelectVoiceBuf, iso:hwSelectVoiceBuf, n64_bfn) */
 
 
 void hwSelectVoiceBuf(u8 i) {

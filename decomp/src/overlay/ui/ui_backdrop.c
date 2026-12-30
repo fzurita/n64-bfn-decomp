@@ -4,6 +4,7 @@
 #include "f5_gfx_flags.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_funcs.h"
 
 enum {
     JPEG_OPT_SKIP_DIV_CHECK = 0x10,
@@ -34,7 +35,7 @@ typedef struct {
     u8 pad_07[0x39];
 } BdJpegOpts;
 typedef struct {
-    F5_PTR_CELL(u8) buf;         /* 0x00 (sp90) */
+    F5_PTR_CELL(u8) buf;         /* 0x00 */
     u8 pad_04[0x1C];
     F5_PTR_CELL(void) pal_ptr;   /* 0x20 (spB0) */
     F5_PTR_CELL(char) name_ptr;  /* 0x24 (spB4) */
@@ -111,20 +112,21 @@ typedef struct {
 } BdGradTexInfo;
 #endif
 
+extern void *heap_alloc(u32, u16);
+extern void mem_zero_dcache(void *, s32);
+extern void c_memcpy(void *, void *, s32);
+extern s32 name_table_entry_walk(char *, char *);
+extern u16 tex_desc_relay(void *, void *);
+extern void heap_free(void *);
 extern const char k_str_backdrop_s[];
 extern const BdNameTemplate k_str_p;
 extern u8 g_backdrop_seq_id;
 extern const char k_str_d3[];
 
-extern void mem_zero_dcache(void *, s32);
 extern char *strcpy(char *, const char *);
 extern BdJpegTex *jpeg_open(char *, BdJpegOpts *, s32 *);
-extern void c_memcpy(void *, void *, s32);
 extern void *memcpy(void *, const void *, u32);
 extern BdTexInfo *res_load_by_name(char *, s32);
-extern s32 name_table_entry_walk(char *, char *);
-extern u16 tex_desc_relay(void *, void *);
-extern f32 math_ease_in_out_quad(f32);
 extern void jpeg_decode_tile(void *jpeg_ctx, void *tile_buf, s32 mode);
 extern s32 jpeg_destroy_context(void *jpeg_ctx);
 extern void ui_layer_list_insert_sorted(s32, BfnUiLayer *, u8);
@@ -136,9 +138,7 @@ BackdropPage *backdrop_page_alloc(s32 tex_fmt, s16 tile_w, s16 tile_h);
 void ui_layer_shadow_create(s32 layer_list, BfLayerAnimArg *shadow, void *base_layer, u16 width, u16 height, f32 shadow_size, u8 priority);
 void ui_layer_shadow_update(s32 lookup_list, s32 target_list, BfLayerAnimArg *shadow, f32 offset);
 
-extern void *heap_alloc(u32, u16);
 extern int sprintf(void *, void *, ...);
-extern void heap_free(void *);
 extern F5_PTR_CELL(void) g_backdrop_tile_heights;
 extern u16 g_grad_tex_h;
 extern u16 g_grad_tex_v;

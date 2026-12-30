@@ -5,6 +5,7 @@
 #include "ovl_types.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define LVLSEL_SAVE_SLOT_COUNT   3
 #define LVLSEL_CAROUSEL_STEP_DEG 120
@@ -100,12 +101,9 @@ typedef struct {
     /* 0x0A */ u8 b;
 } LevelHudColor;
 
-extern f32 g_frame_dt;
 extern s32 g_level_screen_cfg_c;
 extern s32 g_level_screen_cfg_d;
 extern LevelCanvasCtx g_ui_canvas_ctx;
-extern f32 g_ui_delta_time;
-extern s32 g_ui_initialized;
 extern f32 g_level_fade_t;
 extern f32 g_level_fade_alt_t;
 extern s32 g_level_delete_mode;
@@ -117,10 +115,8 @@ extern u8 g_level_selected_slot;
 extern s32 g_level_slot_choice;
 extern s32 g_level_code_len;
 extern s32 g_level_carousel_angle;
-extern F5_PTR_CELL(u8) g_stats_code_chars;
 extern F5_PTR_CELL(LevelWheelState) g_stats_wheel;
 extern u8 g_game_ctx_level_medals;
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
 extern s32 g_level_carousel_advance;
 extern char g_level_row_text[][0x28];
 extern u16 g_level_string_index;

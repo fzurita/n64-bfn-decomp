@@ -4,6 +4,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define EXPL_RAND_BYTE_MASK 0xFF
 
@@ -57,7 +58,6 @@ typedef struct {
     s32 vel_z;
 } ExplBurstSpec;
 
-extern u8 g_is_indoor_sector_level;
 
 extern ExplCameraView *camera_get_active(s32);
 extern void smoke_puff_spawn(void *, f32, void *, f32);

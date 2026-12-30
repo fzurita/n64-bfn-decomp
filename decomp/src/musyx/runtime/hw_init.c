@@ -255,7 +255,7 @@ u32 hwGlobalActivity(void)
 }
 
 /* --- member 11: hwRelease --- */
-/* musyx: hardware.c (hwRelease, iso:hwRelease, n64_ijim) */
+/* musyx: hardware.c (hwRelease, iso:hwRelease, n64_bfn) */
 
 
 #pragma pack(2)
@@ -281,7 +281,7 @@ void hwRelease(u32 v, u8 flag) {
 
 
 /* --- member 12: hwSetADSR --- */
-/* musyx: hardware.c (hwSetADSR, iso:hwSetADSR, n64_ijim) */
+/* musyx: hardware.c (hwSetADSR, iso:hwSetADSR, n64_bfn) */
 /* @rodata_f64 0x3f30000000000000=kHwSetADSR_TimeStepInv4096 */
 
 
@@ -343,7 +343,7 @@ void hwSetVolume
 }
 
 /* --- member 17: hwBreak --- */
-/* musyx: hardware.c (hwBreak, iso:hwBreak, n64_ijim) */
+/* musyx: hardware.c (hwBreak, iso:hwBreak, n64_bfn) */
 
 
 void hwBreak(u32 vid) {
@@ -372,7 +372,7 @@ void hwChangeStudio(u32 voiceIdWord, u8 destStudioByte)
 }
 
 /* --- member 19: hwOff --- */
-/* musyx: hardware.c (hwOff, iso:hwOff, n64_ijim) */
+/* musyx: hardware.c (hwOff, iso:hwOff, n64_bfn) */
 
 
 void hwOff(u32 vid) {

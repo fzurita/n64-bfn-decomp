@@ -7,6 +7,8 @@
 #include "actor_messages.h"
 #include "script_vm_ops.h"
 #include "bfn_vec3f.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum BdroidState {
     BDROID_STATE_IDLE     = 1,
@@ -240,20 +242,15 @@ typedef struct {
     F5_PTR_CELL(Vec3f) listener_pos;
 } BdroidSfxEvent;
 
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
 extern s32 g_entity_list_enemy_radar;
-extern s32 g_frame_count;
 extern s32 g_bdroid_idle_frame;
 extern u8 g_bdroid_idle_prev_cnt;
 extern u8 g_bdroid_idle_cur_cnt;
 extern AnimCacheEntry g_bdroid_walk_pose_cache[8];
 extern u8 g_bdroid_walk_cache_cnt;
 extern s32 g_bdroid_walk_cache_frame;
-extern f32 g_inactivity_timer;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 g_entity_list_units;
-extern u8 g_is_indoor_sector_level;
 extern s32 k_sfx_bdroid_march;
 
 extern void c_memcpy(void *, void *, s32);
@@ -284,34 +281,22 @@ extern void anim_player_apply(s32 *, BfnHobInst *);
 extern ShadowObj *shadow_slot_acquire(f32, f32, s32, s32, s32);
 extern void shadow_slot_submit(void *, Phys *, ShadowObj *, u16);
 extern void shadow_slot_release(ShadowObj *);
-extern s32 fx_rand_int(void);
 extern s32 model_update_ambient_tint(BfnHobInst *, f32, s32 *, void *, void *);
 extern s32 model_update_dynamic_lighting(BfnHobInst *, s32);
 extern void model_apply_lighting(BfnHobInst *, s32 *, Phys *, BdroidSpawnLight *);
 extern void anim_player_play_clip(void *, s32, s32, f32, f32, f32);
 extern s32 anim_player_get_clip_len(void *, s32);
 extern s32 ai_has_valid_target(BdroidAiCtx *);
-extern void rot_matrix_y_deg(Mat3f *, f32);
-extern void mtx34_transform_point(Mat3f *, void *, void *);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, Pose *, void *, s32);
 extern s32 ai_aim_weapon_at_target(BdroidAiCtx *, Pose *, f32, f32, f32);
 extern Vec3f *ai_get_target_pose(BdroidAiCtx *, s32);
-extern f32 vec3_length(Vec3f *);
 extern void weapon_fire_projectile(s32, s32, Pose *, Vec3f *, s32, f32, f32);
-extern Sphere *hob_inst_get_bounds(void *);
 extern void explosion_spawn(Vec3f *, f32, s32, f32, s32);
-extern f32 fx_rand_float(void);
 extern void random_cone_dir_offset(void *, s32, f32, s32, s32, s32, s32);
-extern void debris_chunk_spawn(Vec3f *, void *, f32, f32, f32, s32);
 extern void explosion_cluster_spawn(Vec3f *, f32, s32, s32, f32, f32);
-extern void fx_rand_unit_vec(Vec3f *);
-extern void spark_burst_spawn(Vec3f *, f32, f32, f32, f32, void *, s32, f32);
-extern void explosion_spawn_delayed_burst(Vec3f *, s32, f32, f32, f32, f32, s32);
-extern s32 actor_list_remove(s32, BfnActorEntry *);
 extern DagNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, s32);
 extern void hob_node_compute_world_mtx(Pose *, DagNode *);
 extern s32 static_obj_raycast(void *, void *, void *, f32);
-extern void sector_coll_slide_move(u16, void *, void *, void *, f32, void *, s32);
 extern void sound_emitter_start_actor(void *, void *, void *, s32);
 extern void sound_emitter_update_actor(void *, void *, void *, s32);
 void actor_bdroid_set_state(DroidObj *state_obj, u8 new_state);
@@ -325,16 +310,13 @@ void actor_bdroid_update_sfx(DroidObj *sfx_state, Phys *pose, BdroidSfxEvent *ev
 extern u8 g_entity_type_lists[];
 extern u8 g_bdroid_anim_clips[];
 extern f32 vec3_normalize(void *);
-extern u32 actor_list_add(u32, void *);
 extern s32 ai_movement_set_mode(void *, u8);
 extern s32 ai_acquire_target(void *, u32, u32, f32);
 extern f32 ai_get_dist_to_target(void *, void *);
 extern s32 sound_play_3d_weapon_sfx(s32, s32);
-extern f32 vec3_normalize_copy(void *, void *);
 extern void *actor_get_entry(u32);
 extern s32 spatial_find_nearby_same_class(void *, s32, void *, f32, s32);
 extern s32 actor_send_msg(u32, s32, s32);
-extern void mtx34_rotate_vec3(void *, void *, void *);
 extern s32 sector_coll_raycast(u16, void *, void *, void *, u16);
 
 static inline s32 vec3_is_zero(Vec3f *v) {

@@ -1,6 +1,7 @@
-/* Merged Pure-C TU: overlay/fx/tex_loader (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/tex_loader (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "f5_shared_types.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     u32 ptrs[8];
@@ -44,23 +45,22 @@ typedef struct {
     u8 a;
 } TexRmHdr;
 
-extern F5_PTR_CELL(void) g_data_drive;
-extern u16 g_tex_rm_counter;
-
+extern void *heap_alloc(u32, u16);
 extern u32 drive_entry_size_field_select(void *, const char *);
-extern s32 drive_ring_post_open(s32, void *, const char *, s32);
 extern void drive_ring_post_close(s32);
-extern s32 sprintf(char *, const char *, ...);
 extern void heap_free(void *);
 extern void name_table_entry_walk(char *, char *);
 extern void mem_zero_dcache(void *, s32);
-
 extern s32 drive_entry_stored_size(s32, void *);
-extern void *heap_alloc(u32, u16);
-extern u8 drive_ring_post_read(void *, s32, s32, s32, void *);
-extern void *record_name_field_copy(void *, void *, s32);
 extern s32 tex_desc_relay(s32, s32);
 extern u32 asset_load_file(s32, u16);
+extern F5_PTR_CELL(void) g_data_drive;
+extern u16 g_tex_rm_counter;
+
+extern s32 drive_ring_post_open(s32, void *, const char *, s32);
+extern s32 sprintf(char *, const char *, ...);
+
+extern u8 drive_ring_post_read(void *, s32, s32, s32, void *);
 
 static inline void relocate_tex_hdr(TexHdr *hdr) {
     s32 i;

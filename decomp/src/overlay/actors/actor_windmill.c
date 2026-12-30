@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "actor_messages.h"
+#include "bfn_globals.h"
 
 typedef struct {
     Vec3f v;
@@ -69,7 +70,6 @@ typedef struct {
 } WindmillState;
 
 extern BfnEntityLists g_entity_type_lists;
-extern s32 g_frame_count;
 extern s32 g_script_vars[];
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern f32 g_windmill_angles[4];

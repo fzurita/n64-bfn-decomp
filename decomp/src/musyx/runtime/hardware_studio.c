@@ -123,7 +123,7 @@ void hwInitObjTables(u16 count, u32 freq) {
 }
 
 /* --- member 1: hwFreeObjTables --- */
-/* musyx: hardware.c (hwFreeObjTables, iso:hwFreeObjTables, n64_ijim) */
+/* musyx: hardware.c (hwFreeObjTables, iso:hwFreeObjTables, n64_bfn) */
 
 
 void hwFreeObjTables(void) {
@@ -690,7 +690,7 @@ void hwRegisterMixerUpdate(void) {
 }
 
 /* --- member 10: hwFrameDone --- */
-/* musyx: hardware.c (hwFrameDone, iso:hwFrameDone, n64_ijim) */
+/* musyx: hardware.c (hwFrameDone, iso:hwFrameDone, n64_bfn) */
 
 
 void hwFrameDone(void) {
@@ -743,7 +743,7 @@ void hwActivateVoice(u32 slot_record_idx)
 }
 
 /* --- member 13: hwAddVoiceToStudio --- */
-/* musyx: hardware.c (hwAddVoiceToStudio, iso:hwAddVoiceToStudio, n64_ijim) */
+/* musyx: hardware.c (hwAddVoiceToStudio, iso:hwAddVoiceToStudio, n64_bfn) */
 
 
 #pragma pack(2)
@@ -775,7 +775,7 @@ void hwAddVoiceToStudio(u8 v, u8 studio) {
 
 
 /* --- member 14: hwRemoveVoiceFromStudio --- */
-/* musyx: hardware.c (hwRemoveVoiceFromStudio, iso:hwRemoveVoiceFromStudio, n64_ijim) */
+/* musyx: hardware.c (hwRemoveVoiceFromStudio, iso:hwRemoveVoiceFromStudio, n64_bfn) */
 
 
 void hwRemoveVoiceFromStudio(u8 v) {
@@ -823,7 +823,7 @@ void hwDeactivateStudio(u32 studio_idx_byte)
 }
 
 /* --- member 17: hwAddStudioCallback --- */
-/* musyx: hardware.c (hwAddStudioCallback, iso:hwAddStudioCallback, n64_ijim) */
+/* musyx: hardware.c (hwAddStudioCallback, iso:hwAddStudioCallback, n64_bfn) */
 
 
 #pragma pack(2)
@@ -854,7 +854,7 @@ u32 hwAddStudioCallback(u8 studio, void *cb) {
 
 
 /* --- member 18: hwRemoveStudioCallback --- */
-/* musyx: hardware.c (hwRemoveStudioCallback, iso:hwRemoveStudioCallback, n64_ijim) */
+/* musyx: hardware.c (hwRemoveStudioCallback, iso:hwRemoveStudioCallback, n64_bfn) */
 
 
 u32 hwRemoveStudioCallback(u8 studio, void *cb) {

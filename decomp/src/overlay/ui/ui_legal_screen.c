@@ -1,6 +1,8 @@
 #include "types.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum LegalScreenState {
     LEGAL_STATE_DELAY_IN = 0,
@@ -15,34 +17,20 @@ typedef struct {
 } TextGroup;
 
 extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void *fade_record_create(s32);
-extern void font_bank_init(void *, s32, s32, s32);
-extern void font_bank_register_layers(s32, s32);
-extern void font_set_layout_params(u8, s16, s16);
-extern s32 font_slot_set_string(u16, const char *, u16, f32, f32);
-extern void font_slot_set_color(u16, u16, s32, void *);
 extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
-extern BfnHobInst *hob_inst_create(const char *, s32);
-extern f32 frame_timer_step_dt(void);
-extern void pad_records_pump(void);
-extern void pad_button_states_update(void);
-extern f32 sinf(f32);
-extern f32 math_ease_in_out_quad(f32);
-extern void matrix_scale_init(f32 *, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(f32 *, f32);
 extern void rot_matrix_angle_neg_call(f32 *, f32);
+extern void *fade_record_create(s32);
+extern void font_bank_init(void *, s32, s32, s32);
+extern s32 font_slot_set_string(u16, const char *, u16, f32, f32);
+extern void font_slot_set_color(u16, u16, s32, void *);
+extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void vec3_add_inplace(f32 *, f32, f32, f32);
-extern void dc0_retry_wait(void);
-extern void ring_cursor_zeroer(void);
 extern void *ui_text_slots_build_list(void);
 extern void *ui_layer_list_build_active_chain(void *, s32);
 extern void dl_segment_begin(void *);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(s32);
-extern void ui_screen_end(void);
 
 extern BfnGameCtx g_game_ctx;
-extern f32 g_frame_dt;
 extern F5_PTR_CELL(TextGroup) g_font_banks[4];
 extern u8 g_options_color_a[];
 extern F5ColorRGBA g_controller_color;

@@ -95,7 +95,7 @@ void hwDaemonThread(void) {
 }
 
 /* --- member 1: hwSpawnDaemon --- */
-/* musyx: hardware.c (hwSpawnDaemon, iso:hwSpawnDaemon, n64_ijim) */
+/* musyx: hardware.c (hwSpawnDaemon, iso:hwSpawnDaemon, n64_bfn) */
 
 
 void hwSpawnDaemon(u32 *frq) {
@@ -140,7 +140,7 @@ void hwInitCaches(u16 unit_scale, u32 norm_input, u8 table_idx) {
 }
 
 /* --- member 4: hwInitSampleCache --- */
-/* musyx: hardware.c (hwInitSampleCache, iso:hwInitSampleCache, n64_ijim) */
+/* musyx: hardware.c (hwInitSampleCache, iso:hwInitSampleCache, n64_bfn) */
 
 
 void hwInitSampleCache(s32 count) {
@@ -208,7 +208,7 @@ void *hwAllocSampleBlock(u32 key) {
 }
 
 /* --- member 6: hwInitStreamCache --- */
-/* musyx: hardware.c (hwInitStreamCache, iso:hwInitStreamCache, n64_ijim) */
+/* musyx: hardware.c (hwInitStreamCache, iso:hwInitStreamCache, n64_bfn) */
 
 
 void hwInitStreamCache(u16 count) {
@@ -451,7 +451,7 @@ void hwFreeStreamCache(void) {
 }
 
 /* --- member 12: hwFreeVoiceTable --- */
-/* musyx: hardware.c (hwFreeVoiceTable, iso:hwFreeVoiceTable, n64_ijim) */
+/* musyx: hardware.c (hwFreeVoiceTable, iso:hwFreeVoiceTable, n64_bfn) */
 
 
 void hwFreeVoiceTable(void) {

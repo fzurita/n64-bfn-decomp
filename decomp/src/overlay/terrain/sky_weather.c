@@ -8,6 +8,8 @@
 #include "level_ids.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum AmbientSfxVariant {
     AMBIENT_SFX_VAR_0 = 0,
@@ -233,7 +235,16 @@ typedef struct {
     /* 0xED8 */ WeatherSfxEntry andrevea_ambient[3];
 } WeatherSfxTable;
 
-extern u8 g_current_level_id;
+extern BfnHobModelDef *hob_model_find_simple(const char *);
+extern void *heap_alloc(u32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern s16 tex_load_single(const char *, s32, s32);
+extern void heap_free(void *);
+extern void c_memcpy(void *, void *, u32);
+extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
+extern void sincos_rotate_buffer_scaled(Mtx4x4 *, f32);
+extern void rot_matrix_angle_scaled_call(Mtx4x4 *, f32);
+extern void rot_matrix_angle_neg_call(Mtx4x4 *, f32);
 extern u8 k_weather_color_table[];
 extern u8 k_confetti_color_table[];
 extern u8 k_snow_size_table[];
@@ -241,48 +252,29 @@ extern u8 k_rain_size_table[];
 extern ColorRGBA g_sky_horizon_color;
 extern char k_str_sky[];
 extern u32 g_mission_flags;
-extern u8 g_dcs_sky_obj_visible;
-extern u8 g_is_cutscene_active;
 
-extern void mem_zero_dcache(void *, s32);
-extern s32 fx_rand_int(void);
-extern s16 tex_load_single(const char *, s32, s32);
 extern void fireworks_init(void);
 extern void level_config_get_sky_zenith_rgba(ColorRGBA *);
 extern void level_config_get_sky_horizon_rgb(ColorRGBA *);
-extern BfnHobModelDef *hob_model_find_simple(const char *);
-extern void *heap_alloc(u32, s32);
-extern void heap_free(void *);
-extern f32 math_atan2_pos(f32, f32);
-extern void c_memcpy(void *, void *, u32);
 extern F5_RET_ABI(s16, s32) level_config_get_sky_skirt_height(void);
 extern void node_pending_pair_clear(SkyMesh *);
 extern void sprintf(char *, const char *, ...);
-extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern f32 level_config_get_sky_y_off(void);
 extern f32 level_config_get_sky_y_div(void);
 extern void space_skybox_init(void);
-extern void matrix_scale_init(void *, f32, f32, f32);
-extern void sincos_rotate_buffer_scaled(Mtx4x4 *, f32);
-extern void rot_matrix_angle_scaled_call(Mtx4x4 *, f32);
-extern void rot_matrix_angle_neg_call(Mtx4x4 *, f32);
-extern void mtx34_rotate_vec3(Mtx4x4 *, Vec3f *, Vec3f *);
 extern void hob_inst_destroy(BfnHobInst *);
 extern void fireworks_shutdown(void);
 extern void space_skybox_render(BfnRenderDrawCtx *);
 extern void basis_orthonormalize(SkyBasis *);
 extern void pose_to_mtx34_scaled(Mtx4x4 *, SkyBasis *, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
-extern s32 sndFXStartEx(u16, u8, s32, s32);
 extern F5_RET_ABI(u8, u32) sound_reverb_get(void);
 #ifdef PC_PORT
 /* PC_PORT: Explicit float prototype required on x86-64 ABI so callers read
  * %xmm0 instead of defaulting to implicit int (%eax). Not compiled on N64. */
 extern float pc_widescreen_aspect_scale(void);
 #endif
-extern void sndFXVolume(s32, u8);
-extern void sndFXSurroundPanning(s32, s32);
 extern void sndFXKeyOff(s32, void *);
 void weather_env_init(SkyState *state);
 void weather_env_update(SkyState *state, f32 dt);

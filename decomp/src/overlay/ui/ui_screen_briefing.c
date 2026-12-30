@@ -5,6 +5,8 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "n64_pad.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define BRIEFING_HIGHSCORE_COUNT  10
 #define BRIEFING_PAGE_ROW_COUNT   5
@@ -83,8 +85,6 @@ extern BriefingLayout g_briefing_layout;
 extern s32 g_briefing_screen_cfg_d;
 extern BriefingCanvasCtx g_ui_canvas_ctx;
 extern s32 g_ui_fade_handle;
-extern f32 g_ui_delta_time;
-extern s32 g_ui_initialized;
 extern f32 g_briefing_fade_t;
 extern f32 g_briefing_idle_timer;
 extern s32 g_briefing_menu_choice;
@@ -94,36 +94,20 @@ extern s32 g_briefing_menu_flags;
 extern s32 g_briefing_highscore_choice;
 extern const char k_str_d[];
 extern const char k_str_empty[];
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
 extern s32 g_briefing_layer_cfg;
 
 extern void heap_free(void *);
-extern void pad_records_pump(void);
-extern void ring_cursor_zeroer(void);
-extern void dl_frame_seal(void);
-extern void present_barrier_and_frame_record_drain(void);
-extern void frame_post_seal_gc(s32);
 extern void dl_segment_begin(BriefingCanvasCtx *);
-extern void dc0_retry_wait(void);
 extern s32 ui_layer_list_build_active_chain(s32, s32);
-extern f32 frame_timer_step_dt(void);
-extern void pad_button_states_update(void);
 extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
-extern void ui_anim_begin_in(void);
 extern s32 ui_text_slots_build_list(void);
 extern void sndVolume(s32, s32, s32);
-extern u32 input_pressed_buttons(s32);
-extern void ui_sfx_back(void);
 extern u32 string_table_get(s32);
-extern void ui_sfx_select(void);
-extern void ui_sfx_move(void);
 extern void save_highscore_reset_defaults(s32);
 extern void *heap_alloc(s32, s32);
 extern s32 sprintf(char *, const char *, ...);
-extern void save_name_unpack(u16, char *);
 extern BriefingHighScore *save_highscores_get_ptr(void);
 extern s32 medal_calc_rank_from_counts(u8 *);
-extern void color_rgb_bytes_store(u8, u8, u8);
 extern void ui_layer_place(s32, s32, s32, u8, u16, u16, s32, void *);
 void ui_screen_briefing_idle_input(s32 fade_audio, s32 *state_out, s32 *sub_state_out);
 void ui_screen_briefing_menu_input(s32 *state_out, s32 *sub_state_out);
@@ -151,7 +135,6 @@ const char k_briefing_backdrop_button_b[20] = "backdrop/buttonB";
 
 extern BriefingTextStyle g_briefing_items[];
 
-extern s32 ui_anim_track_eval(s32, void *);
 extern u32 g_mission_flags;
 extern u8 g_briefing_icon_table[];
 extern F5Ptr32 g_ui_layer_pool;
@@ -160,7 +143,6 @@ extern u32 g_briefing_prev_page;
 extern F5_PTR_CELL(void) g_briefing_entries;
 extern F5_PTR_CELL(void) g_briefing_positions;
 extern F5_PTR_CELL(void) g_briefing_string_indices;
-extern void ui_text_layout(s32, void *, f32, s32);
 extern s32 ui_anim_begin_out(void);
 extern F5Ptr32 g_ui_text_slots;
 extern F5Ptr32 g_ui_primary_font;

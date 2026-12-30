@@ -1,6 +1,6 @@
 /* pc_config.h — [ws5Pack] persistent user config for pc_port_boot.
  *
- * File: `ijim_pc.cfg`, INI-style `key=value` lines (`#` comments).
+ * File: `bfn_pc.cfg`, INI-style `key=value` lines (`#` comments).
  * Discovery (first existing wins):
  *   1. $IJIM_PC_CONFIG (explicit path; "off"/"none"/"0" disables config)
  *   2. <exe_dir>/ijim_pc.cfg            (portable deploy subdir)

@@ -4,6 +4,7 @@
 #include "player_craft_state.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
+#include "bfn_funcs.h"
 
 #define ENGINE_PITCH_BASE  0x2000
 #define ENGINE_PITCH_LIMIT 0x4000
@@ -11,13 +12,10 @@
 
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern void sound_emitter_set_pitch();
-extern void player_craft_update(void *, u32, f32);
 extern void player_craft_apply_damage();
 extern void player_craft_setup_model_and_sfx();
 extern void player_craft_render();
 extern void player_craft_cleanup_resources();
-extern void prof_end(s32);
-extern void prof_start(s32);
 extern s32 g_player_craft_mgr;
 
 s32 actor_player_royal_starfighter_handler(BfnActorEntry *actor_obj, u16 msg_id, s32 *event_data) {

@@ -1,6 +1,7 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
+#include "bfn_funcs.h"
 
 #define POWERUP_ACTOR_FLAGS       0x840
 #define POWERUP_INST_FLAGS        0x18
@@ -93,32 +94,23 @@ typedef struct {
     u8 collected;
 } PowerupState;
 
+extern void model_asset_load_by_name(const char *);
+extern void sound_push_song_group(s32);
+extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
+extern void actor_destroy(s32);
+extern void matrix_scale_mul(void *, f32, f32, f32);
+extern void rot_matrix_angle_neg_call(void *, f32);
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern s32 g_entity_list_targetable;
 extern BfnMissionOutcome g_mission_outcome;
 
-extern void model_asset_load_by_name(const char *);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void pose_to_mtx34_scaled(void *, Vec3f *, f32);
-extern void actor_list_add(s32, BfnActorEntry *);
 extern PowerupNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, PowerupAnimXform **);
-extern void sound_push_song_group(s32);
-extern void sound_load_song_data(s32);
 extern void spawn_grid_insert_obj(PowerupSpawn *);
 extern void hob_inst_destroy(BfnHobInst *);
-extern f32 __cosf(f32);
-extern f32 sinf(f32);
-extern void sound_play_3d_weapon_sfx(Vec3f *, s32);
-extern void music_play_stinger(s32, s32, s32);
-extern f32 float_fmod_wrap(f32, f32);
-extern s32 level_obj_in_despawn_range(Vec3f *);
-extern void actor_destroy(s32);
-extern void matrix_identity_init(void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
-extern void matrix_scale_mul(void *, f32, f32, f32);
-extern void mtx34_apply_quat(void *, void *);
-extern void rot_matrix_angle_neg_call(void *, f32);
 extern void hob_inst_submit_visible(void *, BfnHobInst *, s32, f32, s32);
 
 s32 actor_powerup_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data) {

@@ -1,7 +1,8 @@
-/* Merged Pure-C TU: overlay/game/tex_anim (15 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/tex_anim (15 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "f5_gfx_flags.h"
+#include "bfn_funcs.h"
 
 #define TEX_ANIM_MAX_MODELS       16
 #define TEX_ANIM_SLOT_COUNT       4
@@ -82,8 +83,6 @@ extern F5_PTR_CELL(TexMatEntry) texmat_table;
 extern F5_PTR_CELL(InstRec) inst_rec_tbl;
 extern TexAnimSlotData g_tex_anim_slots_m1[];
 
-extern f32 float_fmod_wrap(f32, f32);
-extern f32 sinf(f32);
 extern u16 tex_desc_relay(s32, TexDesc *);
 extern void mem_zero_dcache(void *, s32);
 void tex_anim_node_set_prim_alpha(TexAnimSubNode *node, s32 alpha, s32 recurse);

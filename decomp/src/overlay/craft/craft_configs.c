@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/fx/craft_configs (17 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_configs (17 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     f32 m[4][4];
@@ -96,25 +98,20 @@ typedef struct {
     u32 flags;          /* 0x120 */
 } PlayerCraftSlot;
 
+extern u16 world_find_sector(Vec3f *, u16);
+extern s32 terrain_raycast(PlayerCraftState *, Vec3f *, SurfHitInfo *, s32);
+extern f32 terrain_get_height_with_water(f32, f32, void *);
 extern u8 k_craft_secondary_ammo[];
-extern u8 k_craft_secondary_weapons[];
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(void) g_world_sector;
-extern u8 g_current_level_id;
 extern BfnTerrainState g_terrain_state;
 extern f32 g_fallback_ground_y;
 
 extern void *memcpy(void *, const void *, u32);
 extern f32 vec3_normalize(Vec3f *);
-extern u16 world_find_sector(Vec3f *, u16);
 extern void pose_to_mtx34_scaled(Mtx4f *, PlayerCraftState *, f32);
-extern void mtx34_transform_point(Mtx4f *, Vec3f *, Vec3f *);
-extern s32 terrain_raycast(PlayerCraftState *, Vec3f *, SurfHitInfo *, s32);
 extern s32 sector_coll_raycast(u16, Vec3f *, Vec3f *, SurfHitInfo *, s32);
 f32 world_get_ground_height(Vec3f *pos, u16 sector_id, SurfHitInfo *out_hit);
 
-extern f32 terrain_get_height_with_water(f32, f32, void *);
 extern u8 g_player_craft_mgr[];
 
 void craft_cfg_init_default(PlayerCraftSlot *craft) {

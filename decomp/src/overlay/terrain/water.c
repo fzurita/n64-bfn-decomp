@@ -4,6 +4,8 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     s16 min;
@@ -25,23 +27,17 @@ typedef struct {
     f32 wave_scale;
 } WaterLevelParam;
 
-extern u8 g_current_level_id;
+extern s8 *heap_alloc();
+extern s32 drive_entry_stored_size();
+extern void tex_load_pack();
+extern s32 heap_free();
 extern WaterLevelParam g_water_level_params[];
-extern f32 g_water_scroll_u;
-extern f32 g_water_scroll_v;
 extern s32 g_data_drive;
-extern u8 g_has_water;
-extern u8 g_is_low_ram_4mb;
 extern const char k_str_level_water_ld2[];
 extern u16 g_water_texmat_id;
 
-extern s8 *heap_alloc();
-extern f32 sinf(f32);
-extern s32 drive_entry_stored_size();
 extern s32 sprintf();
 extern void level_config_apply_water_params();
-extern void tex_load_pack();
-extern s32 heap_free();
 
 extern F5Ptr32 g_terrain_state;
 extern F5_PTR_CELL(void) g_water_wave_lut;

@@ -6,6 +6,7 @@
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define RADAR_HANGAR_MAP_OBJ_ID   0x23
 #define RADAR_FLAME_COUNT_4MB     26U
@@ -206,35 +207,25 @@ typedef struct {
     F5_PTR_CELL(void) next;
 } RadarListHead;
 
-extern u8 g_current_level_id;
 extern u32 g_script_flags[];
 extern s32 g_hud_radar_enabled;
-extern u8 k_level_default_craft[];
 extern u16 k_hud_radar_medal_mask_a[];
 extern u16 k_hud_radar_medal_mask_b[];
 extern u16 k_hud_radar_medal_mask_c[];
-extern s32 k_player_craft_model_names[];
 extern s32 k_player_craft_rcar_model;
-extern s32 k_player_craft_rcar_cnd_model;
 extern u8 k_hud_radar_level_flags[];
 extern u16 k_hud_radar_speech_ids[];
 extern f32 g_hud_radar_fade_timer;
 extern s32 g_hud_radar_current_entry;
-extern u8 g_is_low_ram_4mb;
-extern u16 g_screen_height;
 extern f32 g_hud_radar_text_scale;
 extern RadarTextSlot g_hud_radar_text_slots[];
 extern F5ColorRGBA g_hangar_color;
-extern u32 g_map_obj_count;
 extern F5_PTR_CELL(void) g_map_obj_defs;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern char k_str_s_2[];
 extern char k_str_s_3[];
 extern char k_hud_radar_text_format_empty[];
 extern char k_str_s_s_2[];
 extern BfnMissionOutcome g_mission_outcome;
-extern u8 k_craft_secondary_weapons[];
 extern s32 g_hud_radar_screen_mode;
 extern s32 g_hud_radar_flag_a;
 extern f32 g_hud_radar_anim_duration;
@@ -248,9 +239,6 @@ extern f32 g_hud_radar_letterbox_target;
 extern s32 g_hud_radar_hangar_flag_a;
 extern s32 g_hud_radar_hangar_flag_b;
 extern char g_hud_radar_text_buffer[];
-extern f32 g_frame_dt;
-extern f32 g_time_scale;
-extern u8 g_game_paused;
 extern u8 g_hud_radar_level_index;
 extern u8 g_hud_radar_hangar_active_flag;
 extern AxisCfg g_player_ctrl_cfg;

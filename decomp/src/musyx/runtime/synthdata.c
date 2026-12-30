@@ -234,7 +234,7 @@ bool dataRemoveCurve(u16 sid) {
 
 
 /* --- member 6: dataInsertSDir --- */
-/* musyx: synthdata.c (dataInsertSDir, iso:dataInsertSDir, n64_ijim) */
+/* musyx: synthdata.c (dataInsertSDir, iso:dataInsertSDir, n64_bfn) */
 
 
 bool dataInsertSDir(SDIR_DATA *sdir, void *smp_data) {
@@ -268,7 +268,7 @@ hwDisableIrq();
 
 
 /* --- member 7: dataRemoveSDir --- */
-/* musyx: synthdata.c (dataRemoveSDir, iso:dataRemoveSDir, n64_ijim) */
+/* musyx: synthdata.c (dataRemoveSDir, iso:dataRemoveSDir, n64_bfn) */
 
 
 bool dataRemoveSDir(struct SDIR_DATA *sdir) {
@@ -395,7 +395,7 @@ MSTEP *dataGetMacro(u16 mid) {
 
 
 /* --- member 11: dataGetSample --- */
-/* musyx: synthdata.c (dataGetSample, iso:dataGetSample, n64_ijim) */
+/* musyx: synthdata.c (dataGetSample, iso:dataGetSample, n64_bfn) */
 
 
 s32 dataGetSample(u16 sid, SAMPLE_INFO *newsmp) {
@@ -422,7 +422,7 @@ s32 dataGetSample(u16 sid, SAMPLE_INFO *newsmp) {
 
 
 /* --- member 12: dataAddSampleReference --- */
-/* musyx: synthdata.c (dataAddSampleReference, iso:dataAddSampleReference, n64_ijim) */
+/* musyx: synthdata.c (dataAddSampleReference, iso:dataAddSampleReference, n64_bfn) */
 
 
 bool dataAddSampleReference(u16 sid, SDIR_DATA *sdir) {
@@ -447,7 +447,7 @@ bool dataAddSampleReference(u16 sid, SDIR_DATA *sdir) {
 
 
 /* --- member 13: dataRemoveSampleReference --- */
-/* musyx: synthdata.c (dataRemoveSampleReference, iso:dataRemoveSampleReference, n64_ijim) */
+/* musyx: synthdata.c (dataRemoveSampleReference, iso:dataRemoveSampleReference, n64_bfn) */
 
 
 bool dataRemoveSampleReference(u16 sid

@@ -1,9 +1,10 @@
-/* Merged Pure-C TU: overlay/fx/craft_lighting (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_lighting (4 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef struct {
     u8 r;
@@ -87,12 +88,8 @@ typedef struct {
     /* 0x452 */ u8 b;
 } EnvDefaultLight;
 
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern u32 g_game_state_flags;
 extern F5_PTR_CELL(TerrainSunState) g_terrain_state;
-extern f32 k_level_craft_ambient_scale[];
 extern BfnGameCtx g_game_ctx;
 
 extern f32 vec3_normalize(Vec3f *);

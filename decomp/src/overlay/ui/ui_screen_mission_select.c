@@ -7,6 +7,7 @@
 #include "n64_pad.h"
 #include "f5_shared_types.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
 
 typedef enum MissionSelectState {
     MISSSEL_STATE_FRAME_SLIDE = 0,
@@ -117,22 +118,17 @@ typedef struct {
     MissionGridQuad quads[7][6];
 } MissionGridObj;
 
-extern f32 g_frame_dt;
 extern s32 g_mission_screen_cfg_a;
 extern s32 g_mission_screen_cfg_b;
 extern s32 g_mission_screen_cfg_c;
 extern MissionCanvasCtx g_ui_canvas_ctx;
 extern F5_PTR_CELL(void) g_ui_fade_handle;
-extern f32 g_ui_delta_time;
-extern s32 g_ui_initialized;
 extern f32 g_mission_anim_t;
 extern f32 g_mission_speech_timer;
 extern s32 g_mission_speech_handle;
 extern s32 g_mission_exit_requested;
 extern const char k_str_backdrop_lsd2[];
 extern s32 g_mission_speech_active;
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
-extern u8 g_speech_volume;
 extern u16 g_mission_speech_ids[];
 extern u8 g_mission_speech_volume;
 extern u16 g_mission_text_base;
@@ -142,7 +138,6 @@ extern s32 g_mission_layer_cfg;
 extern f32 g_mission_logo_axis[3];
 extern f32 g_mission_logo_scale[3];
 extern f32 g_mission_logo_time;
-extern Vec3f g_medals_camera;
 
 extern void pad_records_pump(void);
 extern void ring_cursor_zeroer(void);

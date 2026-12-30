@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/game/engine_exhaust (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/engine_exhaust (5 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 typedef struct {
     s16 x;
     s16 y;
@@ -121,21 +123,16 @@ typedef struct {
     s32 state;
 } ExhaustMgr;
 
+extern void *heap_alloc(s32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern void heap_free(void *);
 extern F5_PTR_CELL(ExhaustTexTable) g_particle_tex_table;
 extern s32 k_exhaust_color_ramp;
-extern u8 g_is_low_ram_4mb;
-extern u8 g_current_level_id;
 
 extern void node_pending_pair_clear(void *);
 extern void obj_texture_instance_coldtbl_register(void *);
-extern f32 fx_rand_float(void);
-extern s32 fx_rand_int(void);
-extern void *heap_alloc(s32, s32);
-extern void mem_zero_dcache(void *, s32);
 extern s32 sprintf(char *, const char *, ...);
 extern ExhaustEngTag *hob_inst_find_tag_by_name(void *, char *, void **);
-extern void heap_free(void *);
-extern void mtx34_transform_point(F5Mtx3x3Padded *, Vec3f *, Vec3f *);
 extern void pose_to_mtx34_vec_scale(ExhaustXform *, Vec3f *, Vec3f *);
 extern void matrix_scatter_copy_orthonormalize(Vec3f *, F5Mtx3x3Padded *);
 extern s32 pose_rotate_axis_angle(Vec3f *, Vec3f *, f32, s32);

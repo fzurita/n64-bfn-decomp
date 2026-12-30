@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/game/actor_comm_tower (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/actors/actor_comm_tower (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"

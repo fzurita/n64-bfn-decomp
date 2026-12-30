@@ -1,8 +1,10 @@
-/* Merged Pure-C TU: overlay/game/craft_pad_rumble (3 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_pad_rumble (3 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_engine_structs.h"
 
 #include "ovl_enums.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 typedef struct {
     u8 pad0[0x460];
     s32 rumble_handle;
@@ -17,18 +19,15 @@ typedef struct {
     F5_PTR_CELL(u16) off_tbl;
 } RumblePattern;
 
+extern void pad_controllers_reset_all(void);
 extern u16 k_rumble_player_period[];
 extern u16 k_rumble_player_steps[];
 extern u16 k_rumble_on_base[];
 extern u16 k_rumble_off_base[];
 extern u16 g_rumble_on_tbl[13][20];
 extern u16 g_rumble_off_tbl[13][20];
-extern u8 g_is_cutscene_active;
-extern s32 g_camera_mode;
 extern s32 g_mission_flags;
 
-extern void pad_controllers_reset_all(void);
-extern void pad_record_flags_clear_by_channel(u8);
 extern s32 pad_press_record_author();
 extern s32 sync_acquire_release_cycle();
 extern F5_RET_ABI(u8, s32) get_pad_record_active_flag();

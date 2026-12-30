@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/math/ai_targeting (45 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/ai/ai_targeting (45 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -40,6 +40,7 @@ enum {
 #include "f5_fpu_intrinsics.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef struct {
     Vec3f pos;          /* 0x00 */
@@ -187,7 +188,6 @@ extern s32 k_ai_player_override_chance[];
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern AiPose g_ai_target_pose_scratch;
 extern s32 g_entity_list_shields;
-extern s32 g_player_actor_id;
 extern BfnMissionOutcome g_mission_outcome;
 extern f32 g_ai_aim_jitter_pitch;
 extern f32 g_ai_aim_jitter_yaw;

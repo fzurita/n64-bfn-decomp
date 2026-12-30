@@ -2,6 +2,8 @@
 #include "types.h"
 #include "n64_pad.h"
 #include "f5_shared_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum CreditsScreenState {
     CREDITS_SCREEN_ACTIVE   = 0,
@@ -73,48 +75,28 @@ typedef struct ScaleTbl {
     f32 v[16];
 } ScaleTbl;
 
+extern void *heap_alloc(u32, u16);
+extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void sndVolume(s32, s32, s32);
+extern void mem_zero_dcache(void *, s32);
 extern F5_PTR_CELL(void) g_credits_layer_list;
 extern F5_PTR_CELL(BfTextPageObj) g_credits_backdrop;
 extern F5_PTR_CELL(BfLayerRec) g_credits_mask_layer;
 extern u8 g_credits_exit_requested;
 extern F5_PTR_CELL(void) g_ui_fade_handle;
-extern f32 g_ui_delta_time;
 extern BfCanvasCtx g_ui_canvas_ctx;
 extern F5_PTR_CELL(BfCaptionCtx) g_font_banks[4];
 extern u8 k_credits_font_rgb[];
 extern F5_PTR_CELL(u8) k_credits_font_bank_id;
 
-extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void render_state_operand_a_select_from_table(s32);
-extern void render_state_operand_b_select_from_table(s32);
 extern void *fade_record_create(u16);
 extern BfTextPageObj *backdrop_jpeg_create(const char *, s32, s16, s16, s16, s16);
 extern void ui_layer_list_insert_sorted(void *, BfLayerRec *, u8);
 extern BfTextPageObj *backdrop_load_tiled(const char *, s32, s32, u8);
-extern s32 save_unlock_flag_get(s32);
 extern void ui_music_start(s32);
-extern f32 frame_timer_step_dt(void);
-extern s32 pad_records_pump(void);
-extern void pad_button_states_update(void);
-extern s32 input_pressed_buttons(u8);
-extern void sndVolume(s32, s32, s32);
-extern f32 math_ease_in_out_quad(f32);
-extern void dc0_retry_wait(void);
 extern void *ui_layer_list_build_active_chain(void *, s32);
-extern void ring_cursor_zeroer(void);
 extern void dl_segment_begin(BfCanvasCtx *);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(u8);
-extern void save_unlock_flag_set(s32);
-extern void ui_screen_end(void);
-extern void mem_zero_dcache(void *, s32);
 extern void font_bank_init(void *, u16, u16, u16);
-extern void font_bank_register_layers(u16, u8);
-extern void font_slot_set_alpha(s32, s32, s32);
-extern void font_set_layout_params(u8, s16, s16);
-extern f32 font_slot_set_centered_scale(u16, u16, f32);
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
 BfCreditsCtx *credits_fonts_init(void);
 void credits_update(BfCreditsCtx *credits, f32 master_alpha, f32 dt);
 s32 credits_layout_page(BfCreditsCtx *credits);
@@ -123,7 +105,6 @@ void credits_scroll_buffers_alloc(BfCreditsCtx *credits);
 
 
 extern void ui_layer_list_set_visible(void *, s32, u8);
-extern void *heap_alloc(u32, u16);
 extern void *font_slot_set_string(u16, s32, u16, f32, f32);
 
 static inline void credits_set_rec_r(BfLayerRec *rec, u32 r) {

@@ -3,7 +3,7 @@
 #include "musyx_types.h"
 
 /* --- member 0 (head): hwStreamUpdate --- */
-/* musyx: stream.c (hwStreamUpdate, iso:hwStreamUpdate, n64_ijim) */
+/* musyx: stream.c (hwStreamUpdate, iso:hwStreamUpdate, n64_bfn) */
 
 
 extern u32 hwGetPos();
@@ -74,7 +74,7 @@ void hwStreamUpdate(void) {
 
 
 /* --- member 1: hwStreamAlloc --- */
-/* musyx: stream.c (hwStreamAlloc, iso:hwStreamAlloc, n64_ijim) */
+/* musyx: stream.c (hwStreamAlloc, iso:hwStreamAlloc, n64_bfn) */
 /* @rodata_f64 0x41f0000000000000=kRodata_hwStreamAlloc_two32_f64 */
 /* @rodata_f32 0x45800000=kRodata_hwStreamAlloc_4096_f32 0x4f000000=kHwStreamAlloc_UintToFloatBias */
 
@@ -111,7 +111,7 @@ s32 hwStreamAlloc(u8 prio, s16 *buf, u32 len, u32 frq, u8 vol, u8 pan, u8 span, 
 
 
 /* --- member 2: hwStreamAllocStudio --- */
-/* musyx: stream.c (hwStreamAllocStudio, iso:hwStreamAllocStudio, n64_ijim) */
+/* musyx: stream.c (hwStreamAllocStudio, iso:hwStreamAllocStudio, n64_bfn) */
 /* @rodata_f64 0x41f0000000000000=kRodata_hwStreamAllocStudio_two32_f64 */
 /* @rodata_f32 0x45800000=kRodata_hwStreamAllocStudio_4096_f32 0x4f000000=kHwStreamAllocStudio_UintToFloatBias */
 

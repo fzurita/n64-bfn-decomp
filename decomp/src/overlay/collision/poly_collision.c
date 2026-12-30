@@ -1,7 +1,8 @@
-/* Merged Pure-C TU: overlay/fx/poly_collision (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/collision/poly_collision (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
+#include "bfn_globals.h"
 
 typedef struct {
     s16 x, y, z;
@@ -20,7 +21,6 @@ typedef struct {
 } PolyAxisPair;
 
 extern F5_PTR_CELL(u16) g_poly_coll_indices;
-extern f32 g_poly_coll_vert_scale;
 extern u8 g_poly_coll_flip_winding;
 extern u16 g_poly_coll_first_vidx;
 extern F5_PTR_CELL(PolyWorldSector) g_world_sector;

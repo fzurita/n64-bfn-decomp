@@ -4,6 +4,8 @@
 #include "n64_pad.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum PasscodeScreenState {
     PASSCODE_STATE_FRAME_SLIDE = 0,
@@ -36,60 +38,33 @@ typedef struct {
     f32 vel;
 } StatsWheel;
 
+extern void *string_table_get(s32);
+extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
+extern void ui_anim_begin_out(void);
+extern void sndVolume(s32, s32, s32);
+extern void ui_layer_place(s32, s32, s32, u8, u16, u16, s32, void *);
 extern EngineGameState g_game_ctx;
-extern f32 g_frame_dt;
 extern u8 g_stats_screen_cfg_a[];
 extern u8 g_stats_screen_cfg_b[];
 extern u8 g_stats_screen_cfg_c[];
 extern StatsCanvasCtx g_ui_canvas_ctx;
 extern F5_PTR_CELL(void) g_ui_fade_handle;
-extern f32 g_ui_delta_time;
-extern s32 g_ui_initialized;
 extern f32 g_stats_fade_t;
 extern s32 g_stats_return_code;
 extern u8 g_stats_code_len;
 extern const char g_stats_code_default[];
 extern u32 g_game_state_flags;
 extern F5_PTR_CELL(BfnFont) g_ui_primary_font;
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
-extern F5_PTR_CELL(u8) g_stats_code_chars;
 extern F5_PTR_CELL(StatsWheel) g_stats_wheel;
 extern s32 g_stats_layer_cfg;
 
 extern char *strcpy(char *, const char *);
-extern void pad_records_pump(void);
-extern void ring_cursor_zeroer(void);
-extern void present_barrier_and_frame_record_drain(void);
-extern void dc0_retry_wait(void);
 extern s32 ui_layer_list_build_active_chain(void *, s32);
-extern f32 frame_timer_step_dt(void);
-extern void pad_button_states_update(void);
-extern void ui_credits_run(void);
-extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
-extern void ui_anim_begin_in(void);
-extern s32 ui_anim_track_eval(s32, f32 *);
-extern void ui_screen_end(void);
 extern s32 ui_text_slots_build_list(void);
-extern void ui_anim_begin_out(void);
-extern void ui_passcode_wheel_init(f32, f32, f32, f32);
-extern void ui_passcode_wheel_destroy(void);
-extern void ui_jukebox_run(s32);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(s32);
 extern void dl_segment_begin(StatsCanvasCtx *);
 extern void *memcpy(void *, const void *, u32);
-extern void sndVolume(s32, s32, s32);
-extern u32 input_pressed_buttons(s32);
-extern void pad_button_states_clear(s32, u32, s32);
-extern void ui_sfx_select(void);
-extern void ui_sfx_error(void);
-extern void ui_sfx_move(void);
 extern void ui_sfx_unlock(void);
 extern s32 cheat_code_try_activate(char *);
-extern f32 math_ease_in_out_quad(f32);
-extern void color_rgb_bytes_store(u8, u8, u8);
-extern void ui_layer_place(s32, s32, s32, u8, u16, u16, s32, void *);
-extern void ui_sfx_back(void);
 void ui_screen_stats_fade_update(f32 alpha);
 void ui_screen_stats_text_init(void);
 void ui_screen_stats_layer_init(void);
@@ -98,9 +73,6 @@ void ui_screen_stats_menu_input(s32 *state_out);
 extern u8 g_stats_info[];
 extern F5Ptr32 g_ui_layer_pool;
 extern u32 g_stats_mode;
-extern void *string_table_get(s32);
-extern void ui_text_layout(s32, void *, f32, s32);
-extern u8 ui_passcode_wheel_update(f32, s32, s32);
 extern F5Ptr32 g_ui_text_slots;
 
 s32 ui_screen_stats_run(void) {

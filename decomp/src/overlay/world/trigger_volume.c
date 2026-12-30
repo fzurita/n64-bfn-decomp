@@ -3,6 +3,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "level_obj_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum TriggerFlagOp {
     TRIGGER_FLAG_CLEAR  = 0,
@@ -120,12 +122,10 @@ typedef struct {
     F5_PTR_CELL(void) wall_extra;/* 0x364 */
 } TriggerPlayerSub;
 
+extern void *level_obj_get_by_index(u16);
 extern f32 vec3_normalize(Vec3f *);
 extern s32 script_eval_rules(void *, s32, void *, void *);
-extern s32 ai_difficulty_to_index(u32);
-extern void *level_obj_get_by_index(u16);
 
-extern f32 g_frame_dt;
 extern s32 g_script_vars[];
 extern u32 g_script_flags[];
 extern F5_PTR_CELL(TriggerObjTable) g_level_data;

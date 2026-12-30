@@ -3,6 +3,8 @@
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum MineState {
     MINE_STATE_IDLE    = 1,
@@ -122,9 +124,7 @@ typedef struct {
     F5_PTR_CELL(Vec3f) listener_pos;
 } MineSfxEvent;
 
-extern u8 g_has_heightmap_terrain;
 extern const char k_str_gn1_2[];
-extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(void) g_entity_list_shields;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern F5_PTR_CELL(MineStaticEnt) g_actor_entries;
@@ -134,9 +134,7 @@ extern BfnEntityLists g_entity_type_lists;
 extern const s32 k_mine_loop_sfx_ids[];
 extern MineSfxEntry k_actor_sfx_table[];
 
-extern f32 math_acos_via_asin_complement(f32);
 extern f32 vec3_normalize(void *);
-extern f32 three_component_dot_product(void *, void *);
 extern s32 ai_is_target_in_cone(F5_RET_ABI(void *, s32), F5_RET_ABI(void *, s32));
 extern s32 ai_get_target_pose(s32, void *);
 extern void ai_predict_target_pos(void *, F5_RET_ABI(u32, s32), f32, void *);
@@ -168,12 +166,8 @@ extern void ai_apply_aim_spread();
 extern void sound_play_3d_weapon_sfx();
 extern u32 actor_list_iter_begin(void *, u32 *);
 extern BfnActorEntry *actor_get_entry(u32);
-extern MineStaticEnt *hob_inst_get_bounds(void *);
 extern void actor_send_msg(u32, s32, MineBlastMsg *);
-extern u32 actor_list_iter_next(u32 *);
 extern u32 static_obj_iter_collidable_first(u32 *);
-extern void static_obj_apply_hit(u32, MineBlastMsg *);
-extern u32 static_obj_iter_collidable_next(u32 *);
 extern void shockwave_spawn(s32, MinePose *, Vec3f *, s32, f32, f32, f32, f32);
 extern void actor_ai_on_death(void *);
 extern s32 ai_acquire_target(void *, s32, s32, f32);
@@ -183,7 +177,6 @@ extern void pose_set_euler(MinePose *, f32, f32, f32);
 extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
 extern s32 terrain_raycast(MinePose *, F5Vec3fPadded *, BfnRayHit *, s32);
-extern s32 actor_list_add();
 extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
 extern void sound_emitter_start_actor(void *, void *, void *, s32);

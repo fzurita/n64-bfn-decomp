@@ -6,6 +6,8 @@
 #include "n64_pad.h"
 #include "f5_shared_types.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum HangarCrawlState {
     HANGAR_CRAWL_INIT       = 0,
@@ -154,8 +156,27 @@ typedef struct {
     /* 0x34 */ u8 pad_34[0xC];
 } HangarTexDesc;
 
+extern u8 *string_table_get(s32);
+extern void *heap_alloc(u32, u16);
+extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern void sincos_rotate_buffer_scaled(f32 *, f32);
+extern void rot_matrix_angle_neg_call(f32 *, f32);
+extern void rot_matrix_angle_scaled_call(f32 *, f32);
+extern void matrix_scale_mul(f32 *, f32, f32, f32);
+extern void sndVolume(s32, s32, s32);
+extern void heap_free(void *);
+extern void c_memcpy(void *, const void *, s32);
+extern void sound_bank_init(void);
+extern void sndAddStudioInput(s32, void *);
+extern void sound_push_song_group(s32);
+extern void sound_emitter_start_actor(void *, Vec3f *, Vec3f *, s32);
+extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
+extern void drive_ring_post_close(s32);
+extern s32 drive_entry_stored_size(s32, const char *);
+extern s32 drive_entry_size_field_select(s32, const char *);
+extern u16 tex_desc_relay(HangarTexHdr *, HangarTexDesc *);
 extern s32 g_ui_fade_handle;
-extern f32 g_ui_delta_time;
 extern F5_PTR_CELL(QuadNode) g_hangar_quad_nodes;
 extern u8 g_hangar_studio_input[];
 extern HangarEmitter g_hangar_emitters_a[4];
@@ -176,78 +197,34 @@ extern F5_PTR_CELL(void) g_hangar_model_paths[11];
 extern s32 g_hangar_model_cfg;
 extern char g_hangar_name_buf[0xB0];
 extern s32 g_data_drive;
-extern u8 g_current_level_id;
 extern u8 g_hangar_char_map[];
 extern F5_PTR_CELL(u16) g_hangar_tile_map;
 extern u8 g_hangar_char_widths[];
 
-extern void ui_jukebox_run(s32);
-extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern HangarSprite *backdrop_jpeg_create(const char *, s32, s32, s32, s32, s32);
 extern void ui_layer_list_insert_sorted(s32, BfnUiLayer *, s32);
-extern void mem_zero_dcache(void *, s32);
-extern s32 save_unlock_flag_get(s32);
-extern f32 frame_timer_step_dt(void);
-extern void pad_records_pump(void);
-extern void pad_button_states_update(void);
-extern void dc0_retry_wait(void);
-extern void ring_cursor_zeroer(void);
 extern s32 ui_layer_list_build_active_chain(s32, s32);
-extern void dl_clear_pass_enable_set(s32);
 extern void dl_segment_begin(HangarCanvasCtx *);
-extern void frame_counter_reset(void);
 extern void cast_walk_rec_init_triple(f32 *, f32, f32, f32);
-extern void sincos_rotate_buffer_scaled(f32 *, f32);
-extern void rot_matrix_angle_neg_call(f32 *, f32);
-extern void rot_matrix_angle_scaled_call(f32 *, f32);
-extern void matrix_scale_mul(f32 *, f32, f32, f32);
-extern f32 math_ease_in_out_quad(f32);
 extern void spline_eval_bspline(void *, Vec3f *, f32);
 extern void hob_inst_destroy(BfnHobInst *);
 extern void ui_layer_list_set_visible(s32, BfnUiLayer *, s32);
 extern void dl_color_store_and_coldtbl_gradient_set(s32, s32, s32, f32, f32);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(s32);
-extern u32 input_pressed_buttons(s32);
-extern void sndVolume(s32, s32, s32);
-extern void sndSilence(void);
-extern s32 sndIsIdle(void);
-extern void save_unlock_flag_set(s32);
-extern void ui_screen_end(void);
-extern void heap_free(void *);
 extern u32 strlen(const char *);
-extern void c_memcpy(void *, const void *, s32);
 extern void node_pending_pair_clear(void *);
-extern void matrix_identity_init(void *);
-extern u8 *string_table_get(s32);
-extern void sound_bank_init(void);
-extern void sndAddStudioInput(s32, void *);
-extern void sound_push_song_group(s32);
-extern void sound_load_song_data(s32);
-extern void sound_song_play(s32, s32);
 extern void flyby_sfx_pool_reset(HangarEmitter *);
-extern void sound_emitter_start_actor(void *, Vec3f *, Vec3f *, s32);
 extern void sndAddListener(void *, Vec3f *, Vec3f *, Vec3f *, Vec3f *, f32, f32, f32, s32, s32);
-extern void mtx_inverse_3x3(void *, F5Mtx4x3 *);
 extern void sndUpdateListener(void *, F5Vec3fPadded *, F5Vec3fPadded *, F5Vec3fPadded *, F5Vec3fPadded *, s32);
 extern s32 sndUpdateEmitter(void *, F5Vec3fPadded *, F5Vec3fPadded *, u8);
 extern u8 flyby_sfx_pool_acquire(HangarEmitter *, F5Vec3fPadded *, s32);
 extern void flyby_sfx_pool_update(HangarEmitter *, u8, F5Vec3fPadded *);
 extern void *memcpy(void *, const void *, u32);
-extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
 extern BfnHobInst *hob_inst_create(const char *, s32);
-extern HangarObjDef *level_obj_find_by_name(const char *);
 extern s32 drive_ring_post_open(s32, s32, const char *, s32);
-extern void drive_ring_post_close(s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
-extern s32 drive_entry_stored_size(s32, const char *);
-extern s32 drive_entry_size_field_select(s32, const char *);
 extern void dl_color_bytes_store(s32, s32, s32);
 extern void tex_alt_state_flag_set(s32);
-extern void render_state_operand_a_select_from_table(s32);
-extern u16 tex_desc_relay(HangarTexHdr *, HangarTexDesc *);
 extern s32 sprintf(char *, const char *, ...);
-extern void level_objects_load(const char *);
 extern s32 desc_chunk_list_append();
 f32 ui_hangar_text_layout(HangarCrawlModel *root_node);
 void ui_hangar_audio_init(void);
@@ -262,11 +239,9 @@ u8 ui_hangar_char_width(u8 ch);
 u16 ui_hangar_char_tile(u8 ch);
 
 extern void vec3_add_inplace(void *, f32, f32, f32);
-extern void matrix_scale_init(void *, f32, f32, f32);
 extern u8 g_hangar_color[];
 extern u8 g_ui_canvas_ctx[];
 extern u8 g_hangar_offset_b[];
-extern void *heap_alloc(u32, u16);
 extern u8 g_hangar_inverse_matrix_b[];
 extern u8 g_hangar_matrix_b[];
 

@@ -1,6 +1,8 @@
 /* Merged Pure-C TU: main/io/drive_mount (2 TUs, profile=gcc2951_w32_o2_r4k_asn64) */
 #include "f5_main_types.h"
 #include "f5_main_ext_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* Drive DMA, directory-entry, ring-slot, and command constants */
 #define DRIVE_DMA_MAX_CHUNK         0x4000
@@ -92,8 +94,6 @@ extern void name_table_entry_walk(u8 *, DriveSlot *);
 extern s32 get_string_length(u8 *);
 extern void dir_name_entry_walk(u8 *, u8 *);
 extern u8 *str_char_search(u8 *, s32);
-extern void record_name_field_copy(u8 *, u8 *, s32);
-extern s32 string_compare_max_len_bound(u8 *, u8 *, s32);
 extern void heap_free();
 extern void c_memcpy(void *, u32, s32);
 extern void inflateEnd(void *);
@@ -112,8 +112,6 @@ void msgq_sync_init_pair(u32 queue_base);
 void spawn_boot_asset_tasks(void)
 {
         extern DriveSlot drive_slot_entries[];
-        extern s32 drive_dir_entry_count;
-        extern s32 drive_task_completion_msgq;
         extern void osCreateMesgQueue(void *, s32, s32);
 
     u32 i;
@@ -155,7 +153,6 @@ void spawn_boot_asset_tasks(void)
 
 s32 drive_dma_read_slot_request(u32 slotCmdWord, u8 *pBuf, u32 byteCountWord) {
     extern s32 osRecvMesg();
-    extern void os_writeback_dcache(void *, u32);
     extern void os_inval_dcache(void *, u32);
     extern s32 osPiStartDma(void *, s32, s32, u32, void *, u32, void *);
 
@@ -192,7 +189,6 @@ s32 drive_dma_read_slot_request(u32 slotCmdWord, u8 *pBuf, u32 byteCountWord) {
 
 void drive_dma_remainder_chunk_pump(s32 slot) {
     extern s32 osRecvMesg();
-    extern void os_writeback_dcache(void *, u32);
     extern void os_inval_dcache(void *, u32);
     extern s32 osPiStartDma(void *, s32, s32, u32, void *, u32, void *);
 
@@ -235,7 +231,6 @@ void drive_dma_remainder_chunk_pump(s32 slot) {
 
 s32 drive_dma_single_chunk_step(s32 slot) {
     extern s32 osRecvMesg();
-    extern void os_writeback_dcache(void *, u32);
     extern void os_inval_dcache(void *, u32);
     extern s32 osPiStartDma(void *, s32, s32, u32, void *, u32, void *);
 
@@ -578,9 +573,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
 }
 
 void drive_task_ring_worker_loop(s32 *pQueueWord) {
-    extern s32 drive_task_completion_msgq;
     extern s32 osRecvMesg();
-    extern u8 drive_cmd_slot_index_w;
     extern DriveReply *drive_sync_wait_result(s32);
     extern s32 drive_completion_release(void *, void *, void *, u16);
 
@@ -655,7 +648,6 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
 }
 
 s32 drive_mount_load(u8 *mountEntryName) {
-    extern s32 drive_dir_entry_count;
     extern DriveSlot drive_slot_entries[2];
 
     s32 i;
@@ -753,8 +745,6 @@ static __inline__ void *find_drive_entry(s32 *drive_idx, char *name) {
 }
 
 s32 drive_ring_post_open(DriveReply *async_reply, s32 drive_idx, char *name, u16 flags) {
-    extern s32 drive_task_completion_msgq;
-    extern u8 drive_cmd_slot_index_w;
     extern s32 osRecvMesg(void *, void *, s32);
     extern s32 drive_completion_release(void *, void *, void *, u16);
     extern DriveReply *drive_sync_wait_result(s32);
@@ -796,8 +786,6 @@ s32 drive_ring_post_open(DriveReply *async_reply, s32 drive_idx, char *name, u16
 }
 
 void drive_ring_post_close(s32 fd) {
-    extern s32 drive_task_completion_msgq;
-    extern u8 drive_cmd_slot_index_w;
     extern s32 osRecvMesg(void *, void *, s32);
     extern s32 drive_completion_release(void *, void *, void *, u16);
     extern DriveReply *drive_sync_wait_result(s32);
@@ -822,8 +810,6 @@ void drive_ring_post_close(s32 fd) {
 }
 
 u8 drive_ring_post_read(DriveReply *async_reply, s32 fd, s32 offset, s32 size, void *buf) {
-    extern s32 drive_task_completion_msgq;
-    extern u8 drive_cmd_slot_index_w;
     extern s32 osRecvMesg(void *, void *, s32);
     extern s32 drive_completion_release(void *, void *, void *, u16);
     extern DriveReply *drive_sync_wait_result(s32);
@@ -957,7 +943,6 @@ got_e:
 
 void rom_block_read_wait(s32 romHandle, s32 romOffsetBytes, s32 byteCount, u32 dstAddr) {
     extern s32 osRecvMesg(void *, void *, s32);
-    extern void os_writeback_dcache(void *, u32);
     extern void os_inval_dcache(void *, u32);
     extern s32 osPiStartDma(void *, s32, s32, u32, void *, u32, void *);
 

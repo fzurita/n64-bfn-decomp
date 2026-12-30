@@ -2,6 +2,7 @@
 #include "types.h"
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef enum FighterVariant {
     FIGHTER_VARIANT_DSF      = 0,
@@ -142,16 +143,11 @@ typedef struct {
     /* 0x90 */ u8 active_mask;
 } FlybyPool;
 
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
-extern s32 g_player_actor_id;
 extern FighterLodInfo k_droid_fighter_lod_dists;
-extern f32 g_wingman_hit_alert_timer;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 k_droid_fighter_laser_scale;
 extern f32 k_sfx_droid_fighter_range;
 extern Vec3f k_droid_fighter_scale_vec;
-extern u8 g_current_level_id;
 extern s32 k_droid_fighter_zero_buf;
 extern FlybySfxEntry k_weapon_sfx_table[];
 extern s32 k_flyby_sfx_zero_vel;

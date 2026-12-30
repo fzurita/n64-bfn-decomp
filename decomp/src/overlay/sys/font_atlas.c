@@ -1,7 +1,8 @@
-/* Merged Pure-C TU: overlay/fx/font_atlas (14 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/font_atlas (14 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
 #include "bfn_constants.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     /* 0x00 */ u32 pixels;
@@ -89,24 +90,24 @@ typedef struct {
     /* 0x0A */ s16 h;
 } FontDisplayCfg;
 
+extern char *name_table_entry_walk(void *, char *);
+extern void *heap_alloc(u32, u16);
+extern void mem_zero_dcache(void *, s32);
+extern void c_memcpy(void *, void *, s32);
+extern s32 tex_desc_relay(void *, FontTexDesc *);
+extern void heap_free(void *);
+extern u32 asset_load_file(s32, u16);
 extern char k_str_fonts_sd[];
 extern char k_str_sd2_d3[];
 extern u32 texmat_table;
 extern u32 inst_rec_tbl;
 extern FontDisplayCfg g_display_cfg;
 
-extern void mem_zero_dcache(void *, s32);
 extern s32 sprintf(char *, char *, ...);
-extern void c_memcpy(void *, void *, s32);
-extern char *name_table_entry_walk(void *, char *);
-extern s32 tex_desc_relay(void *, FontTexDesc *);
-extern void heap_free(void *);
 extern s32 texture_upload_mip_levels_swizzled(s32, s32, u8, u8, s32, F5Ptr32 *, u8 *);
 extern s32 dl_timg_texture_load_commands_emit(void *, void *, s32, s32, s32, s16 *, s32 *, s32, F5Ptr32 *);
 extern s32 strlen(u8 *);
 
-extern void *heap_alloc(u32, u16);
-extern u32 asset_load_file(s32, u16);
 
 FontAtlasObj *font_atlas_load(char *name, u8 lang, s32 flags) {
 

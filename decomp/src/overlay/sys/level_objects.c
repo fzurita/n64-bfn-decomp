@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/fx/actor_npc_wildlife (28 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/level_objects (28 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -7,6 +7,7 @@
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef union {
     s32 words[0x40];
@@ -227,20 +228,14 @@ typedef struct {
 
 extern u16 g_spline_cache_next_idx;
 extern s32 g_spline_file_handle;
-extern u8 g_is_low_ram_4mb;
 extern const char k_str_s_spl[];
 extern s32 g_spline_file_size;
 extern F5_PTR_CELL(TerrainSunCfg) g_terrain_state;
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
-extern u8 g_is_low_res_mode;
 extern const char k_str_s_dat[];
 extern const char k_str_theedian[];
 extern const char k_str_theedian_st[];
 extern const char k_str_opee_lod_2[];
 extern const char k_str_s_opkg[];
-extern u32 g_map_obj_count;
 extern F5_PTR_CELL(SceneLightMgr) g_light_mgr;
 extern s32 g_script_vars[128];
 extern u32 g_script_flags[4];
@@ -253,7 +248,6 @@ extern f32 g_despawn_radius;
 extern f32 g_despawn_radius_sq;
 extern u16 g_spawn_always_list_head;
 extern u16 g_spawned_obj_count;
-extern u8 g_is_cutscene_active;
 extern F5_PTR_CELL(void) g_cutscene_spawn_override;
 extern s32 g_entity_list_targetable;
 extern u32 g_level_extra_buf;

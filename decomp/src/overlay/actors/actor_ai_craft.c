@@ -27,6 +27,8 @@ enum {
     WINGMAN_CRAFT_DROID_FIGHTER = 0x45
 };
 #include "level_ids.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     /* 0x00 */ Vec3f pos;
@@ -145,15 +147,21 @@ typedef struct {
     /* 0x04 */ f32 max_dist;
 } AiCraftSfxEntry;
 
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
+extern void *actor_get_entry(s32);
+extern void explosion_cluster_spawn(void *, f32, s32, s32, f32, f32);
+extern s32 model_asset_load_by_name(const char *);
+extern void actor_destroy(s32);
+extern void c_memcpy(void *, void *, u32);
+extern void shockwave_spawn_raw(s32, AiCraftPose *, s32, f32, f32, f32);
+extern void shockwave_spawn(s32, AiCraftPose *, s32, s32, f32, f32, f32, f32);
+extern void sound_emitter_start_actor(void *, void *, void *, s32);
+extern void sound_emitter_update_actor(void *, void *, void *, s32);
+extern void mem_zero_dcache(void *, s32);
+extern void explosion_spawn(void *, f32, s32, f32, s32);
+extern s32 sound_play_3d_weapon_sfx(s32, s32);
 extern const char k_str_gn1[];
 extern const char k_str_gn2[];
-extern u8 g_current_level_id;
-extern u8 g_is_cutscene_active;
-extern u8 k_level_default_craft[];
 extern s32 g_flyby_sfx_pool;
-extern f32 g_wingman_hit_alert_timer;
 extern F5_PTR_CELL(const char) k_craft_model_names[];
 extern AiCraftShadowCfg k_ai_craft_shadow_cfgs[];
 extern BfnPlayerCraftMgr g_player_craft_mgr;
@@ -164,16 +172,7 @@ extern F5_PTR_CELL(s32) k_wingman_voice_line_tables[];
 extern BfnEntityLists g_entity_type_lists;
 
 extern s32 hob_inst_get_hardpoint(void *, char *, s32, AiCraftWakeSample *, void *, s32);
-extern f32 fx_rand_float(void);
 extern void craft_wake_spawn(s32, AiCraftWakeSample *, f32, f32, f32, f32, f32, s32, f32);
-extern void quat_rotate_vector(void *, void *, void *);
-extern void debris_trail_emitter_create(s32, void *, f32, f32, f32);
-extern void dust_cloud_emitter_spawn(void *, s32, f32, f32, f32, f32);
-extern void smoke_trail_emitter_spawn(void *, s32, f32, f32, f32, f32);
-extern void water_spray_spawn_at_actor(s32, void *);
-extern void explosion_cluster_spawn(void *, f32, s32, s32, f32, f32);
-extern s32 model_asset_load_by_name(const char *);
-extern f32 sound_level_dist_scale_get(void);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void hob_inst_get_hardpoint_count(void *, const char *, s32 *);
 extern void actor_ai_create(AiCraftAiCtx **, BfnActorEntry *, void *, s32, void (*)(void), s32);
@@ -188,7 +187,6 @@ extern void actor_ai_destroy(AiCraftAiCtx **);
 extern void hob_inst_destroy(void *);
 extern void ai_movement_update(AiCraftAiCtx *, f32);
 extern s32 actor_ai_check_active(AiCraftAiCtx *);
-extern void actor_destroy(s32);
 extern s32 hob_inst_submit_visible(void *, void *, s32, f32, s32);
 extern s32 hob_inst_submit_scaled_visible(void *, void *, AiCraftPose *, f32, f32, s32);
 extern void shadow_slot_submit(void *, AiCraftPose *, AiCraftShadow *, u32);
@@ -197,39 +195,21 @@ extern void weapon_hit_fx_spawn(void *, s32);
 extern s32 ai_apply_damage(AiCraftAiCtx *, void *);
 extern void ai_movement_stop(AiCraftAiCtx *);
 extern f32 ai_get_hp_percent(AiCraftAiCtx *);
-extern void c_memcpy(void *, void *, u32);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, s32 *, void *, void *, s32);
 extern void ai_turn_toward_lead_target(void *, void *, f32, f32);
 extern s32 ai_check_line_of_fire(void *, void *, s32, f32 *);
 extern void ai_fire_projectile(void *, s32, void *, void *, s32, f32, f32);
 extern void ai_apply_aim_spread(void *, void *, s32);
 extern void pose_rotate_axis_angle(AiCraftPose *, Vec3f *, f32, s32);
-extern void spark_arc_spawn_between(s32, Vec3f *, Vec3f *, Vec3f *, f32);
 extern void smoke_puff_spawn_at_pos(Vec3f *);
-extern void actor_integrate_vel(BfnActorEntry *, f32);
-extern f32 ground_follow_height_default(BfnActorEntry *, s32);
-extern void actor_local_to_world_pos(s32, Vec3f *, F5_RET_ABI(void *, s32));
-extern void shockwave_spawn_raw(s32, AiCraftPose *, s32, f32, f32, f32);
-extern void debris_chunks_spawn_random(void *, f32, s32, s32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32);
-extern void quat_multiply(Quat *, Quat *, Quat *);
 extern void pose_rotate_by_quat(AiCraftPose *, Quat *, s32);
-extern void shockwave_spawn(s32, AiCraftPose *, s32, s32, f32, f32, f32, f32);
-extern void shadow_spawn_scorch_decal(f32, f32, f32, f32, s32, f32);
-extern f32 vec3_length(void *);
-extern void *actor_get_entry(s32);
 extern void ai_acquire_target(void *, s32, s32, f32);
 extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern f32 vec3_length_overlay(Vec3f *);
-extern void sound_emitter_start_actor(void *, void *, void *, s32);
-extern void sound_emitter_update_actor(void *, void *, void *, s32);
 extern u8 flyby_sfx_pool_acquire(void *, void *, s32);
 extern void flyby_sfx_pool_update(void *, u8, void *);
-extern void speech_queue_back(s32, s32, f32, s32);
-extern s32 actor_list_add();
 extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
-extern void mem_zero_dcache(void *, s32);
 s32 actor_ai_craft_update_state(AiCraftState *state_obj, f32 *event_data);
 void actor_ai_craft_update_sfx(AiCraftState *sfx_state, AiCraftPose *pose, AiCraftEventArg *event_data);
 void wingman_speech_on_friendly_fire(WingmanSpeechSlot *slot);
@@ -237,13 +217,8 @@ void actor_ai_craft_ai_init(BfnActorEntry *ai_state);
 void wingman_speech_release_voice(s8 *voice_slot);
 void wingman_speech_init_slot(WingmanSpeechSlot *init, s32 craft_kind);
 
-extern void *hob_inst_get_bounds(void *);
-extern void explosion_spawn(void *, f32, s32, f32, s32);
-extern s32 fx_rand_int(void);
-extern void quat_from_unit_axis_angle(void *, void *, f32);
 extern void vec3_cross(void *, void *, void *);
 extern void flyby_sfx_pool_release(void *, s32);
-extern s32 sound_play_3d_weapon_sfx(s32, s32);
 extern u8 k_wingman_voice_line_counts[];
 
 void actor_ai_craft_update_wake(BfnActorEntry *actor_obj, AiCraftState *state_obj, f32 delta_time) {

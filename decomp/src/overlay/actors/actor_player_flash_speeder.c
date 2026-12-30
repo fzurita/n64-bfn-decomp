@@ -4,6 +4,8 @@
 #include "player_craft_state.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     u8 pad_00[0x24];
@@ -23,20 +25,14 @@ typedef struct {
     u8 pad_30[0x10];
 } FlashDustSample;
 
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
+extern void mem_zero_dcache();
+extern s32 sound_emitter_update_actor();
 extern s32 g_player_craft_mgr;
 
 extern s32 hob_inst_get_hardpoint(void *, char *, s32, FlashDustSample *, void *, s32);
-extern f32 fx_rand_float(void);
 extern s32 craft_dust_trail_spawn(s32, FlashDustSample *, f32, f32, f32, f32, f32, s32, f32, f32);
-extern f32 ground_follow_height(BfnActorEntry *, FlashDustSample *, s32);
-extern void mem_zero_dcache();
 extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern s32 camera_should_draw_player_craft();
-extern s32 sound_emitter_update_actor();
 extern s32 sound_emitter_update_speed_pitch();
-extern void player_craft_update(void *, u32, f32);
 extern s32 player_craft_apply_damage();
 extern s32 player_craft_setup_model_and_sfx();
 extern s32 player_craft_render();

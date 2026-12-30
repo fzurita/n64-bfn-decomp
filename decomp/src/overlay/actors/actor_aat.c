@@ -2,6 +2,8 @@
 #include "types.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum AatCombatState {
     AAT_STATE_IDLE      = 1,
@@ -80,16 +82,22 @@ typedef struct {
     /* 0x04 */ F5_PTR_CELL(Vec3f) listener_pos;
 } AatSfxEvent;
 
-extern u8 g_is_indoor_sector_level;
 s32 actor_aat_fire_laser(BfnActorEntry *actor_obj);
+extern void model_asset_load_by_name(const char *);
+extern void actor_destroy(s32);
+extern void shockwave_spawn(s32, Vec3f *, void *, ColorRGBA *, f32, f32, f32, f32);
+extern void explosion_spawn(Vec3f *, f32, s32, f32, s32);
+extern void explosion_cluster_spawn(F5Vec3fPadded *, f32, s32, s32, f32, f32);
+extern void random_cone_dir_offset(F5Vec3fPadded *, F5Vec3fPadded *, f32, s32, s32, s32, s32);
+extern void sound_emitter_start_actor(void *, void *, void *, s32);
+extern void sound_emitter_update_actor(void *, void *, void *, s32);
+extern s32 sound_play_3d_weapon_sfx(s32, s32);
 extern s32 k_actor_sfx_table;
 
-extern void model_asset_load_by_name(const char *);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
 extern void actor_ai_create(void *, BfnActorEntry *, AatEventArg *, s32, void (*)(void), s32);
 extern void ai_path_init_from_script(void *, AatEventArg *);
-extern f32 fx_rand_float(void);
 extern void ai_path_set_wave_motion(void *, s32, f32, f32, f32);
 extern void actor_ai_update_sector(void *);
 extern s32 shadow_slot_acquire(f32, f32, s32, s32, s32);
@@ -100,19 +108,10 @@ extern void shadow_slot_release(s32);
 extern void actor_ai_destroy(void *);
 extern void hob_inst_destroy(BfnHobInst *);
 extern s32 actor_ai_check_active(void *);
-extern void actor_destroy(s32);
 extern s32 hob_inst_submit_visible(AatEventArg *, BfnHobInst *, s32, f32, s32);
 extern void model_update_dynamic_lighting(BfnHobInst *, s32);
 extern void shadow_slot_submit(AatEventArg *, AatPose *, s32, u32);
-extern AatBounds *hob_inst_get_bounds(BfnHobInst *);
 extern s32 ai_apply_damage(void *, AatEventArg *);
-extern void actor_list_remove(s32, BfnActorEntry *);
-extern u32 coldtbl_record_bytes_total(void);
-extern void fx_rand_unit_vec(void *);
-extern void shockwave_spawn(s32, Vec3f *, void *, ColorRGBA *, f32, f32, f32, f32);
-extern void dust_cloud_emitter_spawn(Vec3f *, s32, f32, f32, f32, f32);
-extern void spark_burst_spawn(Vec3f *, f32, f32, f32, f32, void *, u32, f32);
-extern void explosion_spawn(Vec3f *, f32, s32, f32, s32);
 extern void ai_path_set_speed(void *, f32, f32, s32);
 extern void fx_predict_position(s32, Vec3f *, AatFxPose *, f32);
 extern void hob_inst_get_hardpoint_indexed(void *, s32, s32, void *, void *, void *, s32);
@@ -124,24 +123,15 @@ extern void ai_acquire_target(void *, s32, s32, f32);
 extern void ai_movement_update(void *, f32);
 extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern f32 ground_follow_height_default(BfnActorEntry *, s32);
 extern void actor_move_to_pos(BfnActorEntry *, F5Vec3fPadded *);
-extern void explosion_cluster_spawn(F5Vec3fPadded *, f32, s32, s32, f32, f32);
-extern s32 fx_rand_int(void);
-extern void random_cone_dir_offset(F5Vec3fPadded *, F5Vec3fPadded *, f32, s32, s32, s32, s32);
-extern void debris_chunk_spawn(F5Vec3fPadded *, F5Vec3fPadded *, f32, f32, f32, u32);
-extern s32 actor_list_add();
 extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);
-extern void sound_emitter_start_actor(void *, void *, void *, s32);
-extern void sound_emitter_update_actor(void *, void *, void *, s32);
 s32 actor_aat_update_state(AatState *state_obj, BfnActorEntry *actor_obj, f32 *event_data);
 void actor_aat_ai_init(BfnActorEntry *ai_state);
 void actor_aat_update_sfx(AatState *sfx_state, AatPose *pose, AatSfxEvent *event_data);
 void actor_aat_stop_sfx(AatState *sfx_state);
 
 extern BfnEntityLists g_entity_type_lists;
-extern s32 sound_play_3d_weapon_sfx(s32, s32);
 
 s32 actor_aat_handler(BfnActorEntry *actor_obj, u16 msg_id, AatEventArg *event_data) {
 

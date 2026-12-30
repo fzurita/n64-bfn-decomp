@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
 
 typedef enum MissionObjSpecialKind {
     MISSION_SPECIAL_CONVOY_WHEEL   = 1,
@@ -315,12 +316,7 @@ extern Vec3f k_mission_obj_rot_axes[];
 extern ColorRGBA g_dust_ramp_secondary;
 extern s32 g_particle_tex_table;
 extern s32 g_particle_palettes;
-extern u8 g_is_low_ram_4mb;
 extern s32 k_mission_obj_explode_sfx_ids[];
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
-extern f32 g_wingman_hit_alert_timer;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern const char k_str_tfwc[];
 extern const char k_str_smgls_all[];
@@ -333,7 +329,6 @@ extern const char k_str_minisat_rot[];
 extern const char k_str_minisat_bs[];
 extern s32 k_mission_obj_fire_sfx_ids[];
 extern s32 k_mission_obj_laser_scale;
-extern u8 g_is_cutscene_active;
 extern Vec3f k_mission_obj_down_vec;
 extern s32 k_mission_obj_loop_sfx_ids[];
 extern u8 k_mission_obj_sfx_always_on[];

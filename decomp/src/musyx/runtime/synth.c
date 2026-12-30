@@ -4,7 +4,7 @@
 #include "musyx_types.h"
 
 /* --- member 0 (head): attr_key_slot_match --- */
-/* musyx: synth.c (do_voice_portamento, iso:do_voice_portamento, n64_ijim) */
+/* musyx: synth.c (do_voice_portamento, iso:do_voice_portamento, n64_bfn) */
 
 
 extern u8 msx_synthInfo_voiceNum;
@@ -124,7 +124,7 @@ u32 do_voice_portamento(u8 key, u8 midi, u8 midiSet) {
 
 
 /* --- member 1: StartLayer --- */
-/* musyx: synth.c (StartLayer, iso:StartLayer, n64_ijim) */
+/* musyx: synth.c (StartLayer, iso:StartLayer, n64_bfn) */
 
 
 static __inline__ u32 _check_port_n64(u8 key, u8 midi, u8 midiSet);
@@ -220,7 +220,7 @@ end:
 }
 
 /* --- member 2: synthStartSound --- */
-/* musyx: synth.c (synthStartSound, inl_prev:synthStartSound, n64_ijim) */
+/* musyx: synth.c (synthStartSound, inl_prev:synthStartSound, n64_bfn) */
 
 
 static __inline__ u32 _check_port_n64_g2(u8 key, u8 midi, u8 midiSet);
@@ -667,7 +667,7 @@ do_aux:
 }
 
 /* --- member 4: synthFXPanning --- */
-/* musyx: synth.c (synthFXPanning, iso:synthFXPanning, n64_ijim) */
+/* musyx: synth.c (synthFXPanning, iso:synthFXPanning, n64_bfn) */
 
 
 s32 synthFXPanning(u32 vid, u8 pan) {
@@ -694,7 +694,7 @@ s32 synthFXPanning(u32 vid, u8 pan) {
 
 
 /* --- member 5: synthFXSurroundPanning --- */
-/* musyx: synth.c (synthFXSurroundPanning, iso:synthFXSurroundPanning, n64_ijim) */
+/* musyx: synth.c (synthFXSurroundPanning, iso:synthFXSurroundPanning, n64_bfn) */
 
 
 s32 synthFXSurroundPanning(u32 vid, u8 span) {
@@ -721,7 +721,7 @@ s32 synthFXSurroundPanning(u32 vid, u8 span) {
 
 
 /* --- member 6: synthFXDoppler --- */
-/* musyx: synth.c (synthFXDoppler, iso:synthFXDoppler, n64_ijim) */
+/* musyx: synth.c (synthFXDoppler, iso:synthFXDoppler, n64_bfn) */
 
 
 s32 synthFXDoppler(u32 vid, u16 doppler) {
@@ -752,7 +752,7 @@ s32 synthFXDoppler(u32 vid, u16 doppler) {
 
 
 /* --- member 7: synthFXPitchbend --- */
-/* musyx: synth.c (synthFXPitchbend, iso:synthFXPitchbend, n64_ijim) */
+/* musyx: synth.c (synthFXPitchbend, iso:synthFXPitchbend, n64_bfn) */
 
 
 s32 synthFXPitchbend(u32 vid, u16 pb) {
@@ -783,7 +783,7 @@ s32 synthFXPitchbend(u32 vid, u16 pb) {
 
 
 /* --- member 8: synthFXVolume --- */
-/* musyx: synth.c (synthFXVolume, iso:synthFXVolume, n64_ijim) */
+/* musyx: synth.c (synthFXVolume, iso:synthFXVolume, n64_bfn) */
 
 
 s32 synthFXVolume(u32 vid, u8 vol) {
@@ -810,7 +810,7 @@ s32 synthFXVolume(u32 vid, u8 vol) {
 
 
 /* --- member 9: synthVolume --- */
-/* musyx: synth.c (synthVolume, iso:synthVolume, n64_ijim) */
+/* musyx: synth.c (synthVolume, iso:synthVolume, n64_bfn) */
 
 
 void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
@@ -873,7 +873,7 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
 
 
 /* --- member 10: synthPauseVolume --- */
-/* musyx: synth.c (synthPauseVolume, iso:synthPauseVolume, n64_ijim) */
+/* musyx: synth.c (synthPauseVolume, iso:synthPauseVolume, n64_bfn) */
 
 
 void synthPauseVolume(u8 volume, u16 time, u8 vGroup) {
@@ -931,7 +931,7 @@ void synthPauseVolume(u8 volume, u16 time, u8 vGroup) {
 
 
 /* --- member 11: synthInit --- */
-/* musyx: synth.c (synthInit, iso:synthInit, n64_ijim) */
+/* musyx: synth.c (synthInit, iso:synthInit, n64_bfn) */
 
 
 void synthInit(u32 mixFrq) {
@@ -989,7 +989,7 @@ void synthInit(u32 mixFrq) {
 
 
 /* --- member 12: synthSendKeyOff --- */
-/* musyx: synth.c (synthSendKeyOff, iso:synthSendKeyOff, n64_ijim) */
+/* musyx: synth.c (synthSendKeyOff, iso:synthSendKeyOff, n64_bfn) */
 
 
 s32 synthSendKeyOff(u32 voiceid) {
@@ -1011,7 +1011,7 @@ s32 synthSendKeyOff(u32 voiceid) {
 
 
 /* --- member 13: synthSetBpm --- */
-/* musyx: synth.c (synthSetBpm, iso:synthSetBpm, n64_ijim) */
+/* musyx: synth.c (synthSetBpm, iso:synthSetBpm, n64_bfn) */
 
 
 void synthSetBpm(u32 bpm, u8 set) {
@@ -1031,7 +1031,7 @@ void synthSetMusicVolumeType(u8 vGroup, u8 type) {
 }
 
 /* --- member 15: synthIsFadeOutActive --- */
-/* musyx: synth.c (synthIsFadeOutActive, iso:synthIsFadeOutActive, n64_ijim) */
+/* musyx: synth.c (synthIsFadeOutActive, iso:synthIsFadeOutActive, n64_bfn) */
 
 
 u32 synthIsFadeOutActive(u8 vGroup) {
@@ -1043,7 +1043,7 @@ u32 synthIsFadeOutActive(u8 vGroup) {
 
 
 /* --- member 16: synthFXStart --- */
-/* musyx: synth.c (synthFXStart, iso:synthFXStart, n64_ijim) */
+/* musyx: synth.c (synthFXStart, iso:synthFXStart, n64_bfn) */
 
 
 u32 synthFXStart(u16 fid, u8 vol, u8 pan, u8 studio) {
@@ -1093,7 +1093,7 @@ void synthHandle(void)
 }
 
 /* --- member 19: synthGetTicksPerSec --- */
-/* musyx: synth.c (synthGetTicksPerSec, iso:synthGetTicksPerSec, n64_ijim) */
+/* musyx: synth.c (synthGetTicksPerSec, iso:synthGetTicksPerSec, n64_bfn) */
 
 
 u32 synthGetTicksPerSec(SYNTH_VOICE *svoice) {
@@ -1102,7 +1102,7 @@ u32 synthGetTicksPerSec(SYNTH_VOICE *svoice) {
 
 
 /* --- member 20: synthInitPortamento --- */
-/* musyx: synth.c (synthInitPortamento, iso:synthInitPortamento, n64_ijim) */
+/* musyx: synth.c (synthInitPortamento, iso:synthInitPortamento, n64_bfn) */
 
 
 void synthInitPortamento(SYNTH_VOICE *svoice) {
@@ -1121,7 +1121,7 @@ void synthInitPortamento(SYNTH_VOICE *svoice) {
 
 
 /* --- member 21: synthGetVolume --- */
-/* musyx: synth.c (synthGetVolume, iso:synthGetVolume, n64_ijim_commuted) */
+/* musyx: synth.c (synthGetVolume, iso:synthGetVolume, n64_bfn_commuted) */
 
 
 u16 synthGetVolume(u32 vid) {
@@ -1138,7 +1138,7 @@ u16 synthGetVolume(u32 vid) {
 
 
 /* --- member 22: synthCheckPortamento --- */
-/* musyx: synth.c (synthCheckPortamento, iso:synthCheckPortamento, n64_ijim) */
+/* musyx: synth.c (synthCheckPortamento, iso:synthCheckPortamento, n64_bfn) */
 
 
 s32 synthCheckPortamento(u8 key, u8 midi, u8 midiSet) {

@@ -3,7 +3,7 @@
 #include "musyx_types.h"
 
 /* --- member 0 (head): hwStepVoiceAdsr --- */
-/* musyx: hardware.c (hwStepVoiceAdsr, iso:hwStepVoiceAdsr, n64_ijim) */
+/* musyx: hardware.c (hwStepVoiceAdsr, iso:hwStepVoiceAdsr, n64_bfn) */
 /* @rodata_f64 0x41f0000000000000=kRodata_hwStepVoiceAdsr_two32_f64 */
 /* @rodata_f32 0x3f800000=kRodata_hwStepVoiceAdsr_one_f32,kRodata_hwStepVoiceAdsr_one_f32_b 0x47800000=kRodata_hwStepVoiceAdsr_65536_f32 */
 
@@ -51,7 +51,7 @@ void hwStepVoiceAdsr(HW_VOICE_ADSR_N64 *v, u16 samples, u8 *activeOut) {
 
 
 /* --- member 1: hwInitVoiceAdsr --- */
-/* musyx: hardware.c (hwInitVoiceAdsr, iso:hwInitVoiceAdsr, n64_ijim) */
+/* musyx: hardware.c (hwInitVoiceAdsr, iso:hwInitVoiceAdsr, n64_bfn) */
 /* @rodata_f32 0x3f800000=kRodata_hwInitVoiceAdsr_one_f32 */
 
 

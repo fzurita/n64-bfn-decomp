@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/game/craft_thruster_fx (16 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/craft_thruster_fx (16 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -7,6 +7,8 @@
 #include "level_ids.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum ContrailBoostState {
     CONTRAIL_BOOST_IDLE     = 0,
@@ -141,39 +143,30 @@ typedef struct {
     /* 0x24 */ f32 maxSpeed;
 } EngineSlot;
 
+extern void *heap_alloc(s32, s32);
+extern void mem_zero_dcache(void *, s32);
+extern s32 string_compare_strlen_bound(const char *, const char *);
+extern void c_memcpy(void *, void *, s32);
+extern void drive_trig_pair_step(void *, void *, f32);
+extern void sound_play_3d_weapon_sfx(void *, s32);
+extern void heap_free(void *);
+extern void actor_destroy(s32);
 extern u32 g_game_state_flags;
 extern EmitterCfg k_craft_contrail_cfgs[];
 extern EmitterCfg k_cheat_car_contrail_cfg;
 extern ThrusterCfg k_craft_thruster_cfgs[];
 extern ThrusterCfg k_cheat_car_thruster_cfg;
 extern Vec3f k_thruster_up_axis;
-extern u8 g_game_paused;
 extern PadSlotRec g_pad_slots;
 extern s32 g_mission_flags;
-extern u8 g_current_level_id;
 extern s32 k_contrail_speed_rgba;
 extern s32 k_contrail_level3_rgba;
 extern s32 k_contrail_boost_rgbas[];
 
-extern void *heap_alloc(s32, s32);
-extern void mem_zero_dcache(void *, s32);
-extern s32 string_compare_strlen_bound(const char *, const char *);
 extern ThrusterPartTag *hob_inst_find_tag_by_name(void *, const char *, ThrusterPartMesh **);
 extern s32 sprintf(char *, const char *, ...);
 extern void desc_chunk_list_append(ThrusterPartMesh *);
-extern void c_memcpy(void *, void *, s32);
-extern void quat_rotate_vector(void *, void *, void *);
-extern void drive_trig_pair_step(void *, void *, f32);
-extern f32 vec3_length(void *);
 extern void vec3_cross(void *, void *, void *);
-extern f32 three_component_dot_product(void *, void *);
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
-extern void sound_play_3d_weapon_sfx(void *, s32);
-extern s32 fx_rand_int(void);
-extern void heap_free(void *);
-extern void actor_destroy(s32);
-extern s32 camera_should_draw_player_craft(s32);
 extern s32 ribbon_trail_spawn_hardpoint(void *, f32, u8, s32, s32, void *, s32);
 extern void ribbon_trail_stop(s32);
 void craft_contrail_init(ThrusterCraftActor *craft, u8 slot_idx, EmitterCfg *cfg);

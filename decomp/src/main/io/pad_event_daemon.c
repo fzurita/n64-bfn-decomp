@@ -2,16 +2,18 @@
    union 0x400026e0..0x40003330 (3152 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
 #include "f5_main_ext_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* --- member 0 (head): pad_motor_ramp_tick_all_channels --- */
 /* improved: dw 75 -> 101 (dist 0.349% -> 9.864%, penalty 23717 -> 21272, branch=0, 32/42 BBs MATCH, rodata=MATCH) | 9.864% (21272 penalty) | gcc295_fpfix_o2_r4k_cop1_gas0 | rodata=0x40044cc0:4 */
 
 
+extern void osYieldThread();
 extern PadRecord pad_record_entries[4];
 extern PadType pad_type_entries[4];
 extern u8 pad_motor_ramp_tick_all_channels_msgq[];
 
-extern f32 vi_time_ratio_sample(void);
 extern s32 osMotorInit();
 extern s32 osMotorStop();
 extern s32 osMotorStart(PadRecord *);
@@ -22,7 +24,6 @@ extern volatile s32 g_pad_motor_seq_id_counter;
 extern s32 osRecvMesg();
 extern s32 osSendMesg();
 extern s32 event_gate_msgq_buf_first;
-extern s32 g_pad_connected_bitmask;
 extern s32 g_pad_eeprom_probe_result;
 extern s32 event_gate_msgq;
 extern s32 event_gate_msgq_buf_second;
@@ -32,7 +33,6 @@ extern void osCreateMesgQueue();
 extern void osSetEventMesg(s32, void *, s32);
 extern void osContInit(void *, void *, void *);
 extern s32 osEepromProbe(void *);
-extern void osYieldThread();
 extern void osContStartQuery(void *);
 extern void osContGetQuery(void *);
 extern void osContStartReadData(void *);

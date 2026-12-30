@@ -1,16 +1,17 @@
-/* Merged Pure-C TU: overlay/fx/string_table (3 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/string_table (3 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_funcs.h"
 
+extern u8 *heap_alloc(s32, s32);
+extern void drive_ring_post_close(s32);
+extern void heap_free(void *);
 extern s32 g_data_drive;
 extern u8 g_game_ctx;
 extern u16 g_string_table_count;
 extern s32 k_str_null;
 
-extern u8 *heap_alloc(s32, s32);
 extern s32 drive_ring_post_open(s32, s32, s32, s32);
-extern void drive_ring_post_close(s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
-extern void heap_free(void *);
 
 extern struct {
     u16 lang_count;

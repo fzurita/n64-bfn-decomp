@@ -5,6 +5,8 @@
 #include "player_craft_state.h"
 #include "f5_fpu_intrinsics.h"
 #include "actor_messages.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     Vec3f pos;
@@ -42,23 +44,17 @@ typedef struct {
     f32 sens_y;
 } StapCtrlCfg;
 
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
+extern void mem_zero_dcache(void *, s32);
+extern void sound_emitter_update_actor(void *, StapCraftState *, void *, s32);
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern f32 g_stap_lean_anim_frame[];
 extern PadSlotRec g_pad_slots[];
-extern u8 g_game_paused;
 
 extern s32 hob_inst_get_hardpoint(void *, char *, s32, StapDustSample *, void *, s32);
-extern f32 fx_rand_float(void);
 extern s32 craft_dust_trail_spawn(s32, StapDustSample *, f32, f32, f32, f32, f32, s32, f32, f32);
-extern f32 ground_follow_height(BfnActorEntry *, StapDustSample *, s32);
 extern void player_craft_setup_model_and_sfx(BfnPlayerCraftMgr *, s32, BfnActorEntry *);
-extern void mem_zero_dcache(void *, s32);
 extern void player_craft_cleanup_resources(BfnPlayerCraftMgr *, StapCraftState *);
-extern void player_craft_update(BfnPlayerCraftMgr *, s32, f32);
-extern void sound_emitter_update_actor(void *, StapCraftState *, void *, s32);
 extern void sound_emitter_update_speed_pitch(void *, s32);
 extern f32 stap_ctrl_get_deadzone_x(StapCtrlCfg *);
 extern f32 stap_ctrl_get_deadzone_y(StapCtrlCfg *);
@@ -67,7 +63,6 @@ extern f32 stap_ctrl_get_sens_y(StapCtrlCfg *);
 extern f32 anim_get_end_frame(void *);
 extern void anim_apply_pose_blend(void *, f32, f32, f32, s32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
-extern s32 camera_should_draw_player_craft(s32);
 extern void player_craft_render(BfnPlayerCraftMgr *, s32, BFNEventArg *);
 extern void player_craft_apply_damage(BfnPlayerCraftMgr *, s32, BFNEventArg *);
 extern void craft_damage_fx_spawn(BFNEventArg *);

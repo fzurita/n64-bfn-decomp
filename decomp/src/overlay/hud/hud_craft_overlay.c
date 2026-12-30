@@ -7,6 +7,7 @@
 #include "script_vm_ops.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef union HudCraftRadarRuleFlagsUnion {
     s16 signed_flags[1];
@@ -451,13 +452,9 @@ extern CraftColorEntry k_hud_craft_color_entries[];
 extern u8 k_hud_craft_color_lerp[2][4];
 extern s32 g_hud_craft_actor_list_id;
 extern ScreenDim g_screen_dim;
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
-extern u8 g_is_cutscene_active;
 extern u32 g_mission_flags;
 extern s32 g_hud_craft_font_index[1];
 extern F5_PTR_CELL(void) g_ui_fonts[2];
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
 extern F5_PTR_CELL(void) g_ui_icon_tex_buf;
 extern F5_PTR_CELL(char) k_hud_craft_model_names[];
 extern PairS8 k_hud_craft_sprite_offsets[];
@@ -469,11 +466,8 @@ extern PadSlotRec g_pad_slots[];
 extern BfnGameCtx g_game_ctx;
 extern s32 k_hud_craft_model_ps;
 extern s32 k_str_ps_over_2;
-extern u32 g_pause_request_flags;
-extern s32 g_camera_mode;
 extern u8 g_hud_craft_exit_clear_flag;
 extern u8 g_hud_craft_exit_set_flag;
-extern u8 g_pause_restores_hud_bit;
 extern MenuItem k_hud_craft_menu_page_0[];
 extern MenuItem k_hud_craft_menu_page_1[];
 extern MenuItem k_hud_craft_menu_page_2[];
@@ -481,12 +475,9 @@ extern MenuItem k_hud_craft_menu_page_3[];
 extern u16 g_hud_craft_saved_pad_buttons[];
 extern f32 g_hud_craft_light_anim_t;
 extern u32 g_game_state_flags[];
-extern u8 g_speech_volume;
-extern u8 g_is_indoor_sector_level;
 extern F5_PTR_CELL(void) g_ui_text_slots;
 extern u8 k_hud_craft_objective_names[][4];
 extern LightStruct g_hud_craft_light;
-extern u8 g_has_heightmap_terrain;
 extern s32 g_hud_craft_radar_map_stride;
 extern s32 g_hud_craft_radar_map_height;
 extern F5_PTR_CELL(void) g_world_sector;

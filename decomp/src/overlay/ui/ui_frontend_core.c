@@ -3,6 +3,7 @@
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
 #include "bfn_constants.h"
+#include "bfn_globals.h"
 
 #define UI_TEXT_SLOT_POOL_MAX     19
 #define UI_ICON_TEX_BASE_FLAGS    0x20100
@@ -184,23 +185,15 @@ typedef struct {
 } UiRect;
 
 extern s32 g_data_drive;
-extern f32 g_frame_dt;
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
 extern s32 g_ui_cur_screen_cfg;
 extern UiCanvasView g_ui_canvas_ctx;
-extern u16 g_ui_slider_tex;
 extern UiDisplayCfg g_ui_saved_display_cfg;
 extern u8 g_display_cfg_prev[];
 extern s32 g_ui_layer_count;
 extern s32 g_ui_rect_count;
-extern u8 g_game_paused;
 extern const char k_str_industria[];
 extern F5_PTR_CELL(UiTextObj) g_ui_paused_label;
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
 extern F5_PTR_CELL(u8) g_ui_icon_tex_buf;
-extern s32 g_ui_initialized;
-extern f32 g_ui_delta_time;
 extern F5_PTR_CELL(void) scene_bundle_arm_p;
 extern F5_PTR_CELL(void) scene_seal_handle_p;
 extern s32 g_ui_music_song;
@@ -291,7 +284,6 @@ extern u32 g_ui_text_slot_count;
 extern u32 g_ui_anim_track_count;
 extern f32 font_atlas_layout_string(void *, f32, f32, void *, void *, s32);
 extern void font_atlas_set_spacing(void *, s8, s8);
-extern F5_PTR_CELL(void) g_ui_paused_text_box;
 extern F5_PTR_CELL(void) g_ui_fonts[];
 extern s32 jpeg_stream_request(void *);
 

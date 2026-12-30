@@ -4,6 +4,8 @@
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     F5ColorRGBA c;
@@ -76,25 +78,18 @@ typedef struct {
     F5_PTR_CELL(u16) light_lists;
 } TerrainHeader;
 
-extern u8 g_is_low_ram_4mb;
+extern u8 *heap_alloc(s32, s32);
+extern void mem_zero_dcache(void *, s32);
 extern s32 g_hmap_vtx_stride;
-extern s32 g_hmap_vtx_plane_size;
 extern s32 g_dynlight_tile_count;
 extern F5_PTR_CELL(u8) g_dynlight_tile_map;
 extern F5_PTR_CELL(u16) g_dynlight_tile_coords;
 extern s32 g_dynlight_prev_count;
 extern F5_PTR_CELL(u16) g_dynlight_prev_coords;
-extern u8 g_current_level_id;
-extern u8 g_has_water;
 extern F5_PTR_CELL(F5ColorRGBA) g_hmap_vtx_buf;
 extern F5_PTR_CELL(F5ColorRGBA) g_hmap_water_buf_a;
 extern F5ColorRGBA k_water_tint_by_level[];
 
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
-extern s32 fx_rand_int(void);
-extern u8 *heap_alloc(s32, s32);
-extern void mem_zero_dcache(void *, s32);
 
 extern u32 g_terrain_state[];
 extern F5Ptr32 g_hmap_vtx_unlit_buf;

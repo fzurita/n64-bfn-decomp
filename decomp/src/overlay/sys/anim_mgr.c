@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/fx/anim_mgr (20 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/anim_mgr (20 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
 #include "f5_shared_types.h"
@@ -6,6 +6,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     f32 a;
@@ -117,7 +118,6 @@ extern f32 g_anim_start_frame;
 extern f32 g_anim_end_frame;
 extern f32 g_anim_cur_norm_t;
 
-extern char *record_name_field_copy(char *, char *, s32);
 extern s32 sprintf(char *, const char *, ...);
 extern s32 drive_entry_stored_size(void *, const char *);
 extern void *heap_alloc(s32, s32);
@@ -125,16 +125,11 @@ extern s32 drive_ring_post_open(s32, void *, const char *, s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
 extern void drive_ring_post_close(s32);
 extern void matrix_to_quat(void *, void *);
-extern void matrix_identity_init(void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
-extern void quat_to_matrix_convert(void *, void *);
-extern void mtx34_apply_quat(void *, void *);
-extern void quat_slerp_step(void *, void *, f32, void *);
-extern void mtx34_mul(void *, void *, void *);
 extern BfnHobModelDef *hob_model_find(s32);
 
 static inline f32 anim_floorf(f32 x) {

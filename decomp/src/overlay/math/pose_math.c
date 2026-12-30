@@ -3,6 +3,7 @@
 #include "bfn_constants.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_engine_structs.h"
+#include "bfn_funcs.h"
 
 
 typedef struct {
@@ -17,17 +18,12 @@ typedef struct {
 } Mtx3f;
 
 extern void drive_trig_pair_step(void *, s32, f32);
-extern void sincos_rotate_buffer_apply(void *, f32);
 extern void rot_matrix_angle_neg_call(f32 (*)[3], f32);
 extern void rot_matrix_angle_scaled_call(f32 (*)[3], f32);
-extern f32 math_atan2_pos(f32, f32);
-extern void rot_matrix_y_deg(Mtx3f *, f32);
-extern void mtx34_transform_point(Mtx3f *, Vec3f *, Vec3f *);
 void basis_orthonormalize(ActorPose *pose);
 
 extern f32 vec3_normalize(void *);
 extern void vec3_cross(void *, void *, void *);
-extern void quat_rotate_vector(void *, void *, void *);
 
 void pose_orthonormalize_clamp(ActorPose *pose) {
 

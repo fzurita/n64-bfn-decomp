@@ -2,7 +2,7 @@
 """gen_embedded_elf.py — build-time metadata-only table for ROM-only runtime.
 
 Extracts ONLY structural metadata from the ELF32-BE guest image
-(decomp/build/ijim_game.elf) — ZERO retail code or data bytes are embedded:
+(decomp/build/bfn_game.elf) — ZERO retail code or data bytes are embedded:
   * section descriptors (guest VA, size, ROM file offset at 0x1000+..., kind)
     so pc_loader_load_embedded() reads .main/.ovl .text/.data directly from
     the user-supplied retail .z64 ROM at runtime,
@@ -13,7 +13,7 @@ Extracts ONLY structural metadata from the ELF32-BE guest image
 Output is a single generated C file consumed by pc_loader_load_embedded().
 The ELF's sha256 is stamped into the output; CMake re-runs this whenever
 the ELF changes (custom-command DEPENDS), so stale metadata cannot ship
-silently. Usage: gen_embedded_elf.py <ijim_game.elf> <out.c>
+silently. Usage: gen_embedded_elf.py <bfn_game.elf> <out.c>
 """
 import hashlib
 import struct

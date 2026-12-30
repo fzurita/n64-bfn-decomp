@@ -1,9 +1,10 @@
-/* Merged Pure-C TU: overlay/fx/craft_collision (7 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_collision (7 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_types.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
+#include "bfn_globals.h"
 
 typedef struct {
     Vec3f p[4];
@@ -145,13 +146,8 @@ typedef struct {
     u8 padC[0x10];
 } CollActorPos;
 
-extern u8 g_is_indoor_sector_level;
-extern u8 g_game_paused;
 extern PadSlotRec g_pad_slots[];
-extern u8 g_current_level_id;
-extern u8 g_has_heightmap_terrain;
 extern s32 g_craft_shore_blocked_alt;
-extern s32 g_craft_shore_blocked;
 extern const f64 k_clip_floor_normal_y;
 
 extern void pose_to_mtx34_scaled(void *, void *, f32);

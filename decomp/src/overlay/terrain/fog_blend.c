@@ -2,6 +2,7 @@
 #include "types.h"
 #include "ovl_enums.h"
 #include "level_ids.h"
+#include "bfn_globals.h"
 
 typedef struct {
     u8 pad0;
@@ -20,7 +21,6 @@ typedef struct {
     u8 use_smoothstep;
 } FogParams;
 
-extern u8 g_current_level_id;
 extern u32 g_mission_flags;
 extern F5_PTR_CELL(FogParams) g_fog_prev_params;
 extern F5_PTR_CELL(FogParams) g_fog_target_params;

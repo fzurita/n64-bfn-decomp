@@ -1,7 +1,6 @@
 /* pc_loader.h — ELF data-layer loader for the native matched-source port.
  *
- * Loads the corrected guest ELF (ijim_game_corrected.elf; Muse
- * rommatch_elf_build, fallback rom_match/rom_build/build/ijim_game.elf)
+ * Loads the BFN64 guest ELF (decomp/build/bfn_game.elf) metadata/sections.
  * into the pc_guestmem mirror:
  *   .main.data / .ovl.data  -> mirror at guest VA, BE32->host swap, then
  *                              printable-string census repair (byte objects

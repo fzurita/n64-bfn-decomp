@@ -4,7 +4,7 @@
 #include "musyx_types.h"
 
 /* --- member 0 (head): synthTicks2Samples --- */
-/* musyx: synth.c (synthTicks2Samples, iso:synthTicks2Samples, n64_ijim) */
+/* musyx: synth.c (synthTicks2Samples, iso:synthTicks2Samples, n64_bfn) */
 /* @rodata_f64 0x41f0000000000000=kSynthTicks2Samples_TwoPow32 */
 /* @rodata_f32 0x45800000=kRodata_synthTicks2Samples_4096_f32 0x4f000000=kRodata_synthTicks2Samples_two31_f32 */
 
@@ -74,7 +74,7 @@ u32 synthTicks2Samples(u32 ticks) {
 
 
 /* --- member 1: sndFXModulation --- */
-/* musyx: snd_synthapi.c (sndFXModulation, iso:sndFXModulation, n64_ijim) */
+/* musyx: snd_synthapi.c (sndFXModulation, iso:sndFXModulation, n64_bfn) */
 
 
 #pragma pack(2)
@@ -125,7 +125,7 @@ s32 sndFXModulation(u32 vid, u16 mod) {
 
 
 /* --- member 2: sndFXReverb --- */
-/* musyx: snd_synthapi.c (sndFXReverb, iso:sndFXReverb, n64_ijim) */
+/* musyx: snd_synthapi.c (sndFXReverb, iso:sndFXReverb, n64_bfn) */
 
 
 s32 sndFXReverb(u32 vid, u8 rev) {
@@ -157,7 +157,7 @@ s32 sndFXReverb(u32 vid, u8 rev) {
 
 
 /* --- member 3: sndFXPedal --- */
-/* musyx: snd_synthapi.c (sndFXPedal, iso:sndFXPedal, n64_ijim) */
+/* musyx: snd_synthapi.c (sndFXPedal, iso:sndFXPedal, n64_bfn) */
 
 
 s32 sndFXPedal(u32 vid, u8 ped) {
@@ -463,7 +463,7 @@ s16 sndReadFlag(s32 flag_index_num) {
 }
 
 /* --- member 22: sndWriteFlag --- */
-/* musyx: snd_synthapi.c (sndWriteFlag, iso:sndWriteFlag, n64_ijim) */
+/* musyx: snd_synthapi.c (sndWriteFlag, iso:sndWriteFlag, n64_bfn) */
 
 
 s16 sndWriteFlag(u8 num, s16 value) {
@@ -534,7 +534,7 @@ void sndSetStudioVolume(u8 studioIdxByte, u8 studioVolumeByte) {
 }
 
 /* --- member 27: sndDeactivateStudio --- */
-/* musyx: snd_synthapi.c (sndDeactivateStudio, iso:sndDeactivateStudio, n64_ijim) */
+/* musyx: snd_synthapi.c (sndDeactivateStudio, iso:sndDeactivateStudio, n64_bfn) */
 
 
 void sndDeactivateStudio(u8 studio) {
@@ -596,7 +596,7 @@ void synthChangeStudioMasterMix(u8 studio_idx_byte,u8 mix_volume_byte)
 }
 
 /* --- member 31: synthDeactivateStudio --- */
-/* musyx: snd_synthapi.c (synthDeactivateStudio, iso:synthDeactivateStudio, n64_ijim) */
+/* musyx: snd_synthapi.c (synthDeactivateStudio, iso:synthDeactivateStudio, n64_bfn) */
 
 
 void synthDeactivateStudio(u8 studio) {

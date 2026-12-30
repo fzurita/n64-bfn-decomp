@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/game/actor_dsphere (12 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/actors/actor_dsphere (12 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "bfn_engine_structs.h"
 #include "f5_fpu_intrinsics.h"
 #include "f5_main_types.h"
 #include "actor_messages.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum DsphereState {
     DSPHERE_STATE_INACTIVE   = 1,
@@ -150,41 +152,35 @@ typedef struct {
     /* 0x24 */ u8 pad24[0x40 - 0x24];
 } DsphereSpawnArg;
 
+extern SpawnNode *level_obj_get_by_index(u16);
+extern void *heap_alloc(u32, u32);
+extern BfnHobModelDef *hob_model_find_simple(void *);
+extern void *actor_get_entry();
+extern void sincos_rotate_buffer_scaled(void *, f32);
+extern void rot_matrix_angle_neg_call(void *, f32);
+extern void actor_destroy(s32);
+extern void mem_zero_dcache(void *, u32);
+extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
+extern s32 actor_create(void *, void *, s32, u8);
 extern BfnEntityLists g_entity_type_lists;
-extern u8 g_current_level_id;
 extern u8 k_str_feds_dsphere;
 extern u8 k_str_dsphere;
 extern u8 k_str_dsphit;
 
 extern void vec3_add_inplace(void *, f32, f32, f32);
-extern void sincos_rotate_buffer_scaled(void *, f32);
-extern void rot_matrix_angle_neg_call(void *, f32);
-extern void matrix_scale_init(void *, f32, f32, f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
-extern f32 math_cos(f32);
-extern f32 sinf(f32);
 extern void hob_inst_destroy(void *);
 extern s32 hob_inst_submit_visible(void *, void *, s32, f32, s32);
 extern void *hob_inst_create_simple(BfnHobModelDef *, void *);
-extern s32 actor_list_add(s32, BfnActorEntry *);
-extern void actor_destroy(s32);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
-extern s32 level_obj_check_spawn_cond(void *);
-extern SpawnNode *level_obj_get_by_index(u16);
 extern void weapon_hit_fx_spawn(void *, s32);
 extern f32 vec3_normalize(Vec3f *);
 extern void basis_orthonormalize(void *);
-extern void *heap_alloc(u32, u32);
 extern void node_pending_pair_clear(HobNode *);
-extern void mem_zero_dcache(void *, u32);
-extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
-extern BfnHobModelDef *hob_model_find_simple(void *);
-extern s32 actor_create(void *, void *, s32, u8);
 s32 dsphere_hit_ripple_spawn(u8 *slot_indices, Vec3f *center, f32 radius, HitMsg *hit_event);
 s32 dsphere_hit_ripples_update(u8 *slot_indices, f32 *dt_ptr);
 void dsphere_hit_ripples_submit(u8 *slot_indices, Vec3f *center, BfnRenderDrawCtx *render_list);
 
-extern void *actor_get_entry();
 extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern F5_PTR_CELL(void) g_dsphere_model;
 extern F5_PTR_CELL(void) g_dsphere_hit_pool;

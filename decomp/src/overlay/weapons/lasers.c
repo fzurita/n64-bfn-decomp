@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/fx/lasers (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/weapons/lasers (9 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_types.h"
 #include "f5_shared_types.h"
@@ -8,6 +8,7 @@
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define LASER_WPN_TYPE_MASK       0x1F
 #define LASER_RAY_MASK_U16        0xFFFF
@@ -188,17 +189,13 @@ typedef struct {
 } LaserPool;
 
 extern s32 g_entity_list_shields;
-extern u8 g_has_heightmap_terrain;
 extern BfnMissionOutcome g_mission_outcome;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
-extern u8 g_current_level_id;
 extern s32 k_lasers_zero_buf;
 extern LaserWeaponSfxTable k_weapon_sfx_table;
 extern u8 g_laser_flyby_mask;
 extern BfnEntityLists g_entity_type_lists;
-extern u8 g_is_indoor_sector_level;
 extern s32 k_laser_zero_vel;
-extern s32 g_player_actor_id;
 extern u16 g_laser_texmat_ids[4];
 
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);

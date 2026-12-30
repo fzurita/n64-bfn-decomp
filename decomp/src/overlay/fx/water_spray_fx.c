@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/game/water_spray_fx (61 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/water_spray_fx (61 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -7,6 +7,7 @@
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef enum WaterSprayKind {
     WATER_SPRAY_ATTACHED = 0,
@@ -973,19 +974,12 @@ typedef struct {
 
 extern SprayTimer g_spray_timer_b;
 extern SprayTimer g_spray_timer_c;
-extern f32 g_target_fps;
 extern u8 g_water_fx_ready;
-extern u8 g_current_level_id;
 extern s32 g_water_spray_tex_ids;
 extern s32 g_water_spray_variants;
 extern s32 g_water_spray_model;
 extern s32 g_wake_model;
 extern char k_str_wtrspray[];
-extern u8 g_is_indoor_sector_level;
-extern u8 g_explo_texmat_ids[];
-extern u8 g_has_heightmap_terrain;
-extern f32 g_frame_dt;
-extern s32 g_player_actor_id;
 extern s32 g_dust_ramp_primary;
 extern u16 g_ion_exp2_texmat_ids[];
 extern s32 k_hit_spark_color_ramp;
@@ -993,8 +987,6 @@ extern s32 g_quad_particle_palettes;
 extern F5ColorRGBA k_water_spray_red_rgba;
 extern s32 g_script_fx_actor_id;
 extern s32 g_entity_list_units;
-extern s32 g_actor_free_top;
-extern u8 g_is_low_ram_4mb;
 extern s32 k_cloud_color_ramp;
 extern s32 g_fx_rand_seed;
 extern WeaponSfxEntry k_weapon_sfx_table[];

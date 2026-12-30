@@ -1,5 +1,5 @@
-#ifndef IJIM_F5JPEG_TYPES_H
-#define IJIM_F5JPEG_TYPES_H
+#ifndef BFN_F5JPEG_TYPES_H
+#define BFN_F5JPEG_TYPES_H
 
 /*
  * Authoritative unified struct layout, compile-time MIPS32 ABI assertions,
@@ -241,4 +241,4 @@ extern s32 jpeg_get_bits(JpegCtx *ctx, u8 nbits);                               
 extern void prepare_range_limit_table(JpegCtx *ctx);                               /* 0x41096D64 ( 240 B) legacy: prepare_range_limit_table */
 extern void jpeg_alloc_row_pool(JpegCtx *ctx);                                     /* 0x41096E54 (  96 B) legacy: parser_row_pool_alloc_init */
 
-#endif /* IJIM_F5JPEG_TYPES_H */
+#endif /* BFN_F5JPEG_TYPES_H */

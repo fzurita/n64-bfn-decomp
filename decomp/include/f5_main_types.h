@@ -1,5 +1,5 @@
-#ifndef IJIM_F5_MAIN_TYPES_H
-#define IJIM_F5_MAIN_TYPES_H
+#ifndef BFN_F5_MAIN_TYPES_H
+#define BFN_F5_MAIN_TYPES_H
 
 /*
  * Factor 5 "main" canonical types (union across matched main functions).
@@ -363,7 +363,6 @@ typedef struct ColdTblState {
 
 /* ---- Texture instance (coldtbl_tex.c, dl_renderer.c) ---- */
 
-#ifndef IJIM_F5_OVL_TYPES_H
 typedef struct InstRec {
     /* 0x00 */ u32 flags;
     /* 0x04 */ u8 w;
@@ -396,7 +395,6 @@ typedef struct InstRec {
         } byte_view;
     } u_name;
 } InstRec; /* sizeof == 0x28 */
-#endif /* !IJIM_F5_OVL_TYPES_H: ovl InstRec (f5_ovl_types.h) is the canon when co-included */
 
 typedef struct InstNode {
     /* 0x00 */ u32 next; /* HANDLE of struct InstNode* next (Wave25-W6 chained pilot) */

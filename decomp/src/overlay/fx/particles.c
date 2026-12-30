@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/game/particles (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/particles (13 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -6,6 +6,7 @@
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define PARTICLE_POOL_COUNT           0x80
 #define PARTICLE_POOL_LAST            (PARTICLE_POOL_COUNT - 1)
@@ -160,9 +161,6 @@ extern s32 k_str_genrc_part;
 extern s32 k_str_genrc_part_pal;
 extern u16 g_particle_free_head;
 extern s32 g_entity_list_targetable;
-extern u8 g_is_indoor_sector_level;
-extern s32 g_actor_free_top;
-extern s32 g_player_actor_id;
 extern ForceField g_particle_test_force_field;
 
 extern u8 *asset_load_file(void *, s32);

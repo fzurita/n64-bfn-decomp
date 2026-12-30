@@ -1,10 +1,12 @@
-/* Merged Pure-C TU: overlay/terrain/terrain_tex (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/terrain/terrain_raycast (6 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum RayCellEntryEdge {
     RAY_CELL_EDGE_NEG_Z = 0,
@@ -69,25 +71,18 @@ typedef struct {
     Vec3f axis[3];
 } ObbBox;
 
-extern u8 g_has_water;
-extern u8 g_is_low_ram_4mb;
+extern s32 static_obj_raycast(Vec3f *origin, Vec3f *direction, s32 hit, f32 max_distance);
 extern F5_PTR_CELL(ColorRGBA) g_hmap_water_buf_a;
 extern s32 g_hmap_vtx_stride;
 extern F5_PTR_CELL(ColorRGBA) g_hmap_ring_ptr;
-extern s32 g_hmap_vtx_plane_size;
 extern s32 g_hmap_ring_wrap_row;
 extern s32 g_hmap_cam_tile_x;
 extern s32 g_hmap_cam_tile_z;
 extern F5_PTR_CELL(s8) g_water_wave_lut;
-extern f32 g_water_scroll_u;
-extern f32 g_water_scroll_v;
 extern F5_PTR_CELL(s8) g_raycast_heights;
 extern s32 g_raycast_hmap_stride;
 extern u32 g_script_flags[];
-extern u8 g_has_heightmap_terrain;
 
-extern s32 ai_difficulty_to_index(s32);
-extern s32 static_obj_raycast(Vec3f *origin, Vec3f *direction, s32 hit, f32 max_distance);
 
 extern u32 g_terrain_state[];
 extern F5Ptr32 g_actor_entries;

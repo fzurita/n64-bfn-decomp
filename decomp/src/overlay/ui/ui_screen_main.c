@@ -5,6 +5,8 @@
 #include "n64_pad.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 #define MAIN_QUAD_RENDER_FLAGS 0x00160000
 #define MAIN_QUAD_PRIM_FLAGS   0x8E
@@ -107,6 +109,18 @@ typedef struct UiMainQuadObj {
     UiMainQuadVtx vtx[4];
 } UiMainQuadObj;
 
+extern UiMainQuadObj *heap_alloc(s32, s32);
+extern void *string_table_get(s32);
+extern void heap_free(void *);
+extern void c_memcpy(void *, void *, s32);
+extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
+extern void ui_anim_begin_out(void);
+extern void sndVolume(s32, s32, s32);
+extern void ui_layer_place(s32, s32, s32, s32, s32, s32, s32, void *);
+extern void mem_zero_dcache(void *, s32);
+extern void sincos_rotate_buffer_scaled(f32 *, f32);
+extern void rot_matrix_angle_neg_call(f32 *, f32);
+extern void rot_matrix_angle_scaled_call(f32 *, f32);
 extern u8 g_ui_main_mission_select_arg;
 extern u8 g_ui_main_current_screen_id;
 extern u32 g_mission_flags;
@@ -117,9 +131,6 @@ extern u32 g_ui_main_screen_index;
 extern u8 g_ui_main_screen_ids[];
 extern UiCanvasCtx g_ui_canvas_ctx;
 extern F5_PTR_CELL(void) g_ui_fade_handle;
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
-extern f32 g_ui_delta_time;
-extern s32 g_ui_initialized;
 extern f32 g_ui_main_anim_t;
 extern f32 g_ui_main_anim_aux;
 extern s32 g_ui_main_choice;
@@ -130,44 +141,13 @@ extern s32 g_ui_main_layer_cfg_a;
 extern s32 g_ui_main_layer_cfg_b;
 extern u16 g_ui_main_string_offset_index;
 
-extern void heap_free(void *);
-extern void pad_records_pump(void);
-extern void ring_cursor_zeroer(void);
-extern void present_barrier_and_frame_record_drain(void);
-extern void dc0_retry_wait(void);
-extern void c_memcpy(void *, void *, s32);
 extern s32 ui_layer_list_build_active_chain(void *, s32);
-extern f32 frame_timer_step_dt(void);
-extern void pad_button_states_update(void);
 extern s32 ui_screen_options_run(void);
 extern s32 ui_screen_level_select_run(void);
-extern s32 ui_screen_mission_select_run(u8);
-extern void ui_screen_begin(s32, s32, s32, s32, s32, s32, void *, void *, void *, void *);
-extern void ui_anim_begin_in(void);
-extern s32 ui_anim_track_eval(s32, f32 *);
-extern void ui_screen_end(void);
-extern void ui_idle_timer_tick(f32 *);
 extern s32 ui_text_slots_build_list(void);
-extern void ui_anim_begin_out(void);
-extern void dl_frame_seal(void);
-extern void frame_post_seal_gc(s32);
 extern void dl_segment_begin(UiCanvasCtx *);
-extern s32 input_pressed_buttons(s32);
-extern void ui_sfx_move(void);
-extern void ui_sfx_back(void);
-extern void sndVolume(s32, s32, s32);
-extern void ui_layer_place(s32, s32, s32, s32, s32, s32, s32, void *);
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
-extern UiMainQuadObj *heap_alloc(s32, s32);
-extern void mem_zero_dcache(void *, s32);
 extern void node_pending_pair_clear(void *);
 extern void vec3_add_inplace(f32 *, f32, f32, f32);
-extern void sincos_rotate_buffer_scaled(f32 *, f32);
-extern void rot_matrix_angle_neg_call(f32 *, f32);
-extern void rot_matrix_angle_scaled_call(f32 *, f32);
-extern void matrix_scale_init(f32 *, f32, f32, f32);
-extern f32 math_ease_in_out_quad(f32);
 void ui_screen_main_input(s32 *state_out);
 void ui_screen_main_layout(void);
 void ui_screen_main_quad_init(void);
@@ -210,8 +190,6 @@ extern UiMainLayerState g_ui_main_layer_state;
 extern F5Ptr32 g_ui_layer_pool;
 extern F5Ptr32 g_ui_text_slots;
 extern F5_PTR_CELL(void) g_ui_main_quad;
-extern void *string_table_get(s32);
-extern void ui_text_layout(s32, void *, f32, s32);
 
 void ui_screen_main_run(void) {
 

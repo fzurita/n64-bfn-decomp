@@ -1,6 +1,8 @@
 /* Merged Pure-C TU: overlay/terrain/terrain_tex_cache (10 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_vec3f.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 
 typedef struct {
@@ -49,15 +51,10 @@ typedef struct {
 
 extern u16 g_terrain_tex_refcounts[];
 extern u32 g_terrain_tex_loaded_bits[];
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
 extern const char k_str_level_ld2_tex[];
 extern s32 g_terrain_tex_stream_flag;
 
-extern void tpool_io_lock(void);
-extern void tpool_io_unlock(void);
 extern void obj_texture_instance_coldtbl_unregister(void *, u16);
-extern Vec3f *camera_get_active(s32);
 extern void *heap_alloc(s32, s32);
 extern void heap_free(void *);
 extern void mem_zero_dcache(void *, s32);

@@ -1,9 +1,11 @@
-/* Merged Pure-C TU: overlay/sector/actor_mgr (25 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/world/actor_mgr (25 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "f5_shared_types.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* Actor object flags (BfnActorEntry.flags / ActorSpawnObj.flags) */
 enum {
@@ -57,28 +59,23 @@ typedef struct ActorVelPose {
     /* 0x24 */ Vec3f vel;
 } ActorVelPose;
 
+extern void *heap_alloc(u32, u16);
+extern void heap_free(void *);
 extern u16 g_actor_pending_unlink_count;
 extern u16 g_actor_new_spawn_count;
 extern u16 g_actor_node_free_head;
 extern u16 g_actor_node_free_tail;
-extern s32 g_actor_free_top;
-extern u8 g_is_indoor_sector_level;
 extern u32 g_actor_table;
 
-extern void pc_hle_idle_forever(void);
-extern unsigned int pc_hle_running_thread(void);
 void actor_destroy(u32 actor_handle);
 void actor_destroy_all_unlocked(void);
 
-extern void *heap_alloc(u32, u16);
 extern F5_PTR_CELL(void) g_actor_list_nodes;
 extern F5_PTR_CELL(void) g_actor_pending_unlink;
 extern F5_PTR_CELL(void) g_actor_new_spawn_queue;
 extern F5_PTR_CELL(void) g_actor_buf128_pages;
 extern F5_PTR_CELL(void) g_actor_buf256_pages;
-extern void heap_free(void *);
 extern F5Ptr32 g_actor_free_stack;
-extern s32 sector_coll_slide_move(u16, void *, void *, void *, f32, void *, s32);
 
 void actor_list_init(void) {
 

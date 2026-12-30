@@ -1,8 +1,10 @@
-/* Merged Pure-C TU: overlay/fx/level_config (11 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/sys/level_config (11 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "ovl_enums.h"
 #include "ovl_types.h"
 #include "level_obj_types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct {
     u8 pad0[4];
@@ -107,20 +109,15 @@ typedef struct {
     F5_PTR_CELL(u16 *) items;
 } LevelEntityTable;
 
+extern void c_memcpy(void *, void *, s32);
 extern LevelDisplayCfg g_display_cfg;
 extern LevelDisplayCfg g_default_display_cfg;
-extern u8 g_current_level_id;
-extern u8 g_is_low_ram_4mb;
-extern u8 g_is_low_res_mode;
 extern LevelEnvLighting g_env_lighting_state;
 extern u8 k_level_configs_zenith_rgba[];
 extern s32 g_render_opt_flags;
-extern u16 g_screen_height;
 extern F5_PTR_CELL(LevelEntityTable) g_level_data;
 
-extern void c_memcpy(void *, void *, s32);
 extern void level_load_core_dispatch(LevelDisplayCfg *);
-extern void render_state_operand_a_select_from_table(s32);
 extern void fog_params_set(LevelFogPreset *);
 extern void level_obj_deactivate(u16 *);
 

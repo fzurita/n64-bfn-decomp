@@ -1,10 +1,11 @@
-/* Merged Pure-C TU: overlay/game/craft_shadow (14 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/craft/craft_shadow (14 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 typedef enum ShadowTexSlot {
     SHADOW_TEX_N1_STARFIGHTER     = 0,
@@ -231,16 +232,12 @@ typedef struct {
 extern const char k_str_pl_crafts_shd2[];
 extern ShadowGridPoly k_shadow_grid_polys[4];
 extern u16 g_shadow_cur_sector_id;
-extern s32 g_frame_count;
-extern u8 g_is_indoor_sector_level;
 extern u16 g_shadow_raycast_frame_cnt;
 extern s32 g_shadow_raycast_last_frame;
 extern u32 g_entity_list_targetable[];
 extern u8 k_shadow_quad_template[0x50];
 extern s32 k_shadow_quad_verts;
 extern s32 g_shadow_active_flag;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_current_level_id;
 extern s32 g_entity_list_decals[];
 
 extern u16 tex_desc_relay(ShadowTexDesc *, s8 *);

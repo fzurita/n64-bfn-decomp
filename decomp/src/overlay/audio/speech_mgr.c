@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/sys/speech_mgr (15 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/audio/speech_mgr (15 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"

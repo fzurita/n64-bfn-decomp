@@ -54,7 +54,7 @@ int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, u
 void pc_gfx_set_game_refresh_rate(unsigned hz);
 void pc_gfx_apply_fps_config(int physics_fps, int max_fps);
 /* [widescreen] Apply RT64 aspect ratio mode (0=Original 4:3, 1=Expand, 2=16:9)
- * and query live horizontal frustum expansion factor for IJIM's culler. */
+ * and query live horizontal frustum expansion factor for BFN64's culler. */
 void pc_gfx_apply_widescreen_config(int mode);
 int pc_widescreen_enabled(void);
 float pc_widescreen_aspect_scale(void);

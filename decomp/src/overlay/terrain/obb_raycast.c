@@ -3,6 +3,7 @@
 #include "f5_fpu_intrinsics.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_funcs.h"
 
 #define OBB_SCRIPT_FLAG_WORD_MASK 3
 #define OBB_SCRIPT_FLAG_BIT_MASK  0x1F
@@ -40,8 +41,6 @@ typedef struct {
     u8 pad_02[0x12];
 } GridCellHead;
 
-extern f32 vec3_length(Vec3f *);
-extern s32 ai_difficulty_to_index(s32);
 
 extern F5Ptr32 g_actor_entries;
 extern u32 static_obj_get_cached_obbs(s32, void *);

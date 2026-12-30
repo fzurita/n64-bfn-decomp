@@ -4,7 +4,7 @@
 #include "musyx_types.h"
 
 /* --- member 0 (head): vidRemoveVoiceReferences --- */
-/* musyx: synthvoice.c (vidRemoveVoiceReferences, iso:vidRemoveVoiceReferences, n64_ijim) */
+/* musyx: synthvoice.c (vidRemoveVoiceReferences, iso:vidRemoveVoiceReferences, n64_bfn) */
 
 
 #pragma pack(2)
@@ -81,7 +81,7 @@ void vidRemoveVoiceReferences(SYNTH_VOICE *svoice) {
 
 
 /* --- member 1: vidMakeNew --- */
-/* musyx: synthvoice.c (vidMakeNew, inl_prev:vidMakeNew, n64_ijim) */
+/* musyx: synthvoice.c (vidMakeNew, inl_prev:vidMakeNew, n64_bfn) */
 
 
 #pragma pack(2)
@@ -211,7 +211,7 @@ void voiceRemovePriority(SYNTH_VOICE *svoice) {
 
 
 /* --- member 3: voiceSetPriority --- */
-/* musyx: synthvoice.c (voiceSetPriority, iso:voiceSetPriority, n64_ijim) */
+/* musyx: synthvoice.c (voiceSetPriority, iso:voiceSetPriority, n64_bfn) */
 
 
 #pragma pack(2)
@@ -442,7 +442,7 @@ void voiceFree(u8 *svoice) {
 }
 
 /* --- member 6: synthInitAllocationAids --- */
-/* musyx: synthvoice.c (synthInitAllocationAids, inl_prev:synthInitAllocationAids, n64_ijim) */
+/* musyx: synthvoice.c (synthInitAllocationAids, inl_prev:synthInitAllocationAids, n64_bfn) */
 
 
 #pragma pack(2)
@@ -487,7 +487,7 @@ void synthInitAllocationAids(void) {
 
 
 /* --- member 7: voiceBlock --- */
-/* musyx: synthvoice.c (voiceBlock, iso:voiceBlock, n64_ijim) */
+/* musyx: synthvoice.c (voiceBlock, iso:voiceBlock, n64_bfn) */
 
 
 #pragma pack(2)
@@ -517,7 +517,7 @@ synthVoice[voice].addr = (u32)NULL;
 
 
 /* --- member 8: voiceKillSound --- */
-/* musyx: synthvoice.c (voiceKillSound, inl_prev:voiceKillSound, n64_ijim) */
+/* musyx: synthvoice.c (voiceKillSound, inl_prev:voiceKillSound, n64_bfn) */
 
 
 #pragma pack(2)
@@ -583,7 +583,7 @@ s32 voiceKillSound(u32 voiceid) {
 
 
 /* --- member 9: synthKillAllVoices --- */
-/* musyx: synthvoice.c (synthKillAllVoices, iso:synthKillAllVoices, n64_ijim) */
+/* musyx: synthvoice.c (synthKillAllVoices, iso:synthKillAllVoices, n64_bfn) */
 
 
 #pragma pack(2)
@@ -664,7 +664,7 @@ u32 vidGetInternalId(u32 vid) {
 
 
 /* --- member 12: voiceUnblock --- */
-/* musyx: synthvoice.c (voiceUnblock, iso:voiceUnblock, n64_ijim) */
+/* musyx: synthvoice.c (voiceUnblock, iso:voiceUnblock, n64_bfn) */
 
 
 #pragma pack(2)

@@ -1,5 +1,7 @@
 /* Merged Pure-C TU: overlay/ui/ui_jpeg_screen (2 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef struct BfTexStreamCfg {
     /* 0x00 */ u8 w;
@@ -35,6 +37,8 @@ typedef struct BfInstRec {
     /* 0x0C */ u8 pad_0c[0x1C];
 } BfInstRec;
 
+extern void mem_zero_dcache(void *, s32);
+extern void name_table_entry_walk(char *, void *);
 extern s32 g_boot_arg_ptr;
 extern u8 g_jpeg_stream_exit_msg[0xC];
 extern s32 g_jpeg_stream_task;
@@ -42,7 +46,6 @@ extern BfTexStreamMsg g_jpeg_stream_start_msg;
 extern BfTexStreamMsg g_jpeg_stream_req_msg;
 extern BfTexStreamMsg g_jpeg_stream_quit_msg;
 extern s32 g_jpeg_stream_done_queue;
-extern F5_PTR_CELL(u16) g_ui_string_table_offsets;
 extern F5_PTR_CELL(BfTexMatEntry) texmat_table;
 extern F5_PTR_CELL(BfInstRec) inst_rec_tbl;
 extern s32 g_jpeg_stream_next_seq;
@@ -54,14 +57,11 @@ extern void drive_completion_release(F5_RET_ABI(u32, s32), F5_RET_ABI(u32, s32),
 extern s32 drive_sync_wait_result(s32);
 extern void engine_task_destroy(s32);
 extern void *queue_sync_acquire_gate(s32);
-extern void mem_zero_dcache(void *, s32);
 extern void osCreateMesgQueue(void *, void *, s32);
 extern s32 osSendMesg(void *, void *, s32);
-extern void name_table_entry_walk(char *, void *);
 extern s32 jpeg_open(char *, BfTexStreamCfg *, u8 *);
 extern void jpeg_destroy_context(s32);
 extern void jpeg_decode_tile(s32, u8 *, s32);
-extern s32 fx_rand_int(void);
 
 extern F5_PTR_CELL(void) g_jpeg_stream_done_buf;
 

@@ -1,6 +1,7 @@
 /* MATCHING TIER-1 GROUP TU (5 fns): stream_dma_descriptors_flush_to_rt + msx_strm_dma + stream_dma_queue_lazy_init + msx_strm_shutdown_dma + stream_dma_enqueue_no_wait
    union 0x40035c70..0x400360b4 (1092 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
+#include "bfn_funcs.h"
 
 /* --- member 0 (head): stream_dma_descriptors_flush_to_rt --- */
 
@@ -11,6 +12,7 @@ typedef struct {
     u32 c;
 } RtEntry;
 
+extern void osYieldThread(void);
 extern void osSendMesg(s32, s32, s32);
 extern s32 dcache_create_dirty_range(s32, s32);
 
@@ -23,12 +25,9 @@ extern s32 audio_sample_cache_block_ptr;
 extern u16 voice_rec_count_h;
 extern u32 voice_rt_tbl_pp;
 
-extern void hwDisableIrq(void);
-extern void hwEnableIrq(void);
 extern void osCreateMesgQueue();
 extern void os_inval_dcache(s32, s32);
 extern void osRecvMesg(s32, s32, s32);
-extern void osYieldThread(void);
 extern u32 mixer_post_update_cb_pp;
 extern s32 msx_strm_dma_msgq_buf;
 

@@ -5,7 +5,7 @@
 
 #include "bfn_constants.h"
 /* --- member 0 (head): InsertData --- */
-/* musyx: s_data.c (InsertData, inl_prev:InsertData, n64_ijim) */
+/* musyx: s_data.c (InsertData, inl_prev:InsertData, n64_bfn) */
 
 
 #pragma pack(2)
@@ -109,7 +109,7 @@ void InsertData(u16 id, void *data, u8 dataType, u8 remove) {
 
 
 /* --- member 1: sndPushGroup --- */
-/* musyx: s_data.c (sndPushGroup, inl_prev:sndPushGroup, n64_ijim) */
+/* musyx: s_data.c (sndPushGroup, inl_prev:sndPushGroup, n64_bfn) */
 
 
 static __inline__ void _ScanIDList_n64(u16 *ref, void *data, u8 dataType, u8 remove);
@@ -163,7 +163,7 @@ bool sndPushGroup(void *prj_data, u16 gid, void *samples, void *sdir, void *pool
 
 
 /* --- member 2: sndPopGroup --- */
-/* musyx: s_data.c (sndPopGroup, inl_prev:sndPopGroup, n64_ijim) */
+/* musyx: s_data.c (sndPopGroup, inl_prev:sndPopGroup, n64_bfn) */
 
 
 static __inline__ void _ScanIDList_n64_g2(u16 *ref, void *data, u8 dataType, u8 remove);
@@ -233,7 +233,7 @@ bool sndPopGroup(void) {
 
 
 /* --- member 3: sndSeqPlayEx --- */
-/* musyx: s_data.c (sndSeqPlayEx, iso:sndSeqPlayEx, n64_ijim) */
+/* musyx: s_data.c (sndSeqPlayEx, iso:sndSeqPlayEx, n64_bfn) */
 
 
 u32 sndSeqPlayEx(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 studio) {
@@ -280,7 +280,7 @@ void dataInitStack(void) {
 }
 
 /* --- member 5: seqPlaySong --- */
-/* musyx: s_data.c (seqPlaySong, iso:seqPlaySong, n64_ijim) */
+/* musyx: s_data.c (seqPlaySong, iso:seqPlaySong, n64_bfn) */
 
 
 u32 seqPlaySong(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 irq_call, u8 studio) {

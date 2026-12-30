@@ -1,4 +1,4 @@
-/* Merged Pure-C TU: overlay/game/shockwave_fx (26 TUs, profile=gcc2951_w32_o2_4300_asn64) */
+/* Merged Pure-C TU: overlay/fx/shockwave_fx (26 TUs, profile=gcc2951_w32_o2_4300_asn64) */
 #include "types.h"
 #include "bfn_constants.h"
 #include "ovl_enums.h"
@@ -7,6 +7,7 @@
 #include "actor_messages.h"
 #include "bfn_vec3f.h"
 #include "bfn_engine_structs.h"
+#include "bfn_globals.h"
 
 #define SFX_POLY_STRIDE_MASK         0x3F000000
 #define PARTICLE_FLAG_ANIMATED       0x08
@@ -443,8 +444,6 @@ typedef struct {
 } FrameCtx;
 
 extern s32 g_entity_list_targetable;
-extern u8 g_has_heightmap_terrain;
-extern u8 g_is_indoor_sector_level;
 extern f32 k_shockwave_scale_by_type[];
 extern F5_PTR_CELL(void) g_shock_sph_variants[];
 extern s32 g_ribbon_active_count;
@@ -455,7 +454,6 @@ extern F5ColorRGBA k_exhaust_color_ramp[];
 extern s32 g_flare_group_count;
 extern u8 g_flare_inst_free_stack[];
 extern u8 g_flare_inst_free_count;
-extern s32 g_frame_count;
 extern s32 g_flare_anim_frame;
 extern FlareInst g_flare_insts_base[];
 extern s32 g_flare_sprite_count;
@@ -463,7 +461,6 @@ extern FlareSprite g_flare_sprites[];
 extern F5_PTR_CELL(Transform30) g_flare_cam;
 extern F5_PTR_CELL(u16) g_flare_xform_free_stack;
 extern u16 g_flare_xform_free_count;
-extern u8 g_current_level_id;
 extern u32 k_sfx_model_names[];
 
 extern void *heap_alloc(s32, s32);
@@ -520,7 +517,6 @@ extern BfnHobModelDef *hob_model_find_simple(void *);
 extern s32 particle_emitter_create(s32);
 extern void particle_emitter_attach_actor(s32, s32, void *, f32);
 extern void particle_emitter_cfg_init(void *, void *, s32);
-extern u8 g_explo_texmat_ids[];
 extern F5Ptr32 g_particle_palettes;
 extern s32 hob_inst_submit_visible(void *, void *, s32, f32, s32);
 extern u32 actor_list_add(u32, void *);

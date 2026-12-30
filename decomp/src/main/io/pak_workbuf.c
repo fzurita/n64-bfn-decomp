@@ -1,6 +1,8 @@
 /* Merged Pure-C TU: main/io/pak_workbuf (3 TUs, profile=gcc2951_w32_o2_r4k_asn64) */
 #include "f5_main_ext_types.h"
 #include "types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 typedef enum PakPfsErr {
     PAK_PFS_OK               = 0,
@@ -81,6 +83,11 @@ typedef struct PakCfgMempak {
     u8 game_name[16];
 } PakCfgMempak;
 
+extern void *heap_alloc(u32, s32);
+extern void heap_free(void *);
+extern void mem_zero_dcache(void *, s32);
+extern void mem_fill_byte_fast(void *, s32, s32);
+    extern void c_memcpy();
 extern u32 engine_event_cb_pp;
 extern u8 g_pak_workbuf_initialized;
 extern s32 g_pak_eeprom_entry_stride;
@@ -91,18 +98,14 @@ extern u8 g_pak_eeprom_present;
 extern u8 pak_workbuf_eeprom_format_flag[];
 extern s32 pad_motor_ramp_tick_all_channels_msgq;
 extern s32 pad_type_entries;
-extern s32 g_pad_connected_bitmask;
 extern s32 drive_payload_data_len;
 extern OSPfs pak_pfs_entries[4];
 
-extern void *heap_alloc(u32, s32);
-extern void heap_free(void *);
 extern void event_gate_idle_stop_thread(void);
 extern void event_gate_reset_start_thread(void);
 extern s32 osEepromProbe(s32);
 extern s32 osEepromLongRead(void *, u8, void *, int);
 extern s32 bcmp(void *, void *, s32);
-extern void mem_zero_dcache(void *, s32);
 extern s32 osEepromLongWrite(void *, u8, void *, int);
 extern s32 osPfsInitPak(void *, OSPfs *, s32);
 extern s32 osPfsRepairId(OSPfs *);
@@ -113,7 +116,6 @@ extern s32 osPfsAllocateFile(OSPfs *, u16, u32, u8 *, u8 *, s32, s32 *);
 extern s32 osPfsDeleteFile(OSPfs *, u16, u32, u8 *, u8 *);
 extern s32 osPfsFindFile(OSPfs *, u16, u32, u8 *, u8 *, s32 *);
 extern s32 osPfsReadWriteFile(OSPfs *, s32, u8, s32, s32, u8 *);
-extern void mem_fill_byte_fast(void *, s32, s32);
 s32 invoke_engine_event_cb_if_set(s32 ev);
 void pak_workbuf_globals_bind(void);
 s32 drive_workbuf_copy_tag_dispatch(s32 slot_idx, void *src_data, s32 copy_len);
@@ -125,7 +127,6 @@ extern F5_PTR_CELL(void) g_pak_pad_status_ptr;
 
 s32 pak_workbuf_eeprom_format_verify(void *init_cfg, void *event_cb)
 {
-        extern void c_memcpy();
         extern u32 adler32();
 
     u32 header_words[16];
@@ -317,7 +318,6 @@ out_err:
 }
 
 s32 pak_mempak_write(s32 channel, s32 fileIdx, s32 unused, void *srcData, s32 copyLen) {
-    extern void c_memcpy(void *, const void *, s32);
     extern u32 adler32(u32, const void *, s32);
 
     u8 ext_name[4];
@@ -427,7 +427,6 @@ out_ret:
 }
 
 s32 pak_mempak_read(s32 channel, s32 fileIdx, void *dstData, s32 copyLen) {
-    extern void c_memcpy(void *, const void *, s32);
     extern u32 adler32(u32, const void *, s32);
 
     u8 ext_name[4];
@@ -563,7 +562,6 @@ void pak_workbuf_globals_bind(void)
 }
 
 s32 drive_workbuf_copy_tag_dispatch(s32 slot_idx, void *src_data, s32 copy_len) {
-    extern void c_memcpy();
     extern u32 adler32();
 
     WorkHdr *hdr = (WorkHdr *)g_pak_io_workbuf_ptr;
@@ -583,7 +581,6 @@ s32 drive_workbuf_copy_tag_dispatch(s32 slot_idx, void *src_data, s32 copy_len) 
 }
 
 s32 drive_workbuf_read_crc_verify_copy(s32 slot_idx, void *dst_buf, s32 copy_len) {
-    extern void c_memcpy();
     extern u32 adler32();
 
     WorkHdr *hdr;

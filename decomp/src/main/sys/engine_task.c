@@ -3,15 +3,18 @@
 #include "f5_main_ext_types.h"
 #include "f5_main_types.h"
 #include "types.h"
+#include "bfn_globals.h"
+#include "bfn_funcs.h"
 
 /* --- member 0 (head): engine_task_alloc --- */
 
 
+extern void * heap_alloc(u32, u16);
+extern void mem_zero_dcache(void *ptr, s32 size);
+extern void heap_free(void *);
 extern s32 engine_task_id_counter;
 extern F5Ptr32 engine_task_roster;
 
-extern void * heap_alloc(u32, u16);
-extern void mem_zero_dcache(void *ptr, s32 size);
 extern void osCreateMesgQueue();
 extern void osCreateThread(void *thread, s32 id, void *entry, void *arg, void *sp, s32 prio);
 
@@ -20,8 +23,6 @@ extern s32 osJamMesg();
 extern s32 osRecvMesg();
 extern s32 osSendMesg();
 extern void osDestroyThread(void *);
-extern void heap_free(void *);
-extern u32 os_running_thread;
 
 EngineTaskRec *engine_task_alloc(u16 msgCountU16, s32 stackSizeBytes, u8 priorityU8, void *entryFuncPtr) {
     u16 n_msgs;
