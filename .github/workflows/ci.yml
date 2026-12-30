@@ -39,6 +39,20 @@ jobs:
             echo "ERROR: Host-specific path or private network reference leaked!" >&2
             exit 1
           fi
+          # No proprietary Nintendo/SGI SDK notices, SGI CVS tags, or retail MusyX LUT / credits blobs
+          if git grep -inE '(UNPUBLISHED PROPRIETARY|Silicon Graphics|trade secret of NINTENDO|exdisk2|cvsmdev|N64OS|Copyright[^a-zA-Z0-9]{0,12}(\(C\) )?(19|20)[0-9]{2}[, 0-9-]*Nintendo|#ident|\$(Source|Revision|Author|Header):|kMsxResampleLut|0x0?c39,\s*\(int16_t\)0x66ad|k_str_credits_text)' -- ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Proprietary SDK notice, CVS tag, or retail data blob detected!" >&2
+            exit 1
+          fi
+          # No tracked NUL-byte binary files outside docs/images/*.png
+          python3 -c '
+          import subprocess, sys
+          bad = [f for f in subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+                 if not (f.startswith("docs/images/") and f.endswith(".png")) and b"\x00" in open(f, "rb").read()]
+          if bad:
+              print("ERROR: Unexpected binary tracked files detected:", bad, file=sys.stderr)
+              sys.exit(1)
+          '
           # Verify pure-metadata config JSONs parse cleanly
           python3 -c 'import json; json.load(open("decomp/config/rom_extract_manifest.json")); json.load(open("decomp/config/asset_codecs.json")); json.load(open("decomp/config/segments.json"))'
 
