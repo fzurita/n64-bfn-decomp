@@ -2065,8 +2065,8 @@
    "section": ".ovl.text",
    "text_vma": "0x4108ed40",
    "text_size": 4956,
-   "rodata_vma": "0x40056bc0",
-   "rodata_size": 5588,
+   "rodata_vma": "0x40057f50",
+   "rodata_size": 580,
    "rodata_seg": "main_data"
   },
   {

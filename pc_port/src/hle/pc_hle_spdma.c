@@ -195,6 +195,8 @@ static void msx_ensure_resample_lut(void)
         else if (addr < 0x00800000u)
             src = (const uint8_t *)pc_guest_ptr(0x80000000u | addr);
         if (src) {
+            /* .main.data words covering msx_hw_ucode_data are 32-bit swapped
+             * by pc_loader (elem_size=4), so each host u32 holds (hi16<<16)|lo16. */
             for (unsigned w = 0; w < 128u; ++w) {
                 uint32_t v;
                 memcpy(&v, src + w * 4u, 4u);
@@ -602,8 +604,8 @@ static void msx_mix_voice_samples(msx_state_t *st, const uint8_t *sub,
     int16_t *dsts[4] = { st->left, st->right, st->cc0, st->e50 };
     int16_t v4[4] = { 0, 0, 0, 0 };
 
+    msx_ensure_resample_lut();
     for (unsigned i = 0; i < MSX_FRAMES; ++i) {
-        msx_ensure_resample_lut();
         const int16_t *lut = s_msx_resample_lut + ((pitch_accu & 0xfc00u) >> 8);
         sample_idx += (int32_t)(pitch_accu >> 16);
         pitch_accu = (pitch_accu & 0xffffu) + pitch_step;

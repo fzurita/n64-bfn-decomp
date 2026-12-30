@@ -88,6 +88,8 @@ extern BfCanvasCtx g_ui_canvas_ctx;
 extern F5_PTR_CELL(BfCaptionCtx) g_font_banks[4];
 extern u8 k_credits_font_rgb[];
 extern F5_PTR_CELL(u8) k_credits_font_bank_id;
+extern const char k_str_credits[];
+extern const char k_str_medal_sh[];
 
 extern void *fade_record_create(u16);
 extern BfTextPageObj *backdrop_jpeg_create(const char *, s32, s16, s16, s16, s16);
@@ -102,7 +104,6 @@ void credits_update(BfCreditsCtx *credits, f32 master_alpha, f32 dt);
 s32 credits_layout_page(BfCreditsCtx *credits);
 s32 credits_scroll_step(BfCreditsCtx *credits, f32 dt);
 void credits_scroll_buffers_alloc(BfCreditsCtx *credits);
-
 
 extern void ui_layer_list_set_visible(void *, s32, u8);
 extern void *font_slot_set_string(u16, s32, u16, f32, f32);
@@ -142,7 +143,7 @@ void ui_credits_run(void) {
     render_state_operand_a_select_from_table(0);
     render_state_operand_b_select_from_table(0);
     F5_PTR_SET(g_credits_layer_list, void, fade_record_create(8));
-    F5_PTR_SET(g_credits_backdrop, BfTextPageObj, backdrop_jpeg_create("credits", 2, 0x40, 0x1E, 0, 0));
+    F5_PTR_SET(g_credits_backdrop, BfTextPageObj, backdrop_jpeg_create(k_str_credits, 2, 0x40, 0x1E, 0, 0));
     backdrop_layer = F5_PTR_GET(F5_PTR_GET(g_credits_backdrop, BfTextPageObj)->layer, BfLayerRec);
     backdrop_layer->pos_x = -320.0f;
     backdrop_layer->pos_y = -150.0f;
@@ -152,7 +153,7 @@ void ui_credits_run(void) {
     state = CREDITS_SCREEN_ACTIVE;
     done = 0;
     ui_layer_list_set_visible(F5_PTR_GET(g_ui_fade_handle, void), backdrop_layer, 1);
-    F5_PTR_SET(g_credits_mask_layer, BfLayerRec, F5_PTR_GET(backdrop_load_tiled("medal_sh", 0x40, 0x40, 1)->layer, BfLayerRec));
+    F5_PTR_SET(g_credits_mask_layer, BfLayerRec, F5_PTR_GET(backdrop_load_tiled(k_str_medal_sh, 0x40, 0x40, 1)->layer, BfLayerRec));
     F5_PTR_GET(g_credits_mask_layer, BfLayerRec)->flags |= 0x02400003;
     F5_PTR_GET(g_credits_mask_layer, BfLayerRec)->color.r = 0;
     F5_PTR_GET(g_credits_mask_layer, BfLayerRec)->color.g = 0;

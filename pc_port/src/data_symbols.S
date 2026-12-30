@@ -3002,6 +3002,10 @@
     .set   msx_hw_ucode_boot_start, 0x40001080
     .globl msx_hw_ucode_data
     .set   msx_hw_ucode_data, 0x4004e9d0
+    .globl k_str_credits
+    .set   k_str_credits, 0x40057f3c
+    .globl k_str_medal_sh
+    .set   k_str_medal_sh, 0x40057f44
     .globl msx_kf
     .set   msx_kf, 0x4004e860
     .globl msx_newsmp

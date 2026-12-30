@@ -1986,7 +1986,7 @@
    "section": ".main.data",
    "vma": "0x40056bb8",
    "rom_off": 358328,
-   "size": 8,
+   "size": 5016,
    "symbols": [],
    "relocs": []
   },
