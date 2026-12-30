@@ -100,11 +100,6 @@ typedef struct {
 } TargetCraftPilotState;
 
 typedef struct {
-    u8 pad0[0x110];
-    s32 secondary_weapon;
-} TargetCraftSecWpn;
-
-typedef struct {
     Vec3f pos;
     Vec3f dir;
     Vec3f up;
@@ -299,7 +294,7 @@ void hud_target_craft_state(u8 player_idx, s32 load_textures, s32 unused_arg, s3
 
     BfnPlayerCraftSlot *craft_obj;
     if (player_idx == 0) {
-        switch (F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], TargetCraftSecWpn)->secondary_weapon) {
+        switch (F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->secondary_weapon) {
         case CRAFT_GIAN_SPEEDER: case CRAFT_FLASH_SPEEDER: upgrade_tier = get_bit((u16)((BfnPlayerCraftMgr *)g_player_craft_mgr)->bonus_flags, 2);
         break;
         case CRAFT_TF_GUNBOAT: case CRAFT_AAT_TANK: upgrade_tier = get_bit((u16)((BfnPlayerCraftMgr *)g_player_craft_mgr)->bonus_flags, 3);
@@ -311,7 +306,7 @@ void hud_target_craft_state(u8 player_idx, s32 load_textures, s32 unused_arg, s3
         }
     }
     craft_obj = F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot);
-    hud_target_entry_init(player_idx, (u8)((TargetCraftSecWpn *)craft_obj)->secondary_weapon, F5_PTR_GET(craft_obj->state, TargetCraftPilotState)->ammo, upgrade_tier, load_textures);
+    hud_target_entry_init(player_idx, (u8)craft_obj->secondary_weapon, F5_PTR_GET(craft_obj->state, TargetCraftPilotState)->ammo, upgrade_tier, load_textures);
 }
 
 void hud_target_visibility(void) {

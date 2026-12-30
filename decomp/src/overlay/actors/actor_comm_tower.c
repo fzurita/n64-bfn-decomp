@@ -17,14 +17,6 @@ typedef struct {
     f32 pivot_z;
 } TowerNodeAnim;
 typedef struct {
-    u8 pad_00[4];
-    F5Mtx3x4 mtx;
-} TowerMtxBuf;
-typedef struct {
-    u8 pad_00[0xC];
-    F5_PTR_CELL(TowerMtxBuf) mtx_buf;
-} TowerNode;
-typedef struct {
     u8 pad_00[0x10];
     Vec3f spawn_pos;
     f32 rot_x;
@@ -55,10 +47,10 @@ typedef struct {
     u8 pad_1c[0x18];
     Vec3f vel;
     F5_PTR_CELL(TowerNodeAnim) rot0_anim;
-    F5_PTR_CELL(TowerNode) rot0_node;
+    F5_PTR_CELL(BfnHobPartNode) rot0_node;
     s32 rot0_dir;
     F5_PTR_CELL(TowerNodeAnim) rot1_anim;
-    F5_PTR_CELL(TowerNode) rot1_node;
+    F5_PTR_CELL(BfnHobPartNode) rot1_node;
     s32 rot1_dir;
     f32 rot0_t;
     f32 rot1_t;
@@ -69,14 +61,6 @@ typedef struct {
     u8 sfx_emitter[0x44];
     u8 sfx_active;
 } TowerState;
-typedef struct {
-    u8 pad_00[4];
-    s32 attacker_id;
-    u8 pad_08[2];
-    u16 dmg;
-    u8 pad_0c[0xC];
-    F5_PTR_CELL(u8) impact;
-} TowerHitMsg;
 typedef struct {
     Vec3f origin;
     Vec3f dir;
@@ -100,7 +84,7 @@ extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void hob_inst_destroy(BfnHobInst *);
 extern s32 hob_inst_submit_visible(void *, BfnHobInst *, s32, f32, s32);
 extern void hob_inst_set_destroyed_lod(BfnHobInst *);
-extern TowerNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, F5_PTR_CELL(TowerNodeAnim) *);
+extern BfnHobPartNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, F5_PTR_CELL(TowerNodeAnim) *);
 extern Vec3f *hob_inst_get_bounds(BfnHobInst *);
 extern void actor_list_add(s32, BfnActorEntry *);
 extern void actor_list_remove(s32, BfnActorEntry *);
@@ -110,7 +94,7 @@ extern void matrix_scatter_copy_orthonormalize(void *, void *);
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern void static_obj_compute_lighting(TowerSpawn *, Vec3f *, s32);
 extern void hob_inst_set_rgba_clamped(BfnHobInst *, void *);
-extern void hob_node_eval_world_mtx(void *, TowerNode *);
+extern void hob_node_eval_world_mtx(void *, BfnHobPartNode *);
 extern s32 terrain_raycast(void *, void *, void *, s32);
 extern void model_asset_load_by_name(const char *);
 extern void spawn_grid_insert_obj(TowerSpawn *);
@@ -133,7 +117,7 @@ extern void rot_matrix_angle_neg_call(TowerMtx4x4 *, f32);
 extern void rot_matrix_angle_scaled_call(TowerMtx4x4 *, f32);
 extern void mtx34_mul(F5Mtx3x4 *, TowerMtx4x4 *, F5Mtx3x4 *);
 void comm_tower_update_warning_light(TowerState *state, f32 dt);
-void comm_tower_apply_node_rotation(TowerNodeAnim *anim, TowerNode *node, f32 angle_deg, u32 axis);
+void comm_tower_apply_node_rotation(TowerNodeAnim *anim, BfnHobPartNode *node, f32 angle_deg, u32 axis);
 
 static inline BfnPlayerCraftMgr *get_tower_player_mgr(void) {
     return &g_player_craft_mgr;
@@ -195,16 +179,16 @@ s32 actor_comm_tower_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_d
         state->rot1_dir = 1;
 
         {
-            TowerNode *node;
+            BfnHobPartNode *node;
             node = hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model, BfnHobInst), "rot0", &found_anim);
-            F5_PTR_SET(state->rot0_node, TowerNode, node);
+            F5_PTR_SET(state->rot0_node, BfnHobPartNode, node);
             F5_PTR_SET(state->rot0_anim, TowerNodeAnim, F5_PTR_GET(found_anim, TowerNodeAnim));
-            F5_PTR_GET(node->mtx_buf, TowerMtxBuf)->mtx = F5_PTR_GET(found_anim, TowerNodeAnim)->base_mtx;
+            F5_PTR_GET(node->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(found_anim, TowerNodeAnim)->base_mtx;
 
             node = hob_inst_find_node_by_name(F5_PTR_GET(actor_obj->model, BfnHobInst), "rot1", &found_anim);
-            F5_PTR_SET(state->rot1_node, TowerNode, node);
+            F5_PTR_SET(state->rot1_node, BfnHobPartNode, node);
             F5_PTR_SET(state->rot1_anim, TowerNodeAnim, F5_PTR_GET(found_anim, TowerNodeAnim));
-            F5_PTR_GET(node->mtx_buf, TowerMtxBuf)->mtx = F5_PTR_GET(found_anim, TowerNodeAnim)->base_mtx;
+            F5_PTR_GET(node->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(found_anim, TowerNodeAnim)->base_mtx;
         }
 
         model_flares_attach(F5_PTR_GET(state->inst, BfnHobInst));
@@ -229,17 +213,17 @@ s32 actor_comm_tower_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_d
         spawn_grid_insert_obj(F5_PTR_GET(state->spawn, TowerSpawn));
         return 1;
     case ACTOR_MSG_UPDATE: {
-        TowerNode *node;
+        BfnHobPartNode *node;
         TowerNodeAnim *anim;
         f32 rot1_frac;
         f32 rot1_smooth;
         f32 rot0_frac;
         f32 rot0_smooth;
 
-        node = F5_PTR_GET(state->rot1_node, TowerNode);
+        node = F5_PTR_GET(state->rot1_node, BfnHobPartNode);
         anim = F5_PTR_GET(state->rot1_anim, TowerNodeAnim);
         state->rot1_t += *(f32 *) event_data;
-        F5_PTR_GET(node->mtx_buf, TowerMtxBuf)->mtx = anim->base_mtx;
+        F5_PTR_GET(node->mtx_buf, BfnHobMtxBuf)->mtx = anim->base_mtx;
         rot1_frac = state->rot1_t / F5_PTR_GET(state->spawn, TowerSpawn)->rot1_period;
         rot1_smooth = (3.0f - 2.0f * rot1_frac) * rot1_frac * rot1_frac;
         if (rot1_smooth > 1.0f) {
@@ -254,10 +238,10 @@ s32 actor_comm_tower_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_d
         }
         comm_tower_apply_node_rotation(anim, node, F5_PTR_GET(state->spawn, TowerSpawn)->rot1_base + rot1_smooth * F5_PTR_GET(state->spawn, TowerSpawn)->rot1_range, AXIS_X);
 
-        node = F5_PTR_GET(state->rot0_node, TowerNode);
+        node = F5_PTR_GET(state->rot0_node, BfnHobPartNode);
         anim = F5_PTR_GET(state->rot0_anim, TowerNodeAnim);
         state->rot0_t += *(f32 *) event_data;
-        F5_PTR_GET(node->mtx_buf, TowerMtxBuf)->mtx = anim->base_mtx;
+        F5_PTR_GET(node->mtx_buf, BfnHobMtxBuf)->mtx = anim->base_mtx;
         rot0_frac = state->rot0_t / F5_PTR_GET(state->spawn, TowerSpawn)->rot0_period;
         rot0_smooth = (3.0f - 2.0f * rot0_frac) * rot0_frac * rot0_frac;
         if ((f64) rot0_smooth > 1.0) {
@@ -285,11 +269,11 @@ s32 actor_comm_tower_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_d
         }
         return 1;
     case ACTOR_MSG_DAMAGE: {
-        TowerHitMsg *hit = (TowerHitMsg *) event_data;
-        if (F5_PTR_GET(hit->impact, u8) != NULL) {
-            spark_burst_spawn(F5_PTR_GET(hit->impact, u8) + 4, 0.8f, 1.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id, 25.0f);
+        BfnHitEventMsg *hit = (BfnHitEventMsg *) event_data;
+        if (F5_PTR_GET(hit->impact, BfnHitImpactData) != NULL) {
+            spark_burst_spawn(&F5_PTR_GET(hit->impact, BfnHitImpactData)->pos, 0.8f, 1.0f, 2.0f, 0.5f, 0, F5_PTR_GET(actor_obj->model, BfnHobInst)->sector_id, 25.0f);
         }
-        F5_PTR_GET(state->spawn, TowerSpawn)->hp -= hit->dmg;
+        F5_PTR_GET(state->spawn, TowerSpawn)->hp -= hit->damage;
         if (F5_PTR_GET(state->spawn, TowerSpawn)->hp <= 0) {
             s32 player_idx;
             if (state->sfx_active != 0) {
@@ -334,7 +318,7 @@ void comm_tower_update_warning_light(TowerState *state, f32 dt) {
     TowerColorRGB light_color;
 
     state->beam_timer -= dt;
-    hob_node_eval_world_mtx(node_world_mtx, F5_PTR_GET(state->rot1_node, TowerNode));
+    hob_node_eval_world_mtx(node_world_mtx, F5_PTR_GET(state->rot1_node, BfnHobPartNode));
     matrix_scatter_copy_orthonormalize(&beam_ray, node_world_mtx);
     if (state->beam_timer != 0.0f) {
         beam_ray.scaled = beam_ray.dir;
@@ -371,7 +355,7 @@ void comm_tower_update_warning_light(TowerState *state, f32 dt) {
     dyn_light_spawn_attached(&light_pos, F5_PTR_GET(state->spawn, TowerSpawn)->light_id, &light_color, INVALID_IDX_U16, 0x10, 0.7f);
 }
 
-void comm_tower_apply_node_rotation(TowerNodeAnim *anim, TowerNode *node, f32 angle_deg, u32 axis) {
+void comm_tower_apply_node_rotation(TowerNodeAnim *anim, BfnHobPartNode *node, f32 angle_deg, u32 axis) {
     TowerMtx4x4 rot_mtx;
     F5Mtx3x4 composed_mtx;
 
@@ -393,6 +377,6 @@ void comm_tower_apply_node_rotation(TowerNodeAnim *anim, TowerNode *node, f32 an
     if (anim->flags & HOB_XFORM_PIVOT) {
         vec3_add_inplace(&rot_mtx, anim->pivot_x, anim->pivot_y, anim->pivot_z);
     }
-    mtx34_mul(&F5_PTR_GET(node->mtx_buf, TowerMtxBuf)->mtx, &rot_mtx, &composed_mtx);
-    F5_PTR_GET(node->mtx_buf, TowerMtxBuf)->mtx = composed_mtx;
+    mtx34_mul(&F5_PTR_GET(node->mtx_buf, BfnHobMtxBuf)->mtx, &rot_mtx, &composed_mtx);
+    F5_PTR_GET(node->mtx_buf, BfnHobMtxBuf)->mtx = composed_mtx;
 }

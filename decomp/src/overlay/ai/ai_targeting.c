@@ -53,10 +53,6 @@ typedef struct {
     f32 radius_sq;
 } AiSphere;
 typedef struct {
-    u8 pad0[0x54];
-    F5_PTR_CELL(s32) group_lists;
-} AiLevelData;
-typedef struct {
     u8 pad0[0x1C];
     f32 rot_x;
     f32 rot_y;
@@ -162,12 +158,6 @@ typedef struct {
     f32 cooldown_time;
 } AiScriptWeaponDef;
 typedef struct {
-    u8 pad0[4];
-    s32 target_id;
-    u8 pad8[2];
-    u16 damage;
-} AiDamageEventView;
-typedef struct {
 #ifdef PC_PORT
     /* PC_PORT: AiScriptWeaponDef.forced_target_word at +0x00 is a 32-bit s32 (swapped as u32
      * by pc_asset_endian.c). N64 R4300 is big-endian, so GCC 2.95.1 folded (u16)forced_target_word
@@ -180,7 +170,7 @@ typedef struct {
 #endif
 } AiScriptWeaponHighView;
 
-extern F5_PTR_CELL(AiLevelData) g_level_data;
+extern F5_PTR_CELL(BfnLevelDataHdr) g_level_data;
 extern s32 g_entity_type_lists[];
 extern s32 g_ai_aggression_level;
 extern s32 k_ai_player_target_chance[];
@@ -254,7 +244,7 @@ s32 ai_find_target_in_group(ActorTarget *actor, s32 group_idx) {
     f32 bestDist;
     s32 bestId;
 
-    i = script_expand_entity_group(list, 0x14, F5_PTR_GET(F5_PTR_GET(g_level_data, AiLevelData)->group_lists, s32)[group_idx - 1], 0);
+    i = script_expand_entity_group(list, 0x14, F5_PTR_GET(F5_PTR_GET(g_level_data, BfnLevelDataHdr)->obj_records, s32)[group_idx - 1], 0);
     if (i <= 0) {
         return 0xFFFF;
     }
@@ -1334,7 +1324,7 @@ f32 ai_get_hp_percent(ActorTarget *actor) {
     }
 }
 
-s32 ai_apply_damage(ActorTarget *ai_state, AiDamageEventView *hit) {
+s32 ai_apply_damage(ActorTarget *ai_state, BfnHitEventMsg *hit) {
     s32 hp;
     u16 dmg = hit->damage;
 
@@ -1350,7 +1340,7 @@ s32 ai_apply_damage(ActorTarget *ai_state, AiDamageEventView *hit) {
         s32 target;
         actor_ai_on_death(ai_state);
         target = g_player_actor_id;
-        if (hit->target_id == target && ai_get_faction(ai_state) == AI_FACTION_ENEMY) {
+        if (hit->attacker_id == target && ai_get_faction(ai_state) == AI_FACTION_ENEMY) {
             g_mission_outcome.kills++;
         }
         return 1;

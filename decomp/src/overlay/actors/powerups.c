@@ -53,16 +53,6 @@ typedef struct {
 } PowerupSpawn;
 
 typedef struct {
-    u8 pad_00[4];
-    f32 m[12];
-} PowerupMtxBuf;
-
-typedef struct {
-    u8 pad_00[0xC];
-    F5_PTR_CELL(PowerupMtxBuf) mtx_buf;
-} PowerupNode;
-
-typedef struct {
     u8 pad_00[0x44];
     s32 flags;
     Vec3f pivot;
@@ -77,7 +67,7 @@ typedef struct {
     Vec3f pose;
     u8 pad_14[0x2C - 0x14];
     Vec3f vel;
-    F5_PTR_CELL(PowerupNode) spin_node;
+    F5_PTR_CELL(BfnHobPartNode) spin_node;
     F5_PTR_CELL(PowerupAnimXform) spin_anim;
     f32 pickup_radius;
     f32 cur_scale;
@@ -107,7 +97,7 @@ extern BfnMissionOutcome g_mission_outcome;
 extern void pose_set_euler(Vec3f *, f32, f32, f32);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void pose_to_mtx34_scaled(void *, Vec3f *, f32);
-extern PowerupNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, PowerupAnimXform **);
+extern BfnHobPartNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, PowerupAnimXform **);
 extern void spawn_grid_insert_obj(PowerupSpawn *);
 extern void hob_inst_destroy(BfnHobInst *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
@@ -155,8 +145,8 @@ s32 actor_powerup_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data
         work_val *= F5_PTR_GET(F5_PTR_GET(state->inst, BfnHobInst)->def, BfnHobModelDef)->model_scale;
         state->pickup_radius = F5_PTR_GET(F5_PTR_GET(state->inst, BfnHobInst)->def, BfnHobModelDef)->bound_radius * work_val;
         actor_list_add(g_entity_list_targetable, actor_obj);
-        F5_PTR_SET(state->spin_node, PowerupNode, NULL);
-        F5_PTR_SET(state->spin_node, PowerupNode, hob_inst_find_node_by_name(F5_PTR_GET(state->inst, BfnHobInst), "PwrUp", &state->spin_anim));
+        F5_PTR_SET(state->spin_node, BfnHobPartNode, NULL);
+        F5_PTR_SET(state->spin_node, BfnHobPartNode, hob_inst_find_node_by_name(F5_PTR_GET(state->inst, BfnHobInst), "PwrUp", &state->spin_anim));
         sound_push_song_group(POWERUP_STINGER_SONG_ID);
         sound_load_song_data(POWERUP_STINGER_SONG_ID);
         return 1;
@@ -247,7 +237,7 @@ s32 actor_powerup_handler(BfnActorEntry *actor_obj, u16 msg_id, void *event_data
     }
     case ACTOR_MSG_DRAW: {
         PowerupAnimXform *spin_anim = F5_PTR_GET(state->spin_anim, PowerupAnimXform);
-        void *node_mtx = F5_PTR_GET(F5_PTR_GET(state->spin_node, PowerupNode)->mtx_buf, PowerupMtxBuf)->m;
+        void *node_mtx = &F5_PTR_GET(F5_PTR_GET(state->spin_node, BfnHobPartNode)->mtx_buf, BfnHobMtxBuf)->mtx;
         matrix_identity_init(node_mtx);
         if (spin_anim->flags & HOB_XFORM_PIVOT) {
             vec3_add_inplace(node_mtx, -spin_anim->pivot.x, -spin_anim->pivot.y, -spin_anim->pivot.z);

@@ -4,6 +4,7 @@
 #include "bfn_constants.h"
 #include "ovl_enums.h"
 #include "n64_pad.h"
+#include "bfn_engine_structs.h"
 #include "bfn_globals.h"
 #include "bfn_funcs.h"
 
@@ -71,11 +72,6 @@ typedef struct JukeboxBg {
     u8 pad_00[0x0C];
     F5_PTR_CELL(JukeboxSprite) sprite;
 } JukeboxBg;
-typedef struct JukeboxDisplayCfg {
-    u8 pad_00[0x08];
-    s16 w;
-    s16 h;
-} JukeboxDisplayCfg;
 typedef struct {
     /* 0x00 */ s16 x;
     /* 0x02 */ s16 y;
@@ -251,12 +247,12 @@ void ui_jukebox_run(s32 run_mode) {
     track_fade = 0.0f;
     {
         JukeboxSprite *bg_sprite = F5_PTR_GET(bg->sprite, JukeboxSprite);
-        bg_sprite->x = (f32)(-((JukeboxDisplayCfg *)g_display_cfg)->w / 2);
+        bg_sprite->x = (f32)(-((BfnDisplayCfg *)g_display_cfg)->w / 2);
         menu_alpha = 0.0f;
-        bg_sprite->y = (f32)(-((JukeboxDisplayCfg *)g_display_cfg)->h / 2);
+        bg_sprite->y = (f32)(-((BfnDisplayCfg *)g_display_cfg)->h / 2);
         bg_sprite->flags |= JUKEBOX_SPRITE_FLAG_VISIBLE;
         do {
-            ui_jukebox_fonts_init(bg_sprite, ((JukeboxDisplayCfg *)g_display_cfg));
+            ui_jukebox_fonts_init(bg_sprite, ((BfnDisplayCfg *)g_display_cfg));
         } while (0);
     }
 
@@ -606,7 +602,7 @@ void ui_jukebox_assets_load(void) {
     hdr.width = 0x40;
     hdr.height = 0x20;
     hdr.version = 2;
-    count = (((JukeboxDisplayCfg *)g_display_cfg)->w * ((JukeboxDisplayCfg *)g_display_cfg)->h) / 2048;
+    count = (((BfnDisplayCfg *)g_display_cfg)->w * ((BfnDisplayCfg *)g_display_cfg)->h) / 2048;
 
     while (1) {
         u16 *msg = blocking_acquire_wrapper(g_jukebox_task_handle);

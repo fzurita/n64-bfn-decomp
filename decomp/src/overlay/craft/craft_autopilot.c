@@ -60,11 +60,6 @@ typedef struct {
 } DockTargetPose;
 
 typedef struct {
-    u8 pad0[0x10];
-    Vec3f pos;
-} SteerTargetObj;
-
-typedef struct {
     /* 0x000 */ Vec3f pos;
     /* 0x00C */ Vec3f fwd;
     /* 0x018 */ Vec3f up;
@@ -88,7 +83,7 @@ typedef struct {
     /* 0x344 */ u8 pad344[4];
     /* 0x348 */ Vec3f fallback_dir;
     /* 0x354 */ u8 pad354[0x10];
-    /* 0x364 */ F5_PTR_CELL(SteerTargetObj) safe_target;
+    /* 0x364 */ F5_PTR_CELL(BfnLevelObjRec) safe_target;
     /* 0x368 */ u8 pad368[0x14];
     /* 0x37C */ HangarXform target_xform;
     /* 0x3AC */ u32 hangar_idx;
@@ -229,8 +224,8 @@ void craft_steer_toward_safe_point(BfnPlayerCraftMgr *mgr, u32 idx) {
     PlayerCraftSlot *ship = get_ship(mgr, idx);
     PlayerCraftState *sub = F5_PTR_GET(get_ship(mgr, idx)->ship, PlayerCraftState);
 
-    if (F5_PTR_GET(sub->safe_target, SteerTargetObj) != NULL) {
-        *(Vec3f *)&dir = F5_PTR_GET(sub->safe_target, SteerTargetObj)->pos;
+    if (F5_PTR_GET(sub->safe_target, BfnLevelObjRec) != NULL) {
+        *(Vec3f *)&dir = F5_PTR_GET(sub->safe_target, BfnLevelObjRec)->pos;
     } else {
         *(Vec3f *)&dir = sub->last_safe_pos;
     }

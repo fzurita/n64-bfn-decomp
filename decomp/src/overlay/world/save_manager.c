@@ -110,11 +110,6 @@ typedef struct BfnCanvasCtx {
     f32 mtx[4][4];
     u8 pad_74[0x4C];
 } BfnCanvasCtx;
-typedef struct BfnModeGfxCfg {
-    u8 pad_00[8];
-    u16 w;
-    u16 h;
-} BfnModeGfxCfg;
 
 extern s32 g_data_drive;
 extern s32 k_str_data_2;
@@ -126,7 +121,7 @@ extern F5_PTR_CELL(const u8) k_default_highscore_names[];
 extern u8 g_game_ctx_pak_write_latch;
 extern s32 g_game_ctx_level_medals;
 extern u8 g_game_ctx_slot_uid;
-extern BfnModeGfxCfg g_display_cfg;
+extern BfnDisplayCfg g_display_cfg;
 extern s32 k_str_eep;
 extern s32 g_eeprom_async_mutex;
 extern s32 g_boot_arg_ptr;

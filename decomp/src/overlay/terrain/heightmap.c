@@ -42,11 +42,6 @@ typedef struct {
 } HmapFileHdr;
 
 typedef struct {
-    u8 pad_00[0x80];
-    Vec3f cam_pos;
-} HmapRingCamera;
-
-typedef struct {
     u8 pad_00[0x44C];
     f32 light_color;
     u8 light_r;
@@ -481,8 +476,8 @@ void heightmap_ring_scroll(s32 new_tx, s32 new_tz, s32 move_east, s32 move_north
 void heightmap_ring_update(BfnRenderDrawCtx *view) {
 
     F5Vec2fPadded cam_grid;
-    HmapRingCamera *cam = (HmapRingCamera *)F5_PTR_GET(view->cam, void);
-    f32 grid_x = (cam->cam_pos.x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
+    BfnCamFrustum *cam = (BfnCamFrustum *)F5_PTR_GET(view->cam, void);
+    f32 grid_x = (cam->origin.x + ((BfnTerrainState *)g_terrain_state)->neg_origin.x) * ((BfnTerrainState *)g_terrain_state)->inv_scale.x * 0.25f;
     f32 grid_z;
     s32 move_east;
     s32 move_north;
@@ -495,7 +490,7 @@ void heightmap_ring_update(BfnRenderDrawCtx *view) {
     s32 prev_tz;
 
     cam_grid.x = grid_x;
-    grid_z = (cam->cam_pos.z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
+    grid_z = (cam->origin.z + ((BfnTerrainState *)g_terrain_state)->neg_origin.z) * ((BfnTerrainState *)g_terrain_state)->inv_scale.z * 0.25f;
     move_east = 1;
     cam_grid.y = grid_z;
     if (!(((Vec2f *)g_hmap_prev_cam_xz)->x < grid_x)) {

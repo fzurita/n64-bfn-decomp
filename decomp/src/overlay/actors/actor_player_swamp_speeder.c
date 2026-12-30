@@ -7,17 +7,6 @@
 #include "bfn_funcs.h"
 
 typedef struct {
-    u8 pad_00[0x24];
-    Vec3f vel;
-} SwampWakeVel;
-typedef struct {
-    u8 pad_00[0x30];
-    F5_PTR_CELL(void) model_inst;
-    u8 pad_34[0x448];
-    f32 wake_timer;
-    f32 smoothed_spd;
-} SwampWakeState;
-typedef struct {
     Vec3f pos;
     Vec3f dir;
     u8 pad_18[0xC];
@@ -39,11 +28,11 @@ extern s32 player_craft_render();
 extern s32 player_craft_cleanup_resources();
 extern s32 craft_damage_fx_spawn();
 
-void actor_player_swamp_speeder_update_wake(BfnActorEntry *actor_obj, SwampWakeState *state_obj, f32 delta_time) {
+void actor_player_swamp_speeder_update_wake(BfnActorEntry *actor_obj, BFNPlayerCraftState *state_obj, f32 delta_time) {
     SwampWakeSample hp_idx;
     f32 val;
     s32 i;
-    SwampWakeVel *v;
+    BFNPlayerCraftState *v;
 
     state_obj->wake_timer -= delta_time;
     if (state_obj->wake_timer <= 0.0f) {
@@ -54,8 +43,8 @@ void actor_player_swamp_speeder_update_wake(BfnActorEntry *actor_obj, SwampWakeS
         char *str = "wk_X";
 #endif
         state_obj->wake_timer = 0.05f;
-        v = F5_PTR_GET(actor_obj->pose, SwampWakeVel);
-        val = sqrtf(v->vel.x * v->vel.x + v->vel.z * v->vel.z) / 100.0f;
+        v = F5_PTR_GET(actor_obj->pose, BFNPlayerCraftState);
+        val = sqrtf(v->velocity_x * v->velocity_x + v->velocity_z * v->velocity_z) / 100.0f;
         if (val != state_obj->smoothed_spd) {
             f32 diff = val - state_obj->smoothed_spd;
             if (fabsf(diff) > 0.1f) {
@@ -69,7 +58,7 @@ void actor_player_swamp_speeder_update_wake(BfnActorEntry *actor_obj, SwampWakeS
             hp_idx.pos.x += hp_idx.dir.x * 0.1f;
             hp_idx.pos.y += hp_idx.dir.y * 0.1f;
             hp_idx.pos.z += hp_idx.dir.z * 0.1f;
-            hp_idx.vel2 = F5_PTR_GET(actor_obj->pose, SwampWakeVel)->vel;
+            hp_idx.vel2 = *(Vec3f *)&F5_PTR_GET(actor_obj->pose, BFNPlayerCraftState)->velocity_x;
             craft_wake_spawn(actor_obj->id, &hp_idx, -0.1f, 4.0f, 100.0f, val * (fx_rand_float() * 0.4f + 1.6f), 0.2f, 0, 1.0f);
         }
     }
@@ -101,9 +90,9 @@ s32 actor_player_swamp_speeder_handler(BfnActorEntry *actor_obj, u16 msg_id, voi
             sound_emitter_update_speed_vol(craft_state->water_emitter, 0x31, 0, 0x7F, &craft_state->water_snd_state, *(f32 *)event_data);
         }
         cur_state = F5_PTR_GET(actor_obj->state, BFNPlayerCraftState);
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, SwampWakeVel), cur_state->model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, BFNPlayerCraftState), cur_state->model_scale);
         if (camera_should_draw_player_craft(0) != 0) {
-            actor_player_swamp_speeder_update_wake(actor_obj, (SwampWakeState *)cur_state, *(f32 *)event_data);
+            actor_player_swamp_speeder_update_wake(actor_obj, cur_state, *(f32 *)event_data);
         }
         break;
     case ACTOR_MSG_DRAW:

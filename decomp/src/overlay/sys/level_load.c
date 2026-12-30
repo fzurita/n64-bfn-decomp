@@ -12,14 +12,6 @@ typedef struct {
     u8 obj_flag_b;
 } MissionObjFlags;
 typedef struct {
-    u8 pad_00[0x10];
-    Vec3f start_pos;
-    u8 pad_1c[0x1C];
-    s32 start_actor_id;
-    u8 pad_3c[0x34];
-    s32 script_offset;
-} LevelStartObj;
-typedef struct {
     F5_PTR_CELL(void) next;
     F5Mtx4x3 mat;
 } MatNode;
@@ -69,11 +61,6 @@ typedef struct {
     s32 obj_hp;
 } ObjEntry;
 typedef struct {
-    u8 pad0[0x50];
-    s32 count;
-    F5_PTR_CELL(ObjEntry *) list;
-} ObjTable;
-typedef struct {
     f32 dt;
     F5_PTR_CELL(Vec3f) cam0;
     F5_PTR_CELL(Vec3f) cam1;
@@ -114,7 +101,7 @@ extern u32 g_level_timer_b;
 extern ScreenDim g_screen_dim;
 extern s32 g_carry_stats_to_next_level;
 extern f32 g_carried_level_time;
-extern F5_PTR_CELL(ObjTable) g_level_data;
+extern F5_PTR_CELL(BfnLevelDataHdr) g_level_data;
 extern MainScene g_main_scene;
 extern BfnMissionOutcome g_mission_stats;
 extern f32 g_level_exit_fade_timer;
@@ -146,7 +133,7 @@ extern void sky_weather_actor_handler(void);
 extern void level_config_apply_terrain_env(void *);
 extern void level_config_spawn_level16_turrets(void);
 extern void level_objects_load(char *);
-extern LevelStartObj *level_obj_find_by_name(const char *);
+extern BfnLevelObjRec *level_obj_find_by_name(const char *);
 extern void player_craft_mgr_init(void *);
 extern void player_craft_spawn(void *, s32, u8);
 extern void player_craft_sync_option_flags(BfnPlayerCraftMgr *, s32);
@@ -364,12 +351,12 @@ void level_load_init(void) {
     actor_ai_pool_init();
     F5_PTR_SET(g_level_start_obj, void, (void *)(level_obj_find_by_name("player_StartPosition")));
     static_obj_system_init();
-    g_level_start_script_ptr = (s32)((LevelStartObj *)F5_PTR_GET(g_level_start_obj, void)) + ((LevelStartObj *)F5_PTR_GET(g_level_start_obj, void))->script_offset;
+    g_level_start_script_ptr = (s32)((BfnLevelObjRec *)F5_PTR_GET(g_level_start_obj, void)) + ((BfnLevelObjRec *)F5_PTR_GET(g_level_start_obj, void))->script_offset;
     if (g_is_indoor_sector_level != 0) {
-        world_sector_start_at_pos(&F5_PTR_GET(g_level_start_obj, LevelStartObj)->start_pos);
+        world_sector_start_at_pos(&F5_PTR_GET(g_level_start_obj, BfnLevelObjRec)->pos);
     }
     if (g_has_heightmap_terrain != 0) {
-        heightmap_alloc_vtx_buffers(&F5_PTR_GET(g_level_start_obj, LevelStartObj)->start_pos);
+        heightmap_alloc_vtx_buffers(&F5_PTR_GET(g_level_start_obj, BfnLevelObjRec)->pos);
     }
     opkg_worker_start(1);
     music_init();
@@ -385,7 +372,7 @@ void level_load_init(void) {
         player_craft_spawn(p, 0, default_craft);
     }
     player_actor_id = ((BfnPlayerCraftMgr *)g_player_craft_mgr)->actor_ids[0];
-    level_obj_find_by_name("player_StartPosition")->start_actor_id = player_actor_id;
+    level_obj_find_by_name("player_StartPosition")->flags_or_actor_id = player_actor_id;
     camera_force_player_mode(0, 1, player_actor_id);
     sound_listener_init();
     sound_loop_sfx_reset();
@@ -853,8 +840,8 @@ void level_run_main_loop(void) {
 
     {
         s32 count;
-        count = F5_PTR_GET(g_level_data, ObjTable)->count;
-        obj_p = (F5_PTR_CELL(ObjEntry) *)F5_PTR_GET(F5_PTR_GET(g_level_data, ObjTable)->list, ObjEntry *);
+        count = F5_PTR_GET(g_level_data, BfnLevelDataHdr)->obj_count;
+        obj_p = (F5_PTR_CELL(ObjEntry) *)F5_PTR_GET(F5_PTR_GET(g_level_data, BfnLevelDataHdr)->obj_records, ObjEntry *);
         if (count > 0) {
             do {
                 obj = F5_PTR_GET(*obj_p, ObjEntry);

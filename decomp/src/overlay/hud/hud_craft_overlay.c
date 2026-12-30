@@ -124,11 +124,6 @@ typedef struct {
     /* 0x148 */ s32 ammo;
 } CraftPilotSub;
 
-typedef struct {
-    /* 0x000 */ u8 pad0[0x110];
-    /* 0x110 */ s32 secondary_weapon;
-} CraftSecWpn;
-
 typedef struct CraftHudSprite {
     F5_PTR_CELL(struct CraftHudSprite) next; /* 0x00 */
     u16 w;          /* 0x04 */
@@ -429,13 +424,6 @@ typedef struct {
 typedef struct {
     u8 pad00[0x10];
     Vec3f pos;
-    u8 pad1C[0x1C];
-    s32 flags;
-} CraftLevelEntity;
-
-typedef struct {
-    u8 pad00[0x10];
-    Vec3f pos;
     u8 pad1C[0x10];
     s32 ent_id;
     s32 en_flag;
@@ -657,7 +645,7 @@ void hud_craft_charge_scale(CraftHudState *hud) {
 
     f32 charge;
 
-    if (F5_PTR(CraftSecWpn, g_player_ship) != NULL && F5_PTR(CraftSecWpn, g_player_ship)->secondary_weapon == 1) {
+    if (F5_PTR(BfnPlayerCraftSlot, g_player_ship) != NULL && F5_PTR(BfnPlayerCraftSlot, g_player_ship)->secondary_weapon == 1) {
         charge = hud_target_charge_scale(0);
         hud->colors[HUD_SPRITE_WPN_ICON_L].r = (u8)((f32)k_hud_craft_color_lerp[0][0] + ((f32)(k_hud_craft_color_lerp[1][0] - k_hud_craft_color_lerp[0][0]) * charge));
         hud->colors[HUD_SPRITE_WPN_ICON_L].g = (u8)((f32)k_hud_craft_color_lerp[0][1] + ((f32)(k_hud_craft_color_lerp[1][1] - k_hud_craft_color_lerp[0][1]) * charge));
@@ -678,7 +666,7 @@ void hud_craft_sprite_init(CraftHudState *hud) {
     s8 icon_idx;
     BfnPlayerCraftSlot *ship;
 
-    mode = F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], CraftSecWpn)->secondary_weapon;
+    mode = F5_PTR_GET(((BfnPlayerCraftMgr *)g_player_craft_mgr)->slots[0], BfnPlayerCraftSlot)->secondary_weapon;
     switch (mode) {
     case SEC_WPN_TORPEDO:
         if ((get_player_flags() >> 2) & 1) {
@@ -3076,9 +3064,9 @@ void hud_craft_radar_object_update(CraftRadarObj *radar, Vec3f *player_pos, void
 
         if (ok != 0) {
             if (has_ent_id(wp->ent_id)) {
-                CraftLevelEntity *ent = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(g_level_data, BfnEntityLists)->ents, CraftLevelEntity *), wp->ent_id - 1, CraftLevelEntity);
+                BfnLevelObjRec *ent = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(g_level_data, BfnEntityLists)->ents, BfnLevelObjRec *), wp->ent_id - 1, BfnLevelObjRec);
                 Vec3f *ep;
-                if (ent->flags != INVALID_IDX_U16 && (ep = actor_get_pose(ent->flags)) != NULL) {
+                if (ent->flags_or_actor_id != INVALID_IDX_U16 && (ep = actor_get_pose(ent->flags_or_actor_id)) != NULL) {
                     wp->pos = *ep;
                 } else {
                     wp->pos = ent->pos;
@@ -3437,12 +3425,12 @@ void hud_craft_script_b(Waypoint *waypoint) {
     }
 }
 
-void hud_craft_script_c(CraftLevelEntity *level_obj) {
+void hud_craft_script_c(BfnLevelObjRec *level_obj) {
 
     s32 actor_id;
     BfnActorEntry *actor_entry;
 
-    actor_id = level_obj->flags;
+    actor_id = level_obj->flags_or_actor_id;
     if (actor_id != INVALID_IDX_U16) {
         actor_entry = actor_get_entry(actor_id);
         if (actor_entry != NULL) {

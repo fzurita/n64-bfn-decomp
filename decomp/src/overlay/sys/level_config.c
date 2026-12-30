@@ -3,6 +3,7 @@
 #include "ovl_enums.h"
 #include "ovl_types.h"
 #include "level_obj_types.h"
+#include "bfn_engine_structs.h"
 #include "bfn_globals.h"
 #include "bfn_funcs.h"
 
@@ -103,11 +104,6 @@ typedef struct {
     f32 scroll_u;
     f32 scroll_v;
 } LevelWaterParamsDst;
-typedef struct {
-    u8 pad0[0x50];
-    s32 count;
-    F5_PTR_CELL(u16 *) items;
-} LevelEntityTable;
 
 extern void c_memcpy(void *, void *, s32);
 extern LevelDisplayCfg g_display_cfg;
@@ -115,7 +111,7 @@ extern LevelDisplayCfg g_default_display_cfg;
 extern LevelEnvLighting g_env_lighting_state;
 extern u8 k_level_configs_zenith_rgba[];
 extern s32 g_render_opt_flags;
-extern F5_PTR_CELL(LevelEntityTable) g_level_data;
+extern F5_PTR_CELL(BfnLevelDataHdr) g_level_data;
 
 extern void level_load_core_dispatch(LevelDisplayCfg *);
 extern void fog_params_set(LevelFogPreset *);
@@ -352,8 +348,8 @@ void level_config_spawn_level16_turrets(void) {
     F5_PTR_CELL(u16) *p;
 
     if (g_current_level_id == LEVEL_DROID_CONTROL_SHIP) {
-        count = F5_PTR_GET(g_level_data, LevelEntityTable)->count;
-        p = (F5_PTR_CELL(u16) *)F5_PTR_GET(F5_PTR_GET(g_level_data, LevelEntityTable)->items, u16 *);
+        count = F5_PTR_GET(g_level_data, BfnLevelDataHdr)->obj_count;
+        p = (F5_PTR_CELL(u16) *)F5_PTR_GET(F5_PTR_GET(g_level_data, BfnLevelDataHdr)->obj_records, u16 *);
         while (count > 0) {
             u16 *item = F5_PTR_GET(*p, u16);
             switch (*item) {

@@ -50,11 +50,6 @@ typedef struct {
 } Mat64;
 
 typedef struct {
-    u8 pad0[4];
-    F5Mtx4x3 mat;
-} RadarMtxBuf;
-
-typedef struct {
     union {
         s32 i;
         f32 f;
@@ -1606,8 +1601,8 @@ void hud_radar_render(BfnRenderDrawCtx *render_args) {
         if ((F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst) != NULL) && (F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->def, BfnHobModelDef) != NULL)) {
             if (((s32)item_idx == entry->curIdx) || ((s32)item_idx == entry->targetIdx)) {
                 f32 item_scale;
-                RadarMtxBuf *render_mat;
-                RadarMtxBuf *render_pos;
+                BfnHobMtxBuf *render_mat;
+                BfnHobMtxBuf *render_pos;
 
                 pose_to_mtx34_scaled(&matA.m, F5_PTR_GET(render_args->cam, Pose48), 1.0f);
                 matrix_identity_init(&matId.m);
@@ -1630,14 +1625,14 @@ void hud_radar_render(BfnRenderDrawCtx *render_args) {
                 drive_trig_pair_step(&matRot.m, &F5_PTR_GET(render_args->cam, Pose48)->up, entry->spinAngle);
                 mtx34_apply_quat(&matB.m, &matRot.m);
 
-                render_mat = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->xform_data, RadarMtxBuf);
-                render_mat->mat = matB.m;
+                render_mat = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->xform_data, BfnHobMtxBuf);
+                *(F5Mtx4x3 *)&render_mat->mtx = matB.m;
 
                 mtx34_transform_point(&matA.m, &entry->vehicles[item_idx].offset, (Vec3f *)&worldPos);
-                render_pos = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->xform_data, RadarMtxBuf);
-                render_pos->mat.pos.x = worldPos.x;
-                render_pos->mat.pos.y = worldPos.y;
-                render_pos->mat.pos.z = worldPos.z;
+                render_pos = F5_PTR_GET(F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst)->xform_data, BfnHobMtxBuf);
+                render_pos->mtx.m[2][1] = worldPos.x;
+                render_pos->mtx.m[2][2] = worldPos.y;
+                render_pos->mtx.m[2][3] = worldPos.z;
                 hob_inst_enqueue_draw(render_args, F5_PTR_GET(entry->vehicles[item_idx].model, BfnHobInst), 1, 3);
             }
         }
@@ -1741,7 +1736,7 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "fl0%.2d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, BfnHobMtxBuf)->mtx.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
             model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
@@ -1752,7 +1747,7 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "r%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, BfnHobMtxBuf)->mtx.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
             model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
@@ -1763,7 +1758,7 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "wk%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, BfnHobMtxBuf)->mtx.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
             model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
@@ -1774,7 +1769,7 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "wl0%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, BfnHobMtxBuf)->mtx.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
             model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
@@ -1785,7 +1780,7 @@ void hud_radar_flames_init(void) {
             sprintf(model_name, "k%d", part_num);
             model_asset_load_by_name(model_name);
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, hob_inst_create(model_name, 0));
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, BfnHobMtxBuf)->mtx.m, ((s32 *)g_cam_orbit_target_pose), F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
             model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, ((s32 *)g_hud_radar_light));
         }
     }
@@ -1800,7 +1795,7 @@ void hud_radar_flames_init(void) {
             model_asset_load_by_name(model_name); \
             obj = hob_inst_create(model_name, 0); \
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, obj); \
-            pose_to_mtx34_scaled(F5_PTR_GET(obj->xform_data, RadarMtxBuf)->mat.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, BfnHobModelDef)->model_scale * 0.01); \
+            pose_to_mtx34_scaled(F5_PTR_GET(obj->xform_data, BfnHobMtxBuf)->mtx.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, BfnHobModelDef)->model_scale * 0.01); \
             model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, &g_hud_radar_light); \
         } \
     } while (0)
@@ -1813,7 +1808,7 @@ void hud_radar_flames_init(void) {
             model_asset_load_by_name(model_name); \
             obj = hob_inst_create(model_name, 0); \
             F5_PTR_SET(g_hud_radar_model_instances[inst_idx], void, obj); \
-            pose_to_mtx34_scaled(F5_PTR_GET(obj->xform_data, RadarMtxBuf)->mat.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, BfnHobModelDef)->model_scale * 0.01); \
+            pose_to_mtx34_scaled(F5_PTR_GET(obj->xform_data, BfnHobMtxBuf)->mtx.m, &g_cam_orbit_target_pose, F5_PTR_GET(obj->def, BfnHobModelDef)->model_scale * 0.01); \
             model_set_light_list_recursive(&F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->node_next, &g_hud_radar_light); \
         } \
     } while (0)
@@ -2026,7 +2021,7 @@ void hud_radar_craft_update(f32 dt) {
         }
         craft_pose = entry->pose;
         craft_pose.pos = (*(Vec3f *)g_hud_radar_camera_pos);
-        pose_to_mtx34_scaled(F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->xform_data, RadarMtxBuf)->mat.m, &craft_pose, g_hud_radar_model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->xform_data, BfnHobMtxBuf)->mtx.m, &craft_pose, g_hud_radar_model_scale);
     }
 }
 
@@ -2041,7 +2036,7 @@ void hud_radar_craft_render(BfnRenderDrawCtx *viewport) {
     if ((g_hud_radar_screen_mode == HANGAR_MODE_INTRO) && (F5_PTR_GET(entry->vehicles[0].model, BfnHobInst) != NULL)) {
         craft_xform.pose = entry->pose;
         craft_xform.pose.pos = (*(Vec3f *)g_hud_radar_camera_pos);
-        pose_to_mtx34_scaled(F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->xform_data, RadarMtxBuf)->mat.m, &craft_xform, g_hud_radar_model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void))->xform_data, BfnHobMtxBuf)->mtx.m, &craft_xform, g_hud_radar_model_scale);
         hob_inst_enqueue_draw(viewport, ((BfnHobInst *)F5_PTR_GET(g_hud_radar_model_inst, void)), 1, 3);
         thruster_vel.x = 0.0f;
         thruster_vel.y = 0.0f;
@@ -2055,7 +2050,7 @@ void hud_radar_craft_render(BfnRenderDrawCtx *viewport) {
         if (g_is_low_ram_4mb != 0) {
             for (inst_idx = 0; inst_idx < (s32)RADAR_FLAME_COUNT_4MB; inst_idx++) {
                 if (F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst) != NULL) {
-                    pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, entry, F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
+                    pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->xform_data, BfnHobMtxBuf)->mtx.m, entry, F5_PTR_GET(F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * 0.01);
                     hob_inst_enqueue_draw(viewport, F5_PTR_GET(g_hud_radar_model_instances[inst_idx], BfnHobInst), 1, 3);
                 }
             }
@@ -2067,7 +2062,7 @@ void hud_radar_craft_render(BfnRenderDrawCtx *viewport) {
             scale = 0.01;
             loop:
             inst_idx--;
-            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], BfnHobInst)->xform_data, RadarMtxBuf)->mat.m, entry, F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * scale);
+            pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], BfnHobInst)->xform_data, BfnHobMtxBuf)->mtx.m, entry, F5_PTR_GET(F5_PTR_GET(inst_array[inst_idx], BfnHobInst)->def, BfnHobModelDef)->model_scale * scale);
             hob_inst_enqueue_draw(viewport, F5_PTR_GET(inst_array[inst_idx], BfnHobInst), 1, 3);
             if (inst_idx >= 2) {
                 goto loop;

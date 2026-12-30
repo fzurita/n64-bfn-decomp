@@ -87,12 +87,6 @@ typedef struct {
 } CtrlBinding;
 
 typedef struct {
-    u8 pad00[0x14];
-    u16 sector_id;
-    u8 pad16[0x06];
-} CamActorEntry;
-
-typedef struct {
     Mtx34 mtx;                  /* 0x00 */
     F5_PTR_CELL(BfnHobInst) res;  /* 0x30 */
     u8 pad34[0x1C];
@@ -205,18 +199,13 @@ typedef struct {
     u8 pad_188[0x1C0 - 0x188];
 } CamObjStackBuf;
 
-typedef struct {
-    u8 pad_00[0x10];
-    Vec3f vec;
-} CamDeathDirArg;
-
 extern void *actor_get_entry(u32);
 extern void drive_trig_pair_step(Quat *, Vec3f *, f32);
 extern void quat_from_cardinal_axis_angle(Quat *, s32, f32);
 extern void static_obj_get_pose(u32, s32);
 extern Mtx34 k_cam_identity_pose;
 extern BfnGameCtx g_game_ctx;
-extern F5_PTR_CELL(CamActorEntry) g_actor_entries;
+extern F5_PTR_CELL(BfnActorVisSlot) g_actor_entries;
 extern CamObj g_active_cameras[];
 
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
@@ -1600,7 +1589,7 @@ void camera_mode_death_orbit_update(CamObj *cam, f32 dt, s32 init_flag) {
         pose.m.vel.x = 0.0f;
         pose.m.vel.y = 0.0f;
         pose.m.vel.z = 0.0f;
-        obj_id = F5_PTR_GET(g_actor_entries, CamActorEntry)[F5_U32_LO16(&cam->target_id)].sector_id;
+        obj_id = F5_PTR_GET(g_actor_entries, BfnActorVisSlot)[F5_U32_LO16(&cam->target_id)].sector_id;
     } else {
         BfnActorEntry *ent = actor_get_entry(ent_id);
         if (ent == NULL) {
@@ -2324,7 +2313,7 @@ static inline s32 is_player_id_v107(BfnPlayerCraftMgr *mgr, s32 id) {
     return 0;
 }
 
-void camera_enter_death_view(s32 pair_idx, s32 target_id, s32 style, CamDeathDirArg *dir_arg) {
+void camera_enter_death_view(s32 pair_idx, s32 target_id, s32 style, BfnLevelObjRec *dir_arg) {
 
     CamObjStackBuf next_cam;
 
@@ -2335,7 +2324,7 @@ void camera_enter_death_view(s32 pair_idx, s32 target_id, s32 style, CamDeathDir
         case CAM_STYLE_DEATH_ORBIT:
             camera_init_mode(&next_cam, CAM_MODE_DEATH_ORBIT, target_id);
             if (dir_arg != NULL) {
-                next_cam.cam.base_offset = dir_arg->vec;
+                next_cam.cam.base_offset = dir_arg->pos;
                 next_cam.cam.base_offset.x *= 100.0f;
                 next_cam.cam.base_offset.y *= 100.0f;
                 next_cam.cam.base_offset.z *= 100.0f;

@@ -11,7 +11,8 @@ typedef struct {
     f32 velocity_x;
     f32 velocity_y;
     f32 velocity_z;
-    u8 pad30[0x58];
+    F5_PTR_CELL(void) model_inst;
+    u8 pad34[0x54];
     u8 engine_emitter[0x44];
     u8 water_emitter[0x44];
     u8 emitter_active;
@@ -23,11 +24,17 @@ typedef struct {
     u32 actor_id;
     u8 pad330[0x10];
     f32 model_scale;
-    u8 pad344[0x138];
+    u8 pad344[0x11C];
+    s32 rumble_handle;
+    s32 rumble_prio;
+    u8 pad468[8];
+    f32 rumble_enable_timer;
+    u8 pad474[8];
     f32 wake_timer;
     f32 smoothed_spd;
     f32 spray_timer;
     f32 splash_timer;
+    f32 dust_timer2;
 } BFNPlayerCraftState;
 
 typedef struct {

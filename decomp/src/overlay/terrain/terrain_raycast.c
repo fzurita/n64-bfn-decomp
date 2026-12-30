@@ -59,13 +59,6 @@ typedef struct {
 } TerrainTile;
 
 typedef struct {
-    u8 pad_00[0x16];
-    u8 flags;
-    u8 cond_flag;
-    u8 pad_18[0x04];
-} RaycastActorEntry;
-
-typedef struct {
     Vec3f center;
     f32 half_ext[3];
     Vec3f axis[3];
@@ -487,9 +480,9 @@ s32 terrain_raycast_cell_actors(Vec3f *origin, Vec3f *dir, s32 cell_count, u16 *
             s32 idx;
             for (idx = 1; idx <= F5_PTR(u16, ((BfnTerrainState *)g_terrain_state)->flags)[cell]; idx++) {
                 u16 entry = F5_PTR(u16, ((BfnTerrainState *)g_terrain_state)->flags)[cell + idx];
-                RaycastActorEntry *obj = &F5_PTR(RaycastActorEntry, g_actor_entries)[entry & TERRAIN_CELL_OBJ_ID_MASK];
+                BfnActorVisSlot *obj = &F5_PTR(BfnActorVisSlot, g_actor_entries)[entry & TERRAIN_CELL_OBJ_ID_MASK];
                 if (!(entry & mask)) {
-                    if (!((obj->flags ^ RAYCAST_OBJ_FLAG_ACTIVE) & RAYCAST_OBJ_FLAG_ACTIVE)) {
+                    if (!((obj->vis_flags ^ RAYCAST_OBJ_FLAG_ACTIVE) & RAYCAST_OBJ_FLAG_ACTIVE)) {
                         if (obj->cond_flag == 0 || !check_flag(obj->cond_flag)) {
                             if (ray_sphere_intersect(obj, origin, dir) != 0) {
                                 objId = entry & TERRAIN_CELL_OBJ_ID_MASK;
@@ -1320,7 +1313,7 @@ s32 terrain_raycast_actor_obb(s32 object_id, Vec3f *origin, Vec3f *dir, f32 max_
     s32 hit = 0;
     f32 tMin = 0.0f;
     f32 tMax = max_t;
-    RaycastActorEntry *ent = &F5_PTR(RaycastActorEntry, g_actor_entries)[object_id];
+    BfnActorVisSlot *ent = &F5_PTR(BfnActorVisSlot, g_actor_entries)[object_id];
     s32 count;
     s32 i;
     s32 j;
@@ -1328,7 +1321,7 @@ s32 terrain_raycast_actor_obb(s32 object_id, Vec3f *origin, Vec3f *dir, f32 max_
     s32 bestFace;
     ObbBox *obb;
 
-    if (!((ent->flags ^ RAYCAST_OBJ_FLAG_ACTIVE) & RAYCAST_OBJ_FLAG_ACTIVE)) {
+    if (!((ent->vis_flags ^ RAYCAST_OBJ_FLAG_ACTIVE) & RAYCAST_OBJ_FLAG_ACTIVE)) {
         if (ent->cond_flag != 0) {
             if (test_flag(ent->cond_flag) != 0) {
                 return 0;

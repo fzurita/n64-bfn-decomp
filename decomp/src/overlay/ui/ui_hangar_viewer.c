@@ -62,10 +62,6 @@ typedef struct {
     u8 sfx_handle_b;                    /* 0xB4 */
 } HangarShip;
 typedef struct {
-    u8 pad_00[0x0C];
-    F5_PTR_CELL(BfnUiLayer) inner;      /* 0x0C */
-} HangarSprite;
-typedef struct {
     u32 flags;
     u32 render_state;
     u32 tex_id;
@@ -201,7 +197,7 @@ extern u8 g_hangar_char_map[];
 extern F5_PTR_CELL(u16) g_hangar_tile_map;
 extern u8 g_hangar_char_widths[];
 
-extern HangarSprite *backdrop_jpeg_create(const char *, s32, s32, s32, s32, s32);
+extern BfnUiSpriteRef *backdrop_jpeg_create(const char *, s32, s32, s32, s32, s32);
 extern void ui_layer_list_insert_sorted(s32, BfnUiLayer *, s32);
 extern s32 ui_layer_list_build_active_chain(s32, s32);
 extern void dl_segment_begin(HangarCanvasCtx *);
@@ -275,7 +271,7 @@ void ui_hangar_viewer_run(void) {
     f32 elapsed;
     f32 state4_t;
     f32 end_delay;
-    HangarSprite *planet;
+    BfnUiSpriteRef *planet;
     f32 crawl_y;
     f32 fog_far;
     f32 pan_t;

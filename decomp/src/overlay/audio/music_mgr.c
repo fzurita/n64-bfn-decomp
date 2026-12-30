@@ -3,6 +3,7 @@
 
 #include "bfn_constants.h"
 #include "ovl_enums.h"
+#include "bfn_engine_structs.h"
 #include "bfn_globals.h"
 #include "bfn_funcs.h"
 typedef enum MusicChannelIdx {
@@ -35,11 +36,6 @@ enum {
 #define MUSIC_SONG_ATTRACT_THEED   0x44
 #define MUSIC_MAX_VOL              0x7F
 #define MUSIC_STINGER_STOP_FADE_MS 500
-
-typedef struct {
-    u8 pad_00[0x60];
-    s32 song_list_off;
-} MusicLevelDataHdr;
 
 typedef struct {
     u32 flags;          /* 0x00 */
@@ -114,7 +110,7 @@ void music_init(void) {
     MusicMgr *mgr;
 
     if (!(g_mission_flags & MISSION_FLAG_END_TRIGGERED)) {
-        song_list_off = F5_PTR(MusicLevelDataHdr, g_level_data)->song_list_off;
+        song_list_off = F5_PTR(BfnLevelDataHdr, g_level_data)->song_list_off;
         if ((song_list_off != 0) && (song_entry = (u16 *)(song_list_off + g_level_data), song_id = *song_entry, (song_id != INVALID_IDX_U16))) {
             do {
                 if (song_id != 0) {

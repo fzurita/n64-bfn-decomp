@@ -74,21 +74,6 @@ typedef struct {
 } CtrlPresetMap;
 
 typedef struct {
-    u8 pad0[4];
-    F5Mtx3x4 mtx;
-} PartMtxNode;
-
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(PartMtxNode) sub;
-} PartHolder;
-
-typedef struct {
-    u8 pad0[0x14];
-    F5Mtx3x4 mat;
-} PartResetSrc;
-
-typedef struct {
     u8 pad0[0x44];
     s32 flags;
     f32 x, y, z;
@@ -258,9 +243,9 @@ f32 ctrl_cfg_get_deadzone_x(CraftCtrlCfg *cfg);
 f32 ctrl_cfg_get_deadzone_y(CraftCtrlCfg *cfg);
 f32 ctrl_cfg_get_sens_x(CraftCtrlCfg *cfg);
 f32 ctrl_cfg_get_sens_y(CraftCtrlCfg *cfg);
-void craft_part_reset_matrix(PartHolder *target, PartResetSrc *src);
-void craft_part_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis);
-void craft_part_translate_axis(s32 unused_owner, PartHolder *holder, f32 dist, u8 axis, s32 use_local);
+void craft_part_reset_matrix(BfnHobPartNode *target, BfnHobPartNode *src);
+void craft_part_rotate_axis(PartRotOwner *owner, BfnHobPartNode *holder, f32 angle_deg, u32 axis);
+void craft_part_translate_axis(s32 unused_owner, BfnHobPartNode *holder, f32 dist, u8 axis, s32 use_local);
 
 extern s32 hob_inst_get_hardpoint_indexed(void *, void *, s32, void *, void *, void *, s32);
 extern void pose_to_mtx34_scaled(void *, void *, f32);
@@ -1343,16 +1328,16 @@ static __inline__ f32 read_cam1(CraftCtrlCfg *cfg, PadSlotRec *pad) {
 
 static __inline__ void apply_turret_pitch(PlayerCraftSlot *player, PlayerCraftState *ship, f32 pitch) {
     if (player->type == CRAFT_GIAN_SPEEDER) {
-        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), pitch, AXIS_X);
-        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[1], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[1], PartHolder), pitch, AXIS_X);
-        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[2], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[2], PartHolder), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], BfnHobPartNode), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[1], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[1], BfnHobPartNode), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[2], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[2], BfnHobPartNode), pitch, AXIS_X);
     } else if (player->type == CRAFT_AAT_TANK) {
-        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), pitch, AXIS_X);
-        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[1], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[1], PartHolder), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], BfnHobPartNode), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[1], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[1], BfnHobPartNode), pitch, AXIS_X);
     } else {
-        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), pitch, AXIS_X);
+        craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[0], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[0], BfnHobPartNode), pitch, AXIS_X);
         if (player->type == CRAFT_TF_GUNBOAT) {
-            craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[2], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[2], PartHolder), pitch, AXIS_X);
+            craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[2], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[2], BfnHobPartNode), pitch, AXIS_X);
         }
     }
 }
@@ -1374,8 +1359,8 @@ void craft_update_turrets_weapons_cam(BfnPlayerCraftMgr *mgr, u32 idx, f32 dt) {
                 f32 tmpVal;
 
                 for (i = 0; i < 4; i++) {
-                    if (F5_PTR_GET(ship->hp.turret.partsB[i], PartHolder) != NULL) {
-                        craft_part_reset_matrix(F5_PTR_GET(ship->hp.turret.partsB[i], PartHolder), F5_PTR_GET(ship->hp.turret.partsA[i], PartResetSrc));
+                    if (F5_PTR_GET(ship->hp.turret.partsB[i], BfnHobPartNode) != NULL) {
+                        craft_part_reset_matrix(F5_PTR_GET(ship->hp.turret.partsB[i], BfnHobPartNode), F5_PTR_GET(ship->hp.turret.partsA[i], BfnHobPartNode));
                     }
                 }
                 pitchIn = read_pitch_axis((CraftCtrlCfg *)mgr->ctrl[idx], &((PadSlotRec *)g_pad_slots)[idx]);
@@ -1438,10 +1423,10 @@ void craft_update_turrets_weapons_cam(BfnPlayerCraftMgr *mgr, u32 idx, f32 dt) {
                     off *= ship->recoil_scale;
                     switch (player->type) {
                         case CRAFT_FLASH_SPEEDER:
-                            craft_part_translate_axis((s32)F5_PTR_ADDR(F5_PTR_GET(ship->hp.turret.partsA[0], void)), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), -off, AXIS_Z, 1);
+                            craft_part_translate_axis((s32)F5_PTR_ADDR(F5_PTR_GET(ship->hp.turret.partsA[0], void)), F5_PTR_GET(ship->hp.turret.partsB[0], BfnHobPartNode), -off, AXIS_Z, 1);
                             break;
                         case CRAFT_AAT_TANK:
-                            craft_part_translate_axis((s32)F5_PTR_ADDR(F5_PTR_GET(ship->hp.turret.partsA[0], void)), F5_PTR_GET(ship->hp.turret.partsB[0], PartHolder), off, AXIS_Y, 1);
+                            craft_part_translate_axis((s32)F5_PTR_ADDR(F5_PTR_GET(ship->hp.turret.partsA[0], void)), F5_PTR_GET(ship->hp.turret.partsB[0], BfnHobPartNode), off, AXIS_Y, 1);
                             break;
                     }
                 }
@@ -1484,7 +1469,7 @@ void craft_update_turrets_weapons_cam(BfnPlayerCraftMgr *mgr, u32 idx, f32 dt) {
                         yaw -= 180.0f;
                     }
                     ship->turret_yaw = yaw;
-                    craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[3], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[3], PartHolder), yaw, AXIS_Y);
+                    craft_part_rotate_axis(F5_PTR_GET(ship->hp.turret.partsA[3], PartRotOwner), F5_PTR_GET(ship->hp.turret.partsB[3], BfnHobPartNode), yaw, AXIS_Y);
                 }
             }
 
@@ -2150,11 +2135,11 @@ void craft_get_hardpoint_xform(PlayerCraftSlot *craft, s32 hp_slot, CraftPose *o
     }
 }
 
-void craft_part_reset_matrix(PartHolder *target, PartResetSrc *src) {
-    F5_PTR_GET(target->sub, PartMtxNode)->mtx = src->mat;
+void craft_part_reset_matrix(BfnHobPartNode *target, BfnHobPartNode *src) {
+    F5_PTR_GET(target->mtx_buf, BfnHobMtxBuf)->mtx = src->local_mtx;
 }
 
-void craft_part_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis) {
+void craft_part_rotate_axis(PartRotOwner *owner, BfnHobPartNode *holder, f32 angle_deg, u32 axis) {
 
     F5Mtx3x4 m1;
     F5Mtx3x4 m2;
@@ -2177,11 +2162,11 @@ void craft_part_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_d
     if (owner->flags & 1) {
         vec3_add_inplace(&m1, owner->x, owner->y, owner->z);
     }
-    mtx34_mul(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, &m1, &m2);
-    F5_PTR_GET(holder->sub, PartMtxNode)->mtx = m2;
+    mtx34_mul(&F5_PTR_GET(holder->mtx_buf, BfnHobMtxBuf)->mtx, &m1, &m2);
+    F5_PTR_GET(holder->mtx_buf, BfnHobMtxBuf)->mtx = m2;
 }
 
-void craft_part_slerp_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 angle_deg, u32 axis) {
+void craft_part_slerp_rotate_axis(PartRotOwner *owner, BfnHobPartNode *holder, f32 angle_deg, u32 axis) {
 
     F5Mtx3x4 m1;
     F5Mtx3x4 m2;
@@ -2207,12 +2192,12 @@ void craft_part_slerp_rotate_axis(PartRotOwner *owner, PartHolder *holder, f32 a
     if (owner->flags & 1) {
         vec3_add_inplace(&m1, owner->x, owner->y, owner->z);
     }
-    mtx34_mul(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, &m1, &m2);
+    mtx34_mul(&F5_PTR_GET(holder->mtx_buf, BfnHobMtxBuf)->mtx, &m1, &m2);
     matrix_to_quat(&m2, &q1);
-    matrix_to_quat(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, &q2);
+    matrix_to_quat(&F5_PTR_GET(holder->mtx_buf, BfnHobMtxBuf)->mtx, &q2);
     quat_slerp_step(&q1, &q2, 0.1f, &q3);
     quat_to_matrix_convert(&q3, &m2);
-    F5_PTR_GET(holder->sub, PartMtxNode)->mtx = m2;
+    F5_PTR_GET(holder->mtx_buf, BfnHobMtxBuf)->mtx = m2;
 }
 
 static __inline__ void vec3_scale_u19(Vec3f *v, f32 s) {
@@ -2221,13 +2206,13 @@ static __inline__ void vec3_scale_u19(Vec3f *v, f32 s) {
     v->z *= s;
 }
 
-void craft_part_translate_axis(s32 unused_owner, PartHolder *holder, f32 dist, u8 axis, s32 use_local) {
+void craft_part_translate_axis(s32 unused_owner, BfnHobPartNode *holder, f32 dist, u8 axis, s32 use_local) {
 
     Vec3f dir;
     CraftPose xf;
     Vec3f *pdir;
 
-    matrix_scatter_copy_orthonormalize(&xf, &F5_PTR_GET(holder->sub, PartMtxNode)->mtx);
+    matrix_scatter_copy_orthonormalize(&xf, &F5_PTR_GET(holder->mtx_buf, BfnHobMtxBuf)->mtx);
     switch (axis) {
     case AXIS_X:
         if (use_local == 0) {
@@ -2259,5 +2244,5 @@ void craft_part_translate_axis(s32 unused_owner, PartHolder *holder, f32 dist, u
         break;
     }
     vec3_scale_u19(&dir, dist);
-    vec3_add_inplace(&F5_PTR_GET(holder->sub, PartMtxNode)->mtx, dir.x, dir.y, dir.z);
+    vec3_add_inplace(&F5_PTR_GET(holder->mtx_buf, BfnHobMtxBuf)->mtx, dir.x, dir.y, dir.z);
 }

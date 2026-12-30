@@ -10,16 +10,8 @@ typedef struct {
     f32 rad;
 } WindmillBounds;
 typedef struct {
-    u32 header;
-    u8 mtx34[0x30];
-} WindmillMtxBuf;
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(WindmillMtxBuf) mtx_buf;
-} WindmillBladeNode;
-typedef struct {
     u8 pad0[0x8];
-    F5_PTR_CELL(WindmillBladeNode) blade_node;
+    F5_PTR_CELL(BfnHobPartNode) blade_node;
 } WindmillPartList;
 typedef struct {
     u32 flags;
@@ -218,7 +210,7 @@ s32 actor_windmill_handler(BfnActorEntry *actor_obj, u16 msg_id, WindmillEventAr
             if ((F5_PTR_GET(state->spawn_def, WindmillEventArg)->obj_flags & 0x2000) == 0) {
                 i = state->group_idx;
                 if (i < 4) {
-                    rot_matrix_y_deg(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(state->model_inst, BfnHobInst)->node_child, WindmillPartList)->blade_node, WindmillBladeNode)->mtx_buf, WindmillMtxBuf)->mtx34, g_windmill_angles[i]);
+                    rot_matrix_y_deg(&F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(F5_PTR_GET(state->model_inst, BfnHobInst)->node_child, WindmillPartList)->blade_node, BfnHobPartNode)->mtx_buf, BfnHobMtxBuf)->mtx, g_windmill_angles[i]);
                 }
             }
         }

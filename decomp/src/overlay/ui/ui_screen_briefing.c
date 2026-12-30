@@ -47,13 +47,6 @@ typedef struct {
     f32 y1;         /* 0x64 */
 } BriefingLayout;
 typedef struct {
-    u8 pad_00[0x08];
-    f32 y;          /* 0x08 */
-    u8 pad_0C[0x04];
-    f32 sy;         /* 0x10 */
-    u8 pad_14[0x14];
-} BriefingTextStyle;
-typedef struct {
     s32 head;     /* 0x00 */
     s32 aux_head;     /* 0x04 */
     s32 text_head;     /* 0x08 */
@@ -133,7 +126,7 @@ const char k_briefing_backdrop_ms_medals[20] = "backdrop/msMedals";
 
 const char k_briefing_backdrop_button_b[20] = "backdrop/buttonB";
 
-extern BriefingTextStyle g_briefing_items[];
+extern BfnUiTextStyle g_briefing_items[];
 
 extern u32 g_mission_flags;
 extern u8 g_briefing_icon_table[];

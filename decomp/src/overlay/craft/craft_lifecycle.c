@@ -82,21 +82,6 @@ typedef struct {
 } BoundsSphere;
 
 typedef struct {
-    u8 pad0[4];
-    F5Mtx3x4 mat;
-} HpPartMat;
-
-typedef struct {
-    u8 pad0[0xC];
-    F5_PTR_CELL(HpPartMat) part_mat;
-} HpPartObj;
-
-typedef struct {
-    u8 pad0[0x14];
-    F5Mtx3x4 mat;
-} HpPartNode;
-
-typedef struct {
     u8 pad0[0x10];
     f32 alpha;
     u8 pad14[4];
@@ -148,8 +133,8 @@ typedef struct {
     /* 0x300 */ f32 turret_pitch;
     /* 0x304 */ f32 turret_yaw;
     /* 0x308 */ u8 gun_hp[4];
-    /* 0x30C */ F5_PTR_CELL(HpPartNode) turret_node[4];
-    /* 0x31C */ F5_PTR_CELL(HpPartObj) turret_part[4];
+    /* 0x30C */ F5_PTR_CELL(void) turret_node[4];
+    /* 0x31C */ F5_PTR_CELL(BfnHobPartNode) turret_part[4];
     /* 0x32C */ u32 actor_id;
     /* 0x330 */ u32 lock_target_id;
     /* 0x334 */ Vec3f lock_pos;
@@ -351,7 +336,7 @@ extern void craft_cfg_init_flash_speeder(void);
 extern void craft_cfg_init_flash_speeder_indoor(void);
 extern void craft_cfg_init_swamp_speeder(void);
 extern s32 hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
-extern HpPartObj *hob_inst_find_node_by_name(BfnHobInst *, const char *, F5_PTR_CELL(HpPartNode) *);
+extern BfnHobPartNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, F5_PTR_CELL(void) *);
 extern void pad_record_flags_clear_by_channel(u8);
 extern u32 actor_get_entry(s32);
 extern void ctrl_cfg_init_default(CraftCtrlCfg *);
@@ -548,8 +533,8 @@ PlayerCraftSlot *player_craft_spawn(PlayerCraftMgr *mgr, u32 player_idx, s32 cra
     sub->turret_yaw = 0.0f;
     for (i = 0; i < 4; i++) {
         sub->gun_hp[i] = 0xFF;
-        F5_PTR_SET(sub->turret_node[i], HpPartNode, NULL);
-        F5_PTR_SET(sub->turret_part[i], HpPartObj, NULL);
+        F5_PTR_SET(sub->turret_node[i], void, NULL);
+        F5_PTR_SET(sub->turret_part[i], BfnHobPartNode, NULL);
     }
     sub->actor_id = 0xFFFF;
     sub->lock_target_id = 0xFFFF;
@@ -715,83 +700,83 @@ void player_craft_bind_hardpoints(PlayerCraftMgr *mgr, s32 player_idx) {
     }
 
     if (ship->craft_type == CRAFT_GIAN_SPEEDER) {
-        F5_PTR_CELL(HpPartNode) node;
-        HpPartObj *part;
+        F5_PTR_CELL(void) node;
+        BfnHobPartNode *part;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrm1", &node);
-        F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[0], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[0], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrm2", &node);
-        F5_PTR_SET(sub->turret_part[1], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[1], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[1], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[1], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnScdBrl", &node);
-        F5_PTR_SET(sub->turret_part[2], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[2], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[2], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[2], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
     }
 
     if (ship->craft_type == CRAFT_AAT_TANK) {
-        F5_PTR_CELL(HpPartNode) node;
-        HpPartObj *part;
+        F5_PTR_CELL(void) node;
+        BfnHobPartNode *part;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Barrel_F", &node);
-        F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[0], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[0], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Side_Gun", &node);
-        F5_PTR_SET(sub->turret_part[1], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[1], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[1], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[1], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Turret", &node);
-        F5_PTR_SET(sub->turret_part[3], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[3], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[3], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[3], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
     }
 
     if (ship->craft_type == CRAFT_TF_GUNBOAT) {
-        F5_PTR_CELL(HpPartNode) node;
-        HpPartObj *part;
+        F5_PTR_CELL(void) node;
+        BfnHobPartNode *part;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrmBrl", &node);
-        F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[0], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[0], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnScdBrl", &node);
-        F5_PTR_SET(sub->turret_part[2], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[2], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[2], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[2], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "GnPrmTrt", &node);
-        F5_PTR_SET(sub->turret_part[3], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[3], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[3], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[3], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
     }
 
     if (ship->craft_type == CRAFT_FLASH_SPEEDER) {
-        F5_PTR_CELL(HpPartNode) node;
-        HpPartObj *part;
+        F5_PTR_CELL(void) node;
+        BfnHobPartNode *part;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "Gun", &node);
-        F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[0], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[0], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
     }
 
     if (ship->craft_type == CRAFT_SWAMP_SPEEDER) {
-        F5_PTR_CELL(HpPartNode) node;
-        HpPartObj *part;
+        F5_PTR_CELL(void) node;
+        BfnHobPartNode *part;
 
         part = hob_inst_find_node_by_name(F5_PTR_GET(sub->model, BfnHobInst), "guns", &node);
-        F5_PTR_SET(sub->turret_part[0], HpPartObj, part);
-        F5_PTR_SET(sub->turret_node[0], HpPartNode, F5_PTR_GET(node, HpPartNode));
-        F5_PTR_GET(part->part_mat, HpPartMat)->mat = F5_PTR_GET(node, HpPartNode)->mat;
+        F5_PTR_SET(sub->turret_part[0], BfnHobPartNode, part);
+        F5_PTR_SET(sub->turret_node[0], void, F5_PTR_GET(node, void));
+        F5_PTR_GET(part->mtx_buf, BfnHobMtxBuf)->mtx = F5_PTR_GET(node, BfnHobPartNode)->local_mtx;
     }
 
     hp_update_ground(sub);

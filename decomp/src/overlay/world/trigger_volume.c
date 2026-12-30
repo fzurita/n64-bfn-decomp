@@ -109,11 +109,6 @@ typedef struct {
 } TriggerActor;
 
 typedef struct {
-    u8 pad0[0x54];
-    F5_PTR_CELL(TriggerRegionObj *) objs;
-} TriggerObjTable;
-
-typedef struct {
     Vec3f pos;       /* 0x00 */
     u8 pad0C[0x33C];
     Vec3f wall_norm; /* 0x348 */
@@ -128,7 +123,7 @@ extern s32 script_eval_rules(void *, s32, void *, void *);
 
 extern s32 g_script_vars[];
 extern u32 g_script_flags[];
-extern F5_PTR_CELL(TriggerObjTable) g_level_data;
+extern F5_PTR_CELL(BfnLevelDataHdr) g_level_data;
 extern BfnPlayerCraftMgr g_player_craft_mgr[1];
 
 static inline BfnPlayerCraftSlot *get_player(BfnPlayerCraftMgr *g) {
@@ -231,7 +226,7 @@ void trigger_volume_update(TriggerActor *actor, Vec3f *pos) {
     }
 
     for (; (entry = *trigger_ptr) != -1; trigger_ptr++) {
-        TriggerRegionObj *obj = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(g_level_data, TriggerObjTable)->objs, TriggerRegionObj *), (entry & TRIGGER_SCRIPT_REF_IDX_MASK) - 1, TriggerRegionObj);
+        TriggerRegionObj *obj = F5_PTR_IDX_LOAD(F5_PTR_GET(F5_PTR_GET(g_level_data, BfnLevelDataHdr)->obj_records, TriggerRegionObj *), (entry & TRIGGER_SCRIPT_REF_IDX_MASK) - 1, TriggerRegionObj);
         TriggerData *trig_data;
         u32 flag_id;
         u32 count;

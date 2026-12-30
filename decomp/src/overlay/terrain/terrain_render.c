@@ -85,12 +85,6 @@ typedef struct {
 } GfxPad;
 
 typedef struct {
-    u8 pad_00[0x80];
-    Vec3f origin;
-    Vec3f pts[4];
-} TerrainCamFrustum;
-
-typedef struct {
     Vec3f origin;
     Vec3f pts[4];
 } TerrainClippedFrustum;
@@ -276,7 +270,7 @@ void terrain_build_tri_lut(void) {
     }
 }
 
-void terrain_clip_frustum_y(TerrainCamFrustum *cam_frustum, TerrainClippedFrustum *out_frustum) {
+void terrain_clip_frustum_y(BfnCamFrustum *cam_frustum, TerrainClippedFrustum *out_frustum) {
 
     f32 min_y;
     f32 max_y;

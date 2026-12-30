@@ -152,7 +152,9 @@ typedef struct BfnPlayerCraftSlot {
     /* 0x0F0 */ f32 shield_rate;
     /* 0x0F4 */ u8 pad_f4[4];
     /* 0x0F8 */ f32 hover_min;
-    /* 0x0FC */ u8 pad_fc[0x1C];
+    /* 0x0FC */ u8 pad_fc[0x14];
+    /* 0x110 */ s32 secondary_weapon;
+    /* 0x114 */ u8 pad_114[4];
     /* 0x118 */ u32 craft_type;
     /* 0x11C */ u8 pad_11c[4];
     /* 0x120 */ u32 flags;
@@ -315,11 +317,114 @@ typedef struct BfnUiLayer {
 typedef struct BfnFontData {
     /* 0x000 */ u8 pad_00[0x808];
     /* 0x808 */ u8 line_height;
+    /* 0x809 */ u8 line_pad;
 } BfnFontData;
 
 typedef struct BfnFont {
     /* 0x00 */ u8 pad_00[0x24];
     /* 0x24 */ F5_PTR_CELL(BfnFontData) font_data;
 } BfnFont;
+
+/* --------------------------------------------------------------------------
+ * Secondary Shared Sub-Structs (HOB parts, damage events, level data,
+ * display config, camera frustum, actor vis slot, UI text style)
+ * -------------------------------------------------------------------------- */
+
+typedef struct BfnHobMtxBuf {
+    /* 0x00 */ u32 pad_00;
+    /* 0x04 */ F5Mtx3x4 mtx;
+} BfnHobMtxBuf; /* sizeof == 0x34 */
+
+typedef struct BfnHobPartNode {
+    /* 0x00 */ u8 pad_00[0x0C];
+    /* 0x0C */ F5_PTR_CELL(BfnHobMtxBuf) mtx_buf;
+    /* 0x10 */ u8 pad_10[4];
+    /* 0x14 */ F5Mtx3x4 local_mtx;
+} BfnHobPartNode; /* sizeof == 0x44 */
+
+typedef struct BfnHitImpactData {
+    /* 0x00 */ u8 pad_00[4];
+    /* 0x04 */ Vec3f pos;
+    /* 0x10 */ Vec3f vel;
+} BfnHitImpactData; /* sizeof == 0x1C */
+
+typedef struct BfnHitEventMsg {
+    /* 0x00 */ u8 pad_00[4];
+    /* 0x04 */ s32 attacker_id;
+    /* 0x08 */ u16 proj_type;
+    /* 0x0A */ u16 damage;
+    /* 0x0C */ u8 pad_0c[0x0C];
+    /* 0x18 */ F5_PTR_CELL(BfnHitImpactData) impact;
+} BfnHitEventMsg; /* sizeof == 0x1C */
+
+typedef struct BfnLevelDataHdr {
+    /* 0x00 */ u8 pad_00[0x50];
+    /* 0x50 */ s32 obj_count;
+    /* 0x54 */ F5_PTR_CELL(void) obj_records;
+    /* 0x58 */ u32 cutscene_count;
+    /* 0x5C */ F5_PTR_CELL(void) cutscenes;
+    /* 0x60 */ s32 song_list_off;
+} BfnLevelDataHdr; /* sizeof == 0x64 */
+
+typedef struct BfnLevelObjRec {
+    /* 0x00 */ u8 pad_00[2];
+    /* 0x02 */ u8 inactive;
+    /* 0x03 */ u8 pad_03[0x0D];
+    /* 0x10 */ Vec3f pos;
+    /* 0x1C */ u8 pad_1c[0x1C];
+    /* 0x38 */ s32 flags_or_actor_id;
+    /* 0x3C */ s32 hp;
+    /* 0x40 */ u8 pad_40[0x30];
+    /* 0x70 */ s32 script_offset;
+} BfnLevelObjRec; /* sizeof == 0x74 */
+
+typedef struct BfnDisplayCfg {
+    /* 0x00 */ u8 pad_00[8];
+    /* 0x08 */ s16 w;
+    /* 0x0A */ s16 h;
+    /* 0x0C */ u8 pad_0c[0x32];
+    /* 0x3E */ u16 crop_top;
+    /* 0x40 */ u16 crop_bottom;
+} BfnDisplayCfg; /* sizeof == 0x44 */
+
+typedef struct BfnCamFrustum {
+    /* 0x00 */ u8 pad_00[0x80];
+    /* 0x80 */ Vec3f origin;
+    /* 0x8C */ Vec3f pts[4];
+} BfnCamFrustum; /* sizeof == 0xBC */
+
+typedef struct BfnActorVisSlot {
+    /* 0x00 */ u8 pad_00[0x14];
+    /* 0x14 */ u16 sector_id;
+    /* 0x16 */ u8 vis_flags;
+    /* 0x17 */ u8 cond_flag;
+    /* 0x18 */ u8 pad_18[4];
+} BfnActorVisSlot; /* sizeof == 0x1C */
+
+typedef struct BfnUiSpriteRef {
+    /* 0x00 */ u8 pad_00[0x0C];
+    /* 0x0C */ F5_PTR_CELL(BfnUiLayer) inner;
+    /* 0x10 */ s16 height;
+    /* 0x12 */ u8 pad_12[2];
+    /* 0x14 */ F5_PTR_CELL(BfnUiLayer) items;
+} BfnUiSpriteRef; /* sizeof == 0x18 */
+
+typedef struct BfnUiTextStyle {
+    /* 0x00 */ s32 font_idx;
+    /* 0x04 */ f32 x;
+    /* 0x08 */ f32 y;
+    /* 0x0C */ f32 sx;
+    /* 0x10 */ f32 sy;
+    /* 0x14 */ F5ColorRGBA text_color;
+    /* 0x18 */ s32 has_shadow;
+    /* 0x1C */ u8 shadow_flag;
+    /* 0x1D */ u8 shadow_dx;
+    /* 0x1E */ u8 shadow_flag2;
+    /* 0x1F */ u8 shadow_dy;
+    /* 0x20 */ F5ColorRGBA shadow_color;
+    /* 0x24 */ s8 spacing_x;
+    /* 0x25 */ s8 spacing_y;
+    /* 0x26 */ u16 flags;
+} BfnUiTextStyle; /* sizeof == 0x28 */
 
 #endif /* BFN_ENGINE_STRUCTS_H */

@@ -8,16 +8,6 @@
 #include "bfn_funcs.h"
 
 typedef struct {
-    u8 pad_00[0x24];
-    Vec3f vel;
-} AatDustVel;
-typedef struct {
-    u8 pad_00[0x30];
-    F5_PTR_CELL(void) model_inst;
-    u8 pad_34[0x450];
-    f32 dust_timers[3];
-} AatDustState;
-typedef struct {
     Vec3f pos;
     Vec3f vel1;
     u8 pad_18[0xC];
@@ -40,14 +30,15 @@ extern s32 player_craft_render();
 extern s32 player_craft_cleanup_resources();
 extern s32 craft_damage_fx_spawn();
 
-void actor_player_aat_update_dust(BfnActorEntry *actor_obj, AatDustState *state_obj, f32 delta_time) {
+void actor_player_aat_update_dust(BfnActorEntry *actor_obj, BFNPlayerCraftState *state_obj, f32 delta_time) {
     AatDustSample hp_idx;
     char *str;
     f32 thresh;
     f32 rate;
     s32 i;
     f32 dy;
-    AatDustVel *v;
+    BFNPlayerCraftState *v;
+    f32 *timers;
 
     if (g_is_indoor_sector_level == 0 && g_has_heightmap_terrain == 0) {
         return;
@@ -61,27 +52,28 @@ void actor_player_aat_update_dust(BfnActorEntry *actor_obj, AatDustState *state_
 #else
     str = "dst_X";
 #endif
-    v = F5_PTR_GET(actor_obj->pose, AatDustVel);
-    dy = sqrtf(v->vel.x * v->vel.x + v->vel.z * v->vel.z);
+    v = F5_PTR_GET(actor_obj->pose, BFNPlayerCraftState);
+    dy = sqrtf(v->velocity_x * v->velocity_x + v->velocity_z * v->velocity_z);
     if (dy < F5_PTR_GET(g_player_ship, BfnPlayerCraftSlot)->min_speed + 2.0f) {
         return;
     }
     thresh = (g_has_heightmap_terrain != 0) ? 1.92f : 0.553f;
     rate = (g_has_heightmap_terrain != 0) ? 0.04f : 0.02f;
+    timers = &state_obj->spray_timer;
     for (i = 0; i < 3; i++) {
         str[4] = 'a' + i;
         hob_inst_get_hardpoint(F5_PTR_GET(state_obj->model_inst, void), str, 0, &hp_idx, 0, 0);
-        hp_idx.vel2 = F5_PTR_GET(actor_obj->pose, AatDustVel)->vel;
-        hp_idx.vel1 = F5_PTR_GET(actor_obj->pose, AatDustVel)->vel;
+        hp_idx.vel2 = *(Vec3f *)&F5_PTR_GET(actor_obj->pose, BFNPlayerCraftState)->velocity_x;
+        hp_idx.vel1 = *(Vec3f *)&F5_PTR_GET(actor_obj->pose, BFNPlayerCraftState)->velocity_x;
         dy = ground_follow_height(actor_obj, &hp_idx, 0) - hp_idx.pos.y;
         hp_idx.pos.y += dy * 0.5f;
-        state_obj->dust_timers[i] -= delta_time;
-        if (state_obj->dust_timers[i] <= 0.0f) {
-            state_obj->dust_timers[i] = 0.0f;
+        timers[i] -= delta_time;
+        if (timers[i] <= 0.0f) {
+            timers[i] = 0.0f;
         }
         if (dy < thresh) {
             craft_dust_trail_spawn(actor_obj->id, &hp_idx, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0, rate, 1.0f);
-            state_obj->dust_timers[i] = fx_rand_float() * (2.0f / 15.0f);
+            timers[i] = fx_rand_float() * (2.0f / 15.0f);
         }
     }
 }
@@ -107,9 +99,9 @@ s32 actor_player_aat_handler(BfnActorEntry *actor_obj, u16 msg_id, s32 *event_da
             sound_emitter_update_speed_pitch(craft_state->engine_emitter, 0);
         }
         cur_state = F5_PTR_GET(actor_obj->state, BFNPlayerCraftState);
-        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, AatDustVel), cur_state->model_scale);
+        pose_to_mtx34_scaled(F5_PTR_GET(F5_PTR_GET(actor_obj->model, BfnHobInst)->xform_data, u8) + 4, F5_PTR_GET(actor_obj->pose, BFNPlayerCraftState), cur_state->model_scale);
         if (camera_should_draw_player_craft(0) != 0) {
-            actor_player_aat_update_dust(actor_obj, (AatDustState *)cur_state, *(f32 *)event_data);
+            actor_player_aat_update_dust(actor_obj, cur_state, *(f32 *)event_data);
         }
         break;
     case ACTOR_MSG_DRAW:

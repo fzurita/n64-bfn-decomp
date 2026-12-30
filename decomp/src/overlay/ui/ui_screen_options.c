@@ -50,23 +50,6 @@ typedef struct {
     s32 text_head;
     s32 layer_head;
 } OptionsCanvasCtx;
-typedef struct OptionsFontData {
-    u8 pad_00[0x808];
-    u8 line_height;
-    u8 line_pad;
-} OptionsFontData;
-typedef struct OptionsFont {
-    u8 pad_00[0x24];
-    F5_PTR_CELL(OptionsFontData) font;
-} OptionsFont;
-typedef struct OptionsStyle {
-    u8 pad_00[0x08];
-    f32 base_y;
-    u8 pad_0C[0x04];
-    f32 scale_y; /* 0x10 */
-    u8 pad_14[0x11];
-    s8 line_pad; /* 0x25 */
-} OptionsStyle;
 typedef struct BfBarPair {
     BfnUiLayer rec[2];
     u8 active_flag;
@@ -84,8 +67,8 @@ extern s32 g_options_return_code;
 extern s32 g_options_fade_done;
 extern f32 g_options_fade_t;
 extern s32 g_options_stream_handle;
-extern OptionsStyle g_options_styles[];
-extern F5_PTR_CELL(OptionsFont) g_ui_fonts[];
+extern BfnUiTextStyle g_options_styles[];
+extern F5_PTR_CELL(BfnFont) g_ui_fonts[];
 extern s32 g_options_extended_mode;
 extern u8 g_options_last_sfx_volume;
 extern u8 g_options_last_voice_volume;
@@ -93,7 +76,7 @@ extern const char k_str_s_s[];
 extern s32 g_options_text_buf;
 extern s32 g_options_fade_flags;
 extern s32 g_options_reset_choice;
-extern F5_PTR_CELL(OptionsFont) g_ui_primary_font;
+extern F5_PTR_CELL(BfnFont) g_ui_primary_font;
 extern u16 g_options_sfx_ids[];
 extern u16 g_options_voice_ids[];
 extern s32 g_options_layer_cfg_a;
@@ -185,7 +168,7 @@ const char k_options_backdrop_button_b[20] = "backdrop/buttonB";
 
 const char k_options_backdrop_bg_c[16] = "backdrop/bgC";
 
-extern OptionsStyle g_options_screen_cfg_b[];
+extern BfnUiTextStyle g_options_screen_cfg_b[];
 
 extern F5Ptr32 g_ui_text_slots;
 extern u32 g_options_selection;
@@ -364,8 +347,8 @@ void ui_screen_options_input(s32 *state_out) {
     char selected_text[0x40];
     f32 alpha;
     u32 i;
-    OptionsStyle *primary_style;
-    OptionsStyle *selected_style;
+    BfnUiTextStyle *primary_style;
+    BfnUiTextStyle *selected_style;
 
     ui_anim_track_eval(0x14, &alpha);
     F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->alpha = (u8)(u32)alpha;
@@ -431,9 +414,9 @@ void ui_screen_options_input(s32 *state_out) {
     F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->alpha = (u8)(u32)alpha;
     primary_style = &g_options_styles[0];
     selected_style = &g_options_styles[1];
-    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->y = primary_style->base_y
-        + (f32)(primary_style->line_pad + F5_PTR_GET(F5_PTR_GET(g_ui_fonts[1], OptionsFont)->font, OptionsFontData)->line_pad) * primary_style->scale_y * (f32)g_options_selection
-        + (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_fonts[1], OptionsFont)->font, OptionsFontData)->line_height - 6) * 0.5f * (selected_style->scale_y - primary_style->scale_y);
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 2)->y = primary_style->y
+        + (f32)(primary_style->spacing_y + F5_PTR_GET(F5_PTR_GET(g_ui_fonts[1], BfnFont)->font_data, BfnFontData)->line_pad) * primary_style->sy * (f32)g_options_selection
+        + (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_fonts[1], BfnFont)->font_data, BfnFontData)->line_height - 6) * 0.5f * (selected_style->sy - primary_style->sy);
     F5_PTR(BfnUiLayer, g_ui_layer_pool)[22].y = (f32)(g_options_selection * 0x24) + -98.0f;
 }
 
@@ -654,7 +637,7 @@ void ui_screen_options_reset_input(s32 *state_out) {
     slot_idx = choice + 6;
     F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 6)->alpha = yes_alpha;
     F5_PTR_AT(BfnUiLayer, g_ui_text_slots, 7)->alpha = no_alpha;
-    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, slot_idx)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, OptionsFont)->font, OptionsFontData)->line_height - 6) * 0.5f * g_options_screen_cfg_b[slot_idx].scale_y * 0.20000005f;
+    F5_PTR_AT(BfnUiLayer, g_ui_text_slots, slot_idx)->y += (f32)(F5_PTR_GET(F5_PTR_GET(g_ui_primary_font, BfnFont)->font_data, BfnFontData)->line_height - 6) * 0.5f * g_options_screen_cfg_b[slot_idx].sy * 0.20000005f;
 }
 
 void ui_screen_options_text_init(void) {

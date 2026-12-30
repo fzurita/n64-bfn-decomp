@@ -354,19 +354,6 @@ typedef union {
 } GlowPulseArg;
 
 typedef struct {
-    u8 pad0[4];
-    Vec3f pos;
-    Vec3f vel;
-} HitImpactData;
-
-typedef struct {
-    u8 pad0[8];
-    u16 dmg;
-    u8 padA[0xE];
-    F5_PTR_CELL(HitImpactData) impact;
-} HitEventMsg;
-
-typedef struct {
     Transform30 left_xform;     /* 0x000 .. 0x030 */
     Transform30 right_xform;    /* 0x030 .. 0x060 */
     WakeHobInst m0;             /* 0x060 .. 0x0F8 */
@@ -1974,7 +1961,7 @@ static inline void vec3_sub(Vec3f *dst, Vec3f *a, Vec3f *b) {
     dst->z = a->z - b->z;
 }
 
-void weapon_hit_fx_spawn(HitEventMsg *hit, s32 hit_style) {
+void weapon_hit_fx_spawn(BfnHitEventMsg *hit, s32 hit_style) {
 
     F5Vec3fPadded hit_pos;
     Pose64 hit_basis;
@@ -1987,12 +1974,12 @@ void weapon_hit_fx_spawn(HitEventMsg *hit, s32 hit_style) {
     f32 minScale;
     void *pal;
 
-    if (F5_PTR_GET(hit->impact, HitImpactData) == NULL) {
+    if (F5_PTR_GET(hit->impact, BfnHitImpactData) == NULL) {
         return;
     }
 
     {
-        HitImpactData *sub = F5_PTR_GET(hit->impact, HitImpactData);
+        BfnHitImpactData *sub = F5_PTR_GET(hit->impact, BfnHitImpactData);
         Vec3f *p = (Vec3f *)&hit_pos;
         f32 s = 0.2f;
         p->x = sub->pos.x + (s * sub->vel.x);
@@ -2001,7 +1988,7 @@ void weapon_hit_fx_spawn(HitEventMsg *hit, s32 hit_style) {
     }
 
     {
-        s32 proj_type = hit->dmg;
+        s32 proj_type = hit->proj_type;
         if (proj_type >= PROJ_PROTON_BOMB) {
             if (proj_type < PROJ_PROTON_TORPEDO) {
                 return;
@@ -2023,9 +2010,9 @@ void weapon_hit_fx_spawn(HitEventMsg *hit, s32 hit_style) {
     }
 
     {
-        HitImpactData *sub;
+        BfnHitImpactData *sub;
         hit_basis.pose.pos = *(Vec3f *)&hit_pos;
-        sub = F5_PTR_GET(hit->impact, HitImpactData);
+        sub = F5_PTR_GET(hit->impact, BfnHitImpactData);
         hit_basis.pose.fwd.x = -sub->vel.x;
         hit_basis.pose.fwd.y = -sub->vel.y;
         hit_basis.pose.fwd.z = -sub->vel.z;
@@ -2078,7 +2065,7 @@ void weapon_hit_fx_spawn(HitEventMsg *hit, s32 hit_style) {
         dist = minScale;
     }
 
-    hit_basis.pose.pos = F5_PTR_GET(hit->impact, HitImpactData)->pos;
+    hit_basis.pose.pos = F5_PTR_GET(hit->impact, BfnHitImpactData)->pos;
     ion_flash_spawn(&hit_basis, dist * 0.02f, dist * 0.04f, &flash_color);
     ion_spark_spawn(&hit_basis, dist * 0.005f, &flash_color);
     burst_scale.x = dist * 8.0f;
@@ -2093,11 +2080,11 @@ static __inline__ void vec_set(Vec3f *v, f32 x, f32 y, f32 z) {
     v->z = z;
 }
 
-void craft_damage_fx_spawn(HitEventMsg *hit) {
+void craft_damage_fx_spawn(BfnHitEventMsg *hit) {
 
     Pose64 dmg_basis;
     F5Vec3fPadded burst_scale;
-    HitImpactData *impact = F5_PTR_GET(hit->impact, HitImpactData);
+    BfnHitImpactData *impact = F5_PTR_GET(hit->impact, BfnHitImpactData);
 
     if (impact != NULL) {
         dmg_basis.pose.pos = impact->pos;

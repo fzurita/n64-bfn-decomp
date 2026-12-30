@@ -84,12 +84,6 @@ typedef struct {
     u8 pad54[0x30];
 } CamViewportCfg;
 typedef struct {
-    u8 pad00[0x0A];
-    s16 disp_h;
-    u8 pad0C[0x32];
-    u16 letterbox_h;
-} CamDisplayCfg;
-typedef struct {
     s32 preset_flags;
     Vec3f base_offset;
     Vec3f look_offset;
@@ -199,7 +193,7 @@ extern Vec3f g_world_shift_offset;
 extern Vec3f g_world_shift_alt_offset;
 extern F5_PTR_CELL(BfnPlayerCraftSlot) g_player_ship;
 extern s32 g_cam_orbit_target_pose;
-extern CamDisplayCfg g_display_cfg;
+extern BfnDisplayCfg g_display_cfg;
 
 extern void mem_zero_dcache(void *, s32);
 extern void sound_listener_snap_to_camera(void);
@@ -1422,7 +1416,7 @@ cutscene_vp_done:
     vc->rect_w = rect_w;
     vc->rect_h = rect_h;
     if (g_current_level_id == LEVEL_SPECIAL_DARK) {
-        vc->fov = (cam->fov * (f32)g_display_cfg.disp_h) / (f32)(g_display_cfg.disp_h + g_display_cfg.letterbox_h * 2);
+        vc->fov = (cam->fov * (f32)g_display_cfg.h) / (f32)(g_display_cfg.h + g_display_cfg.crop_top * 2);
     } else {
         vc->fov = cam->fov;
     }

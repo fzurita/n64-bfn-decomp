@@ -266,11 +266,6 @@ typedef struct {
     f32 upZ;        /* 0x20 */
 } WorldCamPose;
 typedef struct {
-    u8 pad00[0x3E];
-    u16 crop_top;
-    u16 crop_bottom;
-} WorldDisplayCfg;
-typedef struct {
     u8 pad00[0x1934];
     s32 frameId;
 } WorldFrameState;
@@ -335,7 +330,7 @@ extern u16 g_world_max_draw_nodes;
 extern u16 g_world_max_vis_sectors;
 extern u16 g_world_tmat_handles[];
 extern s32 g_data_drive;
-extern WorldDisplayCfg g_display_cfg;
+extern BfnDisplayCfg g_display_cfg;
 extern u16 g_screen_dim[2];
 extern u16 g_world_sector_to_vis_idx[];
 extern f32 g_world_proj_cot_y;
