@@ -48,7 +48,7 @@ extern void *heap_alloc(u32 size, u32 flags);
 extern s32 drive_entry_stored_size(s32 drive, const char *name);
 extern void heap_free(void *ptr);
 extern void drive_ring_post_close(s32 fd);
-extern u16 tex_desc_relay(TexRelayArg *relay, TexDesc *desc);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(TexRelayArg *relay, TexDesc *desc);
 extern F5_PTR_CELL(Gfx) dl_capacity_watermark;
 extern s16 g_dbg_font_char_count;
 extern u8 g_dbg_font_ready;

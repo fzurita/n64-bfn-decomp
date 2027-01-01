@@ -337,7 +337,7 @@ extern void craft_cfg_init_flash_speeder_indoor(void);
 extern void craft_cfg_init_swamp_speeder(void);
 extern s32 hob_inst_get_hardpoint_count(BfnHobInst *, const char *, s32 *);
 extern BfnHobPartNode *hob_inst_find_node_by_name(BfnHobInst *, const char *, F5_PTR_CELL(void) *);
-extern void pad_record_flags_clear_by_channel(u8);
+extern void pad_record_flags_clear_by_channel(F5_RET_ABI(s32, u8));
 extern u32 actor_get_entry(s32);
 extern void ctrl_cfg_init_default(CraftCtrlCfg *);
 extern void ctrl_cfg_apply_for_craft(CraftCtrlCfg *, s32);

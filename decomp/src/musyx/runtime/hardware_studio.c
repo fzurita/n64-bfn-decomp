@@ -69,7 +69,7 @@ extern void seqHandle(void);
 extern void synthHandle(void);
 extern void hwStartSampleDma(void);
 extern void hwStreamFlushVoices(void);
-extern void hwSelectVoiceRecBuf(u8);
+extern void hwSelectVoiceRecBuf(F5_RET_ABI(s32, u8));
 extern void hwYieldWait(void);
 extern void hwStartRSPTask(void);
 extern void hwStreamUpdate(void);

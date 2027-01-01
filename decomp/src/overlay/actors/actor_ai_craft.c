@@ -206,7 +206,7 @@ extern void pose_rotate_by_quat(AiCraftPose *, Quat *, s32);
 extern void ai_acquire_target(void *, s32, s32, f32);
 extern s32 ai_is_target_in_alt_cone(void *, F5_RET_ABI(void *, s32));
 extern void ai_update_weapon(void *, f32, f32, s32);
-extern u8 flyby_sfx_pool_acquire(void *, void *, s32);
+extern F5_RET_ABI(s32, u8) flyby_sfx_pool_acquire(void *, void *, s32);
 extern void flyby_sfx_pool_update(void *, u8, void *);
 extern F5_RET_ABI(s16, s32) ai_get_faction();
 extern void ai_weapon_init_from_script(void *, void *, s32, f32, f32, f32);

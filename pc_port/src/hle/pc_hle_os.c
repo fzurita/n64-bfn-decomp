@@ -362,7 +362,7 @@ void osInvalICache(void *a, int32_t n) {
     (void)n;
 }
 #ifndef PC_PORT_LUS
-void osMapTLB(void *a, void *b, void *c, void *d, void *e, void *f) {
+void osMapTLB(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e, int32_t f) {
     (void)a;
     (void)b;
     (void)c;

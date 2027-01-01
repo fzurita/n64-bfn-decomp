@@ -167,7 +167,7 @@ extern ThrusterPartTag *hob_inst_find_tag_by_name(void *, const char *, Thruster
 extern s32 sprintf(char *, const char *, ...);
 extern void desc_chunk_list_append(ThrusterPartMesh *);
 extern void vec3_cross(void *, void *, void *);
-extern s32 ribbon_trail_spawn_hardpoint(void *, f32, u8, s32, s32, void *, s32);
+extern s32 ribbon_trail_spawn_hardpoint(void *, f32, F5_RET_ABI(s32, u8), s32, s32, void *, s32);
 extern void ribbon_trail_stop(s32);
 void craft_contrail_init(ThrusterCraftActor *craft, u8 slot_idx, EmitterCfg *cfg);
 void craft_contrail_update(u8 slot_idx, f32 dt);

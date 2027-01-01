@@ -10,7 +10,7 @@ extern u8 g_game_ctx;
 extern u16 g_string_table_count;
 extern s32 k_str_null;
 
-extern s32 drive_ring_post_open(s32, s32, s32, s32);
+extern s32 drive_ring_post_open(F5_RET_ABI(void *, s32), s32, F5_RET_ABI(u32, s32), F5_RET_ABI(u16, s32));
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
 
 extern struct {

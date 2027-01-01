@@ -69,7 +69,7 @@ extern s32 shockwave_spawn_flat(Vec3f *, Vec3f *, s32, f32, f32);
 extern f32 fx_rand_float(void);
 
 extern void explosion_spawn(void *, f32, s32, f32, s32);
-extern s16 fx_rand_int(void);
+extern F5_RET_ABI(s32, s16) fx_rand_int(void);
 
 static __inline__ f32 fmax_f(f32 a, f32 b) {
     return (a > b) ? a : b;

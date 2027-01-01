@@ -292,7 +292,7 @@ extern f32 g_quadtree_sweep_radius;
 extern s32 k_actor_core_vec3_zero;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 
-extern s32 terrain_raycast_actor_obb(u16, void *, void *, f32, BfnRayHit *, s32);
+extern s32 terrain_raycast_actor_obb(F5_RET_ABI(s32, u16), void *, void *, f32, BfnRayHit *, F5_RET_ABI(u16, s32));
 extern s32 coll_sphere_sweep_model_boxes(void *, Vec3f *, Vec3f *, f32, BfnRayHit *, f32);
 extern s32 static_obj_quadtree_fill_nodes(s32, s32 *, f32, f32, f32, f32);
 extern void heap_free(void *);

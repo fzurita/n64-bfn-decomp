@@ -8,7 +8,7 @@
 
 
 extern u32 obj_rec_tbl_pp;
-extern void hwResetVoice(u16 v, u32 z);
+extern void hwResetVoice(u16 v, F5_RET_ABI(u16, u32) z);
 extern void hwAddVoiceToStudio(u8, u8);
 
 extern s32 osRecvMesg();
@@ -22,8 +22,8 @@ extern SYNTH_INFO_N64 synth_global_info_block;
 extern void hwInitSyncQueue();
 extern void hwSpawnDaemon(u32 *frq);
 extern void hwInitMixerBufs(u32 frq);
-extern void hwInitObjTables(u32 numVoices, u32 frq);
-extern void hwInitCaches(u32 numVoices, u32 frq, u32 mode);
+extern void hwInitObjTables(F5_RET_ABI(u16, u32) numVoices, u32 frq);
+extern void hwInitCaches(F5_RET_ABI(u16, u32) numVoices, u32 frq, F5_RET_ABI(u8, u32) mode);
 extern void hwInitStudioRates(u32 frq, u16 *rates);
 extern void hwRegisterMixerUpdate(void);
 extern void hwSetAiFrequency(u32 *frq);
@@ -458,16 +458,16 @@ void hwCopyStreamVoiceState(u16 *src_ptr, int dstByteOffset)
 /* musyx: hardware.c (hwTransAddr) */
 
 
-s32 hwTransAddr(s32 sampleAddrWord) {
+F5_RET_ABI(void *, s32) hwTransAddr(F5_RET_ABI(void *, s32) sampleAddrWord) {
     s32 addrTopByteWord;
     s32 translatedAddr;
 
-    translatedAddr = sampleAddrWord;
+    translatedAddr = (s32)F5_PTR_ADDR(sampleAddrWord);
     addrTopByteWord = translatedAddr & 0xFF000000;
     if ((addrTopByteWord != 0x80000000) & (addrTopByteWord != 0xB0000000)) {
         translatedAddr = SAL_TRANS_ADDR2(msx_hw_hooks_transAddr, translatedAddr, translatedAddr);
     }
-    return translatedAddr;
+    return F5_RET_ABI(F5_PTR(void, translatedAddr), translatedAddr);
 }
 
 /* --- member 27: hwSetActive --- */

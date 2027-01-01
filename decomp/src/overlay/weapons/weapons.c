@@ -43,7 +43,7 @@ extern BfnMissionOutcome g_mission_outcome;
 extern BfnPlayerCraftMgr g_player_craft_mgr;
 extern s32 g_entity_type_lists[];
 
-extern u32 heap_alloc(s32, s32);
+extern F5_RET_ABI(void *, u32) heap_alloc(F5_RET_ABI(u32, s32), F5_RET_ABI(u16, s32));
 extern s32 drive_ring_post_open(s32, s32, void *, s32);
 extern void drive_ring_post_close(s32);
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
@@ -51,7 +51,7 @@ extern void hob_model_load(void *, s32, s32, s32, s32, s32, s32);
 extern s32 hob_model_find_simple(s32);
 extern u32 asset_load_file(void *, s32);
 extern void laser_pool_init(void);
-extern u16 tex_load_single(void *, s32, s32);
+extern F5_RET_ABI(s32, u16) tex_load_single(void *, F5_RET_ABI(char *, s32), F5_RET_ABI(u32, s32));
 extern s32 actor_create(void *, WeaponSpawnArg *, s32, s32);
 extern void missile_actor_handler(void);
 extern void bomb_actor_handler(void);

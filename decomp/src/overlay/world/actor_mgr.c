@@ -583,7 +583,7 @@ void *actor_get_entry(u32 actor_handle)
     return (void *) 0;
 }
 
-u32 actor_get_pose(u32 actor_handle)
+F5_RET_ABI(void *, u32) actor_get_pose(u32 actor_handle)
 {
 
     u32 idx = actor_handle & ACTOR_HANDLE_IDX_MASK;
@@ -592,7 +592,7 @@ u32 actor_get_pose(u32 actor_handle)
         BfnActorEntry *p = F5_PTR_GET(F5_PTR_GET(g_actor_list_nodes, ActorListNode)[(short) ((s32) idx)].obj, BfnActorEntry);
         if (p != ((void *) 0))
         {
-            return F5_PTR_ADDR(F5_PTR_GET(p->pose, void));
+            return F5_RET_ABI(F5_PTR_GET(p->pose, void), F5_PTR_ADDR(F5_PTR_GET(p->pose, void)));
         }
     }
     return 0;

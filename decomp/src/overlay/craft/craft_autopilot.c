@@ -146,7 +146,7 @@ extern void pose_to_mtx34_scaled(void *, void *, f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern u32 hud_radar_autopilot_a(void);
 extern void hud_radar_autopilot_b(HangarXform *, s32);
-extern s8 hud_radar_autopilot_c(void);
+extern F5_RET_ABI(u32, s8) hud_radar_autopilot_c(void);
 extern s32 hud_radar_level_check(PlayerCraftSlot *, s32);
 extern void hud_radar_flag_read(u32, s32, HangarXform **, HangarXform **);
 extern s32 hud_radar_medal_check(u32);

@@ -98,7 +98,7 @@ typedef struct {
     u32 flags;          /* 0x120 */
 } PlayerCraftSlot;
 
-extern u16 world_find_sector(Vec3f *, u16);
+extern F5_RET_ABI(s32, u16) world_find_sector(Vec3f *, u16);
 extern s32 terrain_raycast(PlayerCraftState *, Vec3f *, SurfHitInfo *, s32);
 extern f32 terrain_get_height_with_water(f32, f32, void *);
 extern u8 k_craft_secondary_ammo[];

@@ -240,7 +240,7 @@ extern s32 k_shadow_quad_verts;
 extern s32 g_shadow_active_flag;
 extern s32 g_entity_list_decals[];
 
-extern u16 tex_desc_relay(ShadowTexDesc *, s8 *);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(ShadowTexDesc *, s8 *);
 extern u32 get_palette_texel_cursor_gap(void);
 extern void sprintf(char *, const char *, s32);
 extern s8 *asset_load_file(char *, s32);

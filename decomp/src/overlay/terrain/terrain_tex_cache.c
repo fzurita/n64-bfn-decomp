@@ -59,9 +59,9 @@ extern void *heap_alloc(s32, s32);
 extern void heap_free(void *);
 extern void mem_zero_dcache(void *, s32);
 extern void sprintf(char *, const char *, ...);
-extern void *tpool_register_texture(void *);
+extern F5_RET_ABI(u16, void *) tpool_register_texture(void *);
 extern TerrainTexPackEntry *tpool_tex_data_ptr(void *);
-extern u16 tpool_get_texmat_id(void *);
+extern u16 tpool_get_texmat_id(F5_RET_ABI(u16, void *));
 extern TerrainTexPackEntry *asset_load_file(char *, s32);
 
 extern u32 g_terrain_state[];

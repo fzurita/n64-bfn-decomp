@@ -117,7 +117,7 @@ extern void ui_anim_begin_out(void);
 extern void game_options_reset_defaults(void);
 extern void audio_options_reset_defaults(void);
 extern s32 sndFXStartEx(u16, s32, s32, s32);
-extern s32 sndStreamAlloc(u16, s32, s32, s32, s32, s32, s32, s32);
+extern s32 sndStreamAlloc(F5_RET_ABI(u32, u16), s32, s32, s32, s32, s32, s32, s32);
 extern s32 pad_read_buttons(s32);
 extern s32 fx_rand_int(void);
 extern void color_rgb_bytes_store(u8, u8, u8);

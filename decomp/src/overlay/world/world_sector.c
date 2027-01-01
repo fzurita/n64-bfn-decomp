@@ -382,7 +382,7 @@ extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern s32 tex_load_single(void *, s32, s32);
 extern void pvs_cache_rle_decode(void *, u8 *, u8 *);
-extern void c_memcpy(void *, void *, u16);
+extern void c_memcpy(void *, void *, F5_RET_ABI(s32, u16));
 extern u32 coldtbl_record_bytes_total(void);
 extern void desc_chunk_list_append(WorldRenderNode *);
 extern WorldThreadWaitRes *drive_sync_wait_result(void *);
@@ -393,9 +393,9 @@ extern void drive_completion_release(void *, F5_RET_ABI(u32, s32), void *, s32);
 extern void basis_orthonormalize(WorldCollState *);
 extern void mtx34_transform_point(void *, Vec3f *, Vec3f *);
 extern s32 drive_ring_post_open(s32, s32, char *, s32);
-extern s32 engine_mutex_create(void);
+extern F5_RET_ABI(void *, s32) engine_mutex_create(void);
 extern void pose_to_mtx34_scaled(void *, s32, f32);
-extern s32 dyn_light_collect_visible(s32, void *);
+extern F5_RET_ABI(void *, s32) dyn_light_collect_visible(F5_RET_ABI(void *, s32), void *);
 extern void dyn_light_update_all(f32);
 void world_sector_build_face(WorldState *world, u32 **out_batch_ptr, u32 face_desc, u32 *out_face_count, u8 *out_has_translucent, s8 *out_unused_flag);
 void *world_pvs_cache_fetch(void *world, WorldPvsCache *cache, u16 sector_idx);
@@ -2068,7 +2068,7 @@ s32 world_find_sector(Vec3f *point, u16 hint_sector) {
     return hint_sector;
 }
 
-s32 world_sector_render_frame(BfnRenderDrawCtx *cam_arg) {
+F5_RET_ABI(void *, s32) world_sector_render_frame(BfnRenderDrawCtx *cam_arg) {
 
     s32 ret;
 
@@ -2079,6 +2079,6 @@ s32 world_sector_render_frame(BfnRenderDrawCtx *cam_arg) {
     F5_PTR_SET(g_world_cam_pos_ptr, void, (void *)(&g_world_cam_mtx[9]));
     dyn_light_update_all(cam_arg->dt);
     ret = (s32)(unsigned long)world_sector_traverse_portals((BfnRenderDrawCtx *)cam_arg);
-    F5_PTR_GET(cam_arg->view, WorldCamInfo)->visible_lights = dyn_light_collect_visible(F5_PTR(void, g_light_mgr), cam_arg);
-    return ret;
+    F5_PTR_GET(cam_arg->view, WorldCamInfo)->visible_lights = F5_PTR_ADDR(dyn_light_collect_visible(F5_PTR(void, g_light_mgr), cam_arg));
+    return F5_RET_ABI(F5_PTR(void, ret), ret);
 }

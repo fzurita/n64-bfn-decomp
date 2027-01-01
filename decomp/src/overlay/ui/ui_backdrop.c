@@ -116,7 +116,7 @@ extern void *heap_alloc(u32, u16);
 extern void mem_zero_dcache(void *, s32);
 extern void c_memcpy(void *, void *, s32);
 extern s32 name_table_entry_walk(char *, char *);
-extern u16 tex_desc_relay(void *, void *);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(void *, void *);
 extern void heap_free(void *);
 extern const char k_str_backdrop_s[];
 extern const BdNameTemplate k_str_p;

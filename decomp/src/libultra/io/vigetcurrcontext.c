@@ -9,9 +9,17 @@ typedef int s32;
 typedef float f32;
 typedef double f64;
 
+#ifdef PC_PORT
+extern int dlctx_head_anchor_w;
+void *__osViGetCurrentContext(void)
+{
+  return (void *)(unsigned long long)(u32)dlctx_head_anchor_w;
+}
+#else
 extern int dlctx_head_anchor_w;
 u32 __osViGetCurrentContext(void)
 
 {
   return dlctx_head_anchor_w;
 }
+#endif

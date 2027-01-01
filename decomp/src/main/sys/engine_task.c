@@ -114,19 +114,19 @@ s32 validate_task_sentinel_magic_pair(void *taskCtlPtr) {
 
 /* --- member 5: queue_sync_acquire_gate --- */
 
-s32 queue_sync_acquire_gate(SyncQueueGate *queueGatePtr) {
+F5_RET_ABI(void *, s32) queue_sync_acquire_gate(SyncQueueGate *queueGatePtr) {
     if (osRecvMesg(&queueGatePtr->mq, &queueGatePtr->val, 0) == -1) {
         return 0;
     }
-    return queueGatePtr->val;
+    return F5_RET_ABI(F5_PTR(void, queueGatePtr->val), queueGatePtr->val);
 }
 
 /* --- member 6: drive_sync_wait_result --- */
 
-u32 drive_sync_wait_result(SyncQueueGate *sync)
+F5_RET_ABI(void *, u32) drive_sync_wait_result(SyncQueueGate *sync)
 {
     osRecvMesg(&sync->mq, &sync->val, 1);
-    return (u32)sync->val;
+    return F5_RET_ABI(F5_PTR(void, sync->val), (u32)sync->val);
 }
 
 /* --- member 7: drive_completion_release --- */
@@ -215,10 +215,10 @@ u32 msgq_heap_init(int scalar_arg_1)
 
 /* --- member 13: blocking_acquire_wrapper --- */
 
-u32 blocking_acquire_wrapper(SyncMsgBox *sync)
+F5_RET_ABI(void *, u32) blocking_acquire_wrapper(SyncMsgBox *sync)
 {
     osRecvMesg(&sync->mq, &sync->val, 1);
-    return sync->val;
+    return F5_RET_ABI(F5_PTR(void, sync->val), sync->val);
 }
 
 /* --- member 14: status_checked_acquire_wrapper --- */

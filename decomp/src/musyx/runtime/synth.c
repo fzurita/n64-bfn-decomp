@@ -23,15 +23,15 @@ extern SYNTH_VOICE synthVoice[32];
 
 extern s32 hwIsActive();
 extern void macHandleActive(void *s);
-extern u32 inpGetPedal(void *s);
-extern u32 inpGetPortamento(void *s);
-extern u32 inpGetPitchBend(void *s);
-extern u32 inpGetModulation(void *s);
-extern u32 inpGetDoppler(void *s);
-extern u32 inpGetVolume(void *s);
-extern u32 inpGetPanning(void *s);
-extern s32 inpGetSurPanning(void *s);
-extern u32 inpGetPreAuxA(void *s);
+extern F5_RET_ABI(u16, u32) inpGetPedal(void *s);
+extern F5_RET_ABI(u16, u32) inpGetPortamento(void *s);
+extern F5_RET_ABI(u16, u32) inpGetPitchBend(void *s);
+extern F5_RET_ABI(u16, u32) inpGetModulation(void *s);
+extern F5_RET_ABI(u16, u32) inpGetDoppler(void *s);
+extern F5_RET_ABI(u16, u32) inpGetVolume(void *s);
+extern F5_RET_ABI(u16, u32) inpGetPanning(void *s);
+extern F5_RET_ABI(u16, s32) inpGetSurPanning(void *s);
+extern F5_RET_ABI(u16, u32) inpGetPreAuxA(void *s);
 
 
 #pragma pack(2)
@@ -61,7 +61,7 @@ extern s16 sndSin(u16 x);
 extern void inpSetMidiPortState(u8, u8, u8);
 extern void hwStart(u32 i);
 extern void hwKeyOff(u32 i);
-extern u32 sndGetPitch(u8 note, u32 sInfo);
+extern u32 sndGetPitch(F5_RET_ABI(u32, u8) note, u32 sInfo);
 extern F5_RET_ABI(u16, u32) hwScaleSemitone(u16 x);
 extern void hwSetPitch(u32 i, u16 pitch);
 extern void hwSetVolume(u32 i, s32 vol, s32 pan, s32 span, s32 auxa);

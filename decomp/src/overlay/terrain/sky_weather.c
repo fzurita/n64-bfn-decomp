@@ -238,7 +238,7 @@ typedef struct {
 extern BfnHobModelDef *hob_model_find_simple(const char *);
 extern void *heap_alloc(u32, s32);
 extern void mem_zero_dcache(void *, s32);
-extern s16 tex_load_single(const char *, s32, s32);
+extern F5_RET_ABI(s32, s16) tex_load_single(const char *, F5_RET_ABI(char *, s32), F5_RET_ABI(u32, s32));
 extern void heap_free(void *);
 extern void c_memcpy(void *, void *, u32);
 extern void hob_model_load(const char *, s32, s32, s32, s32, s32, s32);

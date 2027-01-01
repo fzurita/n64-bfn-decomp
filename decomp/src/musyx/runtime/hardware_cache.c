@@ -44,7 +44,7 @@ extern u32 audio_node_alloc_cursor_pp;
 extern u32 msx_smp_latch;
 extern u32 audio_sample_cache_block_ptr;
 extern u32 voice_rt_walk_ptr_w;
-extern u32 dcache_create_dirty_range(u32, u32);
+extern F5_RET_ABI(void *, u32) dcache_create_dirty_range(F5_RET_ABI(void *, u32), F5_RET_ABI(void *, u32));
 extern u16 voice_rec_count_h;
 extern u32 msx_strm_blk_buf;
 extern u32 msx_strm_blk_tbl;

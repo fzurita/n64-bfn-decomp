@@ -96,7 +96,7 @@ extern void mem_zero_dcache(void *, s32);
 extern void c_memcpy(void *, void *, s32);
 extern s32 tex_desc_relay(void *, FontTexDesc *);
 extern void heap_free(void *);
-extern u32 asset_load_file(s32, u16);
+extern F5_RET_ABI(void *, u32) asset_load_file(F5_RET_ABI(const char *, s32), F5_RET_ABI(u32, u16));
 extern char k_str_fonts_sd[];
 extern char k_str_sd2_d3[];
 extern u32 texmat_table;
@@ -104,7 +104,7 @@ extern u32 inst_rec_tbl;
 extern FontDisplayCfg g_display_cfg;
 
 extern s32 sprintf(char *, char *, ...);
-extern s32 texture_upload_mip_levels_swizzled(s32, s32, u8, u8, s32, F5Ptr32 *, u8 *);
+extern s32 texture_upload_mip_levels_swizzled(F5_RET_ABI(u32, s32), s32, F5_RET_ABI(u32, u8), F5_RET_ABI(u32, u8), s32, F5Ptr32 *, u8 *);
 extern s32 dl_timg_texture_load_commands_emit(void *, void *, s32, s32, s32, s16 *, s32 *, s32, F5Ptr32 *);
 extern s32 strlen(u8 *);
 

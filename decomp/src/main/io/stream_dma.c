@@ -13,8 +13,8 @@ typedef struct {
 } RtEntry;
 
 extern void osYieldThread(void);
-extern void osSendMesg(s32, s32, s32);
-extern s32 dcache_create_dirty_range(s32, s32);
+extern F5_RET_ABI(s32, void) osSendMesg(F5_RET_ABI(u32, s32), F5_RET_ABI(void *, s32), s32);
+extern F5_RET_ABI(void *, s32) dcache_create_dirty_range(F5_RET_ABI(u32, s32), F5_RET_ABI(u32, s32));
 
 extern u8 stream_dma_descriptors_flush_flag;
 extern volatile u8 stream_dma_pending_desc_index;
@@ -26,8 +26,8 @@ extern u16 voice_rec_count_h;
 extern u32 voice_rt_tbl_pp;
 
 extern void osCreateMesgQueue();
-extern void os_inval_dcache(s32, s32);
-extern void osRecvMesg(s32, s32, s32);
+extern void os_inval_dcache(F5_RET_ABI(u32, s32), s32);
+extern s32 osRecvMesg(F5_RET_ABI(u32, s32), F5_RET_ABI(void *, s32), s32);
 extern u32 mixer_post_update_cb_pp;
 extern s32 msx_strm_dma_msgq_buf;
 

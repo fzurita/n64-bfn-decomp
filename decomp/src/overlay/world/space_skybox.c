@@ -152,11 +152,11 @@ typedef struct {
 extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
 extern void rot_matrix_angle_neg_call(void *, f32);
-extern u16 tex_load_single(char *, s32, s32);
+extern F5_RET_ABI(s32, u16) tex_load_single(char *, F5_RET_ABI(char *, s32), F5_RET_ABI(u32, s32));
 extern void heap_free(void *);
 extern void drive_ring_post_close(s32);
 extern s32 drive_entry_stored_size(s32, const char *);
-extern u16 tex_desc_relay(u16 *, void *);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(u16 *, void *);
 extern const char k_str_debris[];
 extern u16 g_space_debris_tex_id;
 extern s32 g_data_drive;

@@ -28,7 +28,7 @@ extern void *heap_alloc(s32, s32);
 extern BfnHobInst *hob_inst_create(const char *, s32);
 extern void hob_inst_destroy(BfnHobInst *);
 extern Vec3f *hob_inst_get_bounds(BfnHobInst *);
-extern s16 world_find_sector(Vec3f *, s32);
+extern F5_RET_ABI(s32, s16) world_find_sector(Vec3f *, F5_RET_ABI(u16, s32));
 extern void actor_list_add(s32, BfnActorEntry *);
 extern void actor_coll_slide_move(s32, BfnHobInst *, MikesCubeState *, f32, f32);
 extern void anim_apply_pose_blend(BfnHobInst *, f32, f32, f32, s32);

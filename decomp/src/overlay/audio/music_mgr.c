@@ -90,7 +90,7 @@ extern s32 sndSeqCrossFadeDone(s32 *);
 extern void sndSeqVolume(s32, u16, s32, s32);
 extern void sndSeqCrossFade(MusicXFadeParams *, s32 *);
 extern s16 sound_get_song_group_id(u16);
-extern s32 sound_get_song_data(u16);
+extern s32 sound_get_song_data(F5_RET_ABI(s32, u16));
 extern void sndSeqContinue(s32);
 void music_leave_zone_apply(void);
 void music_transition_channel(MusicChannel *old_slot, MusicChannel *new_slot, s32 crossfade);

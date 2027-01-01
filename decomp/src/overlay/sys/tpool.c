@@ -107,13 +107,13 @@ extern NotifyCtx g_tpool_notify_ctx;
 extern u32 palette_table;
 extern u16 g_tpool_total_pages;
 
-extern s32 drive_ring_post_open(s32, s32, void *, s32);
+extern s32 drive_ring_post_open(F5_RET_ABI(void *, s32), s32, void *, F5_RET_ABI(u16, s32));
 extern s32 level_config_get_tpool_pages(void);
 extern void sprintf(char *, const char *, ...);
 extern F5_RET_ABI(u8, s32) drive_ring_post_read(void *, s32, s32, s32, void *);
 extern u32 dl_timg_texture_load_commands_emit(u32, InstRec *, s32, u32, u8, u16 *, s32 *, s32, u32 *);
 extern s32 osRecvMesg(s32, s32, s32);
-extern s32 osSendMesg(s32, s32, s32);
+extern s32 osSendMesg(F5_RET_ABI(u32, s32), F5_RET_ABI(void *, s32), s32);
 s32 tpool_load_texture_pages(TpoolInstMeta *req, TpoolEntry *tex);
 s32 tpool_page_alloc(s32 num_pages);
 void tpool_allocator_init(s32 total_pages);

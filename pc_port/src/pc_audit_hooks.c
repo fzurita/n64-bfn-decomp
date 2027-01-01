@@ -5,9 +5,14 @@
  * Environment variables:
  *   BFN_AUDIT_LEVEL=<1..21>       Skip legal/logos/frontend menu and boot directly
  *                                 into the requested level ID (sets g_game_ctx+0x35).
+ *   BFN_AUDIT_CRAFT=<1..11>       Override player_craft_spawn() craft_type (1..11).
+ *   BFN_AUDIT_SCREEN=<name>       Boot directly into a UI screen (briefing, hangar,
+ *                                 credits, medals, jukebox, options, level_select,
+ *                                 mission_select, stats, controller).
  *   BFN_AUDIT_INVARIANTS=1        Log OOB level_obj_get_by_index() lookups (excluding
- *                                 0 and 0xFFFF sentinels) and NULL hob_inst_create()
- *                                 results, printing an audit summary at process exit.
+ *                                 0 and 0xFFFF sentinels), NULL hob_inst_create()
+ *                                 results, invalid sndFXStartEx(0/0xFFFF) calls, and
+ *                                 MusyX PCM nonzero frames at process exit.
  *   BFN_DUMP_STATE_PATH=<jsonl>   Dump BFN64 gameplay/AI state snapshots as JSONL
  *                                 matching ares_bfn_oracle for differential verification.
  *   BFN_DUMP_STATE_EVERY=<N>      VI tick interval between state snapshots (default 15).
@@ -30,6 +35,28 @@ static int audit_level_id(void)
     return cached;
 }
 
+static int audit_craft_id(void)
+{
+    static int cached = -2;
+    if (cached == -2) {
+        const char *e = getenv("BFN_AUDIT_CRAFT");
+        cached = (e && e[0] != '\0') ? atoi(e) : -1;
+    }
+    return cached;
+}
+
+static const char *audit_screen_name(void)
+{
+    static int init = 0;
+    static const char *cached = NULL;
+    if (!init) {
+        init = 1;
+        const char *e = getenv("BFN_AUDIT_SCREEN");
+        if (e && e[0] != '\0') cached = e;
+    }
+    return cached;
+}
+
 static int audit_invariants_enabled(void)
 {
     static int cached = -1;
@@ -42,13 +69,23 @@ static int audit_invariants_enabled(void)
 
 static uint32_t s_oob_obj_lookups = 0;
 static uint32_t s_null_hob_creates = 0;
+static uint32_t s_sfx_calls = 0;
+static uint32_t s_sfx_invalid_ids = 0;
 static int s_summary_registered = 0;
+
+extern unsigned pc_spdma_musyx_nonzero_frames(void);
 
 static void audit_print_summary(void)
 {
     fprintf(stderr,
-            "[pc_audit] summary: level=%d oob_obj_lookups=%u null_hob_creates=%u\n",
-            audit_level_id(), s_oob_obj_lookups, s_null_hob_creates);
+            "[pc_audit] summary: level=%d craft=%d screen=%s "
+            "oob_obj_lookups=%u null_hob_creates=%u "
+            "sfx_calls=%u sfx_invalid_ids=%u msx_nonzero_frames=%u\n",
+            audit_level_id(), audit_craft_id(),
+            audit_screen_name() ? audit_screen_name() : "none",
+            s_oob_obj_lookups, s_null_hob_creates,
+            s_sfx_calls, s_sfx_invalid_ids,
+            pc_spdma_musyx_nonzero_frames());
 }
 
 static void audit_ensure_summary(void)
@@ -62,7 +99,8 @@ static void audit_ensure_summary(void)
 extern void __real_ui_legal_screen_run(void);
 void __wrap_ui_legal_screen_run(void)
 {
-    if (audit_level_id() >= 0) {
+    if (audit_invariants_enabled()) audit_ensure_summary();
+    if (audit_level_id() >= 0 || audit_screen_name() != NULL) {
         audit_ensure_summary();
         return;
     }
@@ -72,15 +110,57 @@ void __wrap_ui_legal_screen_run(void)
 extern void __real_ui_boot_logos_init(void);
 void __wrap_ui_boot_logos_init(void)
 {
-    if (audit_level_id() >= 0) {
+    if (audit_level_id() >= 0 || audit_screen_name() != NULL) {
         return;
     }
     __real_ui_boot_logos_init();
 }
 
+extern void ui_credits_run(void);
+extern void ui_hangar_viewer_run(void);
+extern int32_t ui_screen_briefing_run(int32_t fade_audio);
+extern void ui_screen_medals_run(void);
+extern void ui_jukebox_run(int32_t run_mode);
+extern int32_t ui_screen_options_run(void);
+extern int32_t ui_screen_level_select_run(void);
+extern int32_t ui_screen_mission_select_run(uint8_t initial_level);
+extern int32_t ui_screen_stats_run(void);
+extern int32_t ui_screen_controller_run(void);
+extern uint8_t g_current_level_id;
+
 extern void __real_ui_screen_main_run(void);
 void __wrap_ui_screen_main_run(void)
 {
+    const char *scr = audit_screen_name();
+    if (scr != NULL) {
+        int lvl = audit_level_id();
+        if (lvl < 1) lvl = 1;
+        g_game_ctx[0x35] = (uint8_t)lvl;
+        g_current_level_id = (uint8_t)lvl;
+        fprintf(stderr, "[pc_audit] jumping directly to screen '%s' (level=%d)\n", scr, lvl);
+        if (strcmp(scr, "credits") == 0) {
+            ui_credits_run();
+        } else if (strcmp(scr, "hangar") == 0) {
+            ui_hangar_viewer_run();
+        } else if (strcmp(scr, "briefing") == 0) {
+            ui_screen_briefing_run(0);
+        } else if (strcmp(scr, "medals") == 0) {
+            ui_screen_medals_run();
+        } else if (strcmp(scr, "jukebox") == 0) {
+            ui_jukebox_run(0);
+        } else if (strcmp(scr, "options") == 0) {
+            ui_screen_options_run();
+        } else if (strcmp(scr, "level_select") == 0) {
+            ui_screen_level_select_run();
+        } else if (strcmp(scr, "mission_select") == 0) {
+            ui_screen_mission_select_run((uint8_t)lvl);
+        } else if (strcmp(scr, "stats") == 0) {
+            ui_screen_stats_run();
+        } else if (strcmp(scr, "controller") == 0) {
+            ui_screen_controller_run();
+        }
+        return;
+    }
     int lvl = audit_level_id();
     if (lvl >= 0) {
         /* GameCtxMain.selected_level lives at g_game_ctx + 0x35 (overlay_main.c:10). */
@@ -89,6 +169,37 @@ void __wrap_ui_screen_main_run(void)
         return;
     }
     __real_ui_screen_main_run();
+}
+
+extern void *__real_player_craft_spawn(void *mgr, uint32_t player_idx, int32_t craft_type);
+void *__wrap_player_craft_spawn(void *mgr, uint32_t player_idx, int32_t craft_type)
+{
+    int override = audit_craft_id();
+    if (override >= 1 && override <= 11 && player_idx == 0u) {
+        fprintf(stderr, "[pc_audit] overriding player craft_type %d -> %d\n",
+                (int)craft_type, override);
+        craft_type = override;
+    }
+    return __real_player_craft_spawn(mgr, player_idx, craft_type);
+}
+
+extern void *dataGetFX(uint16_t fid);
+extern uint8_t sndActive;
+extern uint32_t __real_sndFXStartEx(uint16_t fxid, uint8_t vol, uint8_t pan, uint8_t studio);
+uint32_t __wrap_sndFXStartEx(uint16_t fxid, uint8_t vol, uint8_t pan, uint8_t studio)
+{
+    if (audit_invariants_enabled()) {
+        audit_ensure_summary();
+        s_sfx_calls++;
+        if (sndActive != 0u && (fxid == 0xFFFFu || dataGetFX(fxid) == NULL)) {
+            s_sfx_invalid_ids++;
+            if (s_sfx_invalid_ids <= 16u) {
+                fprintf(stderr, "[pc_audit] INVALID sndFXStartEx(fxid=0x%04x, vol=%u, pan=%u, studio=%u)\n",
+                        (unsigned)fxid, (unsigned)vol, (unsigned)pan, (unsigned)studio);
+            }
+        }
+    }
+    return __real_sndFXStartEx(fxid, vol, pan, studio);
 }
 
 extern void *__real_level_obj_get_by_index(uint16_t obj_idx);
@@ -129,7 +240,7 @@ void *__wrap_hob_inst_create(uint8_t *model_name, void *model_def)
  * --------------------------------------------------------------------------- */
 extern uint8_t  g_current_level_id;
 extern uint8_t  g_is_cutscene_active;
-extern int32_t  g_camera_script_active;
+extern uint8_t  g_camera_script_active;
 extern int32_t  g_level_timer_a;
 extern int32_t  g_level_timer_b;
 extern uint32_t g_mission_flags;

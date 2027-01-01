@@ -334,7 +334,7 @@ extern s32 drive_entry_stored_size(s32, char *);
 extern void drive_ring_post_close(s32);
 extern u16 tpool_get_texmat_id(u16);
 extern void heap_free(void *);
-extern u16 tex_desc_relay(HmtMatRec *, HmtTexRec *);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(HmtMatRec *, HmtTexRec *);
 extern void c_memcpy(void *, void *, s32);
 extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void record_emit_driver(s32);
@@ -353,7 +353,7 @@ extern u16 g_hob_tpool_tex_ids[];
 
 extern void opkg_cache_init(void);
 extern void tex_anim_init(void);
-extern s32 drive_ring_post_open(s32, s32, char *, s32);
+extern s32 drive_ring_post_open(F5_RET_ABI(void *, s32), s32, char *, F5_RET_ABI(u16, s32));
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
 extern void opkg_cache_register_model(HobModelDef *, char *, HobFileHdr *, HobFileHdr *, u16 *);
 extern u16 tpool_register_texture(void *);

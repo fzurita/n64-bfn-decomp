@@ -55,7 +55,7 @@ extern void sample_frame_time_ratios(f32 *outRatiosFloatPtr);
 /* main/io */
 extern s32 drive_mount_load(u8 *mountEntryName);
 extern s32 drive_mount_release(s32 mountIdx);
-extern int engine_mutex_create(void);
+extern F5_RET_ABI(void *, int) engine_mutex_create(void);
 extern u32 get_dslot_dev_base_offset(void);
 extern void heap_tertiary_region_ptr_zero(void);
 extern s32 pad_record_flags_clear_by_channel(s32 channel_idx);
@@ -240,7 +240,7 @@ extern void ui_text_layout(s32 slot_idx, void *text_str, f32 scale_mult, s32 mer
 extern void ui_text_slots_free(void);
 
 /* overlay/world */
-extern u32 actor_get_pose(u32 actor_handle);
+extern F5_RET_ABI(void *, u32) actor_get_pose(u32 actor_handle);
 extern void actor_integrate_vel(BfnActorEntry *move_entry, f32 delta_time);
 extern u32 actor_list_add(u32 list_handle, BfnActorEntry *task_entry);
 extern s32 actor_list_alloc_node(BfnActorEntry *handle_owner);

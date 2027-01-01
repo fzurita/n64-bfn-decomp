@@ -170,7 +170,7 @@ extern f32 k_hud_target_weapon13_damage_table[];
 extern f32 k_hud_target_weapon7_damage_table[];
 extern s32 k_hud_target_projectile_origin;
 
-extern s16 tex_load_single(s32, s32, s32);
+extern F5_RET_ABI(s32, s16) tex_load_single(F5_RET_ABI(u32, s32), F5_RET_ABI(char *, s32), F5_RET_ABI(u32, s32));
 extern void sndRemoveEmitter(void *);
 extern u8 *world_pvs_prefetch_sector(u16);
 extern s32 actor_list_iter_begin(s32, void *);

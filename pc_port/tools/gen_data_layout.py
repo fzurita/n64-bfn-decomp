@@ -230,12 +230,18 @@ typedef struct {
     u32 duration;
     u8 params[8];
 } BfnFireworkShowEvent;
+typedef struct {
+    u16 id;
+    u16 slot;
+    s32 button_mask;
+} BfnControllerMapEntry;
 OSViMode _u0; __OSViContext _u1; OSDevMgr _u2;
 BfnUiScreenCfg _u3; BfnFontBankInit _u4; BfnUiIconEntry _u5; BfnLevelConfig _u6;
 BfnExhaustFlutter _u7; BfnFlareType _u8; BfnColorRect _u9;
 BfnUiAnimTrack _u10; BfnUiTextStyle _u11; BfnShadowPoly _u12;
 BfnWeaponSfxEntry _u13; BfnActorSfxEntry _u14; BfnEmitterCfg _u15;
 BfnEmitterDef _u16; BfnRspLightSource _u17; BfnFireworkShowEvent _u18;
+BfnControllerMapEntry _u19;
 """
     units = []
     for h in headers:
@@ -456,27 +462,76 @@ def main():
     elf_nm = subprocess.run(["nm", "-n", a.elf], capture_output=True, text=True, check=True).stdout
     sym_to_va = {}
     sec_sym_addrs = {s: set() for s in secs}
+    fn_vas = set()
+    ptr_target_vas = set()
     for l in elf_nm.splitlines():
         p = l.split()
-        if len(p) == 3 and p[1] in ("D", "d", "R", "r", "A"):
+        if len(p) == 3:
             va = int(p[0], 16)
-            nm = p[2]
-            sec, base, sz = sec_of(va)
-            if sec:
-                sym_to_va[nm] = va
-                if not nm.startswith("__sn64"):
-                    sec_sym_addrs[sec].add(va)
+            typ, nm = p[1], p[2]
+            if typ in ("T", "t") and (0x40000400 <= va < 0x4004b700 or 0x41000000 <= va < 0x410e5000):
+                fn_vas.add(va)
+            elif typ in ("D", "d", "R", "r", "A", "B", "b"):
+                if not nm.startswith("__sn64") and (0x4004b000 <= va < 0x40200000 or 0x410d0000 <= va < 0x41300000):
+                    ptr_target_vas.add(va)
+            if typ in ("D", "d", "R", "r", "A"):
+                sec, base, sz = sec_of(va)
+                if sec:
+                    sym_to_va[nm] = va
+                    if not nm.startswith("__sn64"):
+                        sec_sym_addrs[sec].add(va)
 
     sorted_addrs = {s: sorted(v) for s, v in sec_sym_addrs.items()}
+    chunks = parse_map_chunks(a.map)
+    chunks_by_sec = {}
+    for csec, cva, csz, csn, cobj in chunks:
+        chunks_by_sec.setdefault(csec, []).append((cva, cva + csz, csn, cobj))
+    for csec in chunks_by_sec:
+        chunks_by_sec[csec].sort()
 
-    def span_until_next_sym(va):
+    def chunk_end_of(va):
+        sec, base, sz = sec_of(va)
+        if not sec:
+            return va
+        for clo, chi, _, _ in chunks_by_sec.get(sec, ()):
+            if clo <= va < chi:
+                return chi
+        return base + sz
+
+    def span_until_next_sym(va, stop_before_ptrs=False):
         sec, base, sz = sec_of(va)
         if not sec:
             return 0
         arr = sorted_addrs[sec]
         idx = bisect.bisect_right(arr, va)
         nxt = arr[idx] if idx < len(arr) else base + sz
-        return nxt - va
+        nxt = min(nxt, chunk_end_of(va))
+        if stop_before_ptrs and nxt > va:
+            raw = secs[sec][2]
+            p_va = (va + 3) & ~3
+            if p_va == va:
+                p_va += 4
+            while p_va + 4 <= nxt:
+                wval = struct.unpack_from(">I", raw, p_va - base)[0]
+                if wval in fn_vas or wval in ptr_target_vas:
+                    nxt = p_va
+                    break
+                p_va += 4
+        return max(0, nxt - va)
+
+    # Track verified ASCII string bytes so the fnptr-lock pass never overrides
+    # legitimate ASCII strings (e.g. "A\0\0\0" == 0x41000000 == overlay_main).
+    str_mask = {sec: bytearray(sz) for sec, (_, sz, _) in secs.items()}
+
+    def mark_str(va, length):
+        sec, base, sz = sec_of(va)
+        if not sec:
+            return
+        off = va - base
+        sm = str_mask[sec]
+        for k in range(length):
+            if 0 <= off + k < sz:
+                sm[off + k] = 1
 
     # 1. Parse C extern declarations across matching/**/*.c and include/*.h
     c_decls = {}
@@ -602,10 +657,11 @@ def main():
                     while off + j < sz and raw[off + j] == 0 and ((off + j) % 4) != 0:
                         j += 1
                     length = j
+                    mark_str(va, length)
                 else:
                     continue
             else:
-                length = (span_until_next_sym(va) // best_w) * best_w
+                length = (span_until_next_sym(va, stop_before_ptrs=(best_w != 4)) // best_w) * best_w
                 if length == 0:
                     length = best_w
             stamp_const(va, length, best_w)
@@ -655,9 +711,9 @@ def main():
             if (off + j) % 4 == 0:
                 break
         stamp_const(va, j, 1)
+        mark_str(va, j)
 
     # 6. Compiled matching C .rodata string literals (matched against each TU's own .rodata chunk!)
-    chunks = parse_map_chunks(a.map)
     for sec, va, sz, sn, obj in chunks:
         if "/src/" not in obj or sn != ".rodata":
             continue
@@ -677,6 +733,7 @@ def main():
                 while end < sz and chunk_bytes[end] == 0 and (end % 4) != 0:
                     end += 1
                 stamp_const(va + idx, end - idx, 1)
+                mark_str(va + idx, end - idx)
                 pos = idx + 1
 
     # 7. Pointer-table string targets & ASCII strings inside *_data_*.s
@@ -713,6 +770,7 @@ def main():
                 while toff + end < tsz and traw[toff + end] == 0 and ((toff + end) % 4) != 0:
                     end += 1
                 stamp_const(target, end, 1)
+                mark_str(target, end)
 
     # Restrict blind heuristic ASCII scan to 4-byte-aligned .rodata (< 0x4005c8a8)
     # so IEEE-754 floats in static .data (e.g. 0.35f+15.0f "33Ap\0", 0.95f "?s33",
@@ -744,6 +802,7 @@ def main():
                         end += 1
                     if all(wm[k + t] == 4 for t in range(end)):
                         stamp_const(base + k, end, 1)
+                        mark_str(base + k, end)
                     k = (k + end + 3) & ~3
                     continue
             k += 4
@@ -790,6 +849,7 @@ def main():
         (0x4006a330, "STUDIO_IN_N64", 1),       # k_ui_studio_input
         (0x4006a538, "STUDIO_IN_N64", 1),       # g_hangar_studio_input
         (0x4006a738, "STUDIO_IN_N64", 1),       # g_jukebox_seq_id (STUDIO_IN_N64)
+        (0x400696dc, "BfnControllerMapEntry", 14), # ui_screen_controller: g_controller_binding_slots
         (0x40069940, "BfnColorRect", 1),        # g_controller_color_table
         (0x40069f08, "BfnColorRect", 1),        # g_level_color_cfg
         (0x4006abc0, "BfnShadowPoly", 2),       # k_shadow_quad_template (2x 0x28 B)
@@ -861,12 +921,13 @@ def main():
         (0x4004fdd0, 0x04),   # k_str_opk ("OPK\0")
         (0x40052638, 0x04),   # k_str_crowd_gn1 ("gn1\0")
         (0x400527e0, 0x04),   # actor_control_core: k_actor_ctrl_green_rgba (00 ff 00 ff)
-        (0x40056bc0, 0x1110), # ui_credits: retail credits text (ASCII, extracted from ROM)
+        (0x40056bc0, 0x1390), # ui_credits: full retail credits text + k_str_credits + k_str_medal_sh (extracted from ROM)
         (0x40059ba8, 0x88),   # cutscene: k_level_cutscene_ids (s8[][7])
         (0x4005a620, 0x04),   # craft model name ("npc\0")
         (0x4005a62c, 0x04),   # craft model name ("aat\0")
         (0x4005a78c, 0x18),   # contrail RGBA colors (speed, level3, 4x boost)
         (0x4005ae38, 0x04),   # water_spray_fx: k_water_spray_cyan_rgba (e7 fa ff ff)
+        (0x4005d100, 0x04),   # g_env_lighting_state+0x450: RGBA bytes (ff ff ff ff)
         (0x40065300, 0x50),   # terrain_lighting: k_water_tint_by_level[20] (Color32 RGBA)
         (0x40065458, 0x08),   # sky_weather: g_confetti_size_table (WeatherConfettiSize)
         (0x40067ae0, 0x28),   # ui_screen_options/controller: 10x RGBA Color32 block
@@ -891,6 +952,24 @@ def main():
     # 8b. Explicit BFN RSP microcode data blobs (must stay BE32-swapped width=4 for RT64 GBI hash)
     # gspF5Indi_Naboo_ucode_data @ 0x4004e8e0 (0xEC B) + msx_hw_ucode_data @ 0x4004e9d0..0x4004ec00
     stamp_const(0x4004e8e0, 0x4004ec00 - 0x4004e8e0, 4)
+
+    # 8c. Lock every 4B-aligned guest function-pointer word (outside verified ASCII
+    #     string spans) to width=4 so unsized arrays or structs can never smear over
+    #     function-pointer or jump tables, and enforce a build-time assertion below.
+    fn_locked = 0
+    for sec in (".main.data", ".ovl.data"):
+        base, sz, raw = secs[sec]
+        wm = wmap[sec]
+        sm = str_mask[sec]
+        for off in range(0, sz - 3, 4):
+            if any(sm[off + k] for k in range(4)):
+                continue
+            wval = struct.unpack_from(">I", raw, off)[0]
+            if wval in fn_vas and any(wm[off + k] != 4 for k in range(4)):
+                stamp_const(base + off, 4, 4)
+                fn_locked += 1
+    if fn_locked:
+        print(f"gen_data_layout: locked {fn_locked} guest fnptr words to width=4", file=sys.stderr)
 
     # 9. Validate alignment & run-length encode spans cleanly
     spans = []
@@ -938,6 +1017,20 @@ def main():
         assert w == 1 or (va % w == 0 and length % w == 0), (
             f"Misaligned span 0x{va:08x} len=0x{length:x} w={w}"
         )
+
+    # Build-time invariant: zero non-string guest fnptr words may fall inside an elem != 4 span.
+    bad_fnptrs = []
+    for sec in (".main.data", ".ovl.data"):
+        base, sz, raw = secs[sec]
+        wm = wmap[sec]
+        sm = str_mask[sec]
+        for off in range(0, sz - 3, 4):
+            if any(sm[off + k] for k in range(4)):
+                continue
+            wval = struct.unpack_from(">I", raw, off)[0]
+            if wval in fn_vas and any(wm[off + k] != 4 for k in range(4)):
+                bad_fnptrs.append((sec, base + off, wval, wm[off]))
+    assert not bad_fnptrs, f"Guest fnptr words in elem != 4 span: {bad_fnptrs[:10]}"
 
     with open(a.out, "w") as f:
         f.write("/* GENERATED by tools/gen_data_layout.py — do not edit by hand.\n")

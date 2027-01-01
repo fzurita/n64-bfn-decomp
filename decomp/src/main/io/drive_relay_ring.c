@@ -21,10 +21,10 @@ extern s32 drive_result_relay_ring_msgq;
 extern u32 drive_sync_wait_result(s32);
 extern s32 osPiStartDma(void *, s32, s32, s32, void *, u32, void *);
 extern s32 osRecvMesg(void *, void *, s32);
-extern s32 osSendMesg(void *, s32, s32);
+extern s32 osSendMesg(void *, F5_RET_ABI(void *, s32), s32);
 
 extern s32 secondary_task_handle_w;
-extern u8 get_drive_dma_busy_flag(void);
+extern F5_RET_ABI(s32, u8) get_drive_dma_busy_flag(void);
 extern s32 drive_completion_release(void *, void *, void *, u16);
 extern s32 engine_task_alloc_thunk();
 extern void engine_task_start();

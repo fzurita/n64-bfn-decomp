@@ -209,6 +209,8 @@ extern uint16_t g_string_table_count;
 /* [pcPortPerf] Per-fd cache keyed on (image_buf, file): eliminates O(idx)
  * DirNode tree scan on sequential reads from the same open ROM handle.
  * File-static so save-state restore can invalidate stale cached paths. */
+static pthread_mutex_t   g_dma_mu = PTHREAD_MUTEX_INITIALIZER;
+
 static struct {
     uint32_t image_buf;
     uint32_t file;
@@ -224,14 +226,17 @@ static int fd_resolve_path(int32_t fd, char *out, size_t out_sz)
     const pc_drive_slot_t *ds = &drive_slot_entries[h->slot_idx];
     if (!ds->active || !ds->image_buf || !h->file) return 0;
     if (h->file < ds->image_buf) return 0;
+    pthread_mutex_lock(&g_dma_mu);
     if (s_fd_cache[fd].file == h->file && s_fd_cache[fd].image_buf == ds->image_buf &&
         s_fd_cache[fd].len > 0) {
         size_t n = s_fd_cache[fd].len;
         if (n >= out_sz) n = out_sz - 1;
         memcpy(out, s_fd_cache[fd].path, n);
         out[n] = '\0';
+        pthread_mutex_unlock(&g_dma_mu);
         return 1;
     }
+    pthread_mutex_unlock(&g_dma_mu);
     uint32_t idx = (h->file - ds->image_buf) / sizeof(pc_dir_node_t);
     if (idx >= ds->node_count) return 0;
 
@@ -259,10 +264,12 @@ static int fd_resolve_path(int32_t fd, char *out, size_t out_sz)
             }
             out[pos] = '\0';
             if (pos > 0 && pos < sizeof(s_fd_cache[fd].path)) {
+                pthread_mutex_lock(&g_dma_mu);
                 s_fd_cache[fd].image_buf = ds->image_buf;
                 s_fd_cache[fd].file = h->file;
                 memcpy(s_fd_cache[fd].path, out, pos + 1);
                 s_fd_cache[fd].len = (uint8_t)pos;
+                pthread_mutex_unlock(&g_dma_mu);
             }
             return 1;
         }
@@ -305,7 +312,6 @@ typedef struct {
 } pc_dma_slot_rec_t;
 
 static pc_dma_slot_rec_t g_dma_slots[8];
-static pthread_mutex_t   g_dma_mu = PTHREAD_MUTEX_INITIALIZER;
 
 extern int32_t __real_drive_dma_read_slot_request(uint32_t cart, uint8_t *buf, uint32_t len);
 int32_t __wrap_drive_dma_read_slot_request(uint32_t cart, uint8_t *buf, uint32_t len)
@@ -368,6 +374,9 @@ void __wrap_drive_dma_remainder_chunk_pump(int32_t slot)
                 swap16_at(rec.buf, rec.len, off + 0x0E); /* size (u16) */
                 /* +0x10..+0x1F name[16] raw */
             }
+            pthread_mutex_lock(&g_dma_mu);
+            memset(s_fd_cache, 0, sizeof(s_fd_cache));
+            pthread_mutex_unlock(&g_dma_mu);
             if (trace_enabled())
                 fprintf(stderr, "[pc_asset] TOC slot=%d DirNode[%u] converted @0x%08x\n",
                         s, n, drive_slot_entries[s].image_buf);
@@ -694,7 +703,8 @@ static void swap_sound_song(uint8_t *buf, size_t sz)
                     swap16_at(buf, sz, np + 0); /* NOTE_DATA.time */
                     if (k == 0xFFu && v == 0xFFu)
                         break;
-                    if ((k & 0x80u) || (k == 0 && v == 0)) {
+                    if (((k & 0x80u) && (v == 0u || v == 1u || (v & 0x80u))) ||
+                        (k == 0u && v == 0u)) {
                         np += 4;
                     } else {
                         swap16_at(buf, sz, np + 4); /* NOTE_DATA.length */
@@ -3215,7 +3225,7 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
                 if (trace_enabled())
                     fprintf(stderr, "[pc_asset] texture pack converted '%s' sz=%d\n",
                             path, size);
-            } else if (is_hmt_path(path) || is_hob_path(path)) {
+            } else if (offset == 0 && (is_hmt_path(path) || is_hob_path(path))) {
                 /* Model headers and their nested node/mesh records are read
                  * directly by hob_model_load, bypassing res_load_by_name. */
                 pc_asset_swap_by_name(path, (uint8_t *)buf, (size_t)size);

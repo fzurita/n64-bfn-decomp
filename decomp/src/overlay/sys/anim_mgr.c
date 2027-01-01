@@ -121,7 +121,7 @@ extern f32 g_anim_cur_norm_t;
 extern s32 sprintf(char *, const char *, ...);
 extern s32 drive_entry_stored_size(void *, const char *);
 extern void *heap_alloc(s32, s32);
-extern s32 drive_ring_post_open(s32, void *, const char *, s32);
+extern s32 drive_ring_post_open(F5_RET_ABI(void *, s32), F5_RET_ABI(s32, void *), const char *, F5_RET_ABI(u16, s32));
 extern void drive_ring_post_read(s32, s32, s32, s32, void *);
 extern void drive_ring_post_close(s32);
 extern void matrix_to_quat(void *, void *);

@@ -83,7 +83,7 @@ extern F5_PTR_CELL(TexMatEntry) texmat_table;
 extern F5_PTR_CELL(InstRec) inst_rec_tbl;
 extern TexAnimSlotData g_tex_anim_slots_m1[];
 
-extern u16 tex_desc_relay(s32, TexDesc *);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(s32, TexDesc *);
 extern void mem_zero_dcache(void *, s32);
 void tex_anim_node_set_prim_alpha(TexAnimSubNode *node, s32 alpha, s32 recurse);
 void tex_anim_mat_list_set_alpha(TexAnimMatNode *mat_list, u8 alpha);

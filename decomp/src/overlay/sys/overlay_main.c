@@ -7,7 +7,7 @@
 #include "bfn_funcs.h"
 
 extern void sound_bank_init(void);
-extern u16 tex_load_single(const char *, s32, s32);
+extern F5_RET_ABI(s32, u16) tex_load_single(const char *, F5_RET_ABI(char *, s32), F5_RET_ABI(u32, s32));
 extern s32 g_entity_type_lists[21];
 extern F5_PTR_CELL(void) g_boot_arg_ptr;
 extern s32 g_data_drive;

@@ -9,6 +9,17 @@ typedef int s32;
 typedef float f32;
 typedef double f64;
 
+#ifdef PC_PORT
+extern int evtq_ctlblk_state_w;
+extern int evtq_dq_handle_w;
+void *osPiGetCmdQueue(void)
+{
+  if (evtq_ctlblk_state_w == 0) {
+    return (void *)0;
+  }
+  return (void *)(unsigned long long)(u32)evtq_dq_handle_w;
+}
+#else
 extern int evtq_ctlblk_state_w;
 extern int evtq_dq_handle_w;
 u32 osPiGetCmdQueue(void)
@@ -19,3 +30,4 @@ u32 osPiGetCmdQueue(void)
   }
   return evtq_dq_handle_w;
 }
+#endif

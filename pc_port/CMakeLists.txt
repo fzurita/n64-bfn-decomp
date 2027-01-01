@@ -352,7 +352,6 @@ if(PC_PORT_MATCHED_SOURCES)
     -Wl,--wrap=asset_load_file
     -Wl,--wrap=drive_ring_post_read
     -Wl,--wrap=rom_block_read_wait
-    -Wl,--wrap=codec_backref_decompress
     -Wl,--wrap=jpeg_decode_tile
     -Wl,--wrap=record_emit_driver
     -Wl,-u,__wrap_record_emit_driver
@@ -361,6 +360,8 @@ if(PC_PORT_MATCHED_SOURCES)
     -Wl,--wrap=ui_screen_main_run
     -Wl,--wrap=level_obj_get_by_index
     -Wl,--wrap=hob_inst_create
+    -Wl,--wrap=player_craft_spawn
+    -Wl,--wrap=sndFXStartEx
     ${_FN_ALIASES_LD})
   if(WIN32)
     target_link_options(pc_port_boot PRIVATE

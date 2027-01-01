@@ -19,15 +19,16 @@
  * The CACHE flush is a no-op in the mirror (host caches coherent);
  * only the pointer arithmetic is observable.
  */
-typedef unsigned int u32;
+#include <stdint.h>
 
-u32 pc_cache_range_step(u32 cur, u32 end)
+void *pc_cache_range_step(void *cur, void *end)
 {
-    u32 v = cur;
+    uintptr_t v = (uintptr_t)cur;
+    uintptr_t e = (uintptr_t)end;
     do {
         v += 16;
-    } while (v < end);
-    return v;
+    } while (v < e);
+    return (void *)v;
 }
 
-u32 dcache_create_dirty_range(u32 cur, u32 end) __attribute__((alias("pc_cache_range_step")));
+void *dcache_create_dirty_range(void *cur, void *end) __attribute__((alias("pc_cache_range_step")));

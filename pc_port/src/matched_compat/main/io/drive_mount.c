@@ -84,8 +84,8 @@ extern s32 osSendMesg();
 extern void osCreatePiManager(s32, void *, void *, s32);
 extern void * heap_alloc(u32, u16);
 extern void secondary_task_bootstrap(void);
-extern s32 engine_task_alloc_thunk(s32, s32, s32, void (*)(void *), void *);
-extern void engine_task_start(s32);
+extern void *engine_task_alloc_thunk(u32, s32, u8, void (*)(void *), void *);
+extern void engine_task_start(void *);
 extern void osYieldThread(void);
 extern s32 drive_dma_completion_release_cycle(void);
 extern void name_table_entry_walk(u8 *, DriveSlot *);
@@ -95,11 +95,11 @@ extern u8 *str_char_search(u8 *, s32);
 extern void record_name_field_copy(u8 *, u8 *, s32);
 extern s32 string_compare_max_len_bound(u8 *, u8 *, s32);
 extern void heap_free();
-extern void c_memcpy(void *, u32, s32);
+extern void c_memcpy(void *, const void *, s32);
 extern void inflateEnd(void *);
 extern void inflateInit_(void *, void *, s32);
 extern s32 inflate(void *, s32);
-extern s32 queue_sync_acquire_gate(s32);
+extern s32 queue_sync_acquire_gate(void *);
 extern s32 string_compare_strlen_bound(u8 *, u8 *);
 extern void *engine_task_self(void);
 extern void mem_zero_dcache();
@@ -110,14 +110,14 @@ extern s32 __wrap_drive_dma_read_slot_request(u32 slotCmdWord, u8 *pBuf, u32 byt
 extern void __wrap_drive_dma_remainder_chunk_pump(s32 slot);
 void drive_task_ring_worker_loop(s32 *pQueueWord);
 s32 drive_handle_position_compute(s32 handleIdx);
-void msgq_sync_init_pair(u32 queue_base);
+void msgq_sync_init_pair(void *queue_base);
 
 void spawn_boot_asset_tasks(void)
 {
         extern DriveSlot drive_slot_entries[];
         extern s32 drive_dir_entry_count;
         extern s32 drive_task_completion_msgq;
-        extern void osCreateMesgQueue(void *, s32, s32);
+        extern void osCreateMesgQueue(void *, void *, s32);
 
     u32 i;
     s32 slot;
@@ -151,8 +151,8 @@ void spawn_boot_asset_tasks(void)
     drive_blob_data_base = (u32)g_drive_blob_data_rom_addr;
     msgq_sync_init_pair(&drive_task_completion_msgq);
     secondary_task_bootstrap();
-    drive_ring_handle = (u32)(engine_task_alloc_thunk(8, DRIVE_WORKER_STACK_SIZE, DRIVE_WORKER_TASK_PRI, drive_task_ring_worker_loop, g_drive_worker_task_name));
-    engine_task_start(drive_ring_handle);
+    drive_ring_handle = F5_PTR_ADDR(engine_task_alloc_thunk(8, DRIVE_WORKER_STACK_SIZE, DRIVE_WORKER_TASK_PRI, drive_task_ring_worker_loop, g_drive_worker_task_name));
+    engine_task_start(F5_PTR(void, drive_ring_handle));
     osCreateMesgQueue(&rom_read_complete_sync, &rom_read_complete_msgq_buf, 1);
 }
 
@@ -396,7 +396,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
                     return 1;
                 }
                 if (slot->flags & DRIVE_SLOT_FLAG_TAIL_DMA) {
-                    c_memcpy(F5_PTR(u8, req_part->buf_ptr_u.p), slot->buf48, 1);
+                    c_memcpy(F5_PTR(u8, req_part->buf_ptr_u.p), F5_PTR(const void, slot->buf48), 1);
                     heap_free(slot->buf48);
                     slot->buf48 = 0;
                     return 1;
@@ -584,7 +584,7 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
     extern s32 drive_task_completion_msgq;
     extern s32 osRecvMesg();
     extern u8 drive_cmd_slot_index_w;
-    extern DriveReply *drive_sync_wait_result(s32);
+    extern DriveReply *drive_sync_wait_result(void *);
     extern s32 drive_completion_release(void *, void *, void *, u16);
 
     s32 i;
@@ -604,9 +604,9 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
     while (1) {
         if (busy == 0) {
             busy = 1;
-            drive_task_ring_stage_by_kind(drive_sync_wait_result(*pQueueWord));
+            drive_task_ring_stage_by_kind(drive_sync_wait_result(F5_PTR(void, (u32)*pQueueWord)));
         } else {
-            s32 msg = queue_sync_acquire_gate(*pQueueWord);
+            s32 msg = queue_sync_acquire_gate(F5_PTR(void, (u32)*pQueueWord));
             if (msg != 0) {
                 drive_task_ring_stage_by_kind(((u32)msg));
                 busy = 1;
@@ -760,7 +760,7 @@ s32 drive_ring_post_open(DriveReply *async_reply, s32 drive_idx, char *name, u16
     extern u8 drive_cmd_slot_index_w;
     extern s32 osRecvMesg(void *, void *, s32);
     extern s32 drive_completion_release(void *, void *, void *, u16);
-    extern DriveReply *drive_sync_wait_result(s32);
+    extern DriveReply *drive_sync_wait_result(void *);
 
     DriveReply reply;
     u32 task;
@@ -794,7 +794,7 @@ s32 drive_ring_post_open(DriveReply *async_reply, s32 drive_idx, char *name, u16
         drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
         reply.status = DRIVE_REPLY_STATUS_SYNC;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
-        return drive_sync_wait_result(task)->u_result.result;
+        return drive_sync_wait_result(F5_PTR(void, (u32)task))->u_result.result;
     }
 }
 
@@ -803,7 +803,7 @@ void drive_ring_post_close(s32 fd) {
     extern u8 drive_cmd_slot_index_w;
     extern s32 osRecvMesg(void *, void *, s32);
     extern s32 drive_completion_release(void *, void *, void *, u16);
-    extern DriveReply *drive_sync_wait_result(s32);
+    extern DriveReply *drive_sync_wait_result(void *);
 
     DriveReply reply;
     u32 task;
@@ -821,7 +821,7 @@ void drive_ring_post_close(s32 fd) {
     drive_cmd_stage_records_tbl[slot].payload.close_view.drive_cmd_stage_records_tbl_sword32 = fd;
     reply.status = DRIVE_REPLY_STATUS_SYNC;
     drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
-    drive_sync_wait_result(task);
+    drive_sync_wait_result(F5_PTR(void, (u32)task));
 }
 
 u8 drive_ring_post_read(DriveReply *async_reply, s32 fd, s32 offset, s32 size, void *buf) {
@@ -829,7 +829,7 @@ u8 drive_ring_post_read(DriveReply *async_reply, s32 fd, s32 offset, s32 size, v
     extern u8 drive_cmd_slot_index_w;
     extern s32 osRecvMesg(void *, void *, s32);
     extern s32 drive_completion_release(void *, void *, void *, u16);
-    extern DriveReply *drive_sync_wait_result(s32);
+    extern DriveReply *drive_sync_wait_result(void *);
 
     DriveReply reply;
     s8 slot;
@@ -851,7 +851,7 @@ u8 drive_ring_post_read(DriveReply *async_reply, s32 fd, s32 offset, s32 size, v
         drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
         reply.status = DRIVE_REPLY_STATUS_SYNC;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
-        return drive_sync_wait_result(task)->u_result.err_view.err_code;
+        return drive_sync_wait_result(F5_PTR(void, (u32)task))->u_result.err_view.err_code;
     } else {
         async_reply->status = DRIVE_REPLY_STATUS_ASYNC;
         drive_cmd_stage_records_tbl[slot].reply =(u32)( async_reply);
@@ -968,7 +968,7 @@ void rom_block_read_wait(s32 romHandle, s32 romOffsetBytes, s32 byteCount, u32 d
     if (byteCount & DRIVE_DCACHE_LINE_MASK) {
         os_writeback_dcache(dstAddr + (byteCount & ~DRIVE_DCACHE_LINE_MASK), DRIVE_DCACHE_LINE_SIZE);
     }
-    os_inval_dcache(dstAddr, byteCount);
+    os_inval_dcache(F5_PTR(void, dstAddr), byteCount);
     osPiStartDma(&rom_dma_request_queue, 0, 0, romOffsetBytes, F5_PTR(void, dstAddr), byteCount, &rom_read_complete_sync);
     osRecvMesg(&rom_read_complete_sync, 0, 1);
 }
@@ -1008,18 +1008,18 @@ void heap_free_forward_arg_thunk(void *ptr)
   return;
 }
 
-u32 heap_sized_zero_alloc_with_flag_fallback(int elemCount, int elemSize)
+void *heap_sized_zero_alloc_with_flag_fallback(int elemCount, int elemSize)
 {
     int wasNull;
-    u32 allocPtr;
+    void *allocPtr;
     elemCount = elemCount * elemSize;
-    allocPtr = (u32)heap_alloc(elemCount, 4);
-    wasNull = allocPtr == 0;
+    allocPtr = heap_alloc((u32)elemCount, 4);
+    wasNull = allocPtr == NULL;
     if (wasNull)
     {
-        allocPtr = (u32)heap_alloc(elemCount, 8);
+        allocPtr = heap_alloc((u32)elemCount, 8);
     }
-    if (allocPtr != 0)
+    if (allocPtr != NULL)
     {
         mem_zero_dcache(allocPtr, elemCount);
     }
@@ -1031,25 +1031,25 @@ s32 get_drive_dma_busy_flag(void)
   return g_drive_dma_busy_flag;
 }
 
-int engine_mutex_create(void)
+void *engine_mutex_create(void)
 
 {
-    extern void osCreateMesgQueue(void *, s32, s32);
+    extern void osCreateMesgQueue(void *, void *, s32);
 
-  u32 msgq_blk_ptr;
-  
-  msgq_blk_ptr = heap_alloc(DRIVE_MSGQ_ALLOC_SIZE, 0);
+  u8 *msgq_blk_ptr;
+
+  msgq_blk_ptr = (u8 *)heap_alloc(DRIVE_MSGQ_ALLOC_SIZE, 0);
   osCreateMesgQueue(msgq_blk_ptr, msgq_blk_ptr + DRIVE_MSGQ_BUF_OFFSET, 1);
-  osSendMesg(msgq_blk_ptr, 0, 0);
+  osSendMesg(msgq_blk_ptr, (void *)0, 0);
   return msgq_blk_ptr;
 }
 
-void msgq_sync_init_pair(u32 queue_base)
+void msgq_sync_init_pair(void *queue_base)
 
 {
-    extern void osCreateMesgQueue(void *, s32, s32);
+    extern void osCreateMesgQueue(void *, void *, s32);
 
-  osCreateMesgQueue(queue_base, queue_base + DRIVE_MSGQ_BUF_OFFSET, 1);
-  osSendMesg(queue_base,0,0);
+  osCreateMesgQueue(queue_base, (u8 *)queue_base + DRIVE_MSGQ_BUF_OFFSET, 1);
+  osSendMesg(queue_base, (void *)0, 0);
   return;
 }

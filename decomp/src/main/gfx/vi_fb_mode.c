@@ -148,12 +148,12 @@ extern void coldtbl_f64_slots_zero_all(void);
 extern void osCreateThread(void *, s32, void (*)(void *), void *, void *, s32);
 extern void osStartThread(void *);
 extern void frame_time_delta_latch(void);
-extern void osViSetEvent(void *mq, s32 m, u32 retraceCount);
+extern void osViSetEvent(void *mq, F5_RET_ABI(void *, s32) m, u32 retraceCount);
 extern u32 osViGetCurrentField(void);
 extern u64 osGetTime(void);
 extern void osSpTaskLoad(void *);
 extern s32 osSpTaskYielded(void *);
-extern void osInvalDCache(void);
+extern void osInvalDCache();
 extern s32 __osSpDeviceBusy(void);
 extern s32 __osSpRawStartDma(s32, s32, s32, s32);
 extern void sp_status_set(u32);
@@ -171,7 +171,7 @@ void msg_delivery_launch_poll_cycle(void);
 void rs3d_overlay_park_dispatch_daemon(void);
 void dp_event_daemon(void);
 
-extern void osCreateMesgQueue(void *, s32, s32);
+extern void osCreateMesgQueue(void *, F5_RET_ABI(void *, s32), s32);
 extern s32 osRecvMesg(void *, void *, s32);
 extern void osSetEventMesg(s32, void *, s32);
 

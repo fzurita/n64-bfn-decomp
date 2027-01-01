@@ -201,7 +201,7 @@ extern u16 g_laser_texmat_ids[4];
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
 extern void vec3_cross(Vec3f *, Vec3f *, Vec3f *);
 extern f32 vec3_normalize(Vec3f *);
-extern s32 weapon_impact_fx_spawn(Vec3f *, void *, s32, u16, u32, LaserBoltPose *);
+extern s32 weapon_impact_fx_spawn(Vec3f *, void *, s32, F5_RET_ABI(s32, u16), F5_RET_ABI(u16, u32), LaserBoltPose *);
 extern void static_obj_apply_hit_from_coll(LaserDamageMsg *);
 extern s32 actor_send_msg(void *, s32, LaserDamageMsg *);
 extern void sound_play_3d_weapon_sfx(LaserBoltState *, s32);

@@ -231,7 +231,7 @@ extern void camera_switch_player_mode(u32, s32);
 extern void camera_enter_turret_mode(s32, s32);
 extern s32 weapon_find_autoaim_target(u16, CraftPose *, void *, s32, f32, f32, f32, AutoaimTargetTypes *, u8);
 extern f32 vec3_normalize(Vec3f *);
-extern s32 hud_target_update(s32, f32, void *, u8, void *);
+extern s32 hud_target_update(s32, f32, void *, F5_RET_ABI(s32, u8), void *);
 extern s32 hud_target_fire(u8, s32, PlayerCraftState *, void *, s32, s32);
 extern void *memcpy(void *, const void *, u32);
 extern void matrix_to_quat(F5Mtx3x4 *, Quat *);

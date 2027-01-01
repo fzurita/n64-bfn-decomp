@@ -525,7 +525,7 @@ extern void hob_inst_enqueue_draw(void *, void *, s32, s32);
 extern void logo_float_table_fill(Vec3f *, f32);
 extern s32 actor_create(void *, s32, s32, s32);
 extern void node_pending_pair_clear(void *);
-extern u16 tex_desc_relay(void *, void *);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(void *, void *);
 extern void c_memcpy(void *, void *, s32);
 extern void mem_zero_dcache(void *, s32);
 extern char *strcpy(char *, const char *);
